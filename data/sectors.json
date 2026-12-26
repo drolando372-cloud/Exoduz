@@ -1,0 +1,198 @@
+[
+ {
+  "name": "Borde del cráter",
+  "hp": 1.2,
+  "damage": 1.2,
+  "speed": 1.1,
+  "spawn": 1.15,
+  "cap": 70,
+  "kills": 80,
+  "types": [
+   0,
+   0,
+   0,
+   2
+  ],
+  "boss": 0,
+  "reward": 1.0,
+  "loss": 0.6
+ },
+ {
+  "name": "Mina 04",
+  "hp": 1.37,
+  "damage": 1.31,
+  "speed": 1.128,
+  "spawn": 1.24,
+  "cap": 81,
+  "kills": 102,
+  "types": [
+   0,
+   0,
+   0,
+   2,
+   3
+  ],
+  "boss": 0,
+  "reward": 1.25,
+  "loss": 0.6
+ },
+ {
+  "name": "Galerías rotas",
+  "hp": 1.54,
+  "damage": 1.42,
+  "speed": 1.156,
+  "spawn": 1.33,
+  "cap": 92,
+  "kills": 124,
+  "types": [
+   0,
+   0,
+   2,
+   3,
+   1
+  ],
+  "boss": 0,
+  "reward": 1.5,
+  "loss": 0.6
+ },
+ {
+  "name": "Cúpula fría",
+  "hp": 1.71,
+  "damage": 1.53,
+  "speed": 1.184,
+  "spawn": 1.42,
+  "cap": 103,
+  "kills": 146,
+  "types": [
+   0,
+   0,
+   2,
+   3,
+   1,
+   4
+  ],
+  "boss": 0,
+  "reward": 1.75,
+  "loss": 0.6
+ },
+ {
+  "name": "Nido alfa",
+  "hp": 1.88,
+  "damage": 1.64,
+  "speed": 1.212,
+  "spawn": 1.51,
+  "cap": 114,
+  "kills": 168,
+  "types": [
+   0,
+   0,
+   2,
+   3,
+   1,
+   4
+  ],
+  "boss": 1.0,
+  "reward": 2.0,
+  "loss": 0.6
+ },
+ {
+  "name": "Laboratorio",
+  "hp": 2.05,
+  "damage": 1.75,
+  "speed": 1.24,
+  "spawn": 1.6,
+  "cap": 125,
+  "kills": 190,
+  "types": [
+   0,
+   3,
+   3,
+   2,
+   1,
+   4
+  ],
+  "boss": 0,
+  "reward": 2.25,
+  "loss": 0.6
+ },
+ {
+  "name": "Silo hundido",
+  "hp": 2.22,
+  "damage": 1.86,
+  "speed": 1.268,
+  "spawn": 1.69,
+  "cap": 136,
+  "kills": 212,
+  "types": [
+   0,
+   0,
+   4,
+   4,
+   1,
+   2,
+   3
+  ],
+  "boss": 0,
+  "reward": 2.5,
+  "loss": 0.6
+ },
+ {
+  "name": "Túneles vivos",
+  "hp": 2.39,
+  "damage": 1.97,
+  "speed": 1.296,
+  "spawn": 1.78,
+  "cap": 147,
+  "kills": 234,
+  "types": [
+   0,
+   3,
+   2,
+   2,
+   1,
+   4
+  ],
+  "boss": 0,
+  "reward": 2.75,
+  "loss": 0.6
+ },
+ {
+  "name": "Umbral",
+  "hp": 2.56,
+  "damage": 2.08,
+  "speed": 1.324,
+  "spawn": 1.87,
+  "cap": 158,
+  "kills": 256,
+  "types": [
+   0,
+   1,
+   1,
+   2,
+   3,
+   4
+  ],
+  "boss": 0,
+  "reward": 3.0,
+  "loss": 0.6
+ },
+ {
+  "name": "Corazón de la colmena",
+  "hp": 2.73,
+  "damage": 2.19,
+  "speed": 1.352,
+  "spawn": 1.96,
+  "cap": 169,
+  "kills": 278,
+  "types": [
+   0,
+   3,
+   1,
+   2,
+   4
+  ],
+  "boss": 2.0,
+  "reward": 3.25,
+  "loss": 0.6
+ }
+]

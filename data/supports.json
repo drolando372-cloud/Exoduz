@@ -1,0 +1,4 @@
+[
+{"name":"Lanza Orbital","text":"Una columna de energía cae desde órbita y vacía la zona.","color":"fef08a","charge":250,"damage":700,"radius":260,"price":0},
+{"name":"Lluvia de Meteoros","text":"Doce impactos cubren un área enorme.","color":"fb7185","charge":300,"damage":260,"radius":130,"price":1200}
+]
