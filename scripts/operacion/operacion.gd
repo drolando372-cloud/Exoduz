@@ -238,6 +238,7 @@ func _puesto(final: bool) -> void:
 		return
 	fase = Fase.CARRETERA
 	manadas.calmar()
+	manadas.reloj = 9.0
 	multiplicador = 1.25
 	tanque.integridad = minf(tanque.maxima, tanque.integridad + tanque.maxima * 0.6)
 	artilleria = RECARGA_ARTILLERIA
