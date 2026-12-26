@@ -8,7 +8,7 @@ permissions:
 jobs:
   juego:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       V: "4.7-stable"
     steps:
@@ -27,9 +27,9 @@ jobs:
       - name: Partida automática
         run: |
           mkdir -p pruebas
-          timeout 1200 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x720 --fixed-fps 30 -- --prueba --recorrido 2>&1 | tee pruebas/registro.txt || true
+          timeout 1500 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x720 --fixed-fps 30 -- --prueba --recorrido --calidad=1 2>&1 | tee pruebas/registro.txt || true
           mkdir -p /tmp/uno && mv pruebas/* /tmp/uno/
-          timeout 900 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x720 --fixed-fps 60 -- --prueba --m4 2>&1 | tee /tmp/uno/registro2.txt || true
+          timeout 900 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x720 --fixed-fps 60 -- --prueba --m4 --calidad=0 2>&1 | tee /tmp/uno/registro2.txt || true
           for f in pruebas/*.jpg; do cp $f /tmp/uno/m4_$(basename $f); done; cp /tmp/uno/* pruebas/
           ls -la pruebas
           if grep -E "SCRIPT ERROR|SHADER ERROR|Parse Error" pruebas/registro*.txt; then exit 1; fi

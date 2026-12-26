@@ -52,8 +52,10 @@ void fragment() {
 	float luma = dot(color, vec3(0.3, 0.59, 0.11));
 	color = mix(vec3(luma), color, 0.90);
 	// Hombro suave: el fuego conserva su color en vez de quemarse en blanco.
-	vec3 sobra = max(color - 0.55, vec3(0.0));
-	color = min(color, vec3(0.55)) + 0.45 * (1.0 - exp(-sobra / 0.62));
+	float tope = max(max(color.r, color.g), max(color.b, 0.001));
+	float nuevo = min(tope, 0.55) + 0.45 * (1.0 - exp(-max(tope - 0.55, 0.0) / 0.70));
+	vec3 tono = color * (nuevo / tope);
+	color = mix(tono, vec3(nuevo), clamp((tope - 1.6) * 0.16, 0.0, 0.55));
 	color = mix(color, color * color * (3.0 - 2.0 * color), 0.35);
 	vec2 c = UV - 0.5;
 	color *= 1.0 - dot(c, c) * 0.55;

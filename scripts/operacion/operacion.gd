@@ -73,6 +73,7 @@ var suma_delta := 0.0
 var peor_delta := 0.0
 var atajo := 0.0
 var logica := 0.0
+var luces_ms := 0.0
 var dano_total := 0.0
 var invulnerable := false
 
@@ -567,7 +568,7 @@ func _canon() -> void:
 	sonido(v.sonido, 3.0)
 	atmosfera.destello(boca + d * 60.0, 1050.0, Color(LUZ_FUEGO, 0.95), 0.20, 0.9)
 	atmosfera.apartar(boca + d * 80.0, 230.0)
-	fuego.soltar(boca + d * 20.0, Vector2.ZERO, 30.0, 420.0, 0.14, Color(1.0, 0.75, 0.5, 0.35), fuego.ONDA)
+	fuego.soltar(boca + d * 20.0, Vector2.ZERO, 30.0, 420.0, 0.14, Color(1.0, 0.75, 0.5, 0.14), fuego.ONDA)
 	for i in tantas(9):
 		fuego.soltar(boca, d.rotated(randf_range(-0.35, 0.35)) * randf_range(400.0, 1100.0), randf_range(3.0, 5.0), 0.0, randf_range(0.15, 0.4), Color(1.0, 0.78, 0.45), fuego.CHISPA)
 	restos.soltar(tanque.anillo() - d * 34.0, (-d + d.orthogonal() * randf_range(-0.5, 0.5)) * 240.0, 11.0, 0.0, 40.0, LATON, restos.CASQUILLO)
@@ -587,12 +588,12 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool) -> void:
 	var cerca := clampf(1.0 - donde.distance_to(tanque.position) / 1400.0, 0.1, 1.0)
 	sacudida = maxf(sacudida, radio * 0.09 * cerca)
 	sonido("explosion", lerpf(-14.0, 0.0, cerca), 150.0 / maxf(radio, 60.0) * 0.5 + 0.5)
-	fuego.soltar(donde, Vector2.ZERO, radio * 0.95, radio * 1.2, 0.12, Color(1.0, 0.82, 0.55, 0.7), fuego.BRILLO)
-	fuego.soltar(donde, Vector2.ZERO, radio * 0.3, radio * 4.6, 0.32, Color(1.0, 0.82, 0.62, 0.30), fuego.ONDA)
+	fuego.soltar(donde, Vector2.ZERO, radio * 0.95, radio * 1.2, 0.10, Color(1.0, 0.66, 0.34, 0.6), fuego.BRILLO)
+	fuego.soltar(donde, Vector2.ZERO, radio * 0.6, radio * 6.5, 0.20, Color(1.0, 0.72, 0.48, 0.10), fuego.ONDA)
 	for i in 8:
 		var a := Vector2.from_angle(randf() * TAU)
 		var calor := randf()
-		fuego.soltar(donde + a * radio * randf_range(0.1, 0.4), a * radio * randf_range(1.0, 2.6), radio * randf_range(0.24, 0.42), radio * 0.7, randf_range(0.16, 0.46), Color(1.0, lerpf(0.30, 0.66, calor), lerpf(0.06, 0.28, calor), 0.5))
+		fuego.soltar(donde + a * radio * randf_range(0.1, 0.4), a * radio * randf_range(1.0, 2.6), radio * randf_range(0.24, 0.42), radio * 0.7, randf_range(0.16, 0.46), Color(1.0, lerpf(0.24, 0.55, calor), lerpf(0.04, 0.20, calor), 0.5))
 	for i in tantas(12):
 		var a := Vector2.from_angle(randf() * TAU)
 		humo.soltar(donde + a * radio * 0.35, a * radio * randf_range(0.7, 1.6), radio * 0.34, radio * 0.42, randf_range(1.0, 2.8), Color(0.16, 0.15, 0.14, 0.62))
@@ -676,7 +677,9 @@ func _ambientar(delta: float) -> void:
 		chasquido = randf_range(2.0, 5.0)
 		if fase != Fase.CALMA:
 			_oir()
+	var antes := Time.get_ticks_usec()
 	atmosfera.avanzar(delta)
+	luces_ms += (Time.get_ticks_usec() - antes) / 1000.0
 
 func _encuadrar(delta: float) -> void:
 	# La cámara se abre según lo que se te viene encima.
@@ -787,7 +790,7 @@ func _mostrar(titulo: String, texto: String, opciones: Array) -> void:
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 
 func resumen() -> String:
-	return "Calidad %s%s · Tiempo %d:%02d · Abatidos %d · Colosos %d\nMarea máxima %d · FPS medio %d · peor cuadro %d ms · lógica %.1f ms" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else "", int(tiempo) / 60, int(tiempo) % 60, bajas, grandes, pico_marea, roundi(cuadros / maxf(suma_delta, 0.01)), roundi(peor_delta * 1000.0), logica / maxi(cuadros, 1)]
+	return "Calidad %s%s · Tiempo %d:%02d · Abatidos %d · Colosos %d\nMarea máxima %d · FPS medio %d · peor cuadro %d ms · lógica %.1f ms · visión %.1f ms" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else "", int(tiempo) / 60, int(tiempo) % 60, bajas, grandes, pico_marea, roundi(cuadros / maxf(suma_delta, 0.01)), roundi(peor_delta * 1000.0), logica / maxi(cuadros, 1), luces_ms / maxi(cuadros, 1)]
 
 func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	terminado = true
