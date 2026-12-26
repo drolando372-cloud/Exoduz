@@ -20,10 +20,11 @@ func _guion() -> void:
 	await get_tree().create_timer(0.5).timeout
 	await _capturar("eleccion")
 	principal.desplegar()
+	principal.actual.invulnerable = OS.get_cmdline_user_args().has("--recorrido")
 
 func _capturar(nombre: String) -> void:
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("res://pruebas/%02d_%s.png" % [_foto, nombre])
+	get_viewport().get_texture().get_image().save_jpg("res://pruebas/%02d_%s.jpg" % [_foto, nombre], 0.85)
 	_foto += 1
 
 func _process(delta: float) -> void:
@@ -64,7 +65,7 @@ func _process(delta: float) -> void:
 		op._pedir_artilleria((blanco - t.position).limit_length(700.0) + t.mira() * 200.0)
 	if op.tiempo > _proxima:
 		_proxima += 12.0
-		print("t=%d fase=%d x=%d vida=%d marea=%d bajas=%d ruido=%d colosos=%d" % [int(op.tiempo), op.fase, int(t.position.x), int(t.integridad), op.marea.cantidad, op.bajas, int(op.ruido), op.colosos.lista.size()])
+		print("t=%d fase=%d x=%d vida=%d dano=%d marea=%d bajas=%d ruido=%d colosos=%d" % [int(op.tiempo), op.fase, int(t.position.x), int(t.integridad), int(op.dano_total), op.marea.cantidad, op.bajas, int(op.ruido), op.colosos.lista.size()])
 		_capturar("t%03d" % int(op.tiempo))
 	if _t > _limite:
 		print("LIMITE x=", int(t.position.x), " ", op.resumen())

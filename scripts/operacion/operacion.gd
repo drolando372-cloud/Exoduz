@@ -56,6 +56,8 @@ var pico_marea := 0
 var cuadros := 0
 var suma_delta := 0.0
 var peor_delta := 0.0
+var dano_total := 0.0
+var invulnerable := false
 
 func _ready() -> void:
 	mundo = Mundo.new()
@@ -274,7 +276,7 @@ func _mover_tanque(delta: float) -> void:
 		tanque.marcha *= 0.8
 	var esfuerzo: float = absf(tanque.marcha) / float(tanque.v.velocidad)
 	principal.sonido.motor(clampf(esfuerzo, 0.0, 1.0))
-	ruido = clampf(ruido + (esfuerzo * 9.0 - 7.0) * delta, 0.0, 100.0)
+	ruido = clampf(ruido + (esfuerzo * 3.0 - ruido * 0.12) * delta, 0.0, 100.0)
 	if esfuerzo > 0.25 and randf() < delta * 14.0:
 		var atras: Vector2 = tanque.position - tanque.frente() * 78.0
 		humo.soltar(atras + Vector2(randf_range(-22, 22), randf_range(-22, 22)), -tanque.frente() * 30.0, 14.0, 34.0, 1.1, Color(0.16, 0.16, 0.16, 0.4))
@@ -351,7 +353,10 @@ func _contacto(delta: float) -> void:
 			herir(1.35 * encima.x)
 
 func herir(dano: float) -> void:
-	tanque.integridad -= dano * (1.0 - float(tanque.v.blindaje))
+	var real := dano * (1.0 - float(tanque.v.blindaje))
+	dano_total += real
+	if not invulnerable:
+		tanque.integridad -= real
 	herida.color.a = minf(0.4, herida.color.a + dano * 0.012)
 	if dano > 20.0:
 		sacudida = maxf(sacudida, 14.0)
@@ -410,7 +415,7 @@ func _armas(delta: float) -> void:
 			fuego.trazo(desde.lerp(hasta, 0.25), hasta, 2.5, 0.06, Color(1.0, 0.8, 0.45, 0.9))
 			fuego.soltar(desde, Vector2.ZERO, 14.0, 0.0, 0.05, FUEGO)
 			sonido("ametralladora", -11.0)
-			ruido = minf(100.0, ruido + 0.25)
+			ruido = minf(100.0, ruido + 0.12)
 	for i in range(proyectiles.size() - 1, -1, -1):
 		var p := proyectiles[i]
 		var antes: Vector2 = p.p
@@ -449,7 +454,7 @@ func _canon() -> void:
 	var fuerza := float(v.retroceso)
 	sacudida = maxf(sacudida, fuerza * 0.7)
 	golpe_camara = -d * fuerza * 2.4
-	ruido = minf(100.0, ruido + 7.0)
+	ruido = minf(100.0, ruido + 5.0)
 	sonido("canon", 2.0, 130.0 / (float(v.dano) + 10.0))
 	destellos.append(Vector4(boca.x, boca.y, 620.0, 0.16))
 	for i in 7:

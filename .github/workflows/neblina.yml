@@ -4,7 +4,7 @@ on:
     branches: [neblina]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   juego:
     runs-on: ubuntu-latest
@@ -27,15 +27,17 @@ jobs:
       - name: Partida automática
         run: |
           mkdir -p pruebas
-          timeout 1200 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x720 --fixed-fps 30 -- --prueba 2>&1 | tee pruebas/registro.txt || true
+          timeout 1200 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x720 --fixed-fps 30 -- --prueba --recorrido 2>&1 | tee pruebas/registro.txt || true
           ls -la pruebas
           if grep -E "SCRIPT ERROR|SHADER ERROR|Parse Error" pruebas/registro.txt; then exit 1; fi
           grep -qE "RESULTADO|LIMITE" pruebas/registro.txt
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: pruebas
-          path: pruebas
+      - name: Publicar capturas en la rama pruebas
+        if: always()
+        run: |
+          mkdir /tmp/c && cp -r pruebas/. /tmp/c && cd /tmp/c && git init -q -b pruebas
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Capturas de la prueba automática"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pruebas
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - name: Compilar APK
