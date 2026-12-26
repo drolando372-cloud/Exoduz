@@ -1,0 +1,4 @@
+[
+{"name":"Cañón de Pulsos Pesado","kind":"bolt","text":"Esferas de plasma que perforan la marea y estallan al final.","color":"fbbf24","sound":"shotgun","damage":62,"rate":3.0,"range":900,"reload":1.6,"mag":24,"kick":9,"price":0},
+{"name":"Onda Sísmica","kind":"wave","text":"Un frente de choque que arrasa todo en abanico.","color":"fb923c","sound":"plasma","damage":105,"rate":1.1,"range":620,"reload":1.8,"mag":8,"kick":16,"price":900}
+]
