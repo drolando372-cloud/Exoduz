@@ -13,6 +13,7 @@ var _cola: Array[Dictionary] = []
 var _rodeos := {}
 var _nidos := {}
 var _goteo := 0.0
+var _coloso := 8.0
 
 func _bocas(minimo: float, maximo: float) -> Array[Vector2]:
 	var lista: Array[Vector2] = []
@@ -53,7 +54,10 @@ func _continuo(delta: float, cada: float, cuantas: int, tope: int) -> void:
 	_goteo = cada
 	var bocas := _bocas(900.0, 2100.0)
 	if not bocas.is_empty():
-		_encolar(bocas.pick_random(), cuantas, 0.0, [0.0, 0.0, 1.0, -1.0].pick_random())
+		_coloso -= cada
+		_encolar(bocas.pick_random(), cuantas, 0.0, [0.0, 0.0, 1.0, -1.0].pick_random(), _coloso <= 0.0)
+		if _coloso <= 0.0:
+			_coloso = 13.0
 
 func _llevar_ritmo(delta: float) -> void:
 	reloj -= delta
@@ -69,13 +73,13 @@ func _llevar_ritmo(delta: float) -> void:
 			ritmo = Ritmo.AVISO
 			reloj = 4.0
 			var avance := clampf(op.tanque.position.x / op.mundo.largo, 0.0, 1.0)
-			tamano = int(lerpf(230.0, 950.0, avance) * (0.8 + op.ruido / 250.0) * (1.0 + 0.05 * numero))
+			tamano = int(lerpf(620.0, 1900.0, avance) * (0.8 + op.ruido / 250.0) * (1.0 + 0.05 * numero))
 			_cola.clear()
 			var ultimo := bocas.size() - 1
-			_encolar(bocas[0], int(tamano * 0.34), 4.0, 0.0, numero >= 2)
+			_encolar(bocas[0], int(tamano * 0.34), 4.0, 0.0, numero >= 2 or avance > 0.3)
 			_encolar(bocas[mini(1, ultimo)], int(tamano * 0.2), 7.0, 1.0)
 			_encolar(bocas[mini(2, ultimo)], int(tamano * 0.2), 9.0, -1.0)
-			_encolar(bocas[mini(1, ultimo)], int(tamano * 0.26), 27.0, 0.0)
+			_encolar(bocas[mini(1, ultimo)], int(tamano * 0.26), 22.0, 0.0, avance > 0.5)
 			op.sonido("aullido", 0.0)
 			op.tablero.alertar(bocas[0])
 		Ritmo.AVISO:
@@ -105,7 +109,7 @@ func _emitir(delta: float) -> void:
 		if c.t > 0.0:
 			continue
 		if c.g < 0:
-			c.g = op.marea.nueva_manada(op.marea.ATACA if c.f == 0.0 else op.marea.RODEA, op.tanque.position, randf_range(0.92, 1.12))
+			c.g = op.marea.nueva_manada(op.marea.ATACA if c.f == 0.0 else op.marea.RODEA, op.tanque.position, randf_range(0.95, 1.15) if c.f == 0.0 else 1.3)
 			if c.g < 0:
 				continue
 			if c.f != 0.0:
@@ -150,6 +154,14 @@ func _guiar(delta: float) -> void:
 # Manadas dormidas en el camino: el ruido las despierta.
 func _despertar() -> void:
 	var tanque: Vector2 = op.tanque.position
+	# Cada grieta tiene su guardia: sale en cuanto te acercas.
+	for grieta: Dictionary in op.grietas(0):
+		if not grieta.has("guardia") and tanque.distance_to(grieta.p) < 1000.0:
+			grieta["guardia"] = true
+			_encolar(grieta.p, 260 if grieta.grupo == 1 else 420, 0.0, 0.0, grieta.p.x > 5000.0)
+			_encolar(grieta.p, 160, 9.0, 1.0)
+			op.sonido("aullido", -2.0, 1.15)
+			op.tablero.alertar(grieta.p)
 	for i in op.mundo.nidos.size():
 		var nido: Dictionary = op.mundo.nidos[i]
 		var lejos := tanque.distance_to(nido.p)

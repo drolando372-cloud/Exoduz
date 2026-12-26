@@ -53,6 +53,9 @@ func _draw() -> void:
 	_barra(Vector2(48, 46), 260, vida, Estilo.ROJO if vida < 0.3 else Color("8fa36a"), "INTEGRIDAD %d" % ceili(t.integridad))
 	_barra(Vector2(330, 46), 150, op.ruido / 100.0, Estilo.SODIO, "RUIDO")
 	var fuente := ThemeDB.fallback_font
+	if op.fase != op.Fase.CALMA:
+		var estado: Array = [["CALMA", Color("8fb7a6")], ["ALGO SE ACERCA", Estilo.SODIO], ["OLEADA", Estilo.ROJO]][op.manadas.ritmo if op.fase < op.Fase.ASEDIO else 2]
+		draw_string(fuente, Vector2(48, 122), estado[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, estado[1])
 	var datos := "Marea %d   Abatidos %d   Sin asegurar: %d cr, %d al   FPS %d" % [op.marea.cantidad, op.bajas, op.botin.creditos, op.botin.aleacion, Engine.get_frames_per_second()]
 	draw_string(fuente, Vector2(48, size.y - 14), datos, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Estilo.GRIS)
 	# Avance por el Corredor.

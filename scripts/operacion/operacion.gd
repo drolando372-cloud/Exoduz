@@ -260,7 +260,7 @@ func _process(delta: float) -> void:
 	_estaciones(delta)
 	var vista := Rect2(camara.position - get_viewport_rect().size * 0.5 / ZOOM, get_viewport_rect().size / ZOOM)
 	var antes := Time.get_ticks_usec()
-	marea.avanzar(delta, tanque.position, 150.0, tanque.mira(), float(tanque.v.vision), vista)
+	marea.avanzar(delta, tanque.position, 172.0, tanque.mira(), float(tanque.v.vision), vista)
 	logica += (Time.get_ticks_usec() - antes) / 1000.0
 	pico_marea = maxi(pico_marea, marea.cantidad)
 	_contacto(delta)

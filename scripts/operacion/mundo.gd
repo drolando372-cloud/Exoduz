@@ -49,7 +49,7 @@ func _poblar() -> void:
 	var azar := RandomNumberGenerator.new()
 	azar.seed = 1986
 	for g: Array in datos.grietas:
-		var grieta := _poner("grieta", Vector2(g[0], g[1]), 0.0, 460.0, 1500.0, false)
+		var grieta := _poner("grieta", Vector2(g[0], g[1]), 0.0, 460.0, 2100.0, false)
 		grieta["grupo"] = int(g[2])
 	for clave: String in ["puesto_1", "puesto_2"]:
 		_poner("puesto_control", Vector2(datos[clave][0], datos[clave][1]), 0.0, 560.0, INF, false)
@@ -98,7 +98,7 @@ func _poblar() -> void:
 	while nx < largo - 2500.0:
 		var lejos_puesto: bool = absf(nx - float(datos.puesto_1[0])) > 900.0 and absf(nx - float(datos.generador[0])) > 900.0
 		if lejos_puesto:
-			nidos.append({"p": Vector2(nx, centro + azar.randf_range(-650.0, 650.0)), "n": azar.randi_range(40, 95), "hecho": false})
+			nidos.append({"p": Vector2(nx, centro + azar.randf_range(-650.0, 650.0)), "n": azar.randi_range(90, 210), "hecho": false})
 		nx += azar.randf_range(1100.0, 1700.0)
 	# Tráfico abandonado.
 	var x := 1100.0
