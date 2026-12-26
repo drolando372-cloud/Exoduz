@@ -56,6 +56,8 @@ var pico_marea := 0
 var cuadros := 0
 var suma_delta := 0.0
 var peor_delta := 0.0
+var atajo := 0.0
+var logica := 0.0
 var dano_total := 0.0
 var invulnerable := false
 
@@ -135,11 +137,11 @@ func en_pantalla(p: Vector2) -> Vector2:
 func objetivo() -> String:
 	match fase:
 		Fase.AVANCE:
-			return "Destruye la grieta que alimenta la marea"
+			return "Destruye las grietas que alimentan la marea · quedan %d" % _grietas(1).size()
 		Fase.SELLADA:
 			return "Puerta abierta: llega al puesto de control"
 		Fase.CARRETERA:
-			return "Enciende el generador de la puerta sur · desvío opcional al norte"
+			return "Enciende el generador" + (" · opcional: sella la grieta del patio norte" if not _grietas(2).is_empty() else "")
 		Fase.CALMA:
 			return "…"
 		Fase.ASEDIO:
@@ -151,7 +153,14 @@ func objetivo() -> String:
 func meta() -> Vector2:
 	match fase:
 		Fase.AVANCE:
-			return _punto("grieta")
+			var mejor := tanque.position
+			var minimo := INF
+			for g in _grietas(1):
+				var d: float = tanque.position.distance_to(g.p)
+				if d < minimo:
+					minimo = d
+					mejor = g.p
+			return mejor
 		Fase.SELLADA:
 			return _punto("puesto_1") + Vector2(0, 420)
 		Fase.CARRETERA, Fase.CALMA, Fase.ASEDIO:
@@ -160,20 +169,24 @@ func meta() -> Vector2:
 
 func hitos() -> Array:
 	var lista := []
-	for clave: String in ["grieta", "puesto_1", "generador", "puesto_2"]:
+	for o: Dictionary in mundo.objetos:
+		if o.tipo == "grieta":
+			lista.append([o.p.x / mundo.largo, Color("5fe0b0") if o.vivo else Estilo.GRIS])
+	for clave: String in ["puesto_1", "generador", "puesto_2"]:
 		var x := _punto(clave).x
-		var color := Estilo.GRIS if x < tanque.position.x else (Color("7fd6a8") if clave.begins_with("puesto") else Estilo.ROJO)
+		var color := Estilo.GRIS if x < tanque.position.x else (Color("d9d6c8") if clave.begins_with("puesto") else Estilo.ROJO)
 		lista.append([x / mundo.largo, color])
 	return lista
 
 func _punto(clave: String) -> Vector2:
 	return Vector2(mundo.datos[clave][0], mundo.datos[clave][1])
 
-func _objeto(tipo: String) -> Dictionary:
+func _grietas(grupo: int) -> Array[Dictionary]:
+	var vivas: Array[Dictionary] = []
 	for o: Dictionary in mundo.objetos:
-		if o.tipo == tipo:
-			return o
-	return {}
+		if o.tipo == "grieta" and o.vivo and (grupo == 0 or o.grupo == grupo):
+			vivas.append(o)
+	return vivas
 
 func _avanzar_fase(delta: float) -> void:
 	match fase:
@@ -191,7 +204,7 @@ func _avanzar_fase(delta: float) -> void:
 			cuenta -= delta
 			if cuenta <= 0.0:
 				fase = Fase.ASEDIO
-				cuenta = float(mundo.datos.asedio_segundos)
+				cuenta = float(mundo.datos.asedio_segundos) - atajo
 				coloso_en = 12.0
 				principal.sonido.silencio(false)
 				sonido("sirena", 2.0)
@@ -204,7 +217,7 @@ func _avanzar_fase(delta: float) -> void:
 			if cuenta <= 0.0:
 				fase = Fase.ABIERTA
 				abiertas = 2
-				tablero.radio("Puerta sur abierta. ¡Salga de ahí!")
+				tablero.radio("Puerta abierta. ¡Salga de ahí!")
 				sonido("radio")
 		Fase.ABIERTA:
 			if tanque.position.distance_to(_punto("puesto_2")) < 640.0:
@@ -223,7 +236,7 @@ func _puesto(final: bool) -> void:
 	tanque.integridad = minf(tanque.maxima, tanque.integridad + tanque.maxima * 0.6)
 	artilleria = RECARGA_ARTILLERIA
 	_mostrar("PUESTO DE CONTROL", "Botín asegurado: %d créditos y %d de aleación.\nVehículo reparado y artillería lista.\n\nSi sigues, todo vale un 25 %% más, pero puedes perder la mitad." % [asegurado.creditos, asegurado.aleacion], [
-		["SEGUIR HACIA EL SUR", _cerrar_panel, true],
+		["SEGUIR AVANZANDO", _cerrar_panel, true],
 		["Salir con lo asegurado", _terminar.bind("RETIRADA ORDENADA", "Volviste con vida. Otros no.", false), false]])
 
 # --- Bucle ---
@@ -239,7 +252,9 @@ func _process(delta: float) -> void:
 	_mover_tanque(delta)
 	_dirigir_marea(delta)
 	var vista := Rect2(camara.position - get_viewport_rect().size * 0.5 / ZOOM, get_viewport_rect().size / ZOOM)
+	var antes := Time.get_ticks_usec()
 	marea.avanzar(delta, tanque.position, 128.0, tanque.mira(), float(tanque.v.vision), vista)
+	logica += (Time.get_ticks_usec() - antes) / 1000.0
 	pico_marea = maxi(pico_marea, marea.cantidad)
 	_contacto(delta)
 	colosos.avanzar(delta)
@@ -308,12 +323,13 @@ func _dirigir_marea(delta: float) -> void:
 			ritmo = 0.0
 		Fase.ASEDIO:
 			quiere = 3800.0
-			ritmo = 240.0
+			ritmo = 190.0
 		Fase.ABIERTA:
 			quiere = 2600.0
 			ritmo = 120.0
-	var grieta := _objeto("grieta")
-	if grieta.vivo and tanque.position.distance_to(grieta.p) < 1700.0:
+	for grieta in _grietas(0):
+		if tanque.position.distance_to(grieta.p) > 1700.0:
+			continue
 		espera_marea += 26.0 * delta
 		while espera_marea >= 1.0 and marea.cantidad < 2600:
 			espera_marea -= 1.0
@@ -347,17 +363,17 @@ func _contacto(delta: float) -> void:
 			sonido("golpe", -8.0)
 	mordida -= delta
 	if mordida <= 0.0:
-		var encima: Vector2i = marea.golpear(tanque.position, tanque.position, 74.0, 0.0, 14)
+		var encima: Vector2i = marea.golpear(tanque.position, tanque.position, 74.0, 0.0, 12)
 		if encima.x > 0:
 			mordida = 0.4
-			herir(1.35 * encima.x)
+			herir(0.95 * encima.x)
 
 func herir(dano: float) -> void:
 	var real := dano * (1.0 - float(tanque.v.blindaje))
 	dano_total += real
 	if not invulnerable:
 		tanque.integridad -= real
-	herida.color.a = minf(0.4, herida.color.a + dano * 0.012)
+	herida.color.a = maxf(herida.color.a, 0.3 if dano > 20.0 else 0.07)
 	if dano > 20.0:
 		sacudida = maxf(sacudida, 14.0)
 		sonido("golpe", 3.0, 0.7)
@@ -495,7 +511,7 @@ func romper(o: Dictionary) -> void:
 			o.solido = false
 		"ambulancia":
 			botin.creditos += 15
-			tanque.integridad = minf(tanque.maxima, tanque.integridad + 25.0)
+			tanque.integridad = minf(tanque.maxima, tanque.integridad + 60.0)
 			sonido("golpe", 2.0, 0.8)
 			sacudida = maxf(sacudida, 8.0)
 		"contenedor":
@@ -504,11 +520,18 @@ func romper(o: Dictionary) -> void:
 			sonido("golpe", 2.0, 0.6)
 		"grieta":
 			explotar(o.p, 460.0, 400.0, true)
-			fase = Fase.SELLADA
-			abiertas = 1
 			botin.creditos += 150
 			botin.aleacion += 10
-			tablero.radio("Grieta sellada. Las lecturas bajan en la zona. Puerta norte abierta.")
+			if o.grupo == 2:
+				atajo = 25.0
+				botin.aleacion += 20
+				tablero.radio("Grieta del patio sellada. El próximo asedio durará menos.")
+			elif _grietas(1).is_empty():
+				fase = Fase.SELLADA
+				abiertas = 1
+				tablero.radio("Última grieta del tramo sellada. Puerta abierta, continúe.")
+			else:
+				tablero.radio("Una menos. Hay otra lectura cerca, siga la señal.")
 			sonido("radio")
 
 func _pedir_artilleria(desvio: Vector2) -> void:
@@ -530,7 +553,7 @@ func _ambientar(delta: float) -> void:
 	var delante: Vector2 = tanque.mira() * 150.0
 	camara.position = camara.position.lerp(tanque.position + delante, minf(1.0, 4.0 * delta))
 	camara.offset = golpe_camara + Vector2(randf_range(-sacudida, sacudida), randf_range(-sacudida, sacudida))
-	var baja: float = 0.14 * (0.6 + 0.4 * sin(tiempo * 5.0)) if tanque.integridad < tanque.maxima * 0.3 else 0.0
+	var baja: float = 0.10 * (0.6 + 0.4 * sin(tiempo * 5.0)) if tanque.integridad < tanque.maxima * 0.3 else 0.0
 	herida.color.a = maxf(baja, herida.color.a - delta * 0.8)
 	chasquido -= delta
 	if chasquido <= 0.0:
@@ -546,8 +569,7 @@ func _ambientar(delta: float) -> void:
 			destellos.remove_at(i)
 		elif luces.size() < 7:
 			luces.append(Vector4(d.x, d.y, d.z, minf(1.0, d.w * 6.0)))
-	var grieta := _objeto("grieta")
-	if grieta.vivo:
+	for grieta in _grietas(0):
 		luces.append(Vector4(grieta.p.x, grieta.p.y, 520.0, 0.75))
 	for clave: String in ["puesto_1", "puesto_2"]:
 		var p := _punto(clave)
@@ -618,7 +640,7 @@ func _mostrar(titulo: String, texto: String, opciones: Array) -> void:
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 
 func resumen() -> String:
-	return "Tiempo %d:%02d · Abatidos %d · Colosos %d\nMarea máxima %d · FPS medio %d · peor cuadro %d ms" % [int(tiempo) / 60, int(tiempo) % 60, bajas, grandes, pico_marea, roundi(cuadros / maxf(suma_delta, 0.01)), roundi(peor_delta * 1000.0)]
+	return "Tiempo %d:%02d · Abatidos %d · Colosos %d\nMarea máxima %d · FPS medio %d · peor cuadro %d ms · lógica %.1f ms" % [int(tiempo) / 60, int(tiempo) % 60, bajas, grandes, pico_marea, roundi(cuadros / maxf(suma_delta, 0.01)), roundi(peor_delta * 1000.0), logica / maxi(cuadros, 1)]
 
 func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	terminado = true

@@ -44,7 +44,9 @@ func _poner(tipo: String, donde: Vector2, giro: float, ancho: float, vida: float
 func _poblar() -> void:
 	var azar := RandomNumberGenerator.new()
 	azar.seed = 1986
-	_poner("grieta", Vector2(datos.grieta[0], datos.grieta[1]), 0.0, 460.0, 1500.0, false)
+	for g: Array in datos.grietas:
+		var grieta := _poner("grieta", Vector2(g[0], g[1]), 0.0, 460.0, 1500.0, false)
+		grieta["grupo"] = int(g[2])
 	for clave: String in ["puesto_1", "puesto_2"]:
 		_poner("puesto_control", Vector2(datos[clave][0], datos[clave][1]), 0.0, 560.0, INF, false)
 	_poner("generador", Vector2(datos.generador[0], datos.generador[1]), 0.3, 150.0, INF)
@@ -58,7 +60,15 @@ func _poblar() -> void:
 			x += MURO
 		for i in int((patio.x1 - patio.x0) / 480.0):
 			var donde := Vector2(patio.x0 + 260.0 + i * 480.0, azar.randf_range(patio.y0 + 180.0, patio.y1 - 260.0))
-			_poner("contenedor", donde, azar.randf_range(-0.5, 0.5), 290.0, 420.0)
+			var tapado := false
+			for g: Array in datos.grietas:
+				if donde.distance_to(Vector2(g[0], g[1])) < 480.0:
+					tapado = true
+			if not tapado:
+				_poner("contenedor", donde, azar.randf_range(-0.5, 0.5), 290.0, 420.0)
+	# Ambulancias de auxilio junto al generador.
+	for desvio: Vector2 in [Vector2(-520, -420), Vector2(560, 380), Vector2(-300, 560)]:
+		_poner("ambulancia", Vector2(datos.generador[0], datos.generador[1]) + desvio, azar.randf() * TAU, 165.0, 60.0)
 	# Laterales de las puertas; el paso central se abre con el objetivo.
 	for puerta in puertas:
 		for y: float in [y0 + 150.0, y0 + 450.0, y1 - 450.0, y1 - 150.0]:
@@ -67,7 +77,10 @@ func _poblar() -> void:
 	var x := 1100.0
 	while x < largo - 1800.0:
 		var libre := true
-		for clave: String in ["grieta", "puesto_1", "puesto_2", "generador"]:
+		for g: Array in datos.grietas:
+			if int(g[1]) == 3000 and absf(x - float(g[0])) < 620.0:
+				libre = false
+		for clave: String in ["puesto_1", "puesto_2", "generador"]:
 			if absf(x - float(datos[clave][0])) < 620.0:
 				libre = false
 		for puerta in puertas:

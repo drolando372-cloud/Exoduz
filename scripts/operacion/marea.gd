@@ -41,6 +41,7 @@ func _ready() -> void:
 	for i in 32:
 		vaiven[i] = sin(TAU * i / 32.0)
 	texture = Datos.arte("rastrero")
+	self_modulate = Color(0.9, 0.88, 0.86)
 	multimesh = _malla(MAXIMO, Vector2(62, 36))
 	cuerpos = MultiMeshInstance2D.new()
 	cuerpos.texture = texture

@@ -5,7 +5,7 @@ var principal: Node
 var _t := 0.0
 var _foto := 0
 var _proxima := 0.0
-var _limite := 420.0
+var _limite := 520.0
 var _ancla := Vector2.ZERO
 var _reloj := 0.0
 var _rodeo := 0.0
