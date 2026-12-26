@@ -5,6 +5,8 @@ var op: Node
 var _radio: Label
 var _objetivo: Label
 var _resto := 0.0
+var _alerta := 0.0
+var _peligro := Vector2.ZERO
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -28,7 +30,12 @@ func radio(mensaje: String) -> void:
 	_radio.visible_ratio = 0.0
 	_resto = 3.0 + mensaje.length() * 0.055
 
+func alertar(donde: Vector2) -> void:
+	_alerta = 4.5
+	_peligro = donde
+
 func _process(delta: float) -> void:
+	_alerta -= delta
 	_resto -= delta
 	_radio.visible_ratio = minf(1.0, _radio.visible_ratio + delta * 1.4)
 	_radio.modulate.a = clampf(_resto, 0.0, 1.0)
@@ -61,6 +68,17 @@ func _draw() -> void:
 	if t.recarga > 0.0:
 		var centro: Vector2 = op.en_pantalla(t.position)
 		draw_arc(centro, 86.0, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - t.recarga / t.v.recarga), 40, Color(Estilo.SODIO, 0.55), 4.0)
+	# Cinta de la ametralladora.
+	var bajo: Vector2 = op.en_pantalla(t.position) + Vector2(-46, 98)
+	var llena: float = t.cinta / float(t.v.mg_cinta) if t.recarga_mg <= 0.0 else 1.0 - t.recarga_mg / t.v.mg_recarga
+	draw_rect(Rect2(bajo, Vector2(92, 5)), Color(0, 0, 0, 0.5))
+	draw_rect(Rect2(bajo, Vector2(92.0 * llena, 5)), Color(Estilo.HUESO if t.recarga_mg <= 0.0 else Estilo.ROJO, 0.75))
+	# Aviso del lado por donde llega la oleada.
+	if _alerta > 0.0:
+		var hacia: float = (_peligro - t.position).angle()
+		var pulso := 0.45 + 0.4 * sin(_alerta * 9.0)
+		for i in 3:
+			draw_arc(op.en_pantalla(t.position), 190.0 + i * 16.0, hacia - 0.3, hacia + 0.3, 18, Color(Estilo.ROJO, pulso * (1.0 - i * 0.25)), 6.0)
 	# Flecha hacia el objetivo cuando queda fuera de la vista.
 	var meta: Vector2 = op.meta()
 	var lejos: Vector2 = meta - t.position

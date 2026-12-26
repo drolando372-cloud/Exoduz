@@ -1,6 +1,41 @@
-{"id":"m4a3e8","nombre":"M4A3E8 Easy Eight","nacion":"Estados Unidos","clase":"Medio","tier":1,
-"casco":"m4_casco","torreta":"m4_torreta","anillo":[5,0],"pivote":[-101,0],"boca":331,
-"integridad":440,"blindaje":0.16,"velocidad":185,"aceleracion":140,"giro":1.6,"giro_torreta":3.0,"embestida":55,
-"calibre":"76 mm","dano":118,"recarga":1.25,"alcance":980,"radio":128,"penetracion":3,"retroceso":13,
-"mg_dano":15,"mg_cadencia":9.0,"mg_alcance":440,"vision":880,
-"texto":"Buena cadencia y óptica. Dispara más seguido y ve más lejos entre la niebla."}
+{
+ "id": "m4a3e8",
+ "nombre": "M4A3E8 Easy Eight",
+ "nacion": "Estados Unidos",
+ "clase": "Medio",
+ "tier": 1,
+ "casco": "m4_casco",
+ "torreta": "m4_torreta",
+ "anillo": [
+  5,
+  0
+ ],
+ "pivote": [
+  -101,
+  0
+ ],
+ "boca": 331,
+ "integridad": 480,
+ "blindaje": 0.16,
+ "velocidad": 205,
+ "aceleracion": 310,
+ "giro": 2.9,
+ "giro_torreta": 4.0,
+ "embestida": 55,
+ "calibre": "76 mm",
+ "dano": 118,
+ "recarga": 1.25,
+ "alcance": 980,
+ "radio": 128,
+ "penetracion": 3,
+ "retroceso": 13,
+ "mg_dano": 20,
+ "mg_cadencia": 12,
+ "mg_alcance": 600,
+ "vision": 880,
+ "texto": "Buena cadencia y óptica. Dispara más seguido y ve más lejos entre la niebla.",
+ "motor": "motor_m4",
+ "sonido": "canon_m4",
+ "mg_cinta": 140,
+ "mg_recarga": 3.4
+}

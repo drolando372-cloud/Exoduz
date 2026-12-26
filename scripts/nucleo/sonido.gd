@@ -1,8 +1,8 @@
 extends Node
 
-const NOMBRES := ["canon", "ametralladora", "explosion", "chasquidos", "muerte", "rugido", "sirena", "golpe", "radio", "recarga"]
+const NOMBRES := ["canon_t34", "canon_m4", "cinta", "aullido", "taller", "ametralladora", "explosion", "chasquidos", "muerte", "rugido", "sirena", "golpe", "radio", "recarga"]
 # Milisegundos mínimos entre dos repeticiones del mismo sonido.
-const PAUSA := {"ametralladora": 60, "muerte": 70, "golpe": 160, "explosion": 90, "chasquidos": 900}
+const PAUSA := {"taller": 900, "ametralladora": 60, "muerte": 70, "golpe": 160, "explosion": 90, "chasquidos": 900}
 var activo := true
 var _sonidos := {}
 var _voces: Array[AudioStreamPlayer] = []
@@ -17,7 +17,6 @@ func _ready() -> void:
 	for i in 14:
 		_voces.append(_voz())
 	_motor = _voz()
-	_motor.stream = load("res://sonido/motor.wav")
 	_motor.finished.connect(_motor.play)
 	_ambiente = _voz()
 	_ambiente.stream = load("res://sonido/ambiente.wav")
@@ -46,15 +45,19 @@ func tocar(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> void:
 	voz.pitch_scale = tono * randf_range(0.93, 1.07)
 	voz.play()
 
+func elegir_motor(nombre: String) -> void:
+	_motor.stop()
+	_motor.stream = load("res://sonido/%s.wav" % nombre)
+
 # esfuerzo: 0 al ralentí, 1 a fondo; negativo apaga el motor.
 func motor(esfuerzo: float) -> void:
-	if esfuerzo < 0.0:
+	if esfuerzo < 0.0 or _motor.stream == null:
 		_motor.stop()
 		return
 	if not _motor.playing:
 		_motor.play()
-	_motor.pitch_scale = 0.75 + 0.65 * esfuerzo
-	_motor.volume_db = lerpf(-20.0, -11.0, esfuerzo)
+	_motor.pitch_scale = lerpf(_motor.pitch_scale, 0.62 + 0.75 * esfuerzo, 0.12)
+	_motor.volume_db = lerpf(-15.0, -6.0, esfuerzo)
 
 func silencio(valor: bool) -> void:
 	create_tween().tween_property(_ambiente, "volume_db", -50.0 if valor else -13.0, 0.6)

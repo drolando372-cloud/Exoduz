@@ -1,13 +1,15 @@
-# Enjambre masivo: datos en bloque, cuadrícula local y un solo MultiMesh.
+# Enjambre masivo organizado en manadas: datos en bloque y un solo dibujo.
 extends MultiMeshInstance2D
 
 const MAXIMO := 5000
 const CELDA := 32.0
 const LADO := 112
 const CUERPOS := 700
+const MANADAS := 64
+const DATO := 12
+enum { DUERME, RODEA, ATACA, HUYE }
 
 var cantidad := 0
-var devueltos := 0
 var pos := PackedVector2Array()
 var vel := PackedVector2Array()
 var cara := PackedVector2Array()
@@ -15,15 +17,25 @@ var vida := PackedFloat32Array()
 var espera := PackedFloat32Array()
 var talla := PackedFloat32Array()
 var visto := PackedByteArray()
+var grupo := PackedInt32Array()
 var cabeza := PackedInt32Array()
 var sigue := PackedInt32Array()
 var memoria := PackedFloat32Array()
 var vaiven := PackedFloat32Array()
+# Una fila por manada.
+var modo := PackedInt32Array()
+var meta := PackedVector2Array()
+var brio := PackedFloat32Array()
+var vivos := PackedInt32Array()
+var inicial := PackedInt32Array()
+var centro := PackedVector2Array()
 var origen := Vector2.ZERO
 var cuadro := 0
+var reloj := 0.0
 var caidos: Array[Vector4] = []
 var cuerpos: MultiMeshInstance2D
 var _cuerpo := 0
+var _vuelos: Array[Dictionary] = []
 
 func _ready() -> void:
 	pos.resize(MAXIMO)
@@ -33,26 +45,41 @@ func _ready() -> void:
 	espera.resize(MAXIMO)
 	talla.resize(MAXIMO)
 	visto.resize(MAXIMO)
+	grupo.resize(MAXIMO)
 	sigue.resize(MAXIMO)
 	cabeza.resize(LADO * LADO)
 	cabeza.fill(-1)
-	memoria.resize(MAXIMO * 8)
+	memoria.resize(MAXIMO * DATO)
+	modo.resize(MANADAS)
+	meta.resize(MANADAS)
+	brio.resize(MANADAS)
+	vivos.resize(MANADAS)
+	inicial.resize(MANADAS)
+	centro.resize(MANADAS)
 	vaiven.resize(32)
 	for i in 32:
 		vaiven[i] = sin(TAU * i / 32.0)
-	texture = Datos.arte("rastrero")
-	self_modulate = Color(0.9, 0.88, 0.86)
-	multimesh = _malla(MAXIMO, Vector2(62, 36))
+	texture = Datos.arte("rastrero_hoja")
+	self_modulate = Color(0.92, 0.9, 0.88)
+	material = _pintura()
+	multimesh = _malla(MAXIMO)
 	cuerpos = MultiMeshInstance2D.new()
 	cuerpos.texture = texture
-	cuerpos.multimesh = _malla(CUERPOS, Vector2(60, 40))
-	cuerpos.modulate = Color(0.42, 0.24, 0.25, 0.9)
+	cuerpos.material = _pintura()
+	cuerpos.multimesh = _malla(CUERPOS)
+	cuerpos.modulate = Color(0.5, 0.27, 0.27, 0.92)
 
-func _malla(total: int, tamano: Vector2) -> MultiMesh:
+func _pintura() -> ShaderMaterial:
+	var pintura := ShaderMaterial.new()
+	pintura.shader = load("res://scripts/operacion/criatura.gdshader")
+	return pintura
+
+func _malla(total: int) -> MultiMesh:
 	var forma := QuadMesh.new()
-	forma.size = tamano
+	forma.size = Vector2(76, 57)
 	var malla := MultiMesh.new()
 	malla.transform_format = MultiMesh.TRANSFORM_2D
+	malla.use_custom_data = true
 	malla.mesh = forma
 	malla.instance_count = total
 	malla.visible_instance_count = 0
@@ -60,16 +87,31 @@ func _malla(total: int, tamano: Vector2) -> MultiMesh:
 	malla.custom_aabb = AABB(Vector3(-4000, -4000, -10), Vector3(40000, 16000, 20))
 	return malla
 
-func nacer(donde: Vector2, aguante: float) -> void:
-	if cantidad >= MAXIMO:
+func nueva_manada(como: int, hacia: Vector2, rapidez: float) -> int:
+	for g in MANADAS:
+		if vivos[g] <= 0:
+			modo[g] = como
+			meta[g] = hacia
+			brio[g] = rapidez
+			vivos[g] = 0
+			inicial[g] = 0
+			centro[g] = hacia
+			return g
+	return -1
+
+func nacer(donde: Vector2, aguante: float, g: int) -> void:
+	if cantidad >= MAXIMO or g < 0:
 		return
 	pos[cantidad] = donde
 	vel[cantidad] = Vector2.ZERO
-	cara[cantidad] = Vector2.RIGHT
+	cara[cantidad] = Vector2.from_angle(randf() * TAU)
 	vida[cantidad] = aguante
 	espera[cantidad] = 0.0
 	visto[cantidad] = 0
 	talla[cantidad] = randf_range(0.85, 1.2)
+	grupo[cantidad] = g
+	vivos[g] += 1
+	inicial[g] += 1
 	cantidad += 1
 
 func _quitar(i: int) -> void:
@@ -81,9 +123,19 @@ func _quitar(i: int) -> void:
 	espera[i] = espera[cantidad]
 	visto[i] = visto[cantidad]
 	talla[i] = talla[cantidad]
+	grupo[i] = grupo[cantidad]
+
+# Criaturas que siguen buscando pelea.
+func activas() -> int:
+	var total := 0
+	for g in MANADAS:
+		if vivos[g] > 0 and (modo[g] == RODEA or modo[g] == ATACA):
+			total += vivos[g]
+	return total
 
 func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, alcance: float, vista: Rect2) -> void:
 	cuadro += 1
+	reloj += delta
 	var i := 0
 	while i < cantidad:
 		if vida[i] <= 0.0:
@@ -91,37 +143,54 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 		else:
 			i += 1
 	cabeza.fill(-1)
+	vivos.fill(0)
+	centro.fill(Vector2.ZERO)
 	origen = objetivo - Vector2.ONE * CELDA * LADO * 0.5
 	var cerca := vista.grow(60.0)
 	var fase := cuadro % 3
-	var paso := cuadro >> 2
+	# La animación depende del tiempo, no de los cuadros por segundo.
+	var paso := int(reloj * 14.0)
 	var dibujados := 0
 	for k in cantidad:
 		var p := pos[k]
+		var g := grupo[k]
+		var m := modo[g]
+		vivos[g] += 1
+		centro[g] += p
 		if k % 3 == fase:
 			var hacia := objetivo - p
 			var lejos := hacia.length()
-			var dir := hacia / maxf(lejos, 0.001)
-			cara[k] = dir
-			if lejos > 2300.0:
-				# Muy lejos: vuelve a la reserva sin contar como baja.
+			if lejos > 2500.0 or (m == HUYE and lejos > 1350.0):
+				# Se pierde en la niebla sin contar como baja.
 				vida[k] = 0.0
-				devueltos += 1
+				vivos[g] -= 1
 				continue
-			if espera[k] > 0.0:
+			var dir := hacia / maxf(lejos, 0.001)
+			if m == DUERME:
+				vel[k] = Vector2.ZERO
+			elif espera[k] > 0.0:
 				espera[k] -= delta * 3.0
 				vel[k] = Vector2.ZERO
-			elif visto[k] == 0 and lejos < alcance and lejos > 260.0 and -dir.dot(faros) > 0.93:
+				cara[k] = dir
+			elif m == ATACA and visto[k] == 0 and lejos < alcance and lejos > 260.0 and -dir.dot(faros) > 0.93:
 				# La luz las paraliza un instante antes de lanzarse.
 				visto[k] = 1
 				espera[k] = randf_range(0.2, 0.65)
 				vel[k] = Vector2.ZERO
 			else:
-				var tiron := 0.72 + 0.5 * vaiven[(paso * 3 + k * 7) & 31]
-				if visto[k] == 1:
-					tiron *= 1.25
-				var rumbo := dir + dir.orthogonal() * vaiven[(paso + k * 5) & 31] * 0.55
-				if lejos < 58.0:
+				var tiron := 0.8 + 0.4 * vaiven[(paso + k * 7) & 31]
+				if m == RODEA and lejos > 230.0:
+					var ruta := meta[g] - p
+					if ruta.length_squared() > 8100.0:
+						dir = ruta.normalized()
+						tiron *= 1.2
+				elif m == HUYE:
+					dir = -dir
+					tiron *= 1.35
+				elif visto[k] == 1:
+					tiron *= 1.2
+				var rumbo := dir + dir.orthogonal() * vaiven[((paso >> 2) + k * 5) & 31] * 0.45
+				if lejos < 60.0 and m != HUYE:
 					rumbo = Vector2.ZERO
 				var c := p - origen
 				var cx := int(c.x / CELDA)
@@ -132,34 +201,48 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 					while otro >= 0 and vistos < 3:
 						var aparte := p - pos[otro]
 						var hueco := aparte.length_squared()
-						if hueco < 700.0 and hueco > 0.01:
+						if hueco < 760.0 and hueco > 0.01:
 							rumbo += aparte / sqrt(hueco) * 0.8
 						otro = sigue[otro]
 						vistos += 1
-				vel[k] = rumbo.limit_length(1.25) * rapidez * tiron
+				vel[k] = rumbo.limit_length(1.25) * rapidez * brio[g] * tiron
+				# El cuerpo gira poco a poco: así se ven las curvas.
+				var mira := cara[k].lerp(dir, 0.3)
+				cara[k] = mira.normalized() if mira.length_squared() > 0.01 else dir
 		p += vel[k] * delta
 		pos[k] = p
-		var g := p - origen
-		var gx := int(g.x / CELDA)
-		var gy := int(g.y / CELDA)
-		if g.x >= 0.0 and g.y >= 0.0 and gx < LADO and gy < LADO:
+		var q := p - origen
+		var gx := int(q.x / CELDA)
+		var gy := int(q.y / CELDA)
+		if q.x >= 0.0 and q.y >= 0.0 and gx < LADO and gy < LADO:
 			var celda := gy * LADO + gx
 			sigue[k] = cabeza[celda]
 			cabeza[celda] = k
 		if cerca.has_point(p):
 			var f := cara[k] * talla[k]
-			# Invertir el dibujo alterna las patas y simula la carrera.
-			var s := 1.0 if ((paso + k) & 2) == 0 or espera[k] > 0.0 else -1.0
-			var o := dibujados * 8
+			var dibujo := (paso + k * 3) & 7
+			if m == DUERME:
+				dibujo = 12 + (((paso >> 4) + k) & 1)
+			elif espera[k] > 0.0:
+				dibujo = 0
+			elif m != HUYE and p.distance_squared_to(objetivo) < 7800.0:
+				dibujo = 8 + (((paso >> 1) + k) & 3)
+			var o := dibujados * DATO
 			memoria[o] = f.x
-			memoria[o + 1] = -f.y * s
+			memoria[o + 1] = -f.y
 			memoria[o + 3] = p.x
 			memoria[o + 4] = f.y
-			memoria[o + 5] = f.x * s
+			memoria[o + 5] = f.x
 			memoria[o + 7] = p.y
+			memoria[o + 8] = float(dibujo)
+			memoria[o + 9] = 0.86 + 0.05 * float(k & 7)
 			dibujados += 1
+	for g in MANADAS:
+		if vivos[g] > 0:
+			centro[g] /= vivos[g]
 	multimesh.buffer = memoria
 	multimesh.visible_instance_count = dibujados
+	_volar(delta)
 
 # Daña hasta `limite` criaturas junto a un segmento. Devuelve [golpes, bajas].
 func golpear(a: Vector2, b: Vector2, radio: float, dano: float, limite: int) -> Vector2i:
@@ -178,6 +261,8 @@ func golpear(a: Vector2, b: Vector2, radio: float, dano: float, limite: int) -> 
 					golpes += 1
 					if dano > 0.0:
 						vida[k] -= dano
+						if modo[grupo[k]] == DUERME:
+							modo[grupo[k]] = ATACA
 						if vida[k] <= 0.0:
 							bajas += 1
 							caidos.append(Vector4(pos[k].x, pos[k].y, cara[k].angle(), talla[k]))
@@ -204,11 +289,30 @@ func cercana(donde: Vector2, radio: float) -> Vector2:
 				k = sigue[k]
 	return mejor
 
-# Deja un cadáver en el suelo; los más viejos se reemplazan.
+# Deja un cadáver; con empuje sale volando antes de quedar en el suelo.
 func dejar_cuerpo(c: Vector4, empuje: Vector2) -> void:
-	var giro := c.z + randf_range(-0.9, 0.9)
-	cuerpos.multimesh.set_instance_transform_2d(_cuerpo, Transform2D(giro, Vector2.ONE * c.w, 0.0, Vector2(c.x, c.y) + empuje))
-	_cuerpo = (_cuerpo + 1) % CUERPOS
-	cuerpos.multimesh.visible_instance_count = mini(CUERPOS, maxi(cuerpos.multimesh.visible_instance_count, _cuerpo))
-	if _cuerpo == 0:
-		cuerpos.multimesh.visible_instance_count = CUERPOS
+	var indice := _cuerpo
+	_cuerpo += 1
+	cuerpos.multimesh.visible_instance_count = maxi(cuerpos.multimesh.visible_instance_count, _cuerpo)
+	_cuerpo %= CUERPOS
+	cuerpos.multimesh.set_instance_custom_data(indice, Color(14.0 + float(randi() & 1), randf_range(0.8, 1.05), 0, 0))
+	var donde := Vector2(c.x, c.y)
+	_posar(indice, donde, c.z, c.w)
+	if empuje.length() > 40.0 and _vuelos.size() < 90:
+		_vuelos.append({"i": indice, "p": donde, "v": empuje * 3.2, "a": c.z, "w": randf_range(-9.0, 9.0), "s": c.w, "t": 0.0, "d": randf_range(0.28, 0.5)})
+	else:
+		_posar(indice, donde + empuje, c.z + randf_range(-0.6, 0.6), c.w)
+
+func _posar(indice: int, donde: Vector2, giro: float, escala: float) -> void:
+	cuerpos.multimesh.set_instance_transform_2d(indice, Transform2D(giro, Vector2.ONE * escala, 0.0, donde))
+
+func _volar(delta: float) -> void:
+	for i in range(_vuelos.size() - 1, -1, -1):
+		var v := _vuelos[i]
+		v.t += delta
+		v.p += v.v * delta
+		v.a += v.w * delta
+		var alto := sin(PI * minf(1.0, v.t / v.d))
+		_posar(v.i, v.p + Vector2(0, -26.0 * alto), v.a, v.s * (1.0 + 0.35 * alto))
+		if v.t >= v.d:
+			_vuelos.remove_at(i)

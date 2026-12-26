@@ -11,6 +11,9 @@ var centro := 0.0
 var patios: Array[Dictionary] = []
 var objetos: Array[Dictionary] = []
 var marcas: Array[Dictionary] = []
+var bocas: Array[Vector2] = []
+var nidos: Array[Dictionary] = []
+var huellas: Array[Vector3] = []
 var puertas: Array[float] = []
 var vista := Rect2()
 var suelo: Node2D
@@ -25,8 +28,9 @@ func _ready() -> void:
 	puertas = [float(datos.puerta_1), float(datos.puerta_2)]
 	for p: Dictionary in datos.patios:
 		patios.append(p)
-	for nombre: String in ["asfalto", "tierra", "borde", "muro", "cisterna", "ambulancia", "contenedor", "generador", "grieta", "puesto_control", "crater"]:
+	for nombre: String in ["asfalto", "tierra", "borde", "muro", "cisterna", "ambulancia", "contenedor", "generador", "grieta", "puesto_control", "crater", "muro_roto", "escombro"]:
 		_tex[nombre] = Datos.arte(nombre)
+	_tex["estacion"] = _tex.generador
 	suelo = Node2D.new()
 	suelo.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	suelo.show_behind_parent = true
@@ -56,7 +60,11 @@ func _poblar() -> void:
 		var y := y0 if arriba else y1
 		var x: float = patio.x0 + MURO * 0.5
 		while x < patio.x1:
-			_poner("muro", Vector2(x, y), 0.0, MURO, 240.0)
+			# Un hueco ya abierto enseña que por ahí se pasa.
+			if absf(x - (patio.x0 + MURO * 1.5)) > 10.0:
+				_poner("muro_roto", Vector2(x, y), 0.0, MURO, 140.0)
+			else:
+				marcar("escombro", Vector2(x - 60.0, y), 230.0)
 			x += MURO
 		for i in int((patio.x1 - patio.x0) / 480.0):
 			var donde := Vector2(patio.x0 + 260.0 + i * 480.0, azar.randf_range(patio.y0 + 180.0, patio.y1 - 260.0))
@@ -73,12 +81,34 @@ func _poblar() -> void:
 	for puerta in puertas:
 		for y: float in [y0 + 150.0, y0 + 450.0, y1 - 450.0, y1 - 150.0]:
 			_poner("muro", Vector2(puerta, y), PI / 2.0, MURO, INF)
+	for e: Array in datos.estaciones:
+		var estacion := _poner("estacion", Vector2(e[0], e[1]), -0.2, 150.0, INF)
+		estacion["reserva"] = 0.5
+	# Bocas por donde sale la marea, a ambos lados del Corredor.
+	var bx := 700.0
+	var arriba_boca := true
+	while bx < largo:
+		var by := y0 + 30.0 if arriba_boca else y1 - 30.0
+		if _patio_en(bx, -200.0).is_empty():
+			bocas.append(Vector2(bx, by))
+		bx += 430.0
+		arriba_boca = not arriba_boca
+	# Manadas dormidas.
+	var nx := 2300.0
+	while nx < largo - 2500.0:
+		var lejos_puesto: bool = absf(nx - float(datos.puesto_1[0])) > 900.0 and absf(nx - float(datos.generador[0])) > 900.0
+		if lejos_puesto:
+			nidos.append({"p": Vector2(nx, centro + azar.randf_range(-650.0, 650.0)), "n": azar.randi_range(40, 95), "hecho": false})
+		nx += azar.randf_range(1100.0, 1700.0)
 	# Tráfico abandonado.
 	var x := 1100.0
 	while x < largo - 1800.0:
 		var libre := true
 		for g: Array in datos.grietas:
 			if int(g[1]) == 3000 and absf(x - float(g[0])) < 620.0:
+				libre = false
+		for e: Array in datos.estaciones:
+			if absf(x - float(e[0])) < 300.0:
 				libre = false
 		for clave: String in ["puesto_1", "puesto_2", "generador"]:
 			if absf(x - float(datos[clave][0])) < 620.0:
@@ -103,6 +133,11 @@ func marcar(tipo: String, donde: Vector2, ancho: float) -> void:
 	if marcas.size() > 140:
 		marcas.pop_front()
 	marcas.append({"tipo": tipo, "p": donde, "a": ancho, "g": randf() * TAU})
+
+func pisar(donde: Vector2, giro: float) -> void:
+	if huellas.size() > 240:
+		huellas.pop_front()
+	huellas.append(Vector3(donde.x, donde.y, giro))
 
 func _patio_en(x: float, margen: float) -> Dictionary:
 	for patio in patios:
@@ -183,6 +218,20 @@ func _dibujar_suelo() -> void:
 	while x < r.end.x:
 		suelo.draw_rect(Rect2(x, centro - 4.0, 92.0, 7.0), Color(0.62, 0.52, 0.27, 0.55))
 		x += 190.0
+	_dibujar_huellas()
+
+func _dibujar_huellas() -> void:
+	var r := vista.grow(40.0)
+	for i in huellas.size():
+		var h := huellas[i]
+		if not r.has_point(Vector2(h.x, h.y)):
+			continue
+		suelo.draw_set_transform(Vector2(h.x, h.y), h.z, Vector2.ONE)
+		var tinta := Color(0.03, 0.03, 0.03, 0.34 * minf(1.0, i / 90.0))
+		for lado: float in [-31.0, 31.0]:
+			suelo.draw_rect(Rect2(-13.0, lado - 7.0, 9.0, 14.0), tinta)
+			suelo.draw_rect(Rect2(2.0, lado - 7.0, 9.0, 14.0), tinta)
+	suelo.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _imagen(textura: Texture2D, donde: Vector2, giro: float, tamano: Vector2, color: Color = Color.WHITE) -> void:
 	draw_set_transform(donde, giro, Vector2.ONE)
@@ -220,6 +269,12 @@ func _draw() -> void:
 		if not patio.is_empty():
 			_muro(Vector2(medio, patio.y0 if es_arriba else patio.y1), 0.0)
 		x += MURO
+	for b in bocas:
+		if r.has_point(b):
+			# Muro reventado desde fuera: oscuridad y cascotes.
+			draw_set_transform(b + Vector2(0, -30.0 if b.y < centro else 30.0), 0.0, Vector2(1.0, 0.42))
+			draw_circle(Vector2.ZERO, 105.0, Color(0.015, 0.02, 0.02))
+			_imagen(_tex.escombro, b, b.x, Vector2(250, 170))
 	for patio in patios:
 		for lado: float in [patio.x0, patio.x1]:
 			if absf(lado - r.get_center().x) < r.size.x * 0.5:
@@ -244,6 +299,8 @@ func _draw() -> void:
 		if o.vivo:
 			_imagen(_tex[o.tipo], o.p + Vector2(7, 10), o.g, tamano, Color(0, 0, 0, 0.5))
 			_imagen(_tex[o.tipo], o.p, o.g, tamano)
+		elif o.tipo == "muro_roto":
+			_imagen(_tex.escombro, o.p, o.p.x, Vector2(330, 190))
 		elif o.tipo != "muro":
 			_imagen(_tex[o.tipo], o.p, o.g, tamano, Color(0.13, 0.12, 0.12))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

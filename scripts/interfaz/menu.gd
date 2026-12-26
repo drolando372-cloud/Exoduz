@@ -37,14 +37,20 @@ func _portada() -> void:
 	columna.add_child(Estilo.texto("NEBLINA", 92))
 	columna.add_child(Estilo.texto("Corredor de Cuarentena · Sector Norte", 24, Estilo.SODIO))
 	var aire := Control.new()
-	aire.custom_minimum_size.y = 150
+	aire.custom_minimum_size.y = 90
 	columna.add_child(aire)
 	columna.add_child(Estilo.boton("ENTRAR AL CORREDOR", _elegir, true))
 	columna.add_child(Estilo.boton("Sonido: %s" % ("sí" if principal.datos.sonido == 1 else "no"), _sonido))
+	columna.add_child(Estilo.boton("Luz: %s" % ("alta" if principal.datos.luz == 1 else "normal"), _luz))
 
 func _sonido() -> void:
 	principal.datos.sonido = 1 - int(principal.datos.sonido)
 	principal.sonido.activar(principal.datos.sonido == 1)
+	Guardado.guardar(principal.datos)
+	_portada()
+
+func _luz() -> void:
+	principal.datos.luz = 1 - int(principal.datos.luz)
 	Guardado.guardar(principal.datos)
 	_portada()
 

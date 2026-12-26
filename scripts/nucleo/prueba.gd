@@ -75,7 +75,7 @@ func _process(delta: float) -> void:
 		op._pedir_artilleria((blanco - t.position).limit_length(700.0) + t.mira() * 200.0)
 	if op.tiempo > _proxima:
 		_proxima += 15.0
-		print("t=%d fase=%d x=%d vida=%d dano=%d marea=%d bajas=%d ruido=%d colosos=%d" % [int(op.tiempo), op.fase, int(t.position.x), int(t.integridad), int(op.dano_total), op.marea.cantidad, op.bajas, int(op.ruido), op.colosos.lista.size()])
+		print("t=%d fase=%d x=%d vida=%d dano=%d marea=%d bajas=%d ruido=%d colosos=%d ritmo=%d activas=%d" % [int(op.tiempo), op.fase, int(t.position.x), int(t.integridad), int(op.dano_total), op.marea.cantidad, op.bajas, int(op.ruido), op.colosos.lista.size(), op.manadas.ritmo, op.marea.activas()])
 		_capturar("t%03d" % int(op.tiempo))
 	if _t > _limite:
 		print("LIMITE x=", int(t.position.x), " ", op.resumen())

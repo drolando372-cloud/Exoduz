@@ -4,7 +4,7 @@ extends Control
 signal pausa
 signal artilleria(desplazamiento: Vector2)
 
-const RADIO := 90.0
+const RADIO := 74.0
 const BOTON := 60.0
 const ESCALA_APUNTADO := 4.5
 var mover := Vector2.ZERO
@@ -50,7 +50,11 @@ func _unhandled_input(evento: InputEvent) -> void:
 			marca = ((evento.position - _centro_artilleria()) * ESCALA_APUNTADO).limit_length(1000.0)
 		for lado in 2:
 			if _dedos[lado] == evento.index:
-				var desvio: Vector2 = (evento.position - _origen[lado]).limit_length(RADIO)
+				var desvio: Vector2 = evento.position - _origen[lado]
+				if desvio.length() > RADIO:
+					# La base sigue al dedo: cambiar de sentido no obliga a volver al centro.
+					_origen[lado] = evento.position - desvio.limit_length(RADIO)
+					desvio = desvio.limit_length(RADIO)
 				_punto[lado] = _origen[lado] + desvio
 				_asignar(lado, desvio / RADIO)
 		queue_redraw()
@@ -84,7 +88,7 @@ func _levantar(dedo: int) -> void:
 			_asignar(lado, Vector2.ZERO)
 
 func _asignar(lado: int, valor: Vector2) -> void:
-	if valor.length() < 0.15:
+	if valor.length() < 0.12:
 		valor = Vector2.ZERO
 	if lado == 0:
 		mover = valor

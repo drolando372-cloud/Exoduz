@@ -18,7 +18,7 @@ void fragment() {
 	float lejos = length(d);
 	float lado = dot(d / max(lejos, 1.0), rumbo);
 	float cono = smoothstep(0.86, 0.965, lado) * smoothstep(alcance, alcance * 0.45, lejos);
-	float cerca = smoothstep(330.0, 90.0, lejos) * 0.8;
+	float cerca = smoothstep(430.0, 110.0, lejos) * 0.88;
 	float luz = max(cono, cerca);
 	for (int i = 0; i < total; i++) {
 		luz = max(luz, smoothstep(luces[i].z, luces[i].z * 0.25, distance(mundo, luces[i].xy)) * luces[i].w);
@@ -27,7 +27,7 @@ void fragment() {
 		+ texture(ruido, mundo / 620.0 - vec2(tiempo * 0.02, 0.0)).r * 0.4;
 	float niebla = clamp((1.0 - luz) * (0.80 + 0.34 * (n - 0.35)) * densidad + n * 0.05, 0.0, 0.965);
 	vec3 color = mix(vec3(0.105, 0.125, 0.13), vec3(0.23, 0.26, 0.265), n);
-	color = mix(color, vec3(0.62, 0.50, 0.30), cono * 0.75);
-	niebla = max(niebla, cono * 0.10);
+	color = mix(color, vec3(0.70, 0.58, 0.36), cono * 0.75);
+	niebla = max(niebla, cono * 0.12);
 	COLOR = vec4(color, niebla);
 }
