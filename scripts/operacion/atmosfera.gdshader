@@ -19,7 +19,7 @@ uniform float tiempo;
 void fragment() {
 	vec2 mundo = camara + (UV - 0.5) * pantalla / zoom;
 	vec3 base = texture(escena, UV).rgb;
-	vec3 l = texture(luz, UV).rgb * 2.0;
+	vec3 l = texture(luz, UV).rgb * 3.4;
 	float brillo = dot(l, vec3(0.35, 0.45, 0.2));
 	float ve = smoothstep(0.0, 0.95, texture(vision, UV).r);
 	vec3 m = texture(memoria, (mundo - zona_origen) / zona_tamano).rgb;

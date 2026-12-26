@@ -8,6 +8,8 @@ const CELDA := 50.0
 const BORDE := 46.0
 const CERCA := 600.0
 const LEJOS := 1.32
+# La imagen de luz guarda hasta 3,4 veces la luz normal sin quemar colores.
+const MARGEN := 0.588
 
 var op: Node
 var escena: SubViewport
@@ -309,7 +311,7 @@ func _dibujar_luces() -> void:
 			if f.e > 0.01 and _visible(f):
 				quedan -= 1
 				var c: Color = f.c
-				_pintar(_lienzo, f, Color(c.r, c.g, c.b, f.e))
+				_pintar(_lienzo, f, Color(c.r, c.g, c.b, f.e * MARGEN))
 
 func _dibujar_manchas() -> void:
 	for lista: Array[Dictionary] in [focos, destellos]:

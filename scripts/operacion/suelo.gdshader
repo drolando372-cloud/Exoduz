@@ -16,6 +16,6 @@ void fragment() {
 	vec3 l = texture(luz, SCREEN_UV).rgb;
 	vec3 base = COLOR.rgb * (0.80 + 0.40 * texture(ruido, mundo / 2300.0 + 0.61).r);
 	base = mix(base, base * vec3(0.50, 0.54, 0.58), charco);
-	base += min(l, vec3(0.75)) * charco * (0.03 + 0.10 * smoothstep(0.45, 0.8, onda));
+	base += min(l * 1.7, vec3(0.75)) * charco * (0.03 + 0.10 * smoothstep(0.45, 0.8, onda));
 	COLOR = vec4(base, COLOR.a);
 }

@@ -16,7 +16,7 @@ const Mapa := preload("res://scripts/interfaz/mapa.gd")
 const ZOOM_CERCA := 0.75
 const ZOOM_LEJOS := 0.55
 const LATON := Color(0.80, 0.62, 0.30)
-const LUZ_FUEGO := Color(1.0, 0.62, 0.30)
+const LUZ_FUEGO := Color(1.0, 0.60, 0.30, 0.85)
 const RECARGA_ARTILLERIA := 38.0
 const FUEGO := Color(1.0, 0.6, 0.25, 0.9)
 enum Fase { AVANCE, SELLADA, CARRETERA, CALMA, ASEDIO, ABIERTA, FIN }
@@ -728,7 +728,7 @@ func _arder(delta: float) -> void:
 		if f.quema <= 0.0:
 			f.quema = randf_range(0.10, 0.16)
 			# El parpadeo sale de encadenar destellos cortos de distinta fuerza.
-			atmosfera.destello(f.p + Vector2.from_angle(randf() * TAU) * r * 0.15, 300.0 + r * 5.0, Color(1.0, 0.56, 0.24, randf_range(0.45, 0.7) * fuerza), 0.26, 0.8)
+			atmosfera.destello(f.p + Vector2.from_angle(randf() * TAU) * r * 0.15, 300.0 + r * 5.0, Color(1.0, 0.52, 0.22, randf_range(0.34, 0.52) * fuerza), 0.26, 0.8)
 			marea.golpear(f.p, f.p, r * 0.9, 6.0, 24)
 		if not vista.grow(200.0).has_point(f.p):
 			continue
