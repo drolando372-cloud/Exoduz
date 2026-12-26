@@ -20,7 +20,7 @@ void fragment() {
 	float d = length(local);
 	vec2 costado = vec2(-rumbo.y, rumbo.x);
 	float luz = haz(local - costado * 26.0, normalize(rumbo + costado * 0.10)) + haz(local + costado * 26.0, normalize(rumbo - costado * 0.10));
-	float casco = pow(max(0.0, 1.0 - d / 620.0), 1.35);
-	vec3 color = vec3(0.60, 0.50, 0.35) * luz + vec3(0.40, 0.43, 0.42) * casco;
+	float casco = pow(max(0.0, 1.0 - d / 760.0), 1.4);
+	vec3 color = vec3(0.47, 0.41, 0.31) * luz + vec3(0.43, 0.45, 0.43) * casco;
 	COLOR = vec4(color, COLOR.a);
 }

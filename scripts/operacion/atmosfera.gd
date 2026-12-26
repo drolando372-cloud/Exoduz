@@ -381,7 +381,7 @@ func avanzar(delta: float) -> void:
 	_lienzo.queue_redraw()
 	_manchas.queue_redraw()
 	_tinta.set_shader_parameter("tiempo", op.tiempo)
-	_tinta.set_shader_parameter("ambiente", Vector3(0.30, 0.335, 0.35) if op.principal.datos.luz == 1 else Vector3(0.17, 0.20, 0.215))
+	_tinta.set_shader_parameter("ambiente", Vector3(0.58, 0.64, 0.66) if op.principal.datos.luz == 1 else Vector3(0.34, 0.385, 0.405))
 
 # La bruma vuelve a cerrarse poco a poco sobre lo que se apartó.
 func _disipar(desde: Vector2) -> void:

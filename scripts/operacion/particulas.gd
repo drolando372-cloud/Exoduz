@@ -59,4 +59,5 @@ func gemela() -> MultiMeshInstance2D:
 	otra.multimesh = multimesh
 	otra.texture = texture
 	otra.material = material
+	otra.modulate = Color(1, 1, 1, 0.35)
 	return otra

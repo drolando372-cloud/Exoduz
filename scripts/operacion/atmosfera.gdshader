@@ -12,7 +12,7 @@ uniform vec2 camara;
 uniform float zoom = 0.7;
 uniform vec2 zona_origen;
 uniform vec2 zona_tamano = vec2(1.0);
-uniform vec3 ambiente = vec3(0.17, 0.20, 0.215);
+uniform vec3 ambiente = vec3(0.34, 0.385, 0.405);
 uniform float agua = 1.0;
 uniform float tiempo;
 
@@ -21,7 +21,7 @@ void fragment() {
 	vec3 base = texture(escena, UV).rgb;
 	vec3 l = texture(luz, UV).rgb * 2.0;
 	float brillo = dot(l, vec3(0.35, 0.45, 0.2));
-	float ve = smoothstep(0.03, 0.85, texture(vision, UV).r);
+	float ve = smoothstep(0.0, 0.95, texture(vision, UV).r);
 	vec3 m = texture(memoria, (mundo - zona_origen) / zona_tamano).rgb;
 	float visto = smoothstep(0.10, 0.80, m.r);
 
@@ -31,14 +31,14 @@ void fragment() {
 
 	// A la vista: el mundo con su luz y la bruma por delante.
 	vec3 vivo = base * (ambiente + l);
-	float densa = (0.10 + 0.62 * jirones) * (1.0 - m.g * 0.92) * mix(1.0, 0.38, clamp(brillo, 0.0, 1.0));
-	vec3 aire = vec3(0.50, 0.57, 0.58) * (ambiente * 0.95 + l * 0.30);
+	float densa = (0.10 + 0.52 * jirones) * (1.0 - m.g * 0.90) * mix(1.0, 0.50, clamp(brillo, 0.0, 1.0));
+	vec3 aire = vec3(0.60, 0.67, 0.68) * (ambiente * 0.85 + l * 0.52);
 	vivo = mix(vivo, aire, densa);
 
 	// Ya explorado: terreno apagado y frío. Nunca visto: negro azulado.
 	float gris = dot(base, vec3(0.3, 0.59, 0.11));
-	vec3 recuerdo = mix(vec3(gris), base, 0.3) * vec3(0.20, 0.245, 0.285) + vec3(0.016, 0.022, 0.027) * (0.4 + jirones);
-	vec3 nada = vec3(0.010, 0.015, 0.019) * (0.55 + 0.9 * jirones);
+	vec3 recuerdo = mix(vec3(gris), base, 0.3) * vec3(0.34, 0.40, 0.45) + vec3(0.030, 0.040, 0.047) * (0.3 + jirones);
+	vec3 nada = vec3(0.016, 0.023, 0.028) * (0.5 + 1.1 * jirones);
 	vec3 color = mix(mix(nada, recuerdo, visto), vivo, ve);
 
 	// La niebla deja pasar resplandores aunque no se vea de dónde vienen.
@@ -51,7 +51,10 @@ void fragment() {
 	// Corrección común: menos color, algo de contraste, bordes caídos y grano contra las bandas.
 	float luma = dot(color, vec3(0.3, 0.59, 0.11));
 	color = mix(vec3(luma), color, 0.90);
-	color = color * color * (3.0 - 2.0 * min(color, vec3(1.0))) * 0.35 + color * 0.72;
+	// Hombro suave: el fuego conserva su color en vez de quemarse en blanco.
+	vec3 sobra = max(color - 0.55, vec3(0.0));
+	color = min(color, vec3(0.55)) + 0.45 * (1.0 - exp(-sobra / 0.62));
+	color = mix(color, color * color * (3.0 - 2.0 * color), 0.35);
 	vec2 c = UV - 0.5;
 	color *= 1.0 - dot(c, c) * 0.55;
 	color += (fract(sin(dot(FRAGCOORD.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.012;

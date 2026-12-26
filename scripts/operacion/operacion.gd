@@ -140,6 +140,9 @@ func _capas() -> void:
 	herida = ColorRect.new()
 	herida.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	herida.color = Color(0.45, 0.02, 0.0, 0.0)
+	var borde := ShaderMaterial.new()
+	borde.shader = load("res://scripts/operacion/herida.gdshader")
+	herida.material = borde
 	capa.add_child(herida)
 	herida.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tablero = Tablero.new()
@@ -428,7 +431,7 @@ func herir(dano: float) -> void:
 	dano_total += real
 	if not invulnerable:
 		tanque.integridad -= real
-	herida.color.a = maxf(herida.color.a, 0.3 if dano > 20.0 else 0.07)
+	herida.color.a = maxf(herida.color.a, 0.6 if dano > 20.0 else 0.22)
 	if dano > 20.0:
 		sacudida = maxf(sacudida, 14.0)
 		sonido("golpe", 3.0, 0.7)
@@ -584,11 +587,12 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool) -> void:
 	var cerca := clampf(1.0 - donde.distance_to(tanque.position) / 1400.0, 0.1, 1.0)
 	sacudida = maxf(sacudida, radio * 0.09 * cerca)
 	sonido("explosion", lerpf(-14.0, 0.0, cerca), 150.0 / maxf(radio, 60.0) * 0.5 + 0.5)
-	fuego.soltar(donde, Vector2.ZERO, radio * 0.95, radio * 1.2, 0.13, Color(1.0, 0.9, 0.72, 0.95), fuego.BRILLO)
+	fuego.soltar(donde, Vector2.ZERO, radio * 0.95, radio * 1.2, 0.12, Color(1.0, 0.82, 0.55, 0.7), fuego.BRILLO)
 	fuego.soltar(donde, Vector2.ZERO, radio * 0.3, radio * 4.6, 0.32, Color(1.0, 0.82, 0.62, 0.30), fuego.ONDA)
-	for i in 9:
+	for i in 8:
 		var a := Vector2.from_angle(randf() * TAU)
-		fuego.soltar(donde + a * radio * 0.25, a * radio * 2.2, radio * 0.42, radio * 0.9, randf_range(0.18, 0.42), FUEGO)
+		var calor := randf()
+		fuego.soltar(donde + a * radio * randf_range(0.1, 0.4), a * radio * randf_range(1.0, 2.6), radio * randf_range(0.24, 0.42), radio * 0.7, randf_range(0.16, 0.46), Color(1.0, lerpf(0.30, 0.66, calor), lerpf(0.06, 0.28, calor), 0.5))
 	for i in tantas(12):
 		var a := Vector2.from_angle(randf() * TAU)
 		humo.soltar(donde + a * radio * 0.35, a * radio * randf_range(0.7, 1.6), radio * 0.34, radio * 0.42, randf_range(1.0, 2.8), Color(0.16, 0.15, 0.14, 0.62))
@@ -663,7 +667,7 @@ func _pedir_artilleria(desvio: Vector2) -> void:
 func _ambientar(delta: float) -> void:
 	sacudida = maxf(0.0, sacudida - 42.0 * delta)
 	golpe_camara = golpe_camara.lerp(Vector2.ZERO, minf(1.0, 11.0 * delta))
-	var baja: float = 0.10 * (0.6 + 0.4 * sin(tiempo * 5.0)) if tanque.integridad < tanque.maxima * 0.3 else 0.0
+	var baja: float = 0.40 * (0.6 + 0.4 * sin(tiempo * 5.0)) if tanque.integridad < tanque.maxima * 0.3 else 0.0
 	herida.color.a = maxf(baja, herida.color.a - delta * 0.8)
 	_encuadrar(delta)
 	_arder(delta)

@@ -29,8 +29,8 @@ func _ready() -> void:
 	_radio.anchor_right = 0.76
 	_radio.anchor_top = 1.0
 	_radio.anchor_bottom = 1.0
-	_radio.offset_top = -100.0
-	_radio.offset_bottom = -20.0
+	_radio.offset_top = -112.0
+	_radio.offset_bottom = -34.0
 
 func radio(mensaje: String) -> void:
 	_radio.text = mensaje

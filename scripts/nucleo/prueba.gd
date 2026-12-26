@@ -51,6 +51,7 @@ func _soltar_horda(op: Node, centro: Vector2, cuantas: int, ancho: float) -> voi
 
 # Recorre escenas concretas para revisar luz, niebla y partículas.
 func _vistazo(op: Node) -> void:
+	op.abiertas = 2
 	await _espera(2.0)
 	op.mandos.mover = Vector2(1, 0.15)
 	await _espera(2.5)

@@ -13,7 +13,7 @@ void vertex() {
 void fragment() {
 	float d = length(local);
 	float lado = dot(local / max(d, 1.0), rumbo);
-	float cono = smoothstep(0.80, 0.92, lado) * smoothstep(alcance, alcance * 0.74, d);
-	float alrededor = smoothstep(cerca, cerca * 0.62, d);
+	float cono = smoothstep(0.76, 0.93, lado) * smoothstep(alcance, alcance * 0.62, d);
+	float alrededor = smoothstep(cerca * 1.12, cerca * 0.50, d);
 	COLOR = vec4(1.0, 1.0, 1.0, max(cono, alrededor) * COLOR.a);
 }
