@@ -1,0 +1,6 @@
+.godot/
+*.apk
+*.keystore
+build/
+pruebas/
+*.uid

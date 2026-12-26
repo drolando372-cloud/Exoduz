@@ -1,0 +1,236 @@
+# Autopista Norte: suelo, muros, objetos y choques.
+extends Node2D
+
+const VIA := 340.0
+const MURO := 300.0
+var datos: Dictionary
+var largo := 1.0
+var y0 := 0.0
+var y1 := 0.0
+var centro := 0.0
+var patios: Array[Dictionary] = []
+var objetos: Array[Dictionary] = []
+var marcas: Array[Dictionary] = []
+var puertas: Array[float] = []
+var vista := Rect2()
+var suelo: Node2D
+var _tex := {}
+
+func _ready() -> void:
+	datos = Datos.leer("res://data/autopista_norte.json")
+	largo = float(datos.largo)
+	y0 = float(datos.y_min)
+	y1 = float(datos.y_max)
+	centro = (y0 + y1) * 0.5
+	puertas = [float(datos.puerta_1), float(datos.puerta_2)]
+	for p: Dictionary in datos.patios:
+		patios.append(p)
+	for nombre: String in ["asfalto", "tierra", "borde", "muro", "cisterna", "ambulancia", "contenedor", "generador", "grieta", "puesto_control", "crater"]:
+		_tex[nombre] = Datos.arte(nombre)
+	suelo = Node2D.new()
+	suelo.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	suelo.show_behind_parent = true
+	suelo.draw.connect(_dibujar_suelo)
+	add_child(suelo)
+	_poblar()
+
+func _poner(tipo: String, donde: Vector2, giro: float, ancho: float, vida: float, solido: bool = true) -> Dictionary:
+	var textura: Texture2D = _tex[tipo]
+	var tamano := Vector2(ancho, ancho * textura.get_height() / textura.get_width())
+	var o := {"tipo": tipo, "p": donde, "g": giro, "m": tamano * 0.5, "vida": vida, "total": vida, "solido": solido, "vivo": true}
+	objetos.append(o)
+	return o
+
+func _poblar() -> void:
+	var azar := RandomNumberGenerator.new()
+	azar.seed = 1986
+	_poner("grieta", Vector2(datos.grieta[0], datos.grieta[1]), 0.0, 460.0, 1500.0, false)
+	for clave: String in ["puesto_1", "puesto_2"]:
+		_poner("puesto_control", Vector2(datos[clave][0], datos[clave][1]), 0.0, 560.0, INF, false)
+	_poner("generador", Vector2(datos.generador[0], datos.generador[1]), 0.3, 150.0, INF)
+	# Muros que separan los patios: ceden ante el cañón.
+	for patio in patios:
+		var arriba: bool = patio.y1 <= y0 + 1.0
+		var y := y0 if arriba else y1
+		var x: float = patio.x0 + MURO * 0.5
+		while x < patio.x1:
+			_poner("muro", Vector2(x, y), 0.0, MURO, 240.0)
+			x += MURO
+		for i in int((patio.x1 - patio.x0) / 480.0):
+			var donde := Vector2(patio.x0 + 260.0 + i * 480.0, azar.randf_range(patio.y0 + 180.0, patio.y1 - 260.0))
+			_poner("contenedor", donde, azar.randf_range(-0.5, 0.5), 290.0, 420.0)
+	# Laterales de las puertas; el paso central se abre con el objetivo.
+	for puerta in puertas:
+		for y: float in [y0 + 150.0, y0 + 450.0, y1 - 450.0, y1 - 150.0]:
+			_poner("muro", Vector2(puerta, y), PI / 2.0, MURO, INF)
+	# Tráfico abandonado.
+	var x := 1100.0
+	while x < largo - 1800.0:
+		var libre := true
+		for clave: String in ["grieta", "puesto_1", "puesto_2", "generador"]:
+			if absf(x - float(datos[clave][0])) < 620.0:
+				libre = false
+		for puerta in puertas:
+			if absf(x - puerta) < 320.0:
+				libre = false
+		if libre:
+			var donde := Vector2(x, centro + azar.randf_range(-620.0, 620.0))
+			var suerte := azar.randf()
+			if suerte < 0.42:
+				_poner("cisterna", donde, azar.randf_range(-0.6, 0.6) + (PI if azar.randf() < 0.5 else 0.0), 270.0, 110.0)
+			elif suerte < 0.75:
+				_poner("ambulancia", donde, azar.randf() * TAU, 165.0, 60.0)
+			elif suerte < 0.88:
+				_poner("contenedor", donde, azar.randf_range(-0.8, 0.8), 290.0, 420.0)
+			else:
+				marcar("crater", donde, 210.0)
+		x += azar.randf_range(230.0, 430.0)
+
+func marcar(tipo: String, donde: Vector2, ancho: float) -> void:
+	if marcas.size() > 140:
+		marcas.pop_front()
+	marcas.append({"tipo": tipo, "p": donde, "a": ancho, "g": randf() * TAU})
+
+func _patio_en(x: float, margen: float) -> Dictionary:
+	for patio in patios:
+		if x > patio.x0 + margen and x < patio.x1 - margen:
+			return patio
+	return {}
+
+# Franja transitable a la altura de x.
+func franja(x: float, margen: float) -> Vector2:
+	var f := Vector2(y0 + margen, y1 - margen)
+	var patio := _patio_en(x, margen)
+	if not patio.is_empty():
+		f.x = minf(f.x, patio.y0 + margen)
+		f.y = maxf(f.y, patio.y1 - margen)
+	return f
+
+func dentro(p: Vector2) -> bool:
+	var f := franja(p.x, 20.0)
+	return p.x > 60.0 and p.x < largo - 60.0 and p.y > f.x and p.y < f.y
+
+func ajustar(antes: Vector2, p: Vector2, radio: float, abiertas: int) -> Vector2:
+	p.x = clampf(p.x, 200.0, largo - 200.0)
+	if abiertas < puertas.size():
+		p.x = minf(p.x, puertas[abiertas] - radio - 30.0)
+	var f := franja(p.x, radio)
+	if p.y < f.x or p.y > f.y:
+		# Dentro de un patio, la pared lateral frena en x en lugar de expulsar.
+		var previa := franja(antes.x, radio)
+		if antes.y < y0 or antes.y > y1:
+			p.x = antes.x
+			f = previa
+		p.y = clampf(p.y, f.x, f.y)
+	for o in objetos:
+		if not o.vivo or not o.solido or absf(o.p.x - p.x) > 260.0:
+			continue
+		var local: Vector2 = (p - o.p).rotated(-o.g)
+		var medio: Vector2 = o.m
+		var borde := local.clamp(-medio, medio)
+		var hueco := local - borde
+		var d := hueco.length()
+		if d < radio:
+			if d < 0.01:
+				hueco = Vector2(0, signf(local.y) if local.y != 0.0 else 1.0)
+				d = 1.0
+				borde = Vector2(local.x, medio.y * hueco.y)
+			p = o.p + (borde + hueco / d * radio).rotated(o.g)
+	return p
+
+func toca(o: Dictionary, p: Vector2, radio: float) -> bool:
+	var local: Vector2 = (p - o.p).rotated(-o.g)
+	var medio: Vector2 = o.m
+	return local.distance_to(local.clamp(-medio, medio)) < radio
+
+func _dibujar_suelo() -> void:
+	var r := vista.grow(40.0)
+	var tierra: Texture2D = _tex.tierra
+	suelo.draw_texture_rect_region(tierra, r, Rect2(r.position * 0.8, r.size * 0.8), Color(0.72, 0.72, 0.74))
+	# Fuera del corredor solo hay negrura.
+	var fuera := Color(0.03, 0.035, 0.035, 0.88)
+	if r.position.y < y0:
+		suelo.draw_rect(Rect2(r.position, Vector2(r.size.x, y0 - r.position.y)), fuera)
+	if r.end.y > y1:
+		suelo.draw_rect(Rect2(r.position.x, y1, r.size.x, r.end.y - y1), fuera)
+	for patio in patios:
+		var zona := Rect2(patio.x0, patio.y0, patio.x1 - patio.x0, patio.y1 - patio.y0).intersection(r)
+		if zona.has_area():
+			suelo.draw_texture_rect_region(_tex.asfalto, zona, Rect2(zona.position * 0.9, zona.size * 0.9), Color(0.8, 0.78, 0.74))
+	var via := Rect2(r.position.x, centro - VIA, r.size.x, VIA * 2.0)
+	suelo.draw_texture_rect_region(_tex.asfalto, via, Rect2(via.position * 0.9, via.size * 0.9))
+	for lado in 2:
+		var alto := 96.0
+		var y := centro - VIA - 20.0 if lado == 0 else centro + VIA + 20.0 - alto
+		var origen := Rect2(via.position.x, 0, via.size.x, 96.0)
+		if lado == 1:
+			origen = Rect2(via.position.x, 96.0, via.size.x, -96.0)
+		suelo.draw_texture_rect_region(_tex.borde, Rect2(via.position.x, y, via.size.x, alto), origen, Color(0.72, 0.72, 0.74))
+	var x := floorf(r.position.x / 190.0) * 190.0
+	while x < r.end.x:
+		suelo.draw_rect(Rect2(x, centro - 4.0, 92.0, 7.0), Color(0.62, 0.52, 0.27, 0.55))
+		x += 190.0
+
+func _imagen(textura: Texture2D, donde: Vector2, giro: float, tamano: Vector2, color: Color = Color.WHITE) -> void:
+	draw_set_transform(donde, giro, Vector2.ONE)
+	draw_texture_rect(textura, Rect2(-tamano * 0.5, tamano), false, color)
+
+func _muro(donde: Vector2, giro: float) -> void:
+	var tamano := Vector2(MURO + 6.0, MURO * 0.18)
+	_imagen(_tex.muro, donde + Vector2(5, 8), giro, tamano, Color(0, 0, 0, 0.5))
+	_imagen(_tex.muro, donde, giro, tamano)
+
+func dibujar(abiertas: int, tiempo: float) -> void:
+	_abiertas = abiertas
+	_tiempo = tiempo
+	suelo.queue_redraw()
+	queue_redraw()
+
+var _abiertas := 0
+var _tiempo := 0.0
+
+func _draw() -> void:
+	var r := vista.grow(320.0)
+	for m in marcas:
+		if r.has_point(m.p):
+			_imagen(_tex[m.tipo], m.p, m.g, Vector2.ONE * float(m.a))
+	# Perímetro del Corredor.
+	var x := floorf(r.position.x / MURO) * MURO
+	while x < r.end.x:
+		var medio := x + MURO * 0.5
+		var patio := _patio_en(medio, 0.0)
+		var es_arriba: bool = not patio.is_empty() and patio.y1 <= y0 + 1.0
+		if patio.is_empty() or not es_arriba:
+			_muro(Vector2(medio, y0), 0.0)
+		if patio.is_empty() or es_arriba:
+			_muro(Vector2(medio, y1), 0.0)
+		if not patio.is_empty():
+			_muro(Vector2(medio, patio.y0 if es_arriba else patio.y1), 0.0)
+		x += MURO
+	for patio in patios:
+		for lado: float in [patio.x0, patio.x1]:
+			if absf(lado - r.get_center().x) < r.size.x * 0.5:
+				var y: float = patio.y0 + MURO * 0.5
+				while y < patio.y1:
+					_muro(Vector2(lado, y), PI / 2.0)
+					y += MURO
+	for i in range(_abiertas, puertas.size()):
+		if absf(puertas[i] - r.get_center().x) < r.size.x * 0.5:
+			for y: float in [centro - 150.0, centro + 150.0]:
+				_muro(Vector2(puertas[i], y), PI / 2.0)
+	for o in objetos:
+		if not r.has_point(o.p):
+			continue
+		var tamano: Vector2 = o.m * 2.0
+		if o.tipo == "grieta":
+			if o.vivo:
+				var pulso := 1.0 + 0.05 * sin(_tiempo * 2.3)
+				_imagen(_tex.grieta, o.p, 0.0, tamano * pulso)
+				_imagen(_tex.grieta, o.p, PI, tamano * (1.1 - 0.05 * sin(_tiempo * 1.7)), Color(1, 1, 1, 0.35))
+			continue
+		if o.vivo:
+			_imagen(_tex[o.tipo], o.p + Vector2(7, 10), o.g, tamano, Color(0, 0, 0, 0.5))
+			_imagen(_tex[o.tipo], o.p, o.g, tamano)
+		elif o.tipo != "muro":
+			_imagen(_tex[o.tipo], o.p, o.g, tamano, Color(0.13, 0.12, 0.12))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

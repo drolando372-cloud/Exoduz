@@ -1,0 +1,60 @@
+extends Node
+
+const NOMBRES := ["canon", "ametralladora", "explosion", "chasquidos", "muerte", "rugido", "sirena", "golpe", "radio", "recarga"]
+# Milisegundos mínimos entre dos repeticiones del mismo sonido.
+const PAUSA := {"ametralladora": 60, "muerte": 70, "golpe": 160, "explosion": 90, "chasquidos": 900}
+var activo := true
+var _sonidos := {}
+var _voces: Array[AudioStreamPlayer] = []
+var _ultimo := {}
+var _turno := 0
+var _motor: AudioStreamPlayer
+var _ambiente: AudioStreamPlayer
+
+func _ready() -> void:
+	for nombre: String in NOMBRES:
+		_sonidos[nombre] = load("res://sonido/%s.wav" % nombre)
+	for i in 14:
+		_voces.append(_voz())
+	_motor = _voz()
+	_motor.stream = load("res://sonido/motor.wav")
+	_motor.finished.connect(_motor.play)
+	_ambiente = _voz()
+	_ambiente.stream = load("res://sonido/ambiente.wav")
+	_ambiente.volume_db = -13.0
+	_ambiente.finished.connect(_ambiente.play)
+	_ambiente.play()
+
+func _voz() -> AudioStreamPlayer:
+	var voz := AudioStreamPlayer.new()
+	add_child(voz)
+	return voz
+
+func activar(valor: bool) -> void:
+	activo = valor
+	AudioServer.set_bus_mute(0, not valor)
+
+func tocar(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> void:
+	var ahora := Time.get_ticks_msec()
+	if not activo or ahora - int(_ultimo.get(nombre, -9999)) < int(PAUSA.get(nombre, 30)):
+		return
+	_ultimo[nombre] = ahora
+	var voz := _voces[_turno]
+	_turno = (_turno + 1) % _voces.size()
+	voz.stream = _sonidos[nombre]
+	voz.volume_db = volumen
+	voz.pitch_scale = tono * randf_range(0.93, 1.07)
+	voz.play()
+
+# esfuerzo: 0 al ralentí, 1 a fondo; negativo apaga el motor.
+func motor(esfuerzo: float) -> void:
+	if esfuerzo < 0.0:
+		_motor.stop()
+		return
+	if not _motor.playing:
+		_motor.play()
+	_motor.pitch_scale = 0.75 + 0.65 * esfuerzo
+	_motor.volume_db = lerpf(-20.0, -11.0, esfuerzo)
+
+func silencio(valor: bool) -> void:
+	create_tween().tween_property(_ambiente, "volume_db", -50.0 if valor else -13.0, 0.6)

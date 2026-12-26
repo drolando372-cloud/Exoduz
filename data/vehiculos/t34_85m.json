@@ -1,0 +1,6 @@
+{"id":"t34_85m","nombre":"T-34-85M","nacion":"Rusia","clase":"Medio","tier":1,
+"casco":"t34_casco","torreta":"t34_torreta","anillo":[41.5,0],"pivote":[-121,0],"boca":364,
+"integridad":420,"blindaje":0.18,"velocidad":205,"aceleracion":150,"giro":1.5,"giro_torreta":2.4,"embestida":60,
+"calibre":"85 mm","dano":150,"recarga":1.7,"alcance":980,"radio":135,"penetracion":3,"retroceso":17,
+"mg_dano":13,"mg_cadencia":8.0,"mg_alcance":400,"vision":800,
+"texto":"Rápido y contundente. Cada proyectil abre un hueco mayor, pero tarda más en recargar."}

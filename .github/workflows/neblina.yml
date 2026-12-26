@@ -1,0 +1,56 @@
+name: Probar y compilar Neblina
+on:
+  push:
+    branches: [neblina]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  juego:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      V: "4.7-stable"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Godot
+        run: |
+          set -e
+          B=https://github.com/godotengine/godot/releases/download/$V
+          wget -q $B/Godot_v${V}_linux.x86_64.zip && unzip -q Godot_v${V}_linux.x86_64.zip
+          sudo mv Godot_v${V}_linux.x86_64 /usr/local/bin/godot
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
+      - name: Importar y revisar errores
+        run: |
+          godot --headless --import 2>&1 | tee importar.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" importar.log; then exit 1; fi
+      - name: Partida automática
+        run: |
+          mkdir -p pruebas
+          timeout 1200 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x720 --fixed-fps 30 -- --prueba 2>&1 | tee pruebas/registro.txt || true
+          ls -la pruebas
+          if grep -E "SCRIPT ERROR|SHADER ERROR|Parse Error" pruebas/registro.txt; then exit 1; fi
+          grep -qE "RESULTADO|LIMITE" pruebas/registro.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pruebas
+          path: pruebas
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - name: Compilar APK
+        run: |
+          set -e
+          B=https://github.com/godotengine/godot/releases/download/$V
+          wget -q $B/Godot_v${V}_export_templates.tpz
+          D=~/.local/share/godot/export_templates/${V/-/.}; mkdir -p $D /tmp/p
+          unzip -q Godot_v${V}_export_templates.tpz -d /tmp/p && mv /tmp/p/templates/* $D/
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore $HOME/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          mkdir -p ~/.config/godot build
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME/debug.keystore" > ~/.config/godot/editor_settings-4.7.tres
+          godot --headless --export-debug "Android" build/neblina.apk
+          ls -la build && test -s build/neblina.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neblina-apk
+          path: build/neblina.apk
