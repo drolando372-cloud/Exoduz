@@ -5,7 +5,7 @@ const RUTA := "user://neblina.json"
 const RESPALDO := "user://neblina.bak"
 
 static func nuevo() -> Dictionary:
-	return {"version": 1, "creditos": 0, "aleacion": 0, "xp": 0, "vehiculo": 0, "sonido": 1, "luz": 0, "operaciones": 0, "completadas": 0, "bajas": 0}
+	return {"version": 1, "creditos": 0, "aleacion": 0, "xp": 0, "vehiculo": 0, "sonido": 1, "luz": 0, "calidad": 3, "medida": -1, "operaciones": 0, "completadas": 0, "bajas": 0}
 
 static func cargar() -> Dictionary:
 	var datos := nuevo()

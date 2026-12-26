@@ -10,6 +10,9 @@ var _tex: Texture2D
 
 func _ready() -> void:
 	_tex = Datos.arte("coloso_hoja")
+	var pintura := ShaderMaterial.new()
+	pintura.shader = load("res://scripts/operacion/oculto.gdshader")
+	material = pintura
 
 func nacer(donde: Vector2, vida: float, manada: int = -1) -> void:
 	lista.append({"p": donde, "manada": manada, "g": 0.0, "vida": vida, "total": vida, "fase": "acecha", "t": randf_range(2.0, 4.0), "d": Vector2.ZERO, "golpe": 0.0, "paso": randf() * TAU, "luz": 0.0})
@@ -35,6 +38,8 @@ func avanzar(delta: float) -> void:
 					c.fase = "anuncia"
 					c.t = 0.9
 					op.sonido("rugido", -2.0)
+					# La embestida siempre se ve venir, incluso a oscuras.
+					op.atmosfera.destello(c.p, 330.0, Color(1.0, 0.30, 0.20, 0.55), 1.1, 0.95)
 			"anuncia":
 				c.g = lerp_angle(c.g, hacia.angle(), minf(1.0, 5.0 * delta))
 				if c.t <= 0.0:

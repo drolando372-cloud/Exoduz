@@ -3,6 +3,8 @@ extends Node2D
 
 const VIA := 340.0
 const MURO := 300.0
+# Lo bastante alto para tapar la vista.
+const TAPAN := ["muro", "muro_roto", "contenedor", "cisterna"]
 var datos: Dictionary
 var largo := 1.0
 var y0 := 0.0
@@ -17,6 +19,8 @@ var huellas: Array[Vector3] = []
 var puertas: Array[float] = []
 var vista := Rect2()
 var suelo: Node2D
+var zona := Rect2()
+var _bordes := PackedVector2Array()
 var _tex := {}
 
 func _ready() -> void:
@@ -36,7 +40,19 @@ func _ready() -> void:
 	suelo.show_behind_parent = true
 	suelo.draw.connect(_dibujar_suelo)
 	add_child(suelo)
+	zona = Rect2(0.0, 700.0, largo, 4300.0)
 	_poblar()
+	_levantar()
+
+# Material de suelo mojado; en calidad baja se dibuja la textura tal cual.
+func mojar(luz: Texture2D) -> void:
+	if Calidad.v("agua") < 1.0:
+		return
+	var pintura := ShaderMaterial.new()
+	pintura.shader = load("res://scripts/operacion/suelo.gdshader")
+	pintura.set_shader_parameter("ruido", Datos.arte("ruido"))
+	pintura.set_shader_parameter("luz", luz)
+	suelo.material = pintura
 
 func _poner(tipo: String, donde: Vector2, giro: float, ancho: float, vida: float, solido: bool = true) -> Dictionary:
 	var textura: Texture2D = _tex[tipo]
@@ -129,6 +145,83 @@ func _poblar() -> void:
 				marcar("crater", donde, 210.0)
 		x += azar.randf_range(230.0, 430.0)
 
+# Perímetro como tramos rectos, para calcular qué tapa la vista.
+func _levantar() -> void:
+	for arriba: bool in [true, false]:
+		var y := y0 if arriba else y1
+		var x := 0.0
+		for patio in patios:
+			if (patio.y1 <= y0 + 1.0) != arriba:
+				continue
+			var fondo: float = patio.y0 if arriba else patio.y1
+			for punto: Vector2 in [Vector2(x, y), Vector2(patio.x0, y), Vector2(patio.x0, y), Vector2(patio.x0, fondo), Vector2(patio.x0, fondo), Vector2(patio.x1, fondo), Vector2(patio.x1, fondo), Vector2(patio.x1, y)]:
+				_bordes.append(punto)
+			x = patio.x1
+		_bordes.append(Vector2(x, y))
+		_bordes.append(Vector2(largo, y))
+
+# Pares de puntos que cortan la vista cerca de un lugar.
+func tapias(desde: Vector2, radio: float) -> PackedVector2Array:
+	var lista := PackedVector2Array()
+	for i in range(0, _bordes.size(), 2):
+		if Geometry2D.get_closest_point_to_segment(desde, _bordes[i], _bordes[i + 1]).distance_to(desde) < radio:
+			lista.append(_bordes[i])
+			lista.append(_bordes[i + 1])
+	for i in range(_abiertas, puertas.size()):
+		if absf(puertas[i] - desde.x) < radio:
+			lista.append(Vector2(puertas[i], centro - 300.0))
+			lista.append(Vector2(puertas[i], centro + 300.0))
+	for o in objetos:
+		if not o.vivo or absf(o.p.x - desde.x) > radio + 160.0 or not TAPAN.has(o.tipo):
+			continue
+		var eje := Vector2.from_angle(o.g)
+		var ex: Vector2 = eje * o.m.x
+		var ey: Vector2 = Vector2(-eje.y, eje.x) * o.m.y
+		var p: Vector2 = o.p
+		var esquinas: Array[Vector2] = [p - ex - ey, p + ex - ey, p + ex + ey, p - ex + ey]
+		for i in 4:
+			var a := esquinas[i]
+			var b := esquinas[(i + 1) % 4]
+			if (a - desde).cross(b - desde) > 0.0:
+				lista.append(a)
+				lista.append(b)
+	return lista
+
+# Plano del sector para el minimapa, a 25 unidades por punto.
+const PLANO := 25.0
+const TINTAS := {"contenedor": Color(0.40, 0.33, 0.26), "cisterna": Color(0.36, 0.34, 0.28), "muro": Color(0.62, 0.60, 0.53), "muro_roto": Color(0.52, 0.42, 0.32)}
+
+func _franja_plano(imagen: Image, r: Rect2, color: Color) -> void:
+	imagen.fill_rect(Rect2i(Vector2i(((r.position - zona.position) / PLANO).floor()), Vector2i((r.size / PLANO).ceil())), color)
+
+func plano() -> Image:
+	var imagen := Image.create(int(zona.size.x / PLANO), int(zona.size.y / PLANO), false, Image.FORMAT_RGB8)
+	imagen.fill(Color(0.03, 0.035, 0.04))
+	_franja_plano(imagen, Rect2(0.0, y0, largo, y1 - y0), Color(0.17, 0.165, 0.14))
+	for patio in patios:
+		_franja_plano(imagen, Rect2(patio.x0, patio.y0, patio.x1 - patio.x0, patio.y1 - patio.y0), Color(0.23, 0.225, 0.21))
+	_franja_plano(imagen, Rect2(0.0, centro - VIA, largo, VIA * 2.0), Color(0.29, 0.295, 0.30))
+	for i in range(0, _bordes.size(), 2):
+		var a := _bordes[i]
+		var b := _bordes[i + 1]
+		_franja_plano(imagen, Rect2(minf(a.x, b.x), minf(a.y, b.y), maxf(absf(a.x - b.x), PLANO * 1.5), maxf(absf(a.y - b.y), PLANO * 1.5)), TINTAS.muro)
+	for o in objetos:
+		if TINTAS.has(o.tipo):
+			en_plano(imagen, o, TINTAS[o.tipo])
+	return imagen
+
+func en_plano(imagen: Image, o: Dictionary, color: Color) -> void:
+	var r: float = Vector2(o.m).length() + PLANO
+	var desde := Vector2i((o.p - Vector2(r, r) - zona.position) / PLANO)
+	var hasta := Vector2i((o.p + Vector2(r, r) - zona.position) / PLANO)
+	for y in range(maxi(0, desde.y), mini(imagen.get_height(), hasta.y + 1)):
+		for x in range(maxi(0, desde.x), mini(imagen.get_width(), hasta.x + 1)):
+			if toca(o, zona.position + Vector2(x + 0.5, y + 0.5) * PLANO, 9.0):
+				imagen.set_pixel(x, y, color)
+
+func en_asfalto(p: Vector2) -> bool:
+	return absf(p.y - centro) < VIA or p.y < y0 or p.y > y1
+
 func marcar(tipo: String, donde: Vector2, ancho: float) -> void:
 	if marcas.size() > 140:
 		marcas.pop_front()
@@ -194,7 +287,7 @@ func toca(o: Dictionary, p: Vector2, radio: float) -> bool:
 func _dibujar_suelo() -> void:
 	var r := vista.grow(40.0)
 	var tierra: Texture2D = _tex.tierra
-	suelo.draw_texture_rect_region(tierra, r, Rect2(r.position * 0.8, r.size * 0.8), Color(0.72, 0.72, 0.74))
+	suelo.draw_texture_rect_region(tierra, r, Rect2(r.position * 0.8, r.size * 0.8), Color(0.95, 0.95, 0.95))
 	# Fuera del corredor solo hay negrura.
 	var fuera := Color(0.03, 0.035, 0.035, 0.88)
 	if r.position.y < y0:
@@ -213,7 +306,7 @@ func _dibujar_suelo() -> void:
 		var origen := Rect2(via.position.x, 0, via.size.x, 96.0)
 		if lado == 1:
 			origen = Rect2(via.position.x, 96.0, via.size.x, -96.0)
-		suelo.draw_texture_rect_region(_tex.borde, Rect2(via.position.x, y, via.size.x, alto), origen, Color(0.72, 0.72, 0.74))
+		suelo.draw_texture_rect_region(_tex.borde, Rect2(via.position.x, y, via.size.x, alto), origen, Color(0.95, 0.95, 0.95))
 	var x := floorf(r.position.x / 190.0) * 190.0
 	while x < r.end.x:
 		suelo.draw_rect(Rect2(x, centro - 4.0, 92.0, 7.0), Color(0.62, 0.52, 0.27, 0.55))
@@ -245,6 +338,8 @@ func _muro(donde: Vector2, giro: float) -> void:
 func dibujar(abiertas: int, tiempo: float) -> void:
 	_abiertas = abiertas
 	_tiempo = tiempo
+	if suelo.material != null:
+		(suelo.material as ShaderMaterial).set_shader_parameter("tiempo", tiempo)
 	suelo.queue_redraw()
 	queue_redraw()
 

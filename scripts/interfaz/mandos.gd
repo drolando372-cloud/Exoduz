@@ -2,14 +2,17 @@
 extends Control
 
 signal pausa
+signal mapa
 signal artilleria(desplazamiento: Vector2)
 
+const Mapa := preload("res://scripts/interfaz/mapa.gd")
 const RADIO := 74.0
 const BOTON := 60.0
 const ESCALA_APUNTADO := 4.5
 var mover := Vector2.ZERO
 var apuntar := Vector2.ZERO
 var marcando := false
+var viendo_mapa := false
 var marca := Vector2.ZERO
 var carga := 1.0
 var _dedos := [-1, -1]
@@ -60,6 +63,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 		queue_redraw()
 
 func _tocar(dedo: int, donde: Vector2) -> void:
+	if viendo_mapa or Rect2(0.0, 0.0, Mapa.margen(self) + Mapa.LADO + 12.0, Mapa.LADO + 32.0).has_point(donde):
+		mapa.emit()
+		return
 	if donde.distance_to(_centro_pausa()) < 56.0:
 		pausa.emit()
 		return
@@ -96,6 +102,8 @@ func _asignar(lado: int, valor: Vector2) -> void:
 		apuntar = valor
 
 func _draw() -> void:
+	if viendo_mapa:
+		return
 	for lado in 2:
 		if _dedos[lado] != -1:
 			draw_arc(_origen[lado], RADIO, 0.0, TAU, 48, Color(1, 1, 1, 0.25), 3.0)

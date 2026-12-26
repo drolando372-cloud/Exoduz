@@ -1,0 +1,39 @@
+name: Vistazo rápido
+on:
+  push:
+    branches: [taller]
+permissions:
+  contents: write
+jobs:
+  fotos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      V: "4.7-stable"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Godot
+        run: |
+          set -e
+          B=https://github.com/godotengine/godot/releases/download/$V
+          wget -q $B/Godot_v${V}_linux.x86_64.zip && unzip -q Godot_v${V}_linux.x86_64.zip
+          sudo mv Godot_v${V}_linux.x86_64 /usr/local/bin/godot
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
+      - name: Importar y revisar errores
+        run: |
+          godot --headless --import 2>&1 | tee importar.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" importar.log; then exit 1; fi
+      - name: Escenas de revisión
+        run: |
+          mkdir -p pruebas /tmp/c
+          for q in 2 0; do
+            timeout 420 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x720 --fixed-fps 30 -- --prueba --vistazo --calidad=$q 2>&1 | tee /tmp/c/registro$q.txt || true
+            for f in pruebas/*.jpg; do mv $f /tmp/c/q${q}_$(basename $f); done
+          done
+      - name: Publicar capturas
+        if: always()
+        run: |
+          cd /tmp/c && git init -q -b pruebas
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Vistazo"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pruebas

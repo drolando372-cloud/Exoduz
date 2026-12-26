@@ -1,0 +1,69 @@
+# Mide los cuadros reales, elige la calidad la primera vez y recorta si hace falta.
+extends Node
+
+const TRAMO := 3.0
+var op: Node
+var activo := true
+var _muestras := PackedFloat32Array()
+var _suma := 0.0
+var _ultimo := 0
+var _espera := 4.0
+var _malas := 0
+var _buenas := 0
+var _subidas := 0
+var _midiendo := false
+
+func _ready() -> void:
+	var datos: Dictionary = op.principal.datos
+	_midiendo = activo and int(datos.calidad) == Calidad.AUTOMATICA and int(datos.medida) < 0
+	if _midiendo:
+		# Sin tope de cuadros se ve cuánto margen tiene el teléfono.
+		Engine.max_fps = 0
+
+func _process(_delta: float) -> void:
+	var ahora := Time.get_ticks_usec()
+	var ms := (ahora - _ultimo) / 1000.0
+	_ultimo = ahora
+	if not activo or op.terminado or op.detenido() or ms > 400.0:
+		return
+	if _espera > 0.0:
+		_espera -= ms / 1000.0
+		return
+	_muestras.append(ms)
+	_suma += ms / 1000.0
+	if _suma < TRAMO * (3.0 if _midiendo else 1.0):
+		return
+	_muestras.sort()
+	var lento: float = _muestras[int(_muestras.size() * 0.95)]
+	_muestras.clear()
+	_suma = 0.0
+	if _midiendo:
+		_elegir(lento)
+	else:
+		_vigilar(lento)
+
+func _elegir(lento: float) -> void:
+	_midiendo = false
+	var datos: Dictionary = op.principal.datos
+	datos.medida = 2 if lento < 10.5 else (0 if lento > 27.0 else 1)
+	Guardado.guardar(datos)
+	Calidad.aplicar(datos)
+	op.atmosfera.medir()
+
+func _vigilar(lento: float) -> void:
+	var tope := 1000.0 / Calidad.v("fps")
+	if lento > tope * 1.45:
+		_malas += 1
+		_buenas = 0
+	elif lento < tope * 1.12:
+		_buenas += 1
+		_malas = 0
+	if _malas >= 2 and Calidad.recorte < 4:
+		_malas = 0
+		Calidad.recorte += 1
+		op.atmosfera.medir()
+	elif _buenas >= 8 and Calidad.recorte > 0 and _subidas < 2:
+		_buenas = 0
+		_subidas += 1
+		Calidad.recorte -= 1
+		op.atmosfera.medir()

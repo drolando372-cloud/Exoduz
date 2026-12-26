@@ -12,6 +12,7 @@ var actual: Node
 
 func _ready() -> void:
 	datos = Guardado.cargar()
+	Calidad.aplicar(datos)
 	sonido = Sonido.new()
 	add_child(sonido)
 	sonido.activar(datos.sonido == 1)
@@ -33,4 +34,5 @@ func menu() -> void:
 	_cambiar(Menu.new())
 
 func desplegar() -> void:
+	Calidad.aplicar(datos)
 	_cambiar(Operacion.new())

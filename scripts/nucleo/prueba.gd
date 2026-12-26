@@ -21,9 +21,85 @@ func _guion() -> void:
 	principal.actual._elegir()
 	await get_tree().create_timer(0.5).timeout
 	await _capturar("eleccion")
+	for dato in OS.get_cmdline_user_args():
+		if dato.begins_with("--calidad="):
+			principal.datos.calidad = int(dato.trim_prefix("--calidad="))
 	principal.datos.vehiculo = 1 if OS.get_cmdline_user_args().has("--m4") else 0
 	principal.desplegar()
+	Engine.max_fps = 0
 	principal.actual.invulnerable = OS.get_cmdline_user_args().has("--recorrido")
+	if OS.get_cmdline_user_args().has("--vistazo"):
+		set_process(false)
+		principal.actual.invulnerable = true
+		_vistazo(principal.actual)
+
+func _espera(segundos: float) -> void:
+	await get_tree().create_timer(segundos).timeout
+
+func _llevar(op: Node, donde: Vector2, mira: float) -> void:
+	op.tanque.position = donde
+	op.tanque.rumbo = mira
+	op.tanque.torre = mira
+	op.ojo = donde
+	op.mandos.apuntar = Vector2.ZERO
+	op.mandos.mover = Vector2.ZERO
+
+func _soltar_horda(op: Node, centro: Vector2, cuantas: int, ancho: float) -> void:
+	var g: int = op.marea.nueva_manada(op.marea.ATACA, op.tanque.position, 1.0)
+	for i in cuantas:
+		op.marea.nacer(centro + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * ancho, 20.0, g)
+
+# Recorre escenas concretas para revisar luz, niebla y partículas.
+func _vistazo(op: Node) -> void:
+	await _espera(2.0)
+	op.mandos.mover = Vector2(1, 0.15)
+	await _espera(2.5)
+	await _capturar("inicio")
+	_llevar(op, Vector2(4000, 3300), 0.9)
+	op.mandos.mover = Vector2(0.7, 0.7)
+	await _espera(2.2)
+	await _capturar("patio_grieta")
+	_llevar(op, Vector2(7900, 2900), PI)
+	_soltar_horda(op, Vector2(7000, 2950), 700, 330.0)
+	await _espera(1.6)
+	op.mandos.apuntar = Vector2(-1, 0.05)
+	await _espera(0.12)
+	await _capturar("canon")
+	await _espera(1.3)
+	await _capturar("horda")
+	op.explotar(Vector2(7450, 2820), 175.0, 260.0, true)
+	await _espera(0.07)
+	await _capturar("explosion")
+	for o: Dictionary in op.mundo.objetos:
+		if o.tipo == "cisterna" and o.vivo and o.p.x > 10000.0 and o.p.x < 16000.0:
+			_llevar(op, o.p + Vector2(-430, 60), 0.0)
+			await _espera(1.0)
+			op.romper(o)
+			await _espera(0.10)
+			await _capturar("cisterna")
+			await _espera(2.5)
+			await _capturar("incendio")
+			break
+	_llevar(op, Vector2(12000, 1750), 0.0)
+	op.mandos.mover = Vector2(1, 0)
+	await _espera(2.0)
+	await _capturar("contenedores")
+	_llevar(op, Vector2(16800, 2900), 0.0)
+	op.fase = op.Fase.ASEDIO
+	op.cuenta = 60.0
+	for lado in 3:
+		_soltar_horda(op, Vector2(17000, 3000) + Vector2.from_angle(lado * 2.1) * 1100.0, 600, 300.0)
+	await _espera(2.6)
+	op._pedir_artilleria(Vector2(450, 150))
+	op.mandos.apuntar = Vector2(1, 0.3)
+	await _espera(2.2)
+	await _capturar("asedio")
+	op.mandos.apuntar = Vector2.ZERO
+	op._ver_mapa()
+	await _espera(0.3)
+	await _capturar("mapa")
+	print("RESULTADO vistazo ", op.resumen().replace("\n", " · "))
+	get_tree().quit()
 
 func _capturar(nombre: String) -> void:
 	await RenderingServer.frame_post_draw

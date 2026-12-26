@@ -4,7 +4,6 @@ extends MultiMeshInstance2D
 const MAXIMO := 5000
 const CELDA := 32.0
 const LADO := 112
-const CUERPOS := 700
 const MANADAS := 64
 const DATO := 12
 enum { DUERME, RODEA, ATACA, HUYE }
@@ -35,9 +34,11 @@ var reloj := 0.0
 var caidos: Array[Vector4] = []
 var cuerpos: MultiMeshInstance2D
 var _cuerpo := 0
+var _tope := 500
 var _vuelos: Array[Dictionary] = []
 
 func _ready() -> void:
+	_tope = int(Calidad.v("cuerpos"))
 	pos.resize(MAXIMO)
 	vel.resize(MAXIMO)
 	cara.resize(MAXIMO)
@@ -66,7 +67,8 @@ func _ready() -> void:
 	cuerpos = MultiMeshInstance2D.new()
 	cuerpos.texture = texture
 	cuerpos.material = _pintura()
-	cuerpos.multimesh = _malla(CUERPOS)
+	(cuerpos.material as ShaderMaterial).set_shader_parameter("oculta", 0.0)
+	cuerpos.multimesh = _malla(_tope)
 	cuerpos.modulate = Color(0.5, 0.27, 0.27, 0.92)
 
 func _pintura() -> ShaderMaterial:
@@ -294,7 +296,7 @@ func dejar_cuerpo(c: Vector4, empuje: Vector2) -> void:
 	var indice := _cuerpo
 	_cuerpo += 1
 	cuerpos.multimesh.visible_instance_count = maxi(cuerpos.multimesh.visible_instance_count, _cuerpo)
-	_cuerpo %= CUERPOS
+	_cuerpo %= _tope
 	cuerpos.multimesh.set_instance_custom_data(indice, Color(14.0 + float(randi() & 1), randf_range(0.8, 1.05), 0, 0))
 	var donde := Vector2(c.x, c.y)
 	_posar(indice, donde, c.z, c.w)

@@ -1,0 +1,400 @@
+# Luz, visión y bruma: decide qué se ve, qué se recuerda y qué queda a oscuras.
+# Tres imágenes pequeñas (mundo, luz y visión) se unen al final en pantalla.
+extends Node
+
+const RAYOS := 180
+const PASO := TAU / RAYOS
+const CELDA := 50.0
+const BORDE := 46.0
+const CERCA := 600.0
+const LEJOS := 1.32
+
+var op: Node
+var escena: SubViewport
+var vision: SubViewport
+var luz: SubViewport
+var velo: ColorRect
+var alcance := 1000.0
+var zona := Rect2()
+var columnas := 0
+var filas := 0
+# Por celda: explorado, bruma apartada y último contacto con la horda.
+var bytes := PackedByteArray()
+var memoria: ImageTexture
+var focos: Array[Dictionary] = []
+var destellos: Array[Dictionary] = []
+var _imagen: Image
+var _dirs := PackedVector2Array()
+var _meta := PackedFloat32Array()
+var _muro := PackedFloat32Array()
+var _puntos := PackedVector2Array()
+var _colores := PackedColorArray()
+var _indices := PackedInt32Array()
+var _claros := {}
+var _contactos := {}
+var _tinta: ShaderMaterial
+var _faros: Node2D
+var _ojos: Node2D
+var _lienzo: Node2D
+var _manchas: Node2D
+var _redonda: Texture2D
+var _reloj := 0.0
+var _turno := 0
+
+func _ready() -> void:
+	_redonda = Datos.arte("luz")
+	vision = _marco(true)
+	luz = _marco(true)
+	escena = _marco(false)
+	_ojos = _nodo(vision, _dibujar_mirada.bind(true), "mirada")
+	_manchas = _nodo(vision, _dibujar_manchas)
+	_faros = _nodo(luz, _dibujar_mirada.bind(false), "faros")
+	_lienzo = _nodo(luz, _dibujar_luces)
+	_tinta = ShaderMaterial.new()
+	_tinta.shader = load("res://scripts/operacion/atmosfera.gdshader")
+	_tinta.set_shader_parameter("escena", escena.get_texture())
+	_tinta.set_shader_parameter("luz", luz.get_texture())
+	_tinta.set_shader_parameter("vision", vision.get_texture())
+	_tinta.set_shader_parameter("ruido", Datos.arte("ruido"))
+	_tinta.set_shader_parameter("lluvia", Datos.arte("lluvia"))
+	var capa := CanvasLayer.new()
+	capa.layer = 1
+	add_child(capa)
+	velo = ColorRect.new()
+	velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	velo.material = _tinta
+	capa.add_child(velo)
+	velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_dirs.resize(RAYOS)
+	_muro.resize(RAYOS)
+	_puntos.resize(RAYOS * 2 + 1)
+	_colores.resize(RAYOS * 2 + 1)
+	_colores[0] = Color.WHITE
+	for i in RAYOS:
+		_dirs[i] = Vector2.from_angle(i * PASO)
+		_colores[i + 1] = Color.WHITE
+		_colores[i + 1 + RAYOS] = Color(1, 1, 1, 0)
+		var j := (i + 1) % RAYOS
+		_indices.append_array(PackedInt32Array([0, i + 1, j + 1, i + 1, i + 1 + RAYOS, j + 1, j + 1, i + 1 + RAYOS, j + 1 + RAYOS]))
+	get_tree().root.size_changed.connect(medir)
+	medir()
+
+func _marco(limpio: bool) -> SubViewport:
+	var marco := SubViewport.new()
+	marco.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	marco.gui_disable_input = true
+	marco.transparent_bg = limpio
+	marco.world_2d = World2D.new()
+	add_child(marco)
+	return marco
+
+func _nodo(marco: SubViewport, dibujo: Callable, sombreado: String = "") -> Node2D:
+	var nodo := Node2D.new()
+	if sombreado != "":
+		var tinte := ShaderMaterial.new()
+		tinte.shader = load("res://scripts/operacion/%s.gdshader" % sombreado)
+		nodo.material = tinte
+	else:
+		var suma := CanvasItemMaterial.new()
+		suma.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		nodo.material = suma
+	nodo.draw.connect(dibujo)
+	marco.add_child(nodo)
+	return nodo
+
+# Se llama con el mundo ya creado.
+func preparar() -> void:
+	alcance = float(op.tanque.v.vision) * LEJOS
+	zona = op.mundo.zona
+	columnas = int(zona.size.x / CELDA)
+	filas = int(zona.size.y / CELDA)
+	bytes.resize(columnas * filas * 3)
+	_imagen = Image.create_from_data(columnas, filas, false, Image.FORMAT_RGB8, bytes)
+	memoria = ImageTexture.create_from_image(_imagen)
+	_tinta.set_shader_parameter("memoria", memoria)
+	_tinta.set_shader_parameter("zona_origen", zona.position)
+	_tinta.set_shader_parameter("zona_tamano", Vector2(columnas, filas) * CELDA)
+	for clave: String in ["puesto_1", "puesto_2"]:
+		_foco(op._punto(clave), 900.0, Color(1.0, 0.70, 0.36), 0.62, 1.0, clave)
+	_foco(op._punto("generador"), 1050.0, Color(1.0, 0.66, 0.34), 0.0, 0.0, "generador")
+	for o: Dictionary in op.mundo.objetos:
+		if o.tipo == "estacion":
+			_foco(o.p, 520.0, Color(0.55, 0.80, 1.0), 0.55, 0.8, "estacion", o)
+		elif o.tipo == "grieta":
+			_foco(o.p, 700.0, Color(0.36, 0.86, 0.62), 0.6, 0.0, "grieta", o)
+	_meta = rayos(op.tanque.position, alcance)
+	_muro = _meta.duplicate()
+	revelar(op.tanque.position, 700.0)
+
+func _foco(p: Vector2, r: float, color: Color, fuerza: float, ve: float, clave: String, objeto: Dictionary = {}) -> void:
+	focos.append({"p": p, "r": r, "c": color, "e": fuerza, "base": fuerza, "ve": ve, "clave": clave, "o": objeto, "malla": {}, "hecha": false})
+
+# Ajusta el tamaño de las imágenes a la ventana y a la calidad.
+func medir() -> void:
+	var ventana := Vector2(get_tree().root.size)
+	escena.size = Vector2i((ventana * Calidad.mundo()).max(Vector2(64, 64)))
+	luz.size = Vector2i((ventana * Calidad.v("luz")).max(Vector2(64, 64)))
+	vision.size = Vector2i((ventana * 0.22).max(Vector2(64, 64)))
+	_tinta.set_shader_parameter("agua", Calidad.v("agua"))
+
+func encuadrar(centro: Vector2, zoom: float) -> void:
+	var pantalla := velo.get_viewport_rect().size
+	for marco: SubViewport in [escena, luz, vision]:
+		var medio := Vector2(marco.size) * 0.5
+		var escala := Vector2(marco.size) / pantalla * zoom
+		marco.canvas_transform = Transform2D(0.0, escala, 0.0, medio - centro * escala)
+	_tinta.set_shader_parameter("pantalla", pantalla)
+	_tinta.set_shader_parameter("camara", centro)
+	_tinta.set_shader_parameter("zoom", zoom)
+
+# --- Visión ---
+
+# Distancia libre en cada dirección. Solo tapan las caras traseras de los objetos,
+# así se ve entero el contenedor y la sombra empieza detrás.
+func rayos(desde: Vector2, lejos: float) -> PackedFloat32Array:
+	var libre := PackedFloat32Array()
+	libre.resize(RAYOS)
+	libre.fill(lejos)
+	var tramos: PackedVector2Array = op.mundo.tapias(desde, lejos)
+	for i in range(0, tramos.size(), 2):
+		var a := tramos[i] - desde
+		var b := tramos[i + 1] - desde
+		var giro := a.cross(b)
+		if absf(giro) < 1.0:
+			continue
+		if giro < 0.0:
+			var c := a
+			a = b
+			b = c
+			giro = -giro
+		var lado := b - a
+		var inicio := a.angle()
+		var ancho := fposmod(b.angle() - inicio, TAU)
+		for k in range(ceili(inicio / PASO), floori((inicio + ancho) / PASO) + 1):
+			var r := posmod(k, RAYOS)
+			var den := _dirs[r].cross(lado)
+			if den > 0.0001:
+				libre[r] = minf(libre[r], giro / den)
+	return libre
+
+func ve(p: Vector2) -> bool:
+	var h: Vector2 = p - op.tanque.position
+	var d := h.length()
+	if d <= _meta[posmod(roundi(h.angle() / PASO), RAYOS)]:
+		if d < CERCA * 0.82 or (d < alcance * 0.88 and h.dot(op.tanque.mira()) > d * 0.86):
+			return true
+	for f in focos:
+		if f.ve > 0.0 and f.e > 0.0 and p.distance_squared_to(f.p) < f.r * f.r * 0.45:
+			return true
+	for f in destellos:
+		if f.ve > 0.4 and p.distance_squared_to(f.p) < f.r * f.r * 0.3:
+			return true
+	return false
+
+func revelar(donde: Vector2, radio: float) -> void:
+	_circulo(donde, radio, func(o: int, k: float) -> void:
+		bytes[o] = maxi(bytes[o], int(255.0 * minf(1.0, k * 2.5))))
+
+func apartar(donde: Vector2, radio: float) -> void:
+	if Calidad.v("bruma") < 1.0 or Calidad.recorte >= 4:
+		return
+	_circulo(donde, radio, func(o: int, k: float) -> void:
+		var fuerza := int(255.0 * minf(1.0, k * 1.8))
+		if fuerza > bytes[o + 1]:
+			bytes[o + 1] = fuerza
+			_claros[o] = fuerza)
+
+func _circulo(donde: Vector2, radio: float, hacer: Callable) -> void:
+	var c := (donde - zona.position) / CELDA
+	var r := radio / CELDA
+	for y in range(maxi(0, int(c.y - r)), mini(filas, int(c.y + r) + 1)):
+		for x in range(maxi(0, int(c.x - r)), mini(columnas, int(c.x + r) + 1)):
+			var d := Vector2(x + 0.5 - c.x, y + 0.5 - c.y).length() / r
+			if d < 1.0:
+				hacer.call((y * columnas + x) * 3, 1.0 - d)
+
+func _recordar(desde: Vector2) -> void:
+	var mira: Vector2 = op.tanque.mira()
+	var x0 := maxi(0, int((desde.x - alcance - zona.position.x) / CELDA))
+	var x1 := mini(columnas, int((desde.x + alcance - zona.position.x) / CELDA) + 1)
+	var y0 := maxi(0, int((desde.y - alcance - zona.position.y) / CELDA))
+	var y1 := mini(filas, int((desde.y + alcance - zona.position.y) / CELDA) + 1)
+	var esquina := zona.position + Vector2(CELDA, CELDA) * 0.5 - desde
+	for y in range(y0 + (_turno & 1), y1, 2):
+		var fila := y * columnas
+		for x in range(x0, x1):
+			var o := (fila + x) * 3
+			if bytes[o] == 255:
+				continue
+			var h := esquina + Vector2(x, y) * CELDA
+			var d := h.length()
+			if d > CERCA * 0.86 and (d > alcance * 0.9 or h.dot(mira) < d * 0.87):
+				continue
+			if d < _meta[posmod(roundi(h.angle() / PASO), RAYOS)] + 40.0:
+				bytes[o] = mini(255, bytes[o] + 110)
+
+# Anota en el mapa dónde se ve a la horda ahora mismo; lo demás se va borrando.
+func _anotar() -> void:
+	for o: int in _contactos.keys():
+		var queda: int = _contactos[o] - 5
+		bytes[o + 2] = maxi(0, queda)
+		if queda <= 0:
+			_contactos.erase(o)
+		else:
+			_contactos[o] = queda
+	var marea: Node = op.marea
+	for k in range(_turno % 7, marea.cantidad, 7):
+		var p: Vector2 = marea.pos[k]
+		if ve(p):
+			contacto(p, 90)
+	for c: Dictionary in op.colosos.lista:
+		if ve(c.p):
+			contacto(c.p, 255)
+
+func contacto(p: Vector2, fuerza: int) -> void:
+	var c := (p - zona.position) / CELDA
+	if c.x < 0.0 or c.y < 0.0 or int(c.x) >= columnas or int(c.y) >= filas:
+		return
+	var o := (int(c.y) * columnas + int(c.x)) * 3
+	bytes[o + 2] = mini(255, bytes[o + 2] + fuerza)
+	_contactos[o] = bytes[o + 2]
+
+# --- Luces ---
+
+func destello(donde: Vector2, radio: float, color: Color, dura: float, descubre: float = 1.0) -> void:
+	var f := {"p": donde, "r": radio, "c": color, "e": 0.0, "ve": 0.0, "t": dura, "dura": dura, "descubre": descubre, "malla": {}}
+	if Calidad.v("sombras") >= 2.0 and radio > 300.0:
+		f.malla = _recortar(donde, radio)
+	destellos.append(f)
+	if descubre >= 1.0:
+		revelar(donde, radio * 0.6)
+
+# Silueta de la luz recortada por los muros.
+func _recortar(p: Vector2, r: float) -> Dictionary:
+	var libre := rayos(p, r)
+	var puntos := PackedVector2Array([p])
+	var uvs := PackedVector2Array([Vector2(0.5, 0.5)])
+	var indices := PackedInt32Array()
+	for i in range(0, RAYOS, 2):
+		var h := _dirs[i] * minf(r, libre[i] + 30.0)
+		puntos.append(p + h)
+		uvs.append(Vector2(0.5, 0.5) + h / (r * 2.0))
+		var n := i / 2
+		indices.append_array(PackedInt32Array([0, n + 1, (n + 1) % (RAYOS / 2) + 1]))
+	return {"p": puntos, "u": uvs, "i": indices}
+
+# Algo se rompió: las luces cercanas vuelven a calcular sus sombras.
+func cambio(donde: Vector2) -> void:
+	for f in focos:
+		if f.p.distance_to(donde) < f.r + 300.0:
+			f.hecha = false
+
+func _pintar(lienzo: Node2D, f: Dictionary, color: Color) -> void:
+	if f.malla.is_empty():
+		var r: float = f.r
+		lienzo.draw_texture_rect(_redonda, Rect2(f.p - Vector2(r, r), Vector2(r, r) * 2.0), false, color)
+	else:
+		RenderingServer.canvas_item_add_triangle_array(lienzo.get_canvas_item(), f.malla.i, f.malla.p, PackedColorArray([color]), f.malla.u, PackedInt32Array(), PackedFloat32Array(), _redonda.get_rid())
+
+func _visible(f: Dictionary) -> bool:
+	return op.vista.grow(f.r).has_point(f.p)
+
+func _dibujar_luces() -> void:
+	var quedan := int(Calidad.v("luces") * (0.5 if Calidad.recorte >= 3 else 1.0))
+	for lista: Array[Dictionary] in [focos, destellos]:
+		for i in range(lista.size() - 1, -1, -1):
+			var f := lista[i]
+			if quedan <= 0:
+				return
+			if f.e > 0.01 and _visible(f):
+				quedan -= 1
+				var c: Color = f.c
+				_pintar(_lienzo, f, Color(c.r, c.g, c.b, f.e))
+
+func _dibujar_manchas() -> void:
+	for lista: Array[Dictionary] in [focos, destellos]:
+		for f in lista:
+			if f.ve > 0.01 and f.e > 0.0 and _visible(f):
+				_pintar(_manchas, f, Color(1, 1, 1, minf(1.0, f.ve * 1.6)))
+
+func _dibujar_mirada(ojos: bool) -> void:
+	if _meta.is_empty():
+		return
+	var nodo := _ojos if ojos else _faros
+	RenderingServer.canvas_item_add_triangle_array(nodo.get_canvas_item(), _indices, _puntos, _colores)
+
+func _alumbrar(delta: float) -> void:
+	var t: float = op.tiempo
+	for f in focos:
+		match f.clave:
+			"grieta":
+				f.e = (f.base * (0.8 + 0.2 * sin(t * 2.3))) if f.o.vivo else 0.0
+			"estacion":
+				f.e = f.base if f.o.reserva > 0.0 else 0.14
+			"generador":
+				var encendido: bool = op.fase >= op.Fase.CALMA
+				f.e = move_toward(f.e, (0.72 + 0.06 * sin(t * 21.0)) if encendido else 0.0, delta * 1.5)
+				f.ve = 1.0 if encendido else 0.0
+			_:
+				f.e = f.base * (0.96 + 0.04 * sin(t * 17.0 + f.p.x))
+		if not f.hecha and Calidad.v("sombras") >= 1.0 and _visible(f):
+			f.hecha = true
+			f.malla = _recortar(f.p, f.r)
+	for i in range(destellos.size() - 1, -1, -1):
+		var f := destellos[i]
+		f.t -= delta
+		if f.t <= 0.0:
+			destellos.remove_at(i)
+			continue
+		var queda: float = f.t / f.dura
+		f.e = f.c.a * minf(1.0, queda * 1.5)
+		f.ve = f.descubre * minf(1.0, queda * 1.5)
+
+func avanzar(delta: float) -> void:
+	var t: Node2D = op.tanque
+	_reloj -= delta
+	if _reloj <= 0.0:
+		_reloj = Calidad.v("tic")
+		_turno += 1
+		_meta = rayos(t.position, alcance)
+		_recordar(t.position)
+		_disipar(t.position)
+		if _turno % 2 == 0:
+			_anotar()
+		_imagen.set_data(columnas, filas, false, Image.FORMAT_RGB8, bytes)
+		memoria.update(_imagen)
+	var k := 1.0 - exp(-15.0 * delta)
+	for i in RAYOS:
+		var libre := lerpf(_muro[i], _meta[i], k)
+		_muro[i] = libre
+		_puntos[i + 1] = _dirs[i] * libre
+		_puntos[i + 1 + RAYOS] = _dirs[i] * (libre + BORDE)
+	_alumbrar(delta)
+	var mira: Vector2 = t.mira()
+	for nodo: Node2D in [_ojos, _faros]:
+		nodo.position = t.position
+		var tinte: ShaderMaterial = nodo.material
+		tinte.set_shader_parameter("rumbo", mira)
+		tinte.set_shader_parameter("alcance", alcance)
+		nodo.queue_redraw()
+	(_ojos.material as ShaderMaterial).set_shader_parameter("cerca", CERCA)
+	_lienzo.queue_redraw()
+	_manchas.queue_redraw()
+	_tinta.set_shader_parameter("tiempo", op.tiempo)
+	_tinta.set_shader_parameter("ambiente", Vector3(0.30, 0.335, 0.35) if op.principal.datos.luz == 1 else Vector3(0.17, 0.20, 0.215))
+
+# La bruma vuelve a cerrarse poco a poco sobre lo que se apartó.
+func _disipar(desde: Vector2) -> void:
+	if Calidad.v("bruma") < 1.0:
+		return
+	for o: int in _claros.keys():
+		var queda: int = _claros[o] - 5
+		bytes[o + 1] = maxi(0, queda)
+		if queda <= 0:
+			_claros.erase(o)
+		else:
+			_claros[o] = queda
+	apartar(desde, 190.0)
+	if Calidad.v("bruma") >= 2.0:
+		for c: Dictionary in op.colosos.lista:
+			apartar(c.p, 150.0)
