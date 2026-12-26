@@ -6,7 +6,9 @@ var _t := 0.0
 var _foto := 0
 var _proxima := 0.0
 var _limite := 420.0
-var _visto_asedio := false
+var _ancla := Vector2.ZERO
+var _reloj := 0.0
+var _rodeo := 0.0
 
 func _ready() -> void:
 	process_priority = -10
@@ -19,6 +21,7 @@ func _guion() -> void:
 	principal.actual._elegir()
 	await get_tree().create_timer(0.5).timeout
 	await _capturar("eleccion")
+	principal.datos.vehiculo = 1 if OS.get_cmdline_user_args().has("--m4") else 0
 	principal.desplegar()
 	principal.actual.invulnerable = OS.get_cmdline_user_args().has("--recorrido")
 
@@ -50,8 +53,15 @@ func _process(delta: float) -> void:
 	if meta.length() > freno:
 		mando = meta.normalized()
 		# Zigzag suave para no quedarse trabado con los restos.
-		if op.quieto > 2.5:
-			mando = Vector2.from_angle(_t * 1.1)
+		_reloj += delta
+		_rodeo -= delta
+		if _reloj > 2.0:
+			_reloj = 0.0
+			if t.position.distance_to(_ancla) < 70.0:
+				_rodeo = 1.6
+			_ancla = t.position
+		if _rodeo > 0.0:
+			mando = mando.rotated(1.9 if int(_t / 6.0) % 2 == 0 else -1.9)
 	else:
 		mando = meta.orthogonal().normalized() * 0.8
 	op.mandos.mover = mando
@@ -64,7 +74,7 @@ func _process(delta: float) -> void:
 	if op.artilleria >= 38.0 and op.marea.cantidad > 500 and blanco != Vector2.INF:
 		op._pedir_artilleria((blanco - t.position).limit_length(700.0) + t.mira() * 200.0)
 	if op.tiempo > _proxima:
-		_proxima += 12.0
+		_proxima += 15.0
 		print("t=%d fase=%d x=%d vida=%d dano=%d marea=%d bajas=%d ruido=%d colosos=%d" % [int(op.tiempo), op.fase, int(t.position.x), int(t.integridad), int(op.dano_total), op.marea.cantidad, op.bajas, int(op.ruido), op.colosos.lista.size()])
 		_capturar("t%03d" % int(op.tiempo))
 	if _t > _limite:

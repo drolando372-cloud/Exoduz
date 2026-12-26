@@ -13,5 +13,10 @@ static func vehiculos() -> Array[Dictionary]:
 		lista.append(leer("res://data/vehiculos/%s.json" % id))
 	return lista
 
+# Se conservan en memoria: una textura dibujada a mano no puede liberarse.
+static var _arte := {}
+
 static func arte(nombre: String) -> Texture2D:
-	return load("res://arte/%s.png" % nombre) as Texture2D
+	if not _arte.has(nombre):
+		_arte[nombre] = load("res://arte/%s.png" % nombre)
+	return _arte[nombre]

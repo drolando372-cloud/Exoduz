@@ -342,7 +342,7 @@ func _contacto(delta: float) -> void:
 		var aplasta: Vector2i = marea.golpear(morro, morro, 54.0, float(tanque.v.embestida), 30)
 		if aplasta.y > 0:
 			# Atropellar frena: meterse de lleno en la marea sigue siendo peligroso.
-			tanque.marcha *= maxf(0.82, 1.0 - 0.012 * aplasta.y)
+			tanque.marcha *= pow(0.9945, aplasta.y)
 			sacudida = maxf(sacudida, 2.5)
 			sonido("golpe", -8.0)
 	mordida -= delta

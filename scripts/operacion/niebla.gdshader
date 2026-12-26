@@ -25,8 +25,9 @@ void fragment() {
 	}
 	float n = texture(ruido, mundo / 1500.0 + vec2(tiempo * 0.012, tiempo * 0.005)).r * 0.6
 		+ texture(ruido, mundo / 620.0 - vec2(tiempo * 0.02, 0.0)).r * 0.4;
-	float niebla = clamp((1.0 - luz) * (0.80 + 0.34 * (n - 0.35)) * densidad + n * 0.13, 0.0, 0.965);
+	float niebla = clamp((1.0 - luz) * (0.80 + 0.34 * (n - 0.35)) * densidad + n * 0.05, 0.0, 0.965);
 	vec3 color = mix(vec3(0.105, 0.125, 0.13), vec3(0.23, 0.26, 0.265), n);
-	color += vec3(0.10, 0.075, 0.03) * luz;
+	color = mix(color, vec3(0.62, 0.50, 0.30), cono * 0.75);
+	niebla = max(niebla, cono * 0.10);
 	COLOR = vec4(color, niebla);
 }
