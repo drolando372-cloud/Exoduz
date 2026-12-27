@@ -5,7 +5,7 @@ const NOMBRES := ["Armamento", "Motor", "Blindaje", "Óptica"]
 const NIVELES := ["De serie", "Mejorada", "De élite"]
 const ICONOS := ["i_canon", "i_motor", "i_placa", "i_optica"]
 # Por nivel: [chatarra, aleación].
-const PRECIO := [[0, 0], [400, 0], [1000, 25]]
+const PRECIO := [[0, 0], [300, 0], [900, 15]]
 # Cada dato se multiplica según el nivel de su pieza.
 const EFECTO := [
 	{"dano": [1.12, 1.26], "recarga": [0.93, 0.84], "mg_dano": [1.15, 1.32]},

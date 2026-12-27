@@ -2,7 +2,6 @@
 extends Node2D
 
 const Mundo := preload("res://scripts/operacion/mundo.gd")
-const Mision := preload("res://scripts/operacion/mision.gd")
 const Leccion := preload("res://scripts/interfaz/leccion.gd")
 const Marea := preload("res://scripts/operacion/marea.gd")
 const Tanque := preload("res://scripts/operacion/tanque.gd")
@@ -76,6 +75,20 @@ var espesor := 1.0
 var ojos: Array[Dictionary] = []
 var ondas: Array[Dictionary] = []
 
+# Avanza el guion: solo suena mientras el juego corre, así las pausas no lo adelantan.
+signal cuadro(delta: float)
+# Escena guiada: el tanque espera y nadie te hiere.
+var escena := false
+var camara := Vector2.INF
+var alumbrado := {}
+# Cuánto se acerca la cámara en una escena.
+var acerca := 1.08
+var _alumbra := 0.0
+# Lo que ya aprendiste a usar.
+var permite := {"canon": true, "artilleria": true}
+# Un punto que el guion quiere que mires.
+var marca := Vector2.INF
+var motor_parado := false
 var tiempo := 0.0
 var ruido := 0.0
 var botin := {"chatarra": 0, "aleacion": 0}
@@ -110,9 +123,9 @@ func _ready() -> void:
 	atmosfera = Atmosfera.new()
 	atmosfera.op = self
 	add_child(atmosfera)
-	var escena: SubViewport = atmosfera.escena
-	mundo = Mundo.new("mision_1")
-	escena.add_child(mundo)
+	var lienzo: SubViewport = atmosfera.escena
+	mundo = Mundo.new(principal.mision)
+	lienzo.add_child(mundo)
 	for o: Dictionary in mundo.objetos:
 		if o.tipo in ["grieta", "estacion"]:
 			if o.tipo == "grieta":
@@ -122,31 +135,31 @@ func _ready() -> void:
 			bloqueo = o
 	mundo.mojar(atmosfera.luz.get_texture())
 	marea = Marea.new()
-	escena.add_child(marea)
-	escena.add_child(marea.cuerpos)
-	escena.move_child(marea.cuerpos, marea.get_index())
-	restos = _particulas(escena, false, 0.6)
-	escena.move_child(restos, marea.cuerpos.get_index())
+	lienzo.add_child(marea)
+	lienzo.add_child(marea.cuerpos)
+	lienzo.move_child(marea.cuerpos, marea.get_index())
+	restos = _particulas(lienzo, false, 0.6)
+	lienzo.move_child(restos, marea.cuerpos.get_index())
 	colosos = Colosos.new()
 	colosos.op = self
-	escena.add_child(colosos)
+	lienzo.add_child(colosos)
 	var brillos := Brillos.new()
 	brillos.op = self
-	escena.add_child(brillos)
+	lienzo.add_child(brillos)
 	guia = Guia.new()
 	guia.preparar(mundo)
 	tree_exiting.connect(guia.soltar)
 	tanque = Tanque.new()
 	var elegido := int(principal.datos.vehiculo)
 	tanque.preparar(Piezas.montar(Datos.vehiculos()[elegido], Guardado.piezas(principal.datos, elegido)))
-	mundo.vecino = Datos.vehiculos()[1 - elegido]
+	mundo.vecino = Datos.vehiculos()[1 if elegido == 0 else 0]
 	tanque.position = mundo.inicio
-	escena.add_child(tanque)
+	lienzo.add_child(tanque)
 	mundo.techos = Node2D.new()
 	mundo.techos.draw.connect(mundo.dibujar_techos)
-	escena.add_child(mundo.techos)
-	humo = _particulas(escena, false, 1.0)
-	fuego = _particulas(escena, true, 1.0)
+	lienzo.add_child(mundo.techos)
+	humo = _particulas(lienzo, false, 1.0)
+	fuego = _particulas(lienzo, true, 1.0)
 	# El mismo fuego también se dibuja en la imagen de luz: por eso alumbra.
 	atmosfera.luz.add_child(fuego.gemela())
 	var mirada: ViewportTexture = atmosfera.vision.get_texture()
@@ -166,10 +179,11 @@ func _ready() -> void:
 	medidos = [get_tree().root, atmosfera.escena, atmosfera.luz, atmosfera.vision]
 	for marco in medidos:
 		RenderingServer.viewport_set_measure_render_time(marco.get_viewport_rid(), true)
-	principal.sonido.elegir_motor(tanque.v.motor)
+	principal.sonido.elegir_motor(tanque.v.motor, float(tanque.v.get("motor_tono", 1.0)))
 	principal.sonido.musica(0.0)
-	mision = Mision.new()
+	mision = (load("res://scripts/operacion/%s.gd" % principal.mision) as GDScript).new()
 	mision.op = self
+	mandos.permite = permite
 	add_child(mision)
 	if principal.desde_puesto:
 		tanque.position = mundo._v(mundo.datos.pasos.desde_puesto)
@@ -256,20 +270,23 @@ func _ver_mapa() -> void:
 # --- Objetivos ---
 
 func objetivo() -> String:
-	return mision.objetivo()
+	return mision.orden
 
 func meta() -> Vector2:
-	return mision.meta()
+	return mision.destino
 
 # Marcas del mapa: [icono, lugar, color, nombre].
 func hitos() -> Array:
 	var lista := []
 	for o in especiales:
+		if o.tipo == "grieta" and o.has("dormida"):
+			continue
 		if o.tipo == "grieta":
 			lista.append(["grieta" if o.vivo else "sellada", o.p, Estilo.VENENO if o.vivo else Estilo.GRIS, "Grieta" if o.vivo else "Sellada"])
 		elif o.tipo == "estacion":
 			lista.append(["estacion", o.p, Estilo.SODIO if o.reserva > 0.0 else Estilo.GRIS, "Taller" if o.reserva > 0.0 else "Agotado"])
-	lista.append(["puesto", mundo._v(mundo.datos.puesto), Estilo.SODIO if encendido >= 0.0 else Estilo.HUESO, "Puesto"])
+	if mundo.puesto != Vector2.INF:
+		lista.append(["puesto", mundo.puesto, Estilo.SODIO if encendido >= 0.0 else Estilo.HUESO, "Puesto"])
 	return lista
 
 func grietas(grupo: int) -> Array[Dictionary]:
@@ -297,30 +314,65 @@ func asegurar() -> void:
 	sonido("arranque")
 	manadas.calmar()
 
+# Punto de control: el botín queda a salvo y desde aquí se reintenta.
 func _puesto() -> void:
 	_guardar_botin(1.0)
-	principal.datos.puesto = 1
-	principal.datos.tutorial = 0
+	principal.datos.control = 1
 	Guardado.guardar(principal.datos)
-	manadas.reloj = 20.0
-	tanque.integridad = minf(tanque.maxima, tanque.integridad + tanque.maxima * 0.6)
-	_parchar(0.6)
+	tanque.integridad = tanque.maxima
+	_parchar(2.0)
 	artilleria = RECARGA_ARTILLERIA
-	var poder: int = Piezas.poder(tanque.v.piezas)
-	_mostrar("PUESTO ASEGURADO", "Botín guardado: %d de chatarra y %d de aleación. Desde ahora puedes salir desde aquí.\n\nMás adelante la horda tapa la autopista. Tu blindado tiene un poder de %d; para romperla hacen falta cerca de 140." % [asegurado.chatarra, asegurado.aleacion, poder], [
-		["VOLVER AL HANGAR Y MEJORAR", _terminar.bind("PUESTO ASEGURADO", "Tu escuadra ya tiene su primer taller.", false), poder < 130],
-		["Seguir hacia el Cerco", _seguir, poder >= 130]])
-
-func _seguir() -> void:
-	_cerrar_panel()
-	mision.seguir()
+	tablero.anunciar("PUESTO ASEGURADO")
+	mision.tras_puesto()
 
 func ganar() -> void:
 	_guardar_botin(1.0)
-	if int(principal.datos.cerco) == 0:
-		principal.datos.cerco = 1
-		asegurado.chatarra += 1200
-	_terminar("CERCO ROTO", "Entre los cuerpos hay un altavoz. Sigue sonando.\nAlguien los trajo hasta aquí.", true)
+	var d: Dictionary = principal.datos
+	var numero := 1 if principal.mision == "prologo" else 2
+	var primera := int(d.avance) < numero
+	var extra: Dictionary = mision.premio(primera)
+	for clave: String in extra:
+		asegurado[clave] += int(extra[clave])
+	d.control = 0
+	if primera:
+		d.avance = numero
+		if numero == 2:
+			d.regalo = 1
+	if numero == 1:
+		d.tutorial = 0
+		_terminar("A SALVO", "Su escuadra ya tiene un taller. Con lo que recogió alcanza para la primera mejora." if primera else "De vuelta en el taller.", true)
+	else:
+		_terminar("CERCO ROTO", "La salida está abierta. Con lo que quedó de la columna, su escuadra puede levantar un segundo vehículo." if primera else "La salida sigue abierta.", true)
+
+# --- Lo que pide el guion ---
+
+func apagar_motor(parar: bool) -> void:
+	motor_parado = parar
+	sonido("apagado" if parar else "arranque", -2.0)
+	if parar:
+		principal.sonido.motor(-1.0)
+		ruido = 0.0
+
+func apuntar_a(p: Vector2) -> void:
+	punteria = (p - tanque.position).limit_length(float(tanque.v.alcance))
+	sin_apuntar = 0.0
+
+# El suelo cede poco a poco: tiembla, salta el asfalto y la boca crece.
+func abrir_grieta(o: Dictionary, dura: float) -> void:
+	o.erase("dormida")
+	o.vivo = true
+	o["guardia"] = true
+	var va := 0.0
+	while va < 1.0:
+		va = minf(1.0, va + await cuadro / dura)
+		o.abre = maxf(0.02, ease(va, -2.2))
+		sacudida = maxf(sacudida, 5.0 + 9.0 * sin(va * PI))
+		var r: float = float(o.t.x) * 0.5 * float(o.abre)
+		for i in tantas(3.0):
+			var a := Vector2.from_angle(randf() * TAU)
+			restos.soltar(o.p + a * r, a * randf_range(120.0, 460.0), randf_range(5.0, 15.0), 0.0, randf_range(8.0, 26.0), Color(0.16, 0.16, 0.16), restos.TERRON)
+			humo.soltar(o.p + a * r, a * randf_range(30.0, 140.0), 50.0, 60.0, randf_range(1.2, 2.6), Color(0.30, 0.31, 0.29, 0.40))
+	mundo.marcar("crater", o.p, float(o.t.x) * 1.1)
 
 # --- Bucle ---
 
@@ -358,14 +410,14 @@ func _process(delta: float) -> void:
 		_abrir -= delta
 		if _abrir <= 0.0:
 			_puesto()
-	else:
-		mision.avanzar(delta)
+	mision.avanzar(delta)
+	cuadro.emit(delta)
 	if terminado:
 		return
 	_ambientar(delta)
 	mundo.vista = vista
 	mundo.ojo = ojo
-	mundo.quien = tanque.position
+	mundo.quien = tanque.position if camara == Vector2.INF else camara
 	mundo.dibujar(tiempo)
 	avisos.queue_redraw()
 	_savia.queue_redraw()
@@ -375,7 +427,7 @@ func _process(delta: float) -> void:
 	if tanque.integridad <= 0.0:
 		explotar(tanque.position, 200.0, 0.0, false)
 		_guardar_botin(0.5)
-		_terminar("VEHÍCULO DESTRUIDO", ("Cerco roto al %d %%. " % int(mision.roto * 100.0) if mision.cerco else "") + "Perdiste la mitad de lo que no habías asegurado.", false)
+		_terminar("VEHÍCULO DESTRUIDO", "Perdió la mitad de lo que no había puesto a salvo.", false)
 
 func _guiar(delta: float) -> void:
 	guia.avanzar(delta, tanque.position, meta())
@@ -434,7 +486,7 @@ func _elegir_blanco(maximo: float) -> Vector2:
 
 func _mover_tanque(delta: float) -> void:
 	var antes: Vector2 = tanque.position
-	var deseo: Vector2 = tanque.conducir(delta, mandos.mover, punteria)
+	var deseo: Vector2 = tanque.conducir(delta, Vector2.ZERO if escena or motor_parado else mandos.mover, punteria)
 	var tope: float = tanque.radio
 	if absf(tanque.marcha) > 60.0:
 		for o: Dictionary in mundo.cercanos(deseo, 260.0):
@@ -455,9 +507,10 @@ func _mover_tanque(delta: float) -> void:
 			sonido("golpe")
 		tanque.marcha *= exp(-1.1 * frontal * frontal * frontal * delta)
 	var esfuerzo: float = absf(tanque.marcha) / float(tanque.v.velocidad)
-	principal.sonido.motor(tanque.revoluciones())
+	if not motor_parado:
+		principal.sonido.motor(tanque.revoluciones())
 	# El motor marca un mínimo; lo que suena por encima se va apagando.
-	var fondo := 8.0 + 26.0 * clampf(esfuerzo, 0.0, 1.0)
+	var fondo: float = 0.0 if motor_parado else (8.0 + 26.0 * clampf(esfuerzo, 0.0, 1.0)) * float(tanque.v.get("ruido", 1.0))
 	ruido = clampf(ruido + (fondo - ruido) * (0.22 if ruido > fondo else 0.9) * delta, 0.0, 100.0)
 	if esfuerzo > 0.25 and randf() < delta * 14.0:
 		var atras: Vector2 = tanque.position - tanque.frente() * 78.0
@@ -486,7 +539,6 @@ func _avisar(clave: String, mensaje: String) -> void:
 	if not avisos_dados.has(clave):
 		avisos_dados[clave] = true
 		tablero.radio(mensaje)
-		sonido("radio")
 
 # Talleres de campaña: reparan hasta agotar su reserva, pero hacen ruido.
 func _estaciones(delta: float) -> void:
@@ -536,10 +588,9 @@ func _parchar(parte: float) -> void:
 		lados[i] = maxf(0.0, lados[i] - parte * 0.7)
 
 func herir(dano: float, desde: Vector2 = Vector2.INF) -> void:
-	var real := dano * (1.0 - float(tanque.v.blindaje))
-	if encendido < 0.0:
-		# El primer tramo enseña: un blindado de serie tiene que poder llegar al puesto.
-		real *= 0.6
+	if escena:
+		return
+	var real: float = dano * (1.0 - float(tanque.v.blindaje)) * mision.dureza
 	dano_total += real
 	var lado := randi() % 4
 	if desde != Vector2.INF:
@@ -547,7 +598,7 @@ func herir(dano: float, desde: Vector2 = Vector2.INF) -> void:
 	lados[lado] = minf(1.0, lados[lado] + real / tanque.maxima * 1.6)
 	tablero.golpe(lado, real)
 	if not invulnerable:
-		tanque.integridad -= real
+		tanque.integridad = maxf(tanque.maxima * mision.piso, tanque.integridad - real)
 	_golpe_visto = maxf(_golpe_visto, 0.62 if dano > 20.0 else 0.24)
 	if dano > 20.0:
 		sacudida = maxf(sacudida, 14.0)
@@ -605,7 +656,7 @@ func _armas(delta: float) -> void:
 	var v: Dictionary = tanque.v
 	mandos.reversa = tanque.reversa
 	mandos.recarga = 1.0 - tanque.recarga / float(v.recarga)
-	mandos.tiro = maxf(0.2 if mandos.fuego else 0.0, mandos.tiro - delta)
+	mandos.tiro = 0.0 if escena or not permite.canon else maxf(0.2 if mandos.fuego else 0.0, mandos.tiro - delta)
 	if mandos.tiro <= 0.0:
 		espera_tiro = 0.0
 		fijado = Vector2.INF
@@ -617,7 +668,8 @@ func _armas(delta: float) -> void:
 			espera_tiro = 0.0
 			fijado = Vector2.INF
 			_canon()
-	_ametrallar(delta)
+	if not escena:
+		_ametrallar(delta)
 	for i in range(proyectiles.size() - 1, -1, -1):
 		var p := proyectiles[i]
 		var antes: Vector2 = p.p
@@ -628,19 +680,24 @@ func _armas(delta: float) -> void:
 		for c: Dictionary in colosos.lista:
 			if Geometry2D.get_closest_point_to_segment(c.p, antes, p.p).distance_to(c.p) < 78.0:
 				fin = true
-		for o: Dictionary in mundo.cercanos(p.p, 380.0):
-			if not o.vivo:
-				continue
-			var punto := Geometry2D.get_closest_point_to_segment(o.p, antes, p.p)
-			# Lo bajo no para un proyectil; muros, camiones y edificios sí.
-			if (o.tipo == "grieta" and punto.distance_to(o.p) < 150.0) or (mundo.es(o, "tapa") and mundo.toca(o, punto, 8.0)):
+		for g in especiales:
+			if g.tipo == "grieta" and g.vivo:
+				var punto := Geometry2D.get_closest_point_to_segment(g.p, antes, p.p)
+				if punto.distance_to(g.p) < 130.0:
+					fin = true
+					p.p = punto
+		# Muros, bloques, camiones y edificios lo detienen vengas del ángulo que vengas.
+		if not v.has("curvo"):
+			var golpe: Array = mundo.choque(antes, p.p, 6.0)
+			if not golpe.is_empty():
 				fin = true
-				p.p = punto
+				p.p = antes.lerp(p.p, golpe[0])
+				p["en"] = golpe[1]
 		humo.soltar(p.p, Vector2.ZERO, 7.0, 16.0, 0.35, Color(0.6, 0.6, 0.58, 0.3))
 		fuego.trazo(antes, p.p, 26.0, 0.07, Color(1.0, 0.72, 0.38, 0.9))
 		atmosfera.apartar(p.p, 90.0)
 		if fin:
-			explotar(p.p, float(v.radio), float(v.dano), true)
+			explotar(p.p, float(v.radio), float(v.dano), true, p.get("en", {}))
 			proyectiles.remove_at(i)
 	artilleria = minf(RECARGA_ARTILLERIA, artilleria + delta)
 	mandos.carga = artilleria / RECARGA_ARTILLERIA
@@ -695,7 +752,11 @@ func _canon() -> void:
 	var v: Dictionary = tanque.v
 	var d: Vector2 = tanque.mira()
 	var boca: Vector2 = tanque.boca()
-	proyectiles.append({"p": boca, "d": d, "r": maxf(30.0, punteria.length() - tanque.position.distance_to(boca))})
+	var disparo := {"p": boca, "d": d, "r": maxf(30.0, punteria.length() - tanque.position.distance_to(boca))}
+	if not v.has("curvo") and not mundo.choque(tanque.anillo(), boca, 4.0).is_empty():
+		# Con el cañón pegado a un muro, el proyectil sale ya dentro de él.
+		disparo.p = tanque.anillo()
+	proyectiles.append(disparo)
 	# Rebufo: a quemarropa el disparo también barre lo que está pegado al casco.
 	marea.golpear(tanque.anillo(), boca + d * 90.0, 44.0, float(v.dano), 60)
 	tanque.disparado()
@@ -703,7 +764,7 @@ func _canon() -> void:
 	sacudida = maxf(sacudida, fuerza * 0.7)
 	golpe_camara = -d * fuerza * 2.4
 	ruido = minf(100.0, ruido + 15.0)
-	sonido(v.sonido, 3.0)
+	sonido(v.sonido, 3.0 if float(v.recarga) > 0.6 else -5.0, float(v.get("sonido_tono", 1.0)))
 	atmosfera.destello(boca + d * 60.0, 1050.0, Color(LUZ_FUEGO, 0.70), 0.20, 0.9)
 	atmosfera.apartar(boca + d * 80.0, 230.0)
 	fuego.soltar(boca + d * 20.0, Vector2.ZERO, 30.0, 420.0, 0.14, Color(1.0, 0.75, 0.5, 0.14), fuego.ONDA)
@@ -715,7 +776,7 @@ func _canon() -> void:
 		humo.soltar(boca + d * i * 8.0, d * randf_range(60.0, 260.0) + d.orthogonal() * randf_range(-50.0, 50.0), 16.0, 70.0, 0.9, Color(0.55, 0.54, 0.5, 0.35))
 	Input.vibrate_handheld(35)
 
-func explotar(donde: Vector2, radio: float, dano: float, propia: bool) -> void:
+func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: Dictionary = {}) -> void:
 	explosion = Vector3(donde.x, donde.y, radio + 10.0)
 	marea.golpear(donde, donde, radio, dano, 4000)
 	if dano > 0.0:
@@ -743,8 +804,9 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool) -> void:
 	for i in tantas(5):
 		fuego.soltar(donde, Vector2.from_angle(randf() * TAU) * radio * randf_range(0.6, 1.8), 5.0, -1.5, randf_range(0.9, 2.2), Color(1.0, 0.55, 0.22, 0.9), fuego.BRILLO)
 	for o: Dictionary in mundo.cercanos(donde, radio + 320.0):
-		if o.vivo and dano > 0.0 and o.vida < INF and mundo.toca(o, donde, radio * 0.6 if o.tipo != "grieta" else 60.0):
-			o.vida -= dano
+		if o.vivo and dano > 0.0 and o.vida < INF and (is_same(o, directo) or mundo.toca(o, donde, radio * 0.6 if o.tipo != "grieta" else 60.0)):
+			# El Cerco no pierde más de un tercio de golpe: antes tiene que ceder.
+			o.vida = maxf(float(o.get("suelo", -INF)), o.vida - dano)
 			if o.vida <= 0.0:
 				# Se encadena un instante después, no todo a la vez.
 				get_tree().create_timer(randf_range(0.05, 0.22)).timeout.connect(romper.bind(o))
@@ -818,7 +880,7 @@ func arrollar(donde: Vector2, radio: float) -> bool:
 	return false
 
 func _pedir_artilleria(desvio: Vector2) -> void:
-	if artilleria < RECARGA_ARTILLERIA or panel.visible or terminado:
+	if artilleria < RECARGA_ARTILLERIA or panel.visible or terminado or escena or not permite.artilleria:
 		return
 	artilleria = 0.0
 	var centro: Vector2 = tanque.position + desvio
@@ -826,8 +888,8 @@ func _pedir_artilleria(desvio: Vector2) -> void:
 		var donde := centro + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * 270.0
 		obuses.append({"p": donde, "t": 1.4 + i * 0.24})
 	ruido = minf(100.0, ruido + 20.0)
-	tablero.radio("Los cañones lo oyen. Agache la cabeza.")
-	sonido("radio")
+	if not tablero.hablando():
+		tablero.radio("Los cañones lo oyen. Agache la cabeza.")
 
 # --- Ambiente ---
 
@@ -851,6 +913,10 @@ func _ambientar(delta: float) -> void:
 		densa = 1.40
 	elif mision.cerco:
 		densa = 0.85
+	if camara != Vector2.INF and acerca > 1.7:
+		# De cerca la bruma se aparta para que se vea a quién te presentan.
+		densa = 0.30
+		espesor = move_toward(espesor, densa, delta * 0.8)
 	espesor = move_toward(espesor, densa, delta * 0.16)
 	chasquido -= delta
 	if chasquido <= 0.0:
@@ -863,6 +929,10 @@ func _ambientar(delta: float) -> void:
 # La música sube con lo que se te viene encima; el murmullo, con lo que te oye.
 func _musicar(delta: float) -> void:
 	var tension := clampf(marea.activas() / 260.0, 0.0, 1.0)
+	if motor_parado:
+		principal.sonido.musica(0.0)
+		principal.sonido.acecho(0.75, delta)
+		return
 	if mision.cerco or not colosos.lista.is_empty():
 		tension = 1.0
 	elif manadas.ritmo == manadas.Ritmo.AVISO:
@@ -877,11 +947,19 @@ func _encuadrar(delta: float) -> void:
 		amenaza = maxf(amenaza, 0.5)
 	if mision.cerco or not colosos.lista.is_empty():
 		amenaza = maxf(amenaza, 0.85)
-	var deseado := lerpf(ZOOM_CERCA, ZOOM_LEJOS, amenaza)
-	zoom = lerpf(zoom, deseado, 1.0 - exp(-0.9 * delta))
+	var deseado: float = lerpf(ZOOM_CERCA, ZOOM_LEJOS, amenaza) if camara == Vector2.INF else ZOOM_CERCA * acerca
+	zoom = lerpf(zoom, deseado, 1.0 - exp((-0.9 if camara == Vector2.INF and not escena else -2.4) * delta))
 	# Mira hacia donde apuntas para que siempre se vea el impacto.
 	var delante: Vector2 = punteria * (0.46 if sin_apuntar < 2.5 else 0.30)
-	ojo = ojo.lerp(tanque.position + delante, 1.0 - exp(-3.2 * delta))
+	if camara != Vector2.INF:
+		ojo = ojo.lerp(camara, 1.0 - exp(-2.6 * delta))
+	else:
+		ojo = ojo.lerp(tanque.position + delante, 1.0 - exp(-3.2 * delta))
+	_alumbra -= delta
+	if not alumbrado.is_empty() and _alumbra <= 0.0:
+		# Una claridad sin dueño: deja ver lo que se está contando.
+		_alumbra = 0.22
+		atmosfera.destello(alumbrado.p, alumbrado.r, alumbrado.c, 0.66, 0.99)
 	temblor = golpe_camara + Vector2(randf_range(-sacudida, sacudida), randf_range(-sacudida, sacudida))
 	atmosfera.encuadrar(ojo + temblor, zoom)
 	capa_avisos.transform = Transform2D(0.0, Vector2.ONE * zoom, 0.0, get_viewport_rect().size * 0.5 - (ojo + temblor) * zoom)
@@ -952,6 +1030,14 @@ func _arder(delta: float) -> void:
 
 func _dibujar_avisos() -> void:
 	colosos.ojos(avisos)
+	if marca != Vector2.INF:
+		# Cuatro esquinas que se cierran sobre lo que hay que romper.
+		var late := 0.5 + 0.5 * sin(tiempo * 5.0)
+		var r := 74.0 + 10.0 * late
+		for i in 4:
+			var e := Vector2(1, 1).rotated(i * PI / 2.0).sign() * r
+			_raya(marca + e, marca + e - Vector2(e.x * 0.42, 0.0), Color(Estilo.SODIO, 0.7 + 0.3 * late), 5.0)
+			_raya(marca + e, marca + e - Vector2(0.0, e.y * 0.42), Color(Estilo.SODIO, 0.7 + 0.3 * late), 5.0)
 	for o in obuses:
 		# El aro se cierra: cuando llega al centro, cae.
 		var falta: float = clampf(o.t / 1.6, 0.0, 1.0)
@@ -1019,6 +1105,8 @@ func _dibujar_frente() -> void:
 # Retícula de visor militar. Los soportes marcan hasta dónde llega la explosión, el
 # rombo es adonde apunta el cañón de verdad y todo encaja cuando está alineado.
 func _dibujar_mira() -> void:
+	if escena:
+		return
 	var activa: bool = sin_apuntar < 3.0 or mandos.fuego
 	var alfa := 1.0 if activa else 0.38
 	var donde: Vector2 = tanque.position + punteria
@@ -1145,7 +1233,11 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	d.operaciones += 1
 	if victoria:
 		d.completadas += 1
-	d.empezada = 1
 	Guardado.guardar(d)
-	_mostrar(titulo, "%s\n\n%s\n\nObtienes %d de chatarra, %d de aleación y %d XP." % [texto, resumen(), asegurado.chatarra, asegurado.aleacion, xp],
-		[["IR AL HANGAR", principal.hangar, true], ["Repetir", principal.desplegar.bind(principal.desde_puesto or int(d.puesto) == 1), false]])
+	var opciones := [["IR AL TALLER", principal.hangar, true]]
+	if not victoria:
+		if int(d.control) == 1 and principal.mision == "mision_1":
+			opciones = [["REINTENTAR DESDE EL PUESTO", principal.desplegar.bind("mision_1", true), true], ["Ir al taller a mejorar", principal.hangar, false]]
+		else:
+			opciones.append(["Repetir", principal.desplegar.bind(principal.mision, false), false])
+	_mostrar(titulo, "%s\n\nObtiene %d de chatarra, %d de aleación y %d de experiencia.\n\n%s" % [texto, asegurado.chatarra, asegurado.aleacion, xp, resumen()], opciones)

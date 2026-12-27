@@ -8,6 +8,7 @@ const GRUESO := 54.0
 # Una textura de suelo cubre 640 unidades: 25 metros, como pide la hoja de estilo.
 const TEJA := 640.0
 const TROZO := 700.0
+# para: detiene un proyectil aunque se vea por encima
 # w ancho dibujado · v vida (0 = indestructible) · s sólido · tapa la vista · h altura
 # a se aplasta al pasar · c parte del dibujo que choca · pared color del costado
 const CLASES := {
@@ -37,8 +38,8 @@ const CLASES := {
 	"farola": {"w": 210.0, "v": 0.0, "h": 120.0},
 	"baranda": {"w": 168.0, "v": 10.0, "s": true, "h": 7.0, "a": true},
 	"baranda_rota": {"w": 168.0, "v": 0.0, "h": 0.0},
-	"bloque": {"w": 158.0, "v": 0.0, "s": true, "h": 20.0, "pared": Color(0.40, 0.39, 0.36)},
-	"bloque_roto": {"w": 162.0, "v": 130.0, "s": true, "h": 10.0, "c": 0.9, "paso": true},
+	"bloque": {"w": 158.0, "v": 0.0, "s": true, "para": true, "h": 20.0, "pared": Color(0.40, 0.39, 0.36)},
+	"bloque_roto": {"w": 162.0, "v": 100.0, "s": true, "para": true, "h": 10.0, "c": 0.9, "paso": true},
 	"valla": {"w": 130.0, "v": 10.0, "s": true, "h": 6.0, "a": true},
 	"conos": {"w": 60.0, "v": 0.0, "h": 0.0},
 	"carpa": {"w": 100.0, "v": 20.0, "s": true, "h": 16.0, "a": true},
@@ -72,8 +73,10 @@ var objetos: Array[Dictionary] = []
 var marcas: Array[Dictionary] = []
 # Grietas pequeñas junto al bosque: de ahí sale la horda.
 var bocas: Array[Vector2] = []
-# Luces de emergencia que dejó el pelotón de Vega, en orden hacia la salida.
-var rojas: Array[Vector2] = []
+# Rodadas de la columna que entró el primer día: marcan el camino de vuelta.
+var rodadas: Array[PackedVector2Array] = []
+# INF si el lugar no tiene puesto de control.
+var puesto := Vector2.INF
 var nidos: Array[Dictionary] = []
 var huellas: Array[Vector3] = []
 var vista := Rect2()
@@ -91,6 +94,7 @@ var quien := Vector2.ZERO
 # El otro tanque del monumento, el que no elegiste.
 var vecino := {}
 var _trozos := {}
+var _hoyos: Array[Dictionary] = []
 var _tiempo := 0.0
 var _techos: Array[Dictionary] = []
 # Árboles del límite por dibujo: así el teléfono los pinta en cuatro tandas.
@@ -106,6 +110,8 @@ func _ready() -> void:
 	_leer()
 	for o in objetos:
 		_archivar(o)
+		if o.tipo == "grieta":
+			_hoyos.append(o)
 	rutas = Rutas.new()
 	rutas.preparar(self)
 
@@ -147,7 +153,14 @@ func _leer() -> void:
 		grieta["grupo"] = int(g[2])
 		grieta.vida = float(g[4])
 		grieta["total"] = float(g[4])
-		_enraizar(grieta.p, azar, float(g[3]) / 480.0)
+		grieta["abre"] = 1.0
+		if int(g[2]) == 2:
+			# El Cerco no está cuando llegas: se abre delante de ti.
+			grieta["dormida"] = true
+			grieta.vivo = false
+			grieta.abre = 0.0
+		else:
+			_enraizar(grieta.p, azar, float(g[3]) / 480.0)
 	for a: Array in datos.adornos:
 		marcar(a[0], _v([a[1], a[2]]), float(a[3]), true, float(a[4]) if a.size() > 4 else INF)
 	for c: Array in datos.objetos:
@@ -162,10 +175,16 @@ func _leer() -> void:
 			_poner(tipo, p, float(c[3]), float(c[4]) if c.size() > 4 else 0.0)
 	for muro: Array in datos.muros:
 		_murar(_v(muro), Vector2(muro[2], muro[3]))
-	var taller := _poner("estacion", _v(datos.estacion), -0.04)
-	taller["reserva"] = 0.5
-	for p: Array in datos.rojas:
-		_luz_roja(_v(p))
+	if not datos.estacion.is_empty():
+		var taller := _poner("estacion", _v(datos.estacion), -0.04)
+		taller["reserva"] = 0.5
+	if not datos.puesto.is_empty():
+		puesto = _v(datos.puesto)
+	for linea: Array in datos.huellas:
+		var senda := PackedVector2Array()
+		for p: Array in linea:
+			senda.append(_v(p))
+		rodadas.append(_suave(senda))
 	for b: Array in datos.brotes:
 		bocas.append(_v(b))
 		marcar("grieta_chica", _v(b), 230.0, true, azar.randf() * TAU)
@@ -187,6 +206,8 @@ func _bulto(p: Vector2, giro: float, tamano: Vector2) -> void:
 	var o := _poner("bulto", p, giro)
 	o.t = tamano
 	o.m = tamano * 0.5
+	if tamano.x > 200.0 and tamano.y > 200.0:
+		o["para"] = true
 
 # Muro recto por tramos de 300.
 func _murar(a: Vector2, b: Vector2) -> void:
@@ -216,7 +237,9 @@ func _sembrar(azar: RandomNumberGenerator) -> void:
 
 # Luces fijas: [lugar, radio, color, fuerza, cuánto deja ver, clave].
 func luces() -> Array:
-	var lista := [[_v(datos.puesto), 900.0, Color(1.0, 0.68, 0.32), 0.62, 1.0, "puesto"]]
+	var lista := []
+	if puesto != Vector2.INF:
+		lista.append([puesto, 900.0, Color(1.0, 0.68, 0.32), 0.62, 1.0, "puesto"])
 	for l: Array in datos.luces:
 		lista.append([_v(l), float(l[2]), Color(1.0, 0.70, 0.36), 0.66, 0.9, "farola"])
 	return lista
@@ -260,6 +283,7 @@ func _dibujar_pisos() -> void:
 		_tapiz(pisos, "asfalto", losa.intersection(r))
 	for losa in patios:
 		_tapiz(pisos, "patio", losa.intersection(r))
+	_dibujar_rodadas(r)
 	_dibujar_huellas()
 
 # Franja de grava entre el asfalto y el campo.
@@ -310,9 +334,37 @@ func _dibujar_sombras_altas() -> void:
 		if vista.grow(m.t.length() * 0.5).has_point(m.p):
 			_imagen(Datos.arte(m.arte), m.p + Vector2(46, 62), m.g, m.t, Color(0, 0, 0, 0.50 * lerpf(0.35, 1.0, m.alfa)))
 
-func _luz_roja(p: Vector2) -> void:
-	rojas.append(p)
-	marcar("luz_roja", p, 32.0, true)
+# Curva que pasa por los puntos, en tramos cortos.
+func _suave(puntos: PackedVector2Array) -> PackedVector2Array:
+	var salida := PackedVector2Array()
+	for i in puntos.size() - 1:
+		var a := puntos[maxi(i - 1, 0)]
+		var b := puntos[i]
+		var c := puntos[i + 1]
+		var d := puntos[mini(i + 2, puntos.size() - 1)]
+		var tramos := maxi(2, int(b.distance_to(c) / 90.0))
+		for k in tramos:
+			salida.append(b.cubic_interpolate(c, a, d, float(k) / tramos))
+	salida.append(puntos[puntos.size() - 1])
+	return salida
+
+# Barro seco que dejaron las orugas: varios blindados en fila, algo desviados entre sí.
+func _dibujar_rodadas(r: Rect2) -> void:
+	var dibujo := Datos.arte("rodada")
+	var alto_dibujo := float(dibujo.get_height())
+	for linea in rodadas:
+		var hecho := 0.0
+		for i in linea.size() - 1:
+			var a := linea[i]
+			var tramo := linea[i + 1] - a
+			var mide := tramo.length()
+			if r.grow(160.0).has_point(a):
+				pisos.draw_set_transform(a, tramo.angle(), Vector2.ONE)
+				for carro: float in [-13.0, 74.0]:
+					for lado: float in [-31.0, 31.0]:
+						pisos.draw_texture_rect_region(dibujo, Rect2(-1.0, carro + lado - 11.0, mide + 3.0, 22.0), Rect2(hecho * 2.0, 0.0, (mide + 4.0) * 2.0, alto_dibujo), Color(1.0, 1.0, 1.0, 0.78 if carro < 0.0 else 0.46))
+			hecho = fposmod(hecho + mide, 256.0)
+	pisos.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 # Venas negras que salen de la grieta y se afinan al alejarse.
 func _enraizar(p: Vector2, azar: RandomNumberGenerator, k: float) -> void:
@@ -490,7 +542,38 @@ func ajustar(p: Vector2, radio: float) -> Vector2:
 				d = 1.0
 				borde = Vector2(local.x, medio.y * hueco.y)
 			p = o.p + (borde + hueco / d * radio).rotated(o.g)
+	# Al borde de una grieta abierta el tanque frena: dentro no hay suelo.
+	for o in _hoyos:
+		if o.vivo:
+			var tope: float = float(o.t.x) * 0.20 * float(o.abre) + radio * 0.55
+			var hacia: Vector2 = p - o.p
+			if hacia.length() < tope:
+				p = o.p + (hacia / maxf(hacia.length(), 0.01) if hacia != Vector2.ZERO else Vector2.LEFT) * tope
 	return p
+
+# Primer obstáculo que corta la línea de `a` a `b`: [cuánto avanzó de 0 a 1, objeto], o nada.
+func choque(a: Vector2, b: Vector2, grueso: float) -> Array:
+	var mejor := []
+	for o: Dictionary in cercanos((a + b) * 0.5, a.distance_to(b) * 0.5 + 380.0):
+		if not o.vivo or not (es(o, "tapa") or es(o, "para") or o.has("para")):
+			continue
+		var p: Vector2 = (a - o.p).rotated(-o.g)
+		var d: Vector2 = (b - a).rotated(-o.g)
+		var medio: Vector2 = Vector2(o.m) + Vector2(grueso, grueso)
+		var entra := 0.0
+		var sale := 1.0
+		for eje in 2:
+			if absf(d[eje]) < 0.001:
+				if absf(p[eje]) > medio[eje]:
+					sale = -1.0
+			else:
+				var u := (-medio[eje] - p[eje]) / d[eje]
+				var w := (medio[eje] - p[eje]) / d[eje]
+				entra = maxf(entra, minf(u, w))
+				sale = minf(sale, maxf(u, w))
+		if entra <= sale and (mejor.is_empty() or entra < mejor[0]):
+			mejor = [entra, o]
+	return mejor
 
 func toca(o: Dictionary, p: Vector2, radio: float) -> bool:
 	var local: Vector2 = (p - o.p).rotated(-o.g)
@@ -591,6 +674,9 @@ func _objeto(o: Dictionary) -> void:
 	var tipo: String = o.tipo
 	var t: Vector2 = o.t
 	if tipo == "grieta":
+		if o.abre <= 0.0:
+			return
+		t *= float(o.abre)
 		if o.vivo:
 			# Suelo quemado alrededor: el verde resalta también sobre concreto claro.
 			_imagen(Datos.arte("luz"), o.p, o.g, t * 1.35, Color(0, 0, 0, 0.75))

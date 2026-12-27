@@ -11,7 +11,9 @@ const Prueba := preload("res://scripts/nucleo/prueba.gd")
 var datos: Dictionary
 var sonido: Node
 var actual: Node
-# Una vez asegurado el puesto se puede salir desde él.
+# Nombre de la misión: su guion y su mapa se llaman igual.
+var mision := "prologo"
+# En la misión 1, asegurado el puesto, se retoma desde él.
 var desde_puesto := false
 
 func _ready() -> void:
@@ -46,7 +48,10 @@ func hangar() -> void:
 func intro() -> void:
 	_cambiar(Intro.new())
 
-func desplegar(puesto: bool = false) -> void:
+func desplegar(cual: String, puesto: bool = false) -> void:
+	mision = cual
 	desde_puesto = puesto
+	if not puesto:
+		datos.control = 0
 	Calidad.aplicar(datos)
 	_cambiar(Operacion.new())

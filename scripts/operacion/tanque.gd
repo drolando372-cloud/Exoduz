@@ -1,7 +1,8 @@
 # Blindado del jugador: casco con orugas y torreta independiente.
 extends Node2D
 
-const LARGO := 0.31
+# Unidades del mundo por punto del dibujo.
+var LARGO := 0.31
 var v: Dictionary
 var maxima := 1.0
 var integridad := 1.0
@@ -30,15 +31,16 @@ var _montadas: Array = [null, null, null, null]
 
 func preparar(datos: Dictionary) -> void:
 	v = datos
+	LARGO = float(v.get("escala", 0.31))
 	maxima = float(v.integridad)
 	integridad = maxima
 	cinta = int(v.mg_cinta)
 	_casco = Datos.arte(v.casco)
 	_torreta = Datos.arte(v.torreta)
-	var sello: String = str(v.casco).split("_")[0]
 	for i in 4:
 		var nivel := int(v.piezas[i]) if v.has("piezas") else 0
-		_montadas[i] = Datos.arte("%s_%s_%d" % [sello, ["canon", "escape", "placa", "foco"][i], nivel]) if nivel > 0 else null
+		var dibujo := "%s_%s_%d" % [v.sello, ["canon", "escape", "placa", "foco"][i], nivel]
+		_montadas[i] = Datos.arte(dibujo) if nivel > 0 and ResourceLoader.exists("res://arte/%s.png" % dibujo) else null
 
 func frente() -> Vector2:
 	return Vector2.from_angle(rumbo)
@@ -105,7 +107,15 @@ func conducir(delta: float, mando: Vector2, punteria: Vector2) -> Vector2:
 	cabeceo = clampf(cabeceo + _balanceo * delta, -1.0, 1.0)
 	# Las orugas agarran, pero 30 toneladas derrapan un poco al girar.
 	impulso = impulso.lerp(frente() * marcha, 1.0 - exp(-6.5 * delta))
-	var falta := angle_difference(torre, punteria.angle())
+	var hacia := punteria.angle()
+	if v.has("arco"):
+		# El obús solo gira un arco: parado, el casco entero ayuda a encararlo.
+		var fuera := angle_difference(rumbo, hacia)
+		if mando == Vector2.ZERO and absf(fuera) > float(v.arco) * 0.8:
+			giro_oruga = move_toward(giro_oruga, signf(fuera) * float(v.giro) * 0.7, float(v.inercia_giro) * 2.0 * delta)
+			torre = wrapf(torre + giro_oruga * delta, -PI, PI)
+		hacia = rumbo + clampf(fuera, -float(v.arco), float(v.arco))
+	var falta := angle_difference(torre, hacia)
 	var tope_torre := float(v.giro_torreta)
 	giro_torre = move_toward(giro_torre, clampf(falta * 7.0, -tope_torre, tope_torre), tope_torre * 5.0 * delta)
 	torre = wrapf(torre + giro_torre * delta, -PI, PI)
@@ -143,7 +153,7 @@ func _draw() -> void:
 	_pieza(_casco, retroceso * 0.25 + mece * 0.4, rumbo, Vector2.ZERO, LARGO, Color.WHITE)
 	# Eslabones que corren con la marcha y con el giro de cada oruga.
 	draw_set_transform(Vector2.ZERO, rumbo, Vector2.ONE)
-	for lado: float in [-1.0, 1.0]:
+	for lado: float in ([] if v.has("ruedas") else [-1.0, 1.0]):
 		var corrida := fposmod(rodado - lado * giro_oruga * 3.0, 9.0)
 		for i in 16:
 			var x := -72.0 + i * 9.0 + corrida

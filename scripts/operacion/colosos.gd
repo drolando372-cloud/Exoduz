@@ -19,6 +19,12 @@ func nacer(donde: Vector2, vida: float, manada: int = -1) -> void:
 
 func avanzar(delta: float) -> void:
 	var t: Node2D = op.tanque
+	if op.escena:
+		# Mientras te lo presentan, respira en su sitio.
+		for c in lista:
+			c.paso += delta * 1.4
+		queue_redraw()
+		return
 	for i in range(lista.size() - 1, -1, -1):
 		var c := lista[i]
 		var hacia: Vector2 = t.position - c.p

@@ -1,6 +1,9 @@
 # El juego espera: se ilumina el control que toca y sigue en cuanto lo usas.
 extends Control
 
+signal cerrada
+# Estas no piden usar un control: solo leer y tocar para seguir.
+const LEER := ["mapa", "vida", "botin", "bajas", "orden"]
 var op: Node
 var activa := false
 var _foco := ""
@@ -24,6 +27,9 @@ func _process(delta: float) -> void:
 	if not activa:
 		return
 	_t += delta
+	if LEER.has(_foco):
+		queue_redraw()
+		return
 	var usa := false
 	match _foco:
 		"mover":
@@ -41,8 +47,24 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func cerrar() -> void:
+	if not activa:
+		return
 	activa = false
 	queue_redraw()
+	op.mandos.soltar()
+	cerrada.emit()
+
+func _input(evento: InputEvent) -> void:
+	if activa and LEER.has(_foco) and evento is InputEventScreenTouch:
+		get_viewport().set_input_as_handled()
+		if evento.pressed and _t > 0.6:
+			op.sonido("toque")
+			cerrar()
+
+func _marco() -> Rect2:
+	if _foco == "mapa":
+		return (op.mapa.recuadro() as Rect2).grow(8.0)
+	return op.tablero.zona(_foco)
 
 func _centro() -> Array:
 	var m: Control = op.mandos
@@ -58,10 +80,13 @@ func _centro() -> Array:
 func _draw() -> void:
 	if not activa:
 		return
+	var noche := Color(0.01, 0.015, 0.015, 0.66 * minf(1.0, _t * 4.0))
+	if LEER.has(_foco):
+		_senalar(_marco(), noche)
+		return
 	var dato := _centro()
 	var c: Vector2 = dato[0]
 	var r: float = dato[1]
-	var noche := Color(0.01, 0.015, 0.015, 0.62 * minf(1.0, _t * 4.0))
 	# Cuatro franjas dejan un hueco cuadrado; el aro lo redondea a la vista.
 	draw_rect(Rect2(0, 0, size.x, c.y - r), noche)
 	draw_rect(Rect2(0, c.y + r, size.x, size.y - c.y - r), noche)
@@ -76,10 +101,27 @@ func _draw() -> void:
 		Trazo.disco(self, c + d * r * (0.8 if _foco == "apuntar" else 1.9) * viaje, 18.0, Color(Estilo.HUESO, 0.9 * (1.0 - viaje)))
 	elif _foco == "mover":
 		Trazo.disco(self, c + Vector2(r * 0.6 * fposmod(_t * 0.7, 1.0), 0), 18.0, Color(Estilo.HUESO, 0.8 * (1.0 - fposmod(_t * 0.7, 1.0))))
+	_textos(size.y * 0.40, false)
+
+# Deja encendido el instrumento y une el texto con una línea.
+func _senalar(r: Rect2, noche: Color) -> void:
+	draw_rect(Rect2(0, 0, size.x, r.position.y), noche)
+	draw_rect(Rect2(0, r.end.y, size.x, size.y - r.end.y), noche)
+	draw_rect(Rect2(0, r.position.y, r.position.x, r.size.y), noche)
+	draw_rect(Rect2(r.end.x, r.position.y, size.x - r.end.x, r.size.y), noche)
+	var late := 0.5 + 0.5 * sin(_t * 5.0)
+	draw_rect(r.grow(3.0 + 3.0 * late), Color(Estilo.SODIO, 0.6 + 0.4 * late), false, 4.0)
+	_textos(size.y * 0.46, true)
+
+func _textos(y: float, tocar: bool) -> void:
 	var fuente := ThemeDB.fallback_font
-	var y := size.y * 0.40
+	# Junto a la mira el texto se aparta para no pisar el gesto.
+	var ancho := size.x * (0.60 if _foco == "apuntar" else 1.0)
 	for linea: String in _orden.split("\n"):
 		var grande := linea == linea.to_upper()
-		draw_string_outline(fuente, Vector2(0, y), linea, HORIZONTAL_ALIGNMENT_CENTER, size.x, 34 if grande else 25, 8, Color(0, 0, 0, 0.8))
-		draw_string(fuente, Vector2(0, y), linea, HORIZONTAL_ALIGNMENT_CENTER, size.x, 34 if grande else 25, Estilo.SODIO if grande else Estilo.HUESO)
-		y += 40.0
+		draw_string_outline(fuente, Vector2(0, y), linea, HORIZONTAL_ALIGNMENT_CENTER, ancho, 36 if grande else 27, 8, Color(0, 0, 0, 0.8))
+		draw_string(fuente, Vector2(0, y), linea, HORIZONTAL_ALIGNMENT_CENTER, ancho, 36 if grande else 27, Estilo.SODIO if grande else Estilo.HUESO)
+		y += 42.0
+	if tocar and _t > 0.6:
+		var alfa := 0.55 + 0.45 * sin(_t * 4.0)
+		draw_string(fuente, Vector2(0, y + 34.0), "Toca para seguir", HORIZONTAL_ALIGNMENT_CENTER, size.x, 23, Color(Estilo.GRIS.lightened(0.25), alfa))

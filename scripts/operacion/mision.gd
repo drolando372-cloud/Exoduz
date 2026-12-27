@@ -1,227 +1,109 @@
-# Misión 1, Blindado Uno: qué toca hacer, quién habla y cuándo se detiene para enseñar.
+# Lo común a todas las misiones: hablar, esperar, mirar a un sitio y enseñar un control.
+# Cada misión es un guion que se lee de arriba abajo en su propio archivo.
 extends Node
 
 var op: Node
-var paso := ""
+# Lo que toca hacer y adónde lleva la flecha.
+var orden := ""
+var destino := Vector2.ZERO
+var ensena := true
 # La horda del Cerco no para hasta que cierras su grieta.
 var cerco := false
 # Las oleadas empiezan cuando ya sabes defenderte.
 var oleadas := false
-var ensena := true
-var roto := 0.0
-var _reloj := 0.0
+# Ningún Coloso aparece antes de que te lo presenten.
+var con_colosos := false
+# Cuántos defienden la grieta al acercarte: primera tanda y segunda.
+var guardia := [120, 80]
+# Cuánto duele cada golpe y hasta dónde puede bajar la integridad.
+var dureza := 1.0
+var piso := 0.0
 var _hecho := {}
-var _grupo := -1
+
+func empezar(_desde_puesto: bool) -> void:
+	pass
+
+func avanzar(_delta: float) -> void:
+	pass
+
+# El puesto acaba de quedar asegurado.
+func tras_puesto() -> void:
+	pass
+
+# Lo que se muestra con barra de vida: {nombre, parte, cortes}. Vacío si no hay nada.
+func jefe() -> Dictionary:
+	for c: Dictionary in op.colosos.lista:
+		if con_colosos and _hecho.has("coloso") and not cerco and op.tanque.position.distance_to(c.p) < 1400.0:
+			return {"nombre": "COLOSO", "parte": float(c.vida) / float(c.total), "cortes": []}
+	for g: Dictionary in op.grietas(1):
+		if op.permite.artilleria and op.tanque.position.distance_to(g.p) < 1050.0:
+			return {"nombre": "GRIETA", "parte": float(g.vida) / float(g.total), "cortes": []}
+	return {}
+
+func premio(_primera: bool) -> Dictionary:
+	return {}
+
+# --- Herramientas del guion ---
 
 func _p(clave: String) -> Vector2:
 	return op.mundo._v(op.mundo.datos.pasos[clave])
 
-func _puesto() -> Vector2:
-	return op.mundo._v(op.mundo.datos.puesto)
+func espera(segundos: float) -> void:
+	var queda := segundos
+	while queda > 0.0:
+		queda -= await op.cuadro
 
-func empezar(desde_puesto: bool) -> void:
-	ensena = int(op.principal.datos.tutorial) == 1 and not desde_puesto
-	if desde_puesto:
-		oleadas = true
-		_hecho["contacto"] = true
-		_entrar("salida_puesto")
-	else:
-		_entrar("rampa")
+# Espera a que se cumpla algo; con `tope` no se queda esperando para siempre.
+func hasta(cierto: Callable, tope: float = INF) -> void:
+	var queda := tope
+	while queda > 0.0 and not cierto.call():
+		queda -= await op.cuadro
 
-func _una(clave: String) -> bool:
-	if _hecho.has(clave):
-		return false
-	_hecho[clave] = true
-	return true
+func hasta_x(x: float) -> void:
+	await hasta(func() -> bool: return op.tanque.position.x > x)
 
-func _dice(mensaje: String, quien: String = "kern") -> void:
+func hasta_cerca(p: Vector2, radio: float) -> void:
+	await hasta(func() -> bool: return op.tanque.position.distance_to(p) < radio)
+
+# Lo dice y sigue el juego.
+func dice(mensaje: String, quien: String = "kern") -> void:
 	op.tablero.radio(mensaje, quien)
-	op.sonido("radio")
 
-func _leccion(foco: String, orden: String) -> void:
-	if ensena:
-		op.leccion.mostrar(foco, orden)
+# Lo dice y el guion espera a que termine.
+func habla(mensaje: String, quien: String = "kern") -> void:
+	op.tablero.radio(mensaje, quien)
+	await hasta(func() -> bool: return not op.tablero.hablando(), 20.0)
 
-func objetivo() -> String:
-	match paso:
-		"rampa":
-			return "SAL DE LA BASE"
-		"autopista", "contacto":
-			return "SIGUE LAS LUCES ROJAS"
-		"silencio":
-			return "SUELTA LA PALANCA Y ESCUCHA" if _hecho.has("callar") else "SIGUE LAS LUCES ROJAS"
-		"gasolinera":
-			return "LIMPIA LA GASOLINERA"
-		"bloqueo":
-			return "ROMPE EL BLOQUEO"
-		"deposito":
-			return "RODEA EL PUENTE CAÍDO"
-		"campamento":
-			return "CIERRA LA GRIETA DEL CAMPAMENTO"
-		"recta":
-			return "DERRIBA AL COLOSO" if _hecho.has("coloso") else "SIGUE LAS LUCES ROJAS"
-		"taller":
-			return "REPARA EN EL TALLER"
-		"puesto":
-			return "LLEGA AL PUESTO DE CONTROL"
-		"salida_puesto":
-			return "ENTRA EN EL CERCO"
-		"cerco":
-			return "ROMPE EL CERCO · %d %%" % int(roto * 100.0)
-	return ""
+# El tanque se detiene y la cámara va a un lugar mientras se habla de él.
+func mirar(p: Vector2, luz: Color = Color(0.62, 0.66, 0.60, 0.20), radio: float = 520.0, acerca: float = 1.2) -> void:
+	op.escena = true
+	op.acerca = acerca
+	op.camara = p
+	op.mandos.soltar()
+	op.alumbrado = {"p": p, "c": luz, "r": radio} if luz.a > 0.0 else {}
+	await espera(1.3)
 
-func meta() -> Vector2:
-	match paso:
-		"rampa":
-			return _p("salida")
-		"autopista", "contacto":
-			return _p("contacto")
-		"silencio":
-			return _p("silencio")
-		"gasolinera", "bloqueo", "deposito", "recta":
-			return _p(paso)
-		"campamento":
-			return op.mundo._v(op.mundo.datos.grietas[0])
-		"taller":
-			return op.mundo._v(op.mundo.datos.estacion) + Vector2(60, 130)
-		"puesto":
-			return _puesto() + Vector2(-60, 165)
-		"salida_puesto":
-			return _p("cerco")
-	return op.mundo._v(op.mundo.datos.grietas[1])
+func volver() -> void:
+	op.camara = Vector2.INF
+	op.alumbrado = {}
+	await espera(0.9)
+	op.escena = false
 
-func _entrar(nuevo: String) -> void:
-	paso = nuevo
-	_reloj = 0.0
-	match nuevo:
-		"rampa":
-			_dice("Soy la doctora Kern. Si ese monumento anda, sáquelo de ahí.")
-			_leccion("mover", "EMPUJA LA PALANCA PARA CONDUCIR")
-		"autopista":
-			_dice("Siga las luces rojas. Quien las puso sabía el camino.")
-		"gasolinera":
-			op.tablero.anunciar("TE ESPERAN DORMIDOS")
-		"deposito":
-			_dice("El puente cayó sobre la vía. Rodéelo por el depósito.")
-		"campamento":
-			oleadas = true
-			_dice("Hay luz al sur, en el campamento. No es de los nuestros.")
-		"recta":
-			_dice("Cerrada. Dos kilómetros de recta. No se detenga.")
-		"taller":
-			_dice("Una cruz ámbar: ahí pueden repararlo. Hace ruido.")
-		"puesto":
-			_dice("Ya casi. El puesto está al final de la recta.")
-		"salida_puesto":
-			_dice("Al otro lado del puesto termina la zona. Algo tapa la salida.")
+func leccion(foco: String, texto: String) -> void:
+	if not ensena:
+		return
+	op.leccion.mostrar(foco, texto)
+	await op.leccion.cerrada
 
-# Suelta unos pocos Huecos en un lugar.
-func _soltar(donde: Vector2, cuantos: int, como: int) -> int:
+func soltar(donde: Vector2, cuantos: int, como: int, ancho: float = -1.0) -> int:
 	var g: int = op.marea.nueva_manada(como, op.tanque.position, 0.9)
+	var r := ancho if ancho >= 0.0 else 20.0 + cuantos * 5.0
 	for i in cuantos:
-		op.marea.nacer(donde + Vector2.from_angle(randf() * TAU) * randf() * (20.0 + cuantos * 5.0), op.manadas.VIDA, g)
+		op.marea.nacer(donde + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * r, op.manadas.VIDA, g)
 	return g
 
-func avanzar(delta: float) -> void:
-	_reloj += delta
-	var tanque: Vector2 = op.tanque.position
-	match paso:
-		"rampa":
-			if tanque.x > 1560.0:
-				_entrar("autopista")
-		"autopista":
-			if tanque.x > 2260.0:
-				_entrar("contacto")
-				_grupo = _soltar(Vector2(tanque.x + 640.0, op.mundo.centro - 60.0), 1, op.marea.ATACA)
-				_dice("Parece una persona. No lo es.")
-		"contacto":
-			if _reloj > 0.9 and _una("apuntar"):
-				_leccion("apuntar", "ARRASTRA AQUÍ PARA APUNTAR\nLa ametralladora dispara sola")
-			if _hecho.has("apuntar") and op.marea.vivos[_grupo] <= 0 and _una("otros"):
-				_reloj = 1.0
-				_grupo = _soltar(Vector2(tanque.x + 760.0, op.mundo.centro + 40.0), 6, op.marea.ATACA)
-			elif _hecho.has("otros") and _reloj > 2.0 and (op.marea.vivos[_grupo] <= 0 or _reloj > 16.0):
-				_entrar("silencio")
-		"silencio":
-			if tanque.x > 3500.0 and _una("callar"):
-				_reloj = 0.0
-				_dice("Apague todo un momento. ¿Ve esas luces verdes? Lo están oyendo.")
-				_soltar(Vector2(tanque.x + 420.0, op.mundo.limite.x + 260.0), 46, op.marea.VAGA)
-			if _hecho.has("callar"):
-				_reloj = _reloj if op.mandos.mover == Vector2.ZERO and absf(op.tanque.marcha) < 20.0 else minf(_reloj, 1.0)
-				if _reloj > 3.4 or tanque.x > 4300.0:
-					_entrar("gasolinera")
-		"gasolinera":
-			var techo := Vector2(4960, 830)
-			if tanque.distance_to(techo) < 760.0 and _una("dormidos"):
-				_dice("Están dormidos. Un disparo los despierta, así que haga que cuente.")
-				op.punteria = (techo - tanque).limit_length(float(op.tanque.v.alcance))
-				op.sin_apuntar = 0.0
-				_leccion("fuego", "TOCA FUEGO\nEl proyectil cae donde está la mira")
-			if tanque.x > 5650.0 or (_hecho.has("dormidos") and _reloj > 4.0 and op.marea.cercana(techo, 420.0) == Vector2.INF):
-				_entrar("bloqueo")
-		"bloqueo":
-			if tanque.x > 5500.0 and _una("muro"):
-				_dice("Esa barrera no aguanta otro golpe.")
-			if op.bloqueo.is_empty() or not op.bloqueo.vivo:
-				_entrar("deposito")
-		"deposito":
-			if tanque.x > 6900.0 and _una("callados"):
-				_dice("Duermen entre los contenedores. Despacio, o que valga el disparo.")
-			if tanque.x > 8150.0:
-				_entrar("campamento")
-		"campamento":
-			var lejos := tanque.distance_to(meta())
-			if lejos < 1250.0 and _una("grieta"):
-				_dice("Eso es una grieta. Ciérrela y caerá todo lo que salió de ella.")
-				if op.artilleria >= op.RECARGA_ARTILLERIA:
-					_leccion("artilleria", "MANTÉN Y ARRASTRA\nLa salva cae donde sueltas")
-			if op.grietas(1).is_empty():
-				_entrar("recta")
-		"recta":
-			if tanque.x > 11900.0 and _una("coloso"):
-				_reloj = 0.0
-				op.manadas.calmar()
-				_grupo = _soltar(Vector2(tanque.x + 1050.0, op.mundo.limite.x + 200.0), 70, op.marea.ATACA)
-				op.marea.raiz[_grupo] = int(op.grietas(2)[0].clave)
-				op.colosos.nacer(Vector2(tanque.x + 1000.0, op.mundo.centro - 120.0), 900.0, _grupo)
-				op.sonido("rugido", 2.0, 0.8)
-				op.tablero.anunciar("UN COLOSO")
-				_dice("Ese es grande. Cuando se encienda entero, apártese: embiste recto.")
-			if (_hecho.has("coloso") and _reloj > 2.0 and op.colosos.lista.is_empty()) or tanque.x > 13700.0:
-				_entrar("taller")
-		"taller":
-			if tanque.distance_to(meta()) < 300.0 and _una("en_taller"):
-				_reloj = 0.0
-			if tanque.x > 15400.0 or (_hecho.has("en_taller") and (_reloj > 9.0 or op.tanque.integridad > op.tanque.maxima * 0.97) and _reloj > 2.0):
-				_entrar("puesto")
-		"puesto":
-			if tanque.distance_to(_puesto()) < 330.0:
-				paso = "asegurado"
-				op.asegurar()
-				_dice("Aquí Control. ¿Quién autorizó ese tanque?", "control")
-		"salida_puesto":
-			if tanque.x > 16680.0:
-				_entrar("cerco")
-				cerco = true
-				_dice("Eso… no estaba ahí ayer.", "control")
-				op.tablero.anunciar("PODER %d DE 140" % Piezas.poder(op.tanque.v.piezas))
-				op.sonido("aullido", 2.0, 0.8)
-		"cerco":
-			var viva: Array = op.grietas(2)
-			if viva.is_empty():
-				paso = "final"
-				cerco = false
-				oleadas = false
-				roto = 1.0
-				_reloj = 0.0
-				op.marea.apagar(op.tanque.position, 9000.0, -1)
-			else:
-				roto = clampf(1.0 - float(viva[0].vida) / float(viva[0].total), 0.0, 1.0)
-		"final":
-			if _reloj > 4.0:
-				op.ganar()
+func caidos(g: int) -> Callable:
+	return func() -> bool: return op.marea.vivos[g] <= 0
 
-# Tras asegurar el puesto y decidir seguir.
-func seguir() -> void:
-	_entrar("salida_puesto")
+func sellada(grupo: int) -> Callable:
+	return func() -> bool: return op.grietas(grupo).is_empty()

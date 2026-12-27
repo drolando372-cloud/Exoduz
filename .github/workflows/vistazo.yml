@@ -7,7 +7,7 @@ permissions:
 jobs:
   fotos:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       V: "4.7-stable"
     steps:
@@ -26,10 +26,13 @@ jobs:
       - name: Escenas de revisión
         run: |
           mkdir -p pruebas /tmp/c
-          correr() { timeout 420 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution $2 --fixed-fps 30 -- --prueba $3 2>&1 | tee /tmp/c/registro_$1.txt || true; for f in pruebas/*.jpg; do mv $f /tmp/c/$1_$(basename $f); done; }
-          correr z 1600x720 "--vistazo --calidad=2"
-          correr n1 960x432 "--calidad=0"
-          correr n2 960x432 "--cerco --elite --m4 --calidad=0"
+          # Cada partida corre en su propia copia para no mezclar guardados ni capturas.
+          correr() { cp -r . /tmp/j_$1 && cd /tmp/j_$1 && XDG_DATA_HOME=/tmp/j_$1/datos timeout 960 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution $2 --fixed-fps 24 -- --prueba $3 > /tmp/c/registro_$1.txt 2>&1 || true; for f in pruebas/*.jpg; do mv $f /tmp/c/$1_$(basename $f); done; }
+          (correr z 1600x720 "--vistazo") &
+          (correr p 1280x576 "--mision=prologo --calidad=1") &
+          (correr m 960x432 "--mision=mision_1 --piezas=1 --calidad=0") &
+          (correr c 960x432 "--mision=mision_1 --puesto --piezas=1 --calidad=0") &
+          wait; cat /tmp/c/registro_*.txt
       - name: Publicar capturas
         if: always()
         run: |

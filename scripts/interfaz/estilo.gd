@@ -1,11 +1,10 @@
 class_name Estilo
 
-# Lo nuestro: ámbar para todo lo que funciona y rojo de emergencia para el camino.
+# Lo nuestro: ámbar para todo lo que funciona.
 const SODIO := Color("d99c46")
 const HUESO := Color("d3cfbf")
 const GRIS := Color("8d9694")
 const ROJO := Color("a8483c")
-const EMERGENCIA := Color("ff4a2a")
 # Lo de la Herida: un solo verde veneno. Nada nuestro usa este color.
 const VENENO := Color("84e222")
 const VENENO_HONDO := Color("224e04")
@@ -41,5 +40,6 @@ static func boton(contenido: String, accion: Callable, principal: bool = false) 
 	nodo.add_theme_stylebox_override("normal", caja(fondo, SODIO if principal else Color(GRIS, 0.6)))
 	nodo.add_theme_stylebox_override("hover", caja(fondo.lightened(0.08), SODIO))
 	nodo.add_theme_stylebox_override("pressed", caja(fondo.darkened(0.2), HUESO))
+	nodo.pressed.connect(func() -> void: nodo.get_tree().call_group("sonido", "tocar", "toque"))
 	nodo.pressed.connect(accion)
 	return nodo

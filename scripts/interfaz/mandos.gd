@@ -24,6 +24,8 @@ var al_soltar := false
 var recarga := 1.0
 var marcando := false
 var viendo_mapa := false
+# Los botones aparecen cuando ya te enseñaron a usarlos.
+var permite := {"canon": true, "artilleria": true}
 var marca := Vector2.ZERO
 var carga := 1.0
 var reversa := false
@@ -52,7 +54,7 @@ func soltar() -> void:
 	queue_redraw()
 
 func _process(_delta: float) -> void:
-	var ahora := [_dedos[0], _dedos[1], _punto[0], _punto[1], mover, reversa, fuego, marcando, viendo_mapa, al_soltar, int(recarga * 24.0), int(carga * 24.0), recarga >= 1.0, carga >= 1.0, get_viewport_rect().size]
+	var ahora := [_dedos[0], _dedos[1], _punto[0], _punto[1], mover, reversa, fuego, marcando, viendo_mapa, permite.canon, permite.artilleria, al_soltar, int(recarga * 24.0), int(carga * 24.0), recarga >= 1.0, carga >= 1.0, get_viewport_rect().size]
 	if ahora != _dibujado:
 		_dibujado = ahora
 		queue_redraw()
@@ -124,13 +126,13 @@ func _tocar(dedo: int, donde: Vector2) -> void:
 	if donde.distance_to(_centro_pausa()) < 56.0:
 		pausa.emit()
 		return
-	if donde.distance_to(_centro_artilleria()) < BOTON * 1.2:
+	if permite.artilleria and donde.distance_to(_centro_artilleria()) < BOTON * 1.2:
 		if carga >= 1.0:
 			_dedo_marca = dedo
 			marcando = true
 			marca = Vector2.ZERO
 		return
-	if not al_soltar and donde.distance_to(_centro_fuego()) < FUEGO * 1.15:
+	if permite.canon and not al_soltar and donde.distance_to(_centro_fuego()) < FUEGO * 1.15:
 		_dedo_fuego = dedo
 		_origen_fuego = donde
 		fuego = true
@@ -226,8 +228,9 @@ func _draw() -> void:
 	if _dedos[1] != -1:
 		Trazo.arco(self, _origen[1], RADIO_MIRA, 0.0, TAU, Color(1, 1, 1, 0.22), 3.0)
 		Trazo.disco(self, _punto[1], 32.0, Color(1, 1, 1, 0.22))
-	_boton(_centro_artilleria(), BOTON, "ARTILLERÍA", carga, marcando, 15, _salva)
-	if not al_soltar:
+	if permite.artilleria:
+		_boton(_centro_artilleria(), BOTON, "ARTILLERÍA", carga, marcando, 15, _salva)
+	if permite.canon and not al_soltar:
 		_boton(_centro_fuego(), FUEGO, "FUEGO", recarga, fuego, 24, _proyectil)
 	var p := _centro_pausa()
 	Trazo.disco(self, p, 34.0, Color(0.03, 0.04, 0.04, 0.6))

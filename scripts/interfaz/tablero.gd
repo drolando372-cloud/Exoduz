@@ -48,11 +48,24 @@ func _ready() -> void:
 	_radio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	fila.add_child(_radio)
 
+# Los mensajes hacen cola: cada uno se queda lo que se tarda en leerlo.
+var _cola: Array[Array] = []
+
 func radio(mensaje: String, quien: String = "kern") -> void:
-	_retrato.texture = Datos.arte("retrato_" + quien)
-	_radio.text = mensaje
+	_cola.append([mensaje, quien])
+
+func hablando() -> bool:
+	return not _cola.is_empty() or _resto > 0.35
+
+func _atender() -> void:
+	if _resto > 0.0 or _cola.is_empty():
+		return
+	var dato: Array = _cola.pop_front()
+	_retrato.texture = Datos.arte("retrato_" + str(dato[1]))
+	_radio.text = dato[0]
 	_radio.visible_ratio = 0.0
-	_resto = 3.0 + mensaje.length() * 0.055
+	_resto = 1.9 + str(dato[0]).length() * 0.052
+	op.sonido("radio", -3.0)
 
 func alertar(donde: Vector2) -> void:
 	_alerta = 4.5
@@ -61,8 +74,9 @@ func alertar(donde: Vector2) -> void:
 func _process(delta: float) -> void:
 	_alerta -= delta
 	_resto -= delta
-	_radio.visible_ratio = minf(1.0, _radio.visible_ratio + delta * 34.0 / maxf(1.0, _radio.text.length()))
-	_placa.modulate.a = clampf(_resto, 0.0, 1.0)
+	_atender()
+	_radio.visible_ratio = minf(1.0, _radio.visible_ratio + delta * 42.0 / maxf(1.0, _radio.text.length()))
+	_placa.modulate.a = clampf(_resto * 3.0, 0.0, 1.0)
 	_objetivo.text = op.objetivo()
 	_seguir_amenazas(delta)
 	_ubicar(delta)
@@ -132,36 +146,66 @@ func _escribir(fuente: Font, p: Vector2, letra: String, tamano: int, color: Colo
 	draw_string_outline(fuente, p, letra, como, ancho, tamano, 6, Color(0, 0, 0, 0.75 * color.a))
 	draw_string(fuente, p, letra, como, ancho, tamano, color)
 
-# La silueta del tanque mira a la derecha: se agrieta por el lado que recibe.
+# Plano del vehículo que llevas, siempre quieto. El costado golpeado se tiñe de rojo.
 func _silueta(centro: Vector2, vida: float) -> void:
-	var t: Node2D = op.tanque
-	var c := centro + Vector2(randf_range(-6.0, 6.0), randf_range(-6.0, 6.0)) * _sacude
+	var c := centro + Vector2(randf_range(-5.0, 5.0), randf_range(-5.0, 5.0)) * _sacude
 	var grave := smoothstep(0.55, 0.15, vida)
-	var tinta := Color(1.9, 1.85, 1.65).lerp(Color(1.5, 0.52, 0.36), grave)
+	var tinta := Estilo.HUESO.lerp(Color(0.86, 0.34, 0.24), grave)
 	if vida < 0.3:
-		tinta = tinta.lerp(Color(0.6, 0.15, 0.1), 0.5 + 0.5 * sin(op.tiempo * 7.0))
-	var k := 0.19
-	draw_set_transform(c, 0.0, Vector2(k, k))
-	draw_texture(t._casco, -t._casco.get_size() * 0.5, tinta)
-	# Por debajo de un tercio la torreta se descuelga del anillo.
-	var cae := smoothstep(0.34, 0.12, vida)
-	draw_set_transform(c + Vector2(float(t.v.anillo[0]), float(t.v.anillo[1])) * k + Vector2(5.0, 4.0) * cae, angle_difference(t.rumbo, t.torre) + 0.35 * cae, Vector2(k, k) * 0.9)
-	draw_texture(t._torreta, -t._torreta.get_size() * 0.5 - Vector2(t.v.pivote[0], t.v.pivote[1]), tinta.darkened(0.12 + 0.4 * cae))
-	draw_set_transform(c, 0.0, Vector2.ONE)
+		tinta = tinta.lerp(Color(0.45, 0.12, 0.09), 0.5 + 0.5 * sin(op.tiempo * 7.0))
+	var plano := Datos.arte(op.tanque.v.plano)
+	var t := Vector2(124.0, 124.0 * plano.get_height() / plano.get_width())
 	for i in 4:
 		var d := Vector2.RIGHT.rotated(i * PI / 2.0)
-		var lejos := 43.0 if i % 2 == 0 else 22.0
 		var dano: float = op.lados[i]
-		if _destello[i] > 0.0:
-			Trazo.halo(self, d * lejos, 26.0, Color(1.0, 0.35, 0.2, 0.8 * _destello[i]))
-		if dano > 0.03:
-			Trazo.halo(self, d * lejos, 20.0, Color(0.75, 0.16, 0.08, minf(0.75, dano)))
-			for n in clampi(ceili(dano * 4.0), 1, 4):
-				var x := (n - 1.5) * 8.0 * (1.0 if i % 2 == 0 else 1.8)
-				var a := d * (lejos + 3.0) + d.orthogonal() * x
-				var quiebre := PackedVector2Array([a, a - d * 8.0 + d.orthogonal() * 4.0, a - d * 13.0 - d.orthogonal() * 3.0, a - d * (17.0 + 9.0 * dano) + d.orthogonal() * 2.0])
-				Trazo.quebrada(self, quiebre, Color(0.02, 0.02, 0.02, 0.95), 2.4)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var brillo: float = maxf(minf(0.65, dano * 0.8), 0.9 * _destello[i])
+		if brillo > 0.03:
+			var p := c + Vector2(d.x * t.x * 0.40 - 8.0 * absf(d.y), d.y * t.y * 0.42)
+			Trazo.halo(self, p, 25.0, Color(0.95, 0.20, 0.10, brillo))
+	draw_texture_rect(plano, Rect2(c - t * 0.5, t), false, tinta)
+
+# --- Vida de lo que hay que derribar ---
+
+var _jefe := ""
+var _parte := 1.0
+var _rastro := 1.0
+
+func _dibujar_jefe(fuente: Font) -> void:
+	var dato: Dictionary = op.mision.jefe()
+	if dato.is_empty():
+		_jefe = ""
+		return
+	if dato.nombre != _jefe:
+		_jefe = dato.nombre
+		_parte = 0.0
+		_rastro = 0.0
+	# Se llena al aparecer; después, lo que pierde deja una estela que tarda en irse.
+	_parte = lerpf(_parte, float(dato.parte), 0.14)
+	_rastro = maxf(_parte, _rastro - 0.004)
+	var x0 := _x + _ancho + 34.0
+	var ancho := size.x - 150.0 - x0
+	var r := Rect2(x0, 56.0, ancho, 18.0)
+	_escribir(fuente, Vector2(x0, 44.0), _jefe, 27, Estilo.HUESO)
+	_escribir(fuente, Vector2(x0, 44.0), "%d%%" % ceili(float(dato.parte) * 100.0), 23, Estilo.VENENO, ancho, HORIZONTAL_ALIGNMENT_RIGHT)
+	draw_rect(r.grow(4.0), Color(0.02, 0.025, 0.02, 0.85))
+	draw_rect(Rect2(r.position, Vector2(ancho * _rastro, r.size.y)), Color(0.85, 0.80, 0.62, 0.55))
+	draw_rect(Rect2(r.position, Vector2(ancho * _parte, r.size.y)), Estilo.VENENO_HONDO.lerp(Estilo.VENENO, 0.62))
+	draw_rect(Rect2(r.position, Vector2(ancho * _parte, 5.0)), Color(Estilo.VENENO, 0.55))
+	for corte: float in dato.cortes:
+		draw_rect(Rect2(x0 + ancho * corte - 2.0, r.position.y - 4.0, 4.0, r.size.y + 8.0), Color(0.02, 0.025, 0.02))
+	draw_rect(r.grow(4.0), Color(Estilo.GRIS, 0.7), false, 2.0)
+
+# Dónde está cada cosa, para señalarla en el tutorial.
+func zona(cual: String) -> Rect2:
+	var p := Vector2(_x, 14.0)
+	match cual:
+		"vida":
+			return Rect2(p, Vector2(252.0, ALTO))
+		"botin":
+			return Rect2(p + Vector2(256.0, 0.0), Vector2(142.0, ALTO))
+		"bajas":
+			return Rect2(p + Vector2(398.0, 0.0), Vector2(172.0, ALTO))
+	return Rect2(_x - 6.0, 112.0, maxf(260.0, _objetivo.size.x + 18.0), 40.0)
 
 # --- Rótulos que se teclean solos ---
 
@@ -201,6 +245,7 @@ func _draw() -> void:
 	var fuente := ThemeDB.fallback_font
 	_dibujar_parte(fuente)
 	_dibujar_rotulo(fuente)
+	_dibujar_jefe(fuente)
 	var ajuste := "%s%s" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else ""]
 	var datos := "Marea %d   Abatidos %d   %s   FPS %d" % [op.marea.cantidad, op.muertes.rastrero, ajuste, Engine.get_frames_per_second()]
 	draw_string(fuente, Vector2(48, size.y - 8), datos, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Estilo.GRIS, 0.6))
@@ -209,8 +254,9 @@ func _draw() -> void:
 	var llena: float = t.cinta / float(t.v.mg_cinta) if t.recarga_mg <= 0.0 else 1.0 - t.recarga_mg / t.v.mg_recarga
 	draw_rect(Rect2(bajo, Vector2(92, 5)), Color(0, 0, 0, 0.5))
 	draw_rect(Rect2(bajo, Vector2(92.0 * llena, 5)), Color(Estilo.HUESO if t.recarga_mg <= 0.0 else Estilo.ROJO, 0.75))
-	_dibujar_amenazas()
-	_dibujar_flecha()
+	if not op.escena:
+		_dibujar_amenazas()
+		_dibujar_flecha()
 
 # Flecha que sigue el camino real, no la línea recta.
 func _dibujar_flecha() -> void:

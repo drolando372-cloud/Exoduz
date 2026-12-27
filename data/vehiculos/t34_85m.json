@@ -40,5 +40,8 @@
  "mg_recarga": 3.6,
  "freno": 250,
  "inercia_giro": 4.6,
- "tarjeta": "tarjeta_t34"
+ "tarjeta": "tarjeta_t34",
+ "sello": "t34",
+ "plano": "plano_t34",
+ "rama": "Medio"
 }

@@ -25,6 +25,8 @@ var _duenas: Array[Dictionary] = []
 var neblina := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
 var _fuentes: Array[Dictionary] = []
 var _vaho := 0.0
+# En las escenas nadie te descubre antes de tiempo.
+var sordas := false
 
 func _ready() -> void:
 	for b: Vector2 in op.mundo.bocas:
@@ -32,18 +34,22 @@ func _ready() -> void:
 	for n: Dictionary in op.mundo.nidos:
 		n["madre"] = _madre(n.p, false)
 
+# El Cerco empuja desde abajo mucho antes de abrirse: sus brotes ya están vivos.
+static func late(o: Dictionary) -> bool:
+	return not o.is_empty() and (o.vivo or o.has("dormida"))
+
 # Las cuatro fuentes más cercanas a la cámara. Al sellar una grieta su banco se deshace.
 func bancos(delta: float) -> PackedVector4Array:
 	if _fuentes.is_empty():
 		for o: Dictionary in op.especiales:
 			if o.tipo == "grieta":
-				_fuentes.append({"p": o.p, "r": float(o.t.x) * 1.05, "f": 1.0, "o": o, "k": 1.0})
+				_fuentes.append({"p": o.p, "r": maxf(560.0, float(o.t.x) * 1.05), "f": 1.0 if o.vivo else 0.0, "o": o, "k": 1.0})
 		for i in op.mundo.bocas.size():
-			_fuentes.append({"p": op.mundo.bocas[i], "r": 330.0, "f": 0.88, "o": _duenas[i], "k": 0.4})
+			_fuentes.append({"p": op.mundo.bocas[i], "r": 330.0, "f": 0.88 if late(_duenas[i]) else 0.0, "o": _duenas[i], "k": 0.4})
 	var ojo: Vector2 = op.ojo
 	var cerca: Array[Dictionary] = []
 	for f in _fuentes:
-		var viva: bool = not f.o.is_empty() and f.o.vivo
+		var viva: bool = late(f.o) if f.k < 1.0 else f.o.vivo
 		f.f = move_toward(f.f, (1.0 if f.k == 1.0 else 0.88) if viva else 0.0, delta * 0.35)
 		if f.f > 0.0 and absf(f.p.x - ojo.x) < 1400.0 + f.r:
 			cerca.append(f)
@@ -62,7 +68,7 @@ func bancos(delta: float) -> PackedVector4Array:
 		if sopla and f.f > 0.5 and op.vista.grow(200.0).has_point(f.p) and op.tantas(0.9) > 0:
 			var d := Vector2.from_angle(randf() * TAU)
 			var r: float = f.r
-			op.humo.soltar(f.p + d * r * (0.36 if f.k == 1.0 else 0.12), d * r * randf_range(0.10, 0.22), r * 0.16, r * 0.075, randf_range(2.6, 4.2), Color(0.40, 0.46, 0.43, 0.30))
+			op.humo.soltar(f.p + d * r * (0.16 if f.k == 1.0 else 0.10), d * r * randf_range(0.10, 0.22), r * 0.16, r * 0.075, randf_range(2.6, 4.2), Color(0.40, 0.46, 0.43, 0.30))
 	return neblina
 
 # La grieta más cercana: todo Hueco vive del pulso de una.
@@ -70,14 +76,18 @@ func _madre(p: Vector2, viva: bool) -> Dictionary:
 	var mejor := {}
 	var minimo := INF
 	for o: Dictionary in op.especiales:
-		if o.tipo == "grieta" and (o.vivo or not viva) and p.distance_squared_to(o.p) < minimo:
-			minimo = p.distance_squared_to(o.p)
+		if o.tipo != "grieta":
+			continue
+		# Pasado el campamento todo depende ya de la raíz del Cerco.
+		var suya: float = p.distance_squared_to(o.p) * (0.12 if o.grupo == 2 else 1.0)
+		if (late(o) or not viva) and suya < minimo:
+			minimo = suya
 			mejor = o
 	return mejor
 
 # Sellar una grieta también calla sus brotes.
 func boca_viva(i: int) -> bool:
-	return not _duenas[i].is_empty() and _duenas[i].vivo
+	return late(_duenas[i])
 
 func _bocas(minimo: float, maximo: float) -> Array[Vector2]:
 	var lista: Array[Vector2] = []
@@ -103,11 +113,12 @@ func _encolar(boca: Vector2, cuantas: int, retraso: float, flanco: float, coloso
 
 func avanzar(delta: float) -> void:
 	_despertar()
-	_sentir(delta)
+	if not sordas:
+		_sentir(delta)
 	_emitir(delta)
 	_guiar(delta)
 	if op.mision.cerco:
-		_continuo(delta, 0.9, 130, 2600)
+		_continuo(delta, 1.2, 90, 1700)
 	elif op.mision.oleadas:
 		_llevar_ritmo(delta)
 
@@ -122,7 +133,7 @@ func _continuo(delta: float, cada: float, cuantas: int, tope: int) -> void:
 		_coloso -= cada
 		_encolar(bocas.pick_random(), cuantas, 0.0, [0.0, 0.0, 1.0, -1.0].pick_random(), _coloso <= 0.0)
 		if _coloso <= 0.0:
-			_coloso = 13.0
+			_coloso = 24.0
 
 # El ruido acorta la calma: a tope, la siguiente oleada llega más del triple de rápido.
 func prisa() -> float:
@@ -288,7 +299,7 @@ func _emitir(delta: float) -> void:
 			if c.f != 0.0:
 				_rodeos[c.g] = {"f": c.f, "t": 9.0}
 			# Antes del puesto, un Coloso a la vez: con el blindado de serie es justo.
-			if c.c and op.colosos.lista.size() < (3 if op.mision.cerco else 1):
+			if c.c and op.mision.con_colosos and op.colosos.lista.size() < (2 if op.mision.cerco else 1):
 				op.colosos.nacer(c.p, 620.0, c.g)
 		c.t = 0.1
 		var tanda := mini(c.n, 26)
@@ -321,8 +332,9 @@ func _despertar() -> void:
 	for grieta: Dictionary in op.grietas(0):
 		if not grieta.has("guardia") and tanque.distance_to(grieta.p) < 1000.0:
 			grieta["guardia"] = true
-			_encolar(grieta.p, 180 if grieta.grupo == 1 else 420, 0.0, 0.0, grieta.grupo == 2)
-			_encolar(grieta.p, 110 if grieta.grupo == 1 else 200, 9.0, 1.0, grieta.grupo == 1)
+			var tropa: Array = op.mision.guardia if grieta.grupo == 1 else [380, 200]
+			_encolar(grieta.p, tropa[0], 0.0, 0.0)
+			_encolar(grieta.p, tropa[1], 9.0, 1.0)
 			op.sonido("aullido", -2.0, 1.15)
 			op.tablero.alertar(grieta.p)
 	for i in op.mundo.nidos.size():
@@ -331,7 +343,7 @@ func _despertar() -> void:
 		if not nido.hecho and lejos < 1900.0:
 			nido.hecho = true
 			var madre: Dictionary = nido.madre
-			if not madre.is_empty() and not madre.vivo:
+			if not madre.is_empty() and not late(madre):
 				continue
 			var g: int = op.marea.nueva_manada(op.marea.DUERME if nido.duerme else op.marea.VAGA, nido.p, 1.0)
 			if g < 0:

@@ -1,4 +1,4 @@
-# Lo que tiene luz propia: las venas de la grieta, los puestos y las luces del camino.
+# Lo que tiene luz propia: las venas de la grieta, los puestos y los talleres.
 # Va por encima de criaturas y cadáveres para que nada lo tape.
 extends Node2D
 
@@ -27,11 +27,6 @@ static func energia(reserva: float, t: float) -> float:
 func _process(_delta: float) -> void:
 	queue_redraw()
 
-# Las luces rojas se encienden una tras otra, hacia la salida.
-static func destello_rojo(t: float, orden: int) -> float:
-	var f := fposmod(t * 0.55 - orden * 0.17, 1.0)
-	return 0.34 + 0.66 * maxf(0.0, 1.0 - f * 3.4)
-
 func _draw() -> void:
 	var t: float = op.tiempo
 	for o: Dictionary in op.especiales:
@@ -40,25 +35,22 @@ func _draw() -> void:
 			continue
 		if o.tipo == "grieta" and o.vivo:
 			var golpe := latido(t + p.x * 0.01)
-			var lado: Vector2 = Vector2(o.t) * (1.0 + 0.035 * golpe)
+			var lado: Vector2 = Vector2(o.t) * float(o.abre) * (1.0 + 0.035 * golpe)
 			draw_set_transform(p, o.g, Vector2.ONE)
 			draw_texture_rect(_venas, Rect2(-lado * 0.5, lado), false, Color(1, 1, 1, 0.34 + 0.60 * golpe))
 		elif o.tipo == "estacion":
 			_neon(p, Vector2(o.t) * 0.54, o.g, energia(o.reserva, t), Estilo.SODIO, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	_neon(op.mundo._v(op.mundo.datos.puesto), Vector2(240, 400), 0.0, op.energia_puesto(), Estilo.SODIO, false)
+	if op.mundo.puesto != Vector2.INF:
+		_neon(op.mundo.puesto, Vector2(240, 400), 0.0, op.energia_puesto(), Estilo.SODIO, false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# Grietas pequeñas: laten más flojo que las grandes.
 	for i in op.mundo.bocas.size():
 		var b: Vector2 = op.mundo.bocas[i]
 		if op.vista.grow(160.0).has_point(b) and op.manadas.boca_viva(i):
-			Trazo.halo(self, b, 105.0, Color(0.32, 0.90, 0.06, 0.16 + 0.26 * latido(t + b.x * 0.013)))
-	for i in op.mundo.rojas.size():
-		var p: Vector2 = op.mundo.rojas[i]
-		if op.vista.grow(140.0).has_point(p):
-			var k := destello_rojo(t, i)
-			Trazo.halo(self, p, 88.0, Color(1.0, 0.14, 0.05, 0.50 * k))
-			Trazo.halo(self, p, 22.0, Color(1.0, 0.42, 0.26, 0.95 * k))
+			var golpe := latido(t + b.x * 0.013)
+			var lado := Vector2(230, 230) * (1.0 + 0.05 * golpe)
+			draw_texture_rect(_venas, Rect2(b - lado * 0.5, lado), false, Color(1, 1, 1, 0.40 + 0.60 * golpe))
 
 # Tubos en las esquinas; la cruz dice que ahí se repara.
 func _neon(p: Vector2, medio: Vector2, giro: float, fuerza: float, color: Color, cruz: bool) -> void:

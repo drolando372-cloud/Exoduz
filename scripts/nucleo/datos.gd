@@ -9,7 +9,7 @@ static func leer(ruta: String) -> Dictionary:
 
 static func vehiculos() -> Array[Dictionary]:
 	var lista: Array[Dictionary] = []
-	for id: String in ["t34_85m", "m4a3e8"]:
+	for id: String in ["t34_85m", "m4a3e8", "brdm1", "m26", "m7"]:
 		lista.append(leer("res://data/vehiculos/%s.json" % id))
 	return lista
 

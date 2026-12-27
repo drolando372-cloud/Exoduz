@@ -22,10 +22,36 @@ uniform float brillo = 1.0;
 // Bocas que echan neblina: lugar, alcance y fuerza de cada una.
 uniform vec4 bocas[4];
 
+float latido(float t) {
+	float f = mod(t, 1.7);
+	return clamp(exp(-pow((f - 0.16) / 0.10, 2.0)) + 0.62 * exp(-pow((f - 0.48) / 0.13, 2.0)), 0.0, 1.0);
+}
+
 void fragment() {
 	vec2 mundo = camara + (UV - 0.5) * pantalla / zoom;
-	vec3 base = texture(escena, UV).rgb;
-	vec3 l = texture(luz, UV).rgb * 3.4;
+	// Cada latido dobla la luz: una onda sale de la boca y arrastra la imagen consigo.
+	vec2 dobla = vec2(0.0);
+	float golpe[4];
+	for (int i = 0; i < 4; i++) {
+		vec4 b = bocas[i];
+		golpe[i] = 0.0;
+		if (b.w > 0.01) {
+			float fase = mod(tiempo + b.x * 0.01, 1.7);
+			golpe[i] = latido(tiempo + b.x * 0.01) * b.w;
+			vec2 q = mundo - b.xy;
+			float r = length(q) / b.z;
+			if (r < 1.1) {
+				vec2 radial = q / max(length(q), 1.0);
+				float onda = exp(-pow((r - 0.08 - fase * 0.80) / 0.085, 2.0)) * max(0.0, 1.0 - fase * 0.85);
+				float lente = exp(-pow((r - 0.20) / 0.11, 2.0));
+				dobla -= radial * b.z * b.w * (0.072 * onda + (0.020 + 0.050 * golpe[i]) * lente);
+				dobla += vec2(-radial.y, radial.x) * b.z * b.w * (0.030 + 0.045 * golpe[i]) * lente;
+			}
+		}
+	}
+	vec2 uv = clamp(UV + dobla * zoom / pantalla, vec2(0.001), vec2(0.999));
+	vec3 base = texture(escena, uv).rgb;
+	vec3 l = texture(luz, uv).rgb * 3.4;
 	// Donde se juntan muchas luces el rojo llega antes al tope: se evita que vire a verde.
 	float lleno = smoothstep(2.5, 3.35, l.r);
 	l.gb = mix(l.gb, min(l.gb, l.r * vec2(0.78, 0.56)), lleno);
@@ -50,7 +76,7 @@ void fragment() {
 	// Cerca de la grieta la niebla se aparta: el verde no se lava en blanco.
 	float brecha = smoothstep(0.25, 0.9, l.g - l.r * 1.4) * smoothstep(0.35, 0.65, 1.0 - l.r / max(l.g, 0.01));
 	densa *= 1.0 - 0.6 * brecha;
-	// Sobre la garganta no hay bruma: ese negro es lo único sin neblina.
+	// Sobre la garganta la bruma común cede el sitio a la que sale de dentro.
 	float garganta = 0.0;
 	for (int i = 0; i < 4; i++) {
 		if (bocas[i].z > 500.0) {
@@ -59,42 +85,49 @@ void fragment() {
 	}
 	densa *= 1.0 - 0.88 * garganta;
 	vivo = mix(vivo, aire, densa);
-	// De cada grieta sale un banco espeso que se arrastra hacia fuera: lo que nace
-	// dentro no se distingue hasta que lo cruza.
+	// La neblina brota de la boca y se arrastra hacia fuera: lo que nace dentro no se
+	// distingue hasta que la cruza. Desde el fondo, cada latido la enciende.
 	float banco = 0.0;
 	float hondo = 0.0;
+	float brasa = 0.0;
 	for (int i = 0; i < 4; i++) {
 		vec4 b = bocas[i];
 		if (b.w > 0.01) {
 			vec2 q = (mundo - b.xy) / b.z;
 			float r = length(q);
 			if (r < 1.0) {
-				vec2 radial = q / max(r, 0.04);
-				// El ruido viaja desde el centro hacia el borde en dos fases que se relevan.
-				float f1 = fract(tiempo * 0.10);
-				float f2 = fract(tiempo * 0.10 + 0.5);
-				float a = texture(ruido, b.xy * 0.0007 + q * 0.85 - radial * f1 * 0.34).r;
-				float c = texture(ruido, b.yx * 0.0009 + q * 0.85 - radial * f2 * 0.34).r;
+				// El ruido se ensancha desde el centro en dos fases que se relevan: parece brotar.
+				float f1 = fract(tiempo * 0.21);
+				float f2 = fract(tiempo * 0.21 + 0.5);
+				vec2 semilla = b.xy * 0.0007;
+				float a = texture(ruido, semilla + q * mix(1.35, 0.42, f1)).r;
+				float c = texture(ruido, semilla.yx + 0.37 + q * mix(1.35, 0.42, f2)).r;
 				float nube = mix(a, c, abs(f1 * 2.0 - 1.0));
-				float borde = 1.0 - smoothstep(0.42, 1.0, r + (0.5 - nube) * 0.75);
-				// Ojo de tormenta: la boca queda despejada y late; el muro de neblina la rodea.
-				float anillo = mix(0.10, 1.0, smoothstep(0.15, 0.33, r + (nube - 0.5) * 0.16));
-				banco = max(banco, b.w * borde * anillo * (0.42 + 0.85 * smoothstep(0.25, 0.70, nube)));
+				float fina = mix(texture(ruido, semilla + 0.61 + q * mix(3.4, 1.3, f1)).r, texture(ruido, semilla + 0.13 + q * mix(3.4, 1.3, f2)).r, abs(f1 * 2.0 - 1.0));
+				float cuerpo = smoothstep(0.30, 0.66, nube * 0.72 + fina * 0.28);
+				float borde = 1.0 - smoothstep(0.40, 1.0, r + (0.5 - nube) * 0.80);
+				// Justo en la boca quedan claros por los que se adivina el fondo.
+				float denso = mix(0.12 + 0.66 * cuerpo, 0.62 + 0.42 * cuerpo, smoothstep(0.12, 0.34, r));
+				// El destello atraviesa la neblina: por un instante se ve la boca entera.
+				denso *= 1.0 - 0.50 * golpe[i] * exp(-r * r * 14.0);
+				banco = max(banco, b.w * borde * denso);
 				hondo = max(hondo, b.w * (1.0 - smoothstep(0.0, 0.55, r)));
+				brasa = max(brasa, b.w * exp(-r * r * 26.0) * (0.12 + 0.42 * golpe[i]) * (0.15 + 1.05 * cuerpo) + golpe[i] * exp(-r * 4.2) * 0.34 * cuerpo);
 			}
 		}
 	}
 	// El tanque y las explosiones abren un hueco en el banco, pero no lo borran.
-	banco = clamp(banco, 0.0, 0.95) * (1.0 - m.g * 0.55) * mix(0.35, 1.0, smoothstep(110.0, 330.0, distance(mundo, tanque)));
-	vec3 vaho = vec3(0.50, 0.57, 0.54) * (ambiente * 1.35 + min(l, vec3(1.2)) * 0.40) * (0.70 + 0.55 * jirones);
+	banco = clamp(banco, 0.0, 0.95) * (1.0 - m.g * 0.50) * mix(0.35, 1.0, smoothstep(110.0, 330.0, distance(mundo, tanque)));
+	vec3 vaho = vec3(0.50, 0.57, 0.54) * (ambiente * 1.35 + min(l, vec3(1.2)) * 0.36) * (0.70 + 0.55 * jirones);
 	vivo = mix(vivo, vaho, banco);
+	vivo += vec3(0.20, 0.62, 0.05) * brasa;
 
 	// Ya explorado: terreno apagado bajo la niebla. Nunca visto: solo niebla cerrada.
 	float gris = dot(base, vec3(0.3, 0.59, 0.11));
 	vec3 cerrada = vec3(0.115, 0.134, 0.140) * (0.28 + 1.05 * jirones + 0.75 * bancos);
 	vec3 recuerdo = mix(mix(vec3(gris), base, 0.3) * vec3(0.24, 0.275, 0.30), cerrada * 1.25, clamp((0.30 + 0.45 * jirones * bancos) * espesor, 0.0, 0.8));
 	vec3 nada = cerrada * (1.0 + 0.5 * hondo);
-	vec3 color = mix(mix(nada, recuerdo, visto), vivo, ve);
+	vec3 color = mix(mix(nada, recuerdo, visto) + vec3(0.20, 0.62, 0.05) * brasa * 0.45, vivo, ve);
 
 	// La niebla deja pasar resplandores aunque no se vea de dónde vienen.
 	color += l * (0.07 + 0.17 * jirones) * (1.0 - ve);

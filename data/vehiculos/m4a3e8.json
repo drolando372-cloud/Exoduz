@@ -40,5 +40,8 @@
  "mg_recarga": 3.4,
  "freno": 270,
  "inercia_giro": 5.2,
- "tarjeta": "tarjeta_m4"
+ "tarjeta": "tarjeta_m4",
+ "sello": "m4",
+ "plano": "plano_m4",
+ "rama": "Medio"
 }

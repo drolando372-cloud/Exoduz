@@ -3,7 +3,7 @@
 extends Node
 
 # Cuántas versiones tiene cada sonido; se alternan para que no suene a máquina.
-const NOMBRES := {"canon_t34": 1, "canon_m4": 1, "cinta": 1, "aullido": 1, "taller": 1, "ametralladora": 3, "explosion": 1, "chasquidos": 2, "muerte": 3, "rugido": 1, "golpe": 2, "radio": 1, "recarga": 1, "chillido": 1, "arranque": 1, "latido": 1}
+const NOMBRES := {"canon_t34": 1, "canon_m4": 1, "cinta": 1, "aullido": 1, "taller": 1, "ametralladora": 3, "explosion": 1, "chasquidos": 2, "muerte": 3, "rugido": 1, "golpe": 2, "radio": 1, "recarga": 1, "chillido": 1, "arranque": 1, "latido": 1, "toque": 1, "elegir": 1, "montar": 1, "apagado": 1, "desgarro": 1}
 # Milisegundos mínimos entre dos repeticiones del mismo sonido.
 const PAUSA := {"taller": 900, "ametralladora": 60, "muerte": 70, "golpe": 160, "explosion": 90, "chasquidos": 900, "chillido": 700}
 const NIVEL := [-80.0, 0.0, -9.0, -18.0]
@@ -14,7 +14,6 @@ var _voces: Array[AudioStreamPlayer] = []
 var _ultimo := {}
 var _turno := 0
 var _motor: AudioStreamPlayer
-var _orugas: AudioStreamPlayer
 var _ambiente: AudioStreamPlayer
 var _murmullo: AudioStreamPlayer
 var _musica: AudioStreamPlayer
@@ -24,6 +23,7 @@ var _meta := 0.0
 var _cerca := 0.0
 
 func _ready() -> void:
+	add_to_group("sonido")
 	# Tope general: una andanada con la música encima no debe saturar el altavoz.
 	if AudioServer.get_bus_effect_count(0) == 0:
 		AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new())
@@ -36,9 +36,6 @@ func _ready() -> void:
 		_voces.append(_voz())
 	_motor = _voz()
 	_motor.finished.connect(_motor.play)
-	_orugas = _voz()
-	_orugas.stream = load("res://sonido/orugas.wav")
-	_orugas.finished.connect(_orugas.play)
 	_ambiente = _voz()
 	_ambiente.stream = _bucle("ambiente")
 	_ambiente.volume_db = -11.0
@@ -104,20 +101,19 @@ func tocar(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> void:
 	voz.pitch_scale = tono * randf_range(0.93, 1.07)
 	voz.play()
 
-func elegir_motor(nombre: String) -> void:
+var _tono := 1.0
+
+func elegir_motor(nombre: String, tono: float = 1.0) -> void:
 	_motor.stop()
 	_motor.stream = load("res://sonido/%s.wav" % nombre)
+	_tono = tono
 
 # esfuerzo: 0 al ralentí, 1 a fondo; negativo apaga el motor.
 func motor(esfuerzo: float) -> void:
 	if esfuerzo < 0.0 or _motor.stream == null:
 		_motor.stop()
-		_orugas.stop()
 		return
 	if not _motor.playing:
 		_motor.play()
-		_orugas.play()
-	_motor.pitch_scale = lerpf(_motor.pitch_scale, 0.72 + 1.05 * esfuerzo, 0.12)
-	_motor.volume_db = lerpf(-19.0, -11.5, esfuerzo)
-	_orugas.pitch_scale = lerpf(_orugas.pitch_scale, 0.6 + 0.8 * esfuerzo, 0.12)
-	_orugas.volume_db = lerpf(-46.0, -17.0, smoothstep(0.02, 0.6, esfuerzo))
+	_motor.pitch_scale = lerpf(_motor.pitch_scale, (0.62 + 0.75 * esfuerzo) * _tono, 0.12)
+	_motor.volume_db = lerpf(-14.0, -5.0, esfuerzo)

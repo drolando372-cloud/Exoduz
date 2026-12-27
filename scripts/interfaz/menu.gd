@@ -40,7 +40,7 @@ func _portada() -> void:
 	aire.custom_minimum_size.y = 30 if int(principal.datos.empezada) == 1 else 70
 	columna.add_child(aire)
 	if int(principal.datos.empezada) == 1:
-		columna.add_child(Estilo.boton("CONTINUAR", principal.hangar, true))
+		columna.add_child(Estilo.boton("CONTINUAR", _continuar, true))
 		columna.add_child(Estilo.boton("Ver la introducción", principal.intro))
 	else:
 		columna.add_child(Estilo.boton("EMPEZAR", _elegir, true))
@@ -68,7 +68,7 @@ func _elegir() -> void:
 	fila.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	fila.add_theme_constant_override("separation", 20)
 	columna.add_child(fila)
-	var lista := Datos.vehiculos()
+	var lista := Datos.vehiculos().slice(0, 2)
 	for i in lista.size():
 		_ficha(fila, lista[i], i)
 	var pie := HBoxContainer.new()
@@ -81,8 +81,16 @@ func _elegir() -> void:
 	salir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pie.add_child(salir)
 
+# Sin prólogo superado no hay taller al que volver.
+func _continuar() -> void:
+	if int(principal.datos.avance) == 0:
+		principal.desplegar("prologo")
+	else:
+		principal.hangar()
+
 func _empezar() -> void:
 	principal.datos.empezada = 1
+	Guardado.agregar(principal.datos, int(principal.datos.vehiculo))
 	Guardado.guardar(principal.datos)
 	principal.intro()
 
@@ -92,7 +100,7 @@ func _volver() -> void:
 
 func _seleccionar(indice: int) -> void:
 	principal.datos.vehiculo = indice
-	principal.sonido.tocar("recarga")
+	principal.sonido.tocar("elegir")
 	Guardado.guardar(principal.datos)
 	_elegir()
 

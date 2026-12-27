@@ -125,16 +125,12 @@ func preparar() -> void:
 		elif o.tipo == "grieta":
 			_foco(o.p, 980.0, Color(0.16, 0.62, 0.03), 0.30, 0.0, "grieta", o)
 			_foco(o.p, 460.0, Color(0.34, 1.0, 0.05), 0.32, 0.35, "grieta", o)
-	for i in op.mundo.rojas.size():
-		_foco(op.mundo.rojas[i], 250.0, Color(1.0, 0.13, 0.05), 0.40, 0.0, "roja")
-		focos[-1]["orden"] = i
-		focos[-1].hecha = true
 	_meta = rayos(op.tanque.position, alcance, true)
 	_muro = _meta.duplicate()
 	revelar(op.tanque.position, 700.0)
 
 func _foco(p: Vector2, r: float, color: Color, fuerza: float, ve: float, clave: String, objeto: Dictionary = {}) -> void:
-	focos.append({"p": p, "r": r, "c": color, "e": fuerza, "base": fuerza, "ve": ve, "clave": clave, "o": objeto, "malla": {}, "hecha": false})
+	focos.append({"p": p, "r": r, "c": color, "e": fuerza, "base": fuerza, "ve": ve, "ve0": ve, "clave": clave, "o": objeto, "malla": {}, "hecha": false})
 
 # Ajusta el tamaño de las imágenes a la ventana y a la calidad.
 func medir() -> void:
@@ -359,12 +355,9 @@ func _alumbrar(delta: float) -> void:
 			"grieta":
 				# Late con las venas: el resplandor atraviesa la niebla.
 				f.e = f.base * (0.55 + 0.55 * Brillos.latido(t + f.p.x * 0.01)) if f.o.vivo else 0.0
-				if not f.o.vivo:
-					f.ve = 0.0
+				f.ve = f.ve0 if f.o.vivo else 0.0
 			"estacion":
 				f.e = f.base * Brillos.energia(f.o.reserva, t)
-			"roja":
-				f.e = f.base * Brillos.destello_rojo(t, f.orden)
 			"puesto":
 				# Nadie lo encendió por ti: se ilumina cuando tu escuadra lo asegura.
 				var puesto: float = op.energia_puesto()
