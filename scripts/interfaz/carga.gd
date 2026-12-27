@@ -21,7 +21,8 @@ func _ready() -> void:
 	add_child(fondo)
 	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var medida := fondo.get_viewport_rect().size
-	var titulo := Estilo.texto("PRÓLOGO · La salida de la base" if principal.mision == "prologo" else "MISIÓN 1 · El Corredor", 34)
+	var ficha := Misiones.ficha(principal.mision)
+	var titulo := Estilo.texto("%s · %s" % [ficha.rotulo, ficha.nombre], 34)
 	titulo.position = Vector2(medida.x * 0.5 - 320.0, medida.y * 0.42)
 	titulo.size.x = 640.0
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -46,7 +47,7 @@ func _ready() -> void:
 	for dato: Array in mapa.get("techos", []):
 		nombres[str(dato[0])] = true
 		nombres[str(dato[1])] = true
-	var elegido: Dictionary = Datos.vehiculos()[int(principal.datos.vehiculo)]
+	var elegido: Dictionary = Datos.vehiculo(principal.datos.vehiculo)
 	for clave: String in ["casco", "torreta", "plano"]:
 		nombres[str(elegido[clave])] = true
 	for nombre: String in nombres:
