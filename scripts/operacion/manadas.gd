@@ -114,7 +114,8 @@ func _emitir(delta: float) -> void:
 				continue
 			if c.f != 0.0:
 				_rodeos[c.g] = {"f": c.f, "t": 9.0}
-			if c.c and op.colosos.lista.size() < 4:
+			# Antes del primer puesto, un Coloso a la vez: con el blindado de serie es justo.
+			if c.c and op.colosos.lista.size() < (1 if op.fase <= op.Fase.SELLADA else 4):
 				op.colosos.nacer(c.p, 620.0, c.g)
 		c.t = 0.1
 		var tanda := mini(c.n, 26)
