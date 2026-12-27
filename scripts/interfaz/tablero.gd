@@ -96,7 +96,7 @@ func _draw() -> void:
 # Flecha que sigue el camino real, no la línea recta.
 func _dibujar_flecha() -> void:
 	var t: Node2D = op.tanque
-	if op.guia.senda.size() < 2 or op.guia.largo < 420.0:
+	if op.guia.senda.size() < 2 or op.guia.largo < 560.0:
 		return
 	var dato: Array = op.guia.punto(210.0)
 	if dato.is_empty():
@@ -105,16 +105,19 @@ func _dibujar_flecha() -> void:
 	_rumbo = _rumbo.slerp(hacia, 0.16).normalized() if _rumbo.dot(hacia) > -0.98 else hacia
 	var d := _rumbo
 	var c: Vector2 = op.en_pantalla(t.position) + d * (245.0 * op.zoom + 4.0 * sin(op.tiempo * 5.0))
+	# Si la mira pasa por ahí, la flecha se aparta a un segundo plano.
+	var junto: float = c.distance_to(op.en_pantalla(t.position + op.punteria))
+	var alfa := 0.35 if op.sin_apuntar < 1.0 and junto < 95.0 else 1.0
 	var forma := PackedVector2Array([c + d * 27.0, c - d * 13.0 + d.orthogonal() * 22.0, c - d * 3.0, c - d * 13.0 - d.orthogonal() * 22.0])
 	var borde := forma.duplicate()
 	borde.append(forma[0])
-	draw_polyline(borde, Color(Estilo.RUTA, 0.20), 16.0)
-	draw_polyline(borde, Color(0.03, 0.06, 0.0, 0.95), 7.0)
-	draw_colored_polygon(forma, Estilo.RUTA)
+	draw_polyline(borde, Color(Estilo.RUTA, 0.20 * alfa), 16.0)
+	draw_polyline(borde, Color(0.03, 0.06, 0.0, 0.95 * alfa), 7.0)
+	draw_colored_polygon(forma, Color(Estilo.RUTA, alfa))
 	var letra := "%d m" % roundi(op.guia.largo / 25.0)
 	var sitio := c - d * 34.0 + d.orthogonal() * (44.0 if d.x < 0.0 else -44.0) + Vector2(-50, 7)
-	draw_string_outline(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 20, 7, Color(0.03, 0.06, 0.0, 0.9))
-	draw_string(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 20, Estilo.RUTA)
+	draw_string_outline(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 20, 7, Color(0.03, 0.06, 0.0, 0.9 * alfa))
+	draw_string(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 20, Color(Estilo.RUTA, alfa))
 
 # --- Amenazas fuera de la vista ---
 

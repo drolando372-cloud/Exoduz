@@ -83,7 +83,7 @@ func _probar_palanca(op: Node) -> void:
 	var antes: float = op.tanque.rumbo
 	_toque(1, c + Vector2(100, 0), true)
 	var pasos := 0
-	while absf(giro) < TAU and pasos < 400:
+	while absf(giro) < TAU * 0.97 and pasos < 400:
 		pasos += 1
 		_mover_dedo(1, c + Vector2.from_angle(minf(pasos * 0.09, TAU)) * 100.0)
 		await get_tree().process_frame
@@ -95,6 +95,14 @@ func _probar_palanca(op: Node) -> void:
 	print("VUELTA %d grados en %.1f s" % [roundi(rad_to_deg(giro)), pasos / 30.0])
 	await _capturar("palanca")
 	_llevar(op, Vector2(3200, 1900), 0.0)
+	op.mandos.mover = Vector2.ZERO
+	_tirar(op, Vector2(440, -110))
+	op.mandos.fuego = false
+	await _espera(0.25)
+	await _capturar("mira_girando")
+	await _espera(1.6)
+	await _capturar("mira_lista")
+	_soltar(op)
 	# El pulgar resbala hacia el centro y sube: no debe perder marcha.
 	for i in 120:
 		_mover_dedo(1, c + Vector2(lerpf(190.0, 84.0, i / 120.0), 0))
@@ -176,7 +184,8 @@ func _vistazo_zona(op: Node) -> void:
 	Ajustes._pasar(principal, "luz", 2, op._reajustar)
 	await _espera(0.2)
 	await _capturar("pausa_brillo")
-	print("PAUSA calidad=", Calidad.nivel, " luz=", principal.datos.luz, " detenido=", op.detenido())
+	var clara: float = get_viewport().get_texture().get_image().get_region(Rect2i(1150, 250, 100, 100)).get_pixel(50, 50).v
+	print("PAUSA pixel=", clara, " calidad=", Calidad.nivel, " luz=", principal.datos.luz, " detenido=", op.detenido())
 	principal.datos.luz = 0
 	op._cerrar_panel()
 	await _espera(0.3)

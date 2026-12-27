@@ -44,6 +44,9 @@ void fragment() {
 	densa = clamp(densa * (1.0 - m.g * 0.88), 0.0, 0.80);
 	// La luz se queda en la niebla: el haz del reflector se ve como un cuerpo.
 	vec3 aire = vec3(0.60, 0.66, 0.67) * (ambiente * 1.42 + min(l, vec3(1.5)) * 0.56);
+	// Cerca de la grieta la niebla se aparta: el rojo no se lava en blanco.
+	float brecha = smoothstep(0.35, 1.1, l.r - l.g * 1.6) * smoothstep(0.55, 0.85, 1.0 - l.g / max(l.r, 0.01));
+	densa *= 1.0 - 0.6 * brecha;
 	vivo = mix(vivo, aire, densa);
 
 	// Ya explorado: terreno apagado bajo la niebla. Nunca visto: solo niebla cerrada.
@@ -57,7 +60,7 @@ void fragment() {
 	color += l * (0.055 + 0.10 * jirones) * (1.0 - ve);
 	// Lo que no es luz de lámpara (grieta, neón) tiñe la niebla con su propio color.
 	float vivo_color = (max(l.r, max(l.g, l.b)) - min(l.r, min(l.g, l.b))) / max(max(l.r, max(l.g, l.b)), 0.01);
-	color += l * smoothstep(0.70, 0.95, vivo_color) * (0.10 + 0.10 * jirones);
+	color += l * smoothstep(0.70, 0.95, vivo_color) * (0.04 + 0.08 * jirones);
 	color += l * l * 0.028;
 	if (agua > 0.5) {
 		float gota = texture(lluvia, mundo / 620.0 + vec2(tiempo * 0.45, -tiempo * 2.3)).r;

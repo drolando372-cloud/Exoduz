@@ -17,6 +17,6 @@ void fragment() {
 	c = mix(vec3(0.03, 0.038, 0.042), c, dentro);
 	c = mix(c, vec3(0.95, 0.20, 0.12), smoothstep(0.05, 0.55, m.b) * 0.88 * dentro);
 	vec2 q = abs(UV - 0.5) * lado - lado * 0.5 + esquina;
-	float borde = length(max(q, vec2(0.0))) - esquina;
-	COLOR = vec4(c, 0.93 * (1.0 - smoothstep(-1.0, 0.5, borde)));
+	float borde = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - esquina;
+	COLOR = vec4(c, 0.93 * (1.0 - smoothstep(-0.6, 0.6, borde)));
 }
