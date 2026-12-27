@@ -20,8 +20,9 @@ var _mundo: Node2D
 func preparar(mundo: Node2D) -> void:
 	_mundo = mundo
 	_campo.margen = 46.0
+	_campo.para_tanque = true
 	_campo.alcance = 900
-	_campo.por_cuadro = 200
+	_campo.por_cuadro = 340
 	_campo.preparar(mundo)
 
 func soltar() -> void:

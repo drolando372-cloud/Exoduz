@@ -102,13 +102,13 @@ func savia(l: Node2D) -> void:
 		if lejos > 1250.0 or not op.atmosfera.sin_muros(c.p):
 			continue
 		var lleno := 0.0
-		var fuerza := 0.46 + 0.14 * sin(c.paso)
+		var fuerza := 0.32 + 0.10 * sin(c.paso)
 		if c.fase == "anuncia":
 			lleno = 1.0 - clampf(c.t / 1.2, 0.0, 1.0)
-			fuerza = 0.56
+			fuerza = 0.44
 		elif c.fase == "embiste":
 			lleno = 1.0
-			fuerza = 0.66
+			fuerza = 0.52
 		var cuadro := int(c.paso / TAU * 8.0) % 8
 		l.draw_set_transform(c.p, c.g, Vector2.ONE)
 		l.draw_texture_rect_region(luz, Rect2(-lado * 0.5, lado), Rect2((cuadro % 4) * 256.0, int(cuadro / 4) * 224.0, 256.0, 224.0), Color(lleno, 0.0, 0.0, fuerza * smoothstep(1250.0, 800.0, lejos)))

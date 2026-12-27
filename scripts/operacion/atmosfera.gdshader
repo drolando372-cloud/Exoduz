@@ -19,6 +19,8 @@ uniform vec2 tanque;
 // Cuánta niebla hay ahora: sube antes de cada oleada.
 uniform float espesor = 1.0;
 uniform float brillo = 1.0;
+// Bocas que echan neblina: lugar, alcance y fuerza de cada una.
+uniform vec4 bocas[4];
 
 void fragment() {
 	vec2 mundo = camara + (UV - 0.5) * pantalla / zoom;
@@ -41,28 +43,65 @@ void fragment() {
 	// A la vista: el mundo con su luz y la bruma por delante.
 	vec3 vivo = base * (ambiente + l);
 	float lejos = smoothstep(190.0, 820.0, distance(mundo, tanque));
-	float densa = espesor * (0.10 + 0.34 * jirones + 0.46 * bancos * (0.45 + 0.55 * jirones)) * mix(0.40, 1.0, lejos);
+	float densa = espesor * (0.10 + 0.46 * jirones + 0.56 * bancos * (0.40 + 0.60 * jirones)) * mix(0.40, 1.0, lejos);
 	densa = clamp(densa * (1.0 - m.g * 0.88), 0.0, 0.80);
 	// La luz se queda en la niebla: el haz del reflector se ve como un cuerpo.
-	vec3 aire = vec3(0.60, 0.66, 0.67) * (ambiente * 1.42 + min(l, vec3(1.5)) * 0.56);
+	vec3 aire = vec3(0.60, 0.66, 0.67) * (ambiente * 1.55 + min(l, vec3(1.7)) * 0.86);
 	// Cerca de la grieta la niebla se aparta: el verde no se lava en blanco.
 	float brecha = smoothstep(0.25, 0.9, l.g - l.r * 1.4) * smoothstep(0.35, 0.65, 1.0 - l.r / max(l.g, 0.01));
 	densa *= 1.0 - 0.6 * brecha;
+	// Sobre la garganta no hay bruma: ese negro es lo único sin neblina.
+	float garganta = 0.0;
+	for (int i = 0; i < 4; i++) {
+		if (bocas[i].z > 500.0) {
+			garganta = max(garganta, 1.0 - smoothstep(0.12, 0.27, distance(mundo, bocas[i].xy) / bocas[i].z));
+		}
+	}
+	densa *= 1.0 - 0.88 * garganta;
 	vivo = mix(vivo, aire, densa);
+	// De cada grieta sale un banco espeso que se arrastra hacia fuera: lo que nace
+	// dentro no se distingue hasta que lo cruza.
+	float banco = 0.0;
+	float hondo = 0.0;
+	for (int i = 0; i < 4; i++) {
+		vec4 b = bocas[i];
+		if (b.w > 0.01) {
+			vec2 q = (mundo - b.xy) / b.z;
+			float r = length(q);
+			if (r < 1.0) {
+				vec2 radial = q / max(r, 0.04);
+				// El ruido viaja desde el centro hacia el borde en dos fases que se relevan.
+				float f1 = fract(tiempo * 0.10);
+				float f2 = fract(tiempo * 0.10 + 0.5);
+				float a = texture(ruido, b.xy * 0.0007 + q * 0.85 - radial * f1 * 0.34).r;
+				float c = texture(ruido, b.yx * 0.0009 + q * 0.85 - radial * f2 * 0.34).r;
+				float nube = mix(a, c, abs(f1 * 2.0 - 1.0));
+				float borde = 1.0 - smoothstep(0.42, 1.0, r + (0.5 - nube) * 0.75);
+				// Ojo de tormenta: la boca queda despejada y late; el muro de neblina la rodea.
+				float anillo = mix(0.10, 1.0, smoothstep(0.15, 0.33, r + (nube - 0.5) * 0.16));
+				banco = max(banco, b.w * borde * anillo * (0.42 + 0.85 * smoothstep(0.25, 0.70, nube)));
+				hondo = max(hondo, b.w * (1.0 - smoothstep(0.0, 0.55, r)));
+			}
+		}
+	}
+	// El tanque y las explosiones abren un hueco en el banco, pero no lo borran.
+	banco = clamp(banco, 0.0, 0.95) * (1.0 - m.g * 0.55) * mix(0.35, 1.0, smoothstep(110.0, 330.0, distance(mundo, tanque)));
+	vec3 vaho = vec3(0.50, 0.57, 0.54) * (ambiente * 1.35 + min(l, vec3(1.2)) * 0.40) * (0.70 + 0.55 * jirones);
+	vivo = mix(vivo, vaho, banco);
 
 	// Ya explorado: terreno apagado bajo la niebla. Nunca visto: solo niebla cerrada.
 	float gris = dot(base, vec3(0.3, 0.59, 0.11));
-	vec3 cerrada = vec3(0.092, 0.107, 0.112) * (0.40 + 0.80 * jirones + 0.55 * bancos);
+	vec3 cerrada = vec3(0.115, 0.134, 0.140) * (0.28 + 1.05 * jirones + 0.75 * bancos);
 	vec3 recuerdo = mix(mix(vec3(gris), base, 0.3) * vec3(0.24, 0.275, 0.30), cerrada * 1.25, clamp((0.30 + 0.45 * jirones * bancos) * espesor, 0.0, 0.8));
-	vec3 nada = cerrada;
+	vec3 nada = cerrada * (1.0 + 0.5 * hondo);
 	vec3 color = mix(mix(nada, recuerdo, visto), vivo, ve);
 
 	// La niebla deja pasar resplandores aunque no se vea de dónde vienen.
-	color += l * (0.055 + 0.10 * jirones) * (1.0 - ve);
+	color += l * (0.07 + 0.17 * jirones) * (1.0 - ve);
 	// Lo que no es luz de lámpara (grieta, neón) tiñe la niebla con su propio color.
 	float vivo_color = (max(l.r, max(l.g, l.b)) - min(l.r, min(l.g, l.b))) / max(max(l.r, max(l.g, l.b)), 0.01);
-	color += l * smoothstep(0.70, 0.95, vivo_color) * (0.04 + 0.08 * jirones);
-	color += l * l * 0.028;
+	color += l * smoothstep(0.70, 0.95, vivo_color) * (0.04 + 0.08 * jirones) * (1.0 - garganta);
+	color += l * l * 0.028 * (1.0 - garganta);
 	if (agua > 0.5) {
 		float gota = texture(lluvia, mundo / 620.0 + vec2(tiempo * 0.45, -tiempo * 2.3)).r;
 		color += (l * 0.16 + ambiente * 0.10) * gota * ve;

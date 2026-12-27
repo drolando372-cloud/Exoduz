@@ -4,11 +4,9 @@ extends Node2D
 
 var op: Node
 var _venas: Texture2D
-var _redonda: Texture2D
 
 func _ready() -> void:
 	_venas = Datos.arte("grieta_brillo")
-	_redonda = Datos.arte("luz")
 	var suma := CanvasItemMaterial.new()
 	suma.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	material = suma
@@ -45,14 +43,12 @@ func _draw() -> void:
 			var lado: Vector2 = Vector2(o.t) * (1.0 + 0.035 * golpe)
 			draw_set_transform(p, o.g, Vector2.ONE)
 			draw_texture_rect(_venas, Rect2(-lado * 0.5, lado), false, Color(1, 1, 1, 0.34 + 0.60 * golpe))
-			var boca: Vector2 = lado * (0.30 + 0.10 * golpe)
-			draw_texture_rect(_redonda, Rect2(-boca * 0.5, boca), false, Color(0.34, 0.95, 0.06, 0.20 + 0.34 * golpe))
 		elif o.tipo == "estacion":
 			_neon(p, Vector2(o.t) * 0.54, o.g, energia(o.reserva, t), Estilo.SODIO, true)
-		elif o.tipo == "puesto_control":
-			_neon(p, Vector2(o.t) * 0.44, o.g, op.energia_puesto(p), Estilo.SODIO, false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# Grietas pequeñas bajo los muros: laten más flojo que las grandes.
+	_neon(op.mundo._v(op.mundo.datos.puesto), Vector2(240, 400), 0.0, op.energia_puesto(), Estilo.SODIO, false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# Grietas pequeñas: laten más flojo que las grandes.
 	for i in op.mundo.bocas.size():
 		var b: Vector2 = op.mundo.bocas[i]
 		if op.vista.grow(160.0).has_point(b) and op.manadas.boca_viva(i):

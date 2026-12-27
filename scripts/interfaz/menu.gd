@@ -37,9 +37,13 @@ func _portada() -> void:
 	columna.add_child(Estilo.texto("NEBLINA", 92))
 	columna.add_child(Estilo.texto("El Corredor · Día 9", 24, Estilo.SODIO))
 	var aire := Control.new()
-	aire.custom_minimum_size.y = 70
+	aire.custom_minimum_size.y = 30 if int(principal.datos.empezada) == 1 else 70
 	columna.add_child(aire)
-	columna.add_child(Estilo.boton("ENTRAR AL CORREDOR", _elegir, true))
+	if int(principal.datos.empezada) == 1:
+		columna.add_child(Estilo.boton("CONTINUAR", principal.hangar, true))
+		columna.add_child(Estilo.boton("Ver la introducción", principal.intro))
+	else:
+		columna.add_child(Estilo.boton("EMPEZAR", _elegir, true))
 	columna.add_child(Ajustes.rejilla(principal, 293.0, _portada))
 
 func _elegir() -> void:
@@ -57,10 +61,9 @@ func _elegir() -> void:
 	margen.add_child(columna)
 	var cabecera := HBoxContainer.new()
 	columna.add_child(cabecera)
-	var titulo := Estilo.texto("Elige tu blindado", 38)
+	var titulo := Estilo.texto("¿Qué monumento arrancas?", 38)
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cabecera.add_child(titulo)
-	cabecera.add_child(Estilo.texto("Chatarra %d    Aleación %d    XP %d" % [principal.datos.chatarra, principal.datos.aleacion, principal.datos.xp], 22, Estilo.SODIO))
 	var fila := HBoxContainer.new()
 	fila.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	fila.add_theme_constant_override("separation", 20)
@@ -68,19 +71,20 @@ func _elegir() -> void:
 	var lista := Datos.vehiculos()
 	for i in lista.size():
 		_ficha(fila, lista[i], i)
-	columna.add_child(Estilo.texto("Aspecto nuevo de la 0.5. La misión 1 llega en la próxima entrega; por ahora, dos mapas de prueba:", 21, Estilo.GRIS))
 	var pie := HBoxContainer.new()
 	pie.add_theme_constant_override("separation", 20)
 	columna.add_child(pie)
 	var volver := Estilo.boton("Volver", _volver)
 	volver.custom_minimum_size.x = 220
 	pie.add_child(volver)
-	var salir := Estilo.boton("PRUEBA A · Autopista", principal.desplegar.bind(""), true)
+	var salir := Estilo.boton("SACARLO DE LA BASE", _empezar, true)
 	salir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pie.add_child(salir)
-	var peaje := Estilo.boton("PRUEBA B · Peaje", principal.desplegar.bind("peaje"), true)
-	peaje.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pie.add_child(peaje)
+
+func _empezar() -> void:
+	principal.datos.empezada = 1
+	Guardado.guardar(principal.datos)
+	principal.intro()
 
 func _volver() -> void:
 	_fondo.self_modulate = Color.WHITE

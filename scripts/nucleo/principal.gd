@@ -1,16 +1,18 @@
-# Alterna entre el menú y la operación.
+# Alterna entre portada, hangar, introducción y misión.
 extends Node
 
 const Sonido := preload("res://scripts/nucleo/sonido.gd")
 const Menu := preload("res://scripts/interfaz/menu.gd")
+const Intro := preload("res://scripts/interfaz/intro.gd")
+const Hangar := preload("res://scripts/interfaz/hangar.gd")
 const Operacion := preload("res://scripts/operacion/operacion.gd")
 const Prueba := preload("res://scripts/nucleo/prueba.gd")
 
 var datos: Dictionary
 var sonido: Node
 var actual: Node
-# Vacío: Autopista Norte. Con nombre: zona de muestra.
-var zona := ""
+# Una vez asegurado el puesto se puede salir desde él.
+var desde_puesto := false
 
 func _ready() -> void:
 	datos = Guardado.cargar()
@@ -33,9 +35,18 @@ func _cambiar(nodo: Node) -> void:
 
 func menu() -> void:
 	sonido.motor(-1.0)
+	sonido.musica(0.12)
 	_cambiar(Menu.new())
 
-func desplegar(cual: String = "") -> void:
-	zona = cual
+func hangar() -> void:
+	sonido.motor(-1.0)
+	sonido.musica(0.0)
+	_cambiar(Hangar.new())
+
+func intro() -> void:
+	_cambiar(Intro.new())
+
+func desplegar(puesto: bool = false) -> void:
+	desde_puesto = puesto
 	Calidad.aplicar(datos)
 	_cambiar(Operacion.new())

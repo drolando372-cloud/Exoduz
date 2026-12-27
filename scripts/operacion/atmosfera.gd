@@ -312,13 +312,6 @@ func _recortar(p: Vector2, r: float) -> Dictionary:
 		indices.append_array(PackedInt32Array([0, n + 1, (n + 1) % (RAYOS / 2) + 1]))
 	return {"p": puntos, "u": uvs, "i": indices}
 
-# Cae una torre: su reflector se apaga para siempre.
-func apagar(donde: Vector2) -> void:
-	for f in focos:
-		if f.clave == "farola" and f.p.distance_to(donde) < 160.0:
-			f.base = 0.0
-			f.ve = 0.0
-
 # Algo se rompió: las luces cercanas vuelven a calcular sus sombras.
 func cambio(donde: Vector2) -> void:
 	for f in focos:
@@ -372,15 +365,11 @@ func _alumbrar(delta: float) -> void:
 				f.e = f.base * Brillos.energia(f.o.reserva, t)
 			"roja":
 				f.e = f.base * Brillos.destello_rojo(t, f.orden)
-			"puesto_1", "puesto_2":
+			"puesto":
 				# Nadie lo encendió por ti: se ilumina cuando tu escuadra lo asegura.
-				var puesto: float = op.energia_puesto(f.p)
+				var puesto: float = op.energia_puesto()
 				f.e = f.base * puesto
 				f.ve = puesto
-			"generador":
-				var encendido: bool = op.fase >= op.Fase.CALMA
-				f.e = move_toward(f.e, (0.72 + 0.06 * sin(t * 21.0)) if encendido else 0.0, delta * 1.5)
-				f.ve = 1.0 if encendido else 0.0
 			_:
 				# Algún reflector falla de vez en cuando.
 				var falla := 0.35 if f.clave == "farola" and sin(t * 1.7 + f.p.x) > 0.93 and fmod(t * 13.0, 1.0) > 0.5 else 1.0
@@ -430,6 +419,7 @@ func avanzar(delta: float) -> void:
 	_lienzo.queue_redraw()
 	_manchas.queue_redraw()
 	_tinta.set_shader_parameter("tiempo", op.tiempo)
+	_tinta.set_shader_parameter("bocas", op.manadas.bancos(delta))
 	_tinta.set_shader_parameter("tanque", t.position)
 	_tinta.set_shader_parameter("espesor", op.espesor)
 	_tinta.set_shader_parameter("brillo", 1.22 if op.principal.datos.luz == 1 else 1.0)

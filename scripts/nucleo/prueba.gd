@@ -1,23 +1,19 @@
 # Piloto automático para comprobar el juego sin manos: godot -- --prueba
 extends Node
 
-const Rutas := preload("res://scripts/operacion/rutas.gd")
-
-class Ciego:
-	extends Node
-	func sin_muros(_p: Vector2) -> bool:
-		return false
-
 var principal: Node
-var _camino: RefCounted
-var _ciego := Ciego.new()
 var _t := 0.0
 var _foto := 0
 var _proxima := 0.0
-var _limite := 520.0
+var _limite := 560.0
 var _ancla := Vector2.ZERO
 var _reloj := 0.0
 var _rodeo := 0.0
+var _paso := ""
+var _paneles := 0
+
+func _hay(cual: String) -> bool:
+	return OS.get_cmdline_user_args().has(cual)
 
 func _ready() -> void:
 	process_priority = -10
@@ -25,25 +21,60 @@ func _ready() -> void:
 	_guion()
 
 func _guion() -> void:
+	set_process(false)
 	await get_tree().create_timer(1.0).timeout
-	await _capturar("menu")
-	principal.actual._elegir()
-	await get_tree().create_timer(0.5).timeout
-	await _capturar("eleccion")
 	for dato in OS.get_cmdline_user_args():
 		if dato.begins_with("--calidad="):
 			principal.datos.calidad = int(dato.trim_prefix("--calidad="))
-	principal.datos.vehiculo = 1 if OS.get_cmdline_user_args().has("--m4") else 0
-	principal.desplegar("peaje" if OS.get_cmdline_user_args().has("--zona") else "")
+	principal.datos.vehiculo = 1 if _hay("--m4") else 0
 	Engine.max_fps = 0
-	principal.actual.invulnerable = OS.get_cmdline_user_args().has("--recorrido")
-	if OS.get_cmdline_user_args().has("--vistazo"):
-		set_process(false)
-		principal.actual.invulnerable = true
-		if principal.zona != "":
-			_vistazo_zona(principal.actual)
-		else:
-			_vistazo(principal.actual)
+	if _hay("--vistazo"):
+		await _interfaz()
+	var elite := 170 if _hay("--elite") else 0
+	principal.datos.piezas_0 = elite
+	principal.datos.piezas_1 = elite
+	principal.desplegar(_hay("--cerco"))
+	principal.actual.invulnerable = _hay("--recorrido") or _hay("--vistazo")
+	if _hay("--vistazo"):
+		_vistazo(principal.actual)
+	else:
+		set_process(true)
+
+# Portada, elección, introducción y hangar.
+func _interfaz() -> void:
+	await _capturar("portada")
+	principal.actual._elegir()
+	await _espera(0.5)
+	await _capturar("eleccion")
+	principal.intro()
+	for i in 7:
+		await _espera(4.6)
+		await _capturar("intro_%d" % (i + 1))
+		if i < 6:
+			principal.actual._pasar()
+	principal.datos.empezada = 1
+	principal.datos.chatarra = 1650
+	principal.datos.aleacion = 40
+	principal.datos.piezas_0 = 0
+	principal.hangar()
+	await _espera(0.6)
+	await _capturar("hangar")
+	principal.actual._comprar(0, 1)
+	await _espera(0.3)
+	principal.datos.piezas_0 = 170
+	principal.datos.puesto = 1
+	principal.actual._armar()
+	await _espera(0.4)
+	await _capturar("hangar_elite")
+	principal.actual._cambiar()
+	principal.datos.piezas_1 = 170
+	await _espera(0.5)
+	await _capturar("hangar_m4")
+	principal.datos.vehiculo = 0
+	principal.datos.puesto = 0
+	principal.menu()
+	await _espera(0.4)
+	await _capturar("portada_2")
 
 func _espera(segundos: float) -> void:
 	await get_tree().create_timer(segundos).timeout
@@ -76,7 +107,7 @@ func _soltar_horda(op: Node, centro: Vector2, cuantas: int, ancho: float) -> voi
 
 # La palanca con toques reales: vuelta entera, avance largo con el dedo corrido y reversa.
 func _probar_palanca(op: Node) -> void:
-	_llevar(op, Vector2(3900, 1900), 0.0)
+	_llevar(op, Vector2(13850, 1800), 0.0)
 	op.marea.golpear(op.tanque.position, op.tanque.position, 3000.0, 9999.0, 9000)
 	var c: Vector2 = op.mandos._centro_mover()
 	var giro := 0.0
@@ -94,7 +125,7 @@ func _probar_palanca(op: Node) -> void:
 			break
 	print("VUELTA %d grados en %.1f s" % [roundi(rad_to_deg(giro)), pasos / 30.0])
 	await _capturar("palanca")
-	_llevar(op, Vector2(3200, 1900), 0.0)
+	_llevar(op, Vector2(13500, 1800), 0.0)
 	op.mandos.mover = Vector2.ZERO
 	_tirar(op, Vector2(440, -110))
 	op.mandos.fuego = false
@@ -118,190 +149,98 @@ func _probar_palanca(op: Node) -> void:
 	_toque(1, c, false)
 	await get_tree().process_frame
 
-# Vistas de la zona del peaje.
-func _vistazo_zona(op: Node) -> void:
-	await _espera(1.5)
-	var tomas := [["salida", Vector2(700, 1900), 0.0, Vector2(1, 0)], ["puente", Vector2(1330, 1850), 0.0, Vector2(1, 0.1)], ["peaje", Vector2(2200, 2010), 0.0, Vector2(1, 0)], ["bajo_techo", Vector2(2560, 2017), 0.0, Vector2(0.3, 0)],
-		["cruce", Vector2(3150, 1600), -PI / 2.0, Vector2(0, -1)], ["patio", Vector2(3560, 560), 0.1, Vector2(1, 0.05)], ["servicio", Vector2(1250, 640), PI, Vector2(-1, 0)], ["campo", Vector2(950, 2950), 0.3, Vector2(1, 0.3)], ["subestacion", Vector2(2720, 2760), 0.0, Vector2(1, 0.1)]]
-	for toma: Array in tomas:
-		_llevar(op, toma[1], toma[2])
-		op.mandos.mover = toma[3]
-		await _espera(1.6)
-		await _capturar(toma[0])
-	await _probar_palanca(op)
-	_llevar(op, Vector2(4650, 1900), 0.0)
-	await _espera(1.4)
-	await _capturar("puesto")
-	_llevar(op, Vector2(4100, 1960), 0.0)
-	op.colosos.nacer(Vector2(4560, 1860), 620.0)
-	op.colosos.lista[0].t = 0.1
-	await _espera(1.05)
-	await _capturar("coloso_carga")
-	await _espera(0.45)
-	await _capturar("coloso_embiste")
+func _limpiar(op: Node) -> void:
+	op.marea.golpear(op.tanque.position, op.tanque.position, 6000.0, 99999.0, 9000)
 	op.colosos.lista.clear()
-	_llevar(op, Vector2(3500, 2330), 0.0)
-	for o: Dictionary in op.especiales:
-		if o.tipo == "estacion":
-			print("NEON reserva ", o.reserva)
-	await _espera(1.2)
-	await _capturar("taller")
-	var herida: Dictionary = op.grietas(1)[1]
-	op.mandos.marcando = true
-	op.mandos.marca = Vector2(520, -120)
-	await _espera(0.4)
-	await _capturar("mira_artilleria")
-	op.mandos.marcando = false
-	_llevar(op, herida.p + Vector2(-330, 60), 0.0)
-	await _espera(0.45)
+
+# Un recorrido por todos los sitios de la misión para revisar cómo se ven.
+func _vistazo(op: Node) -> void:
+	await _espera(0.8)
+	await _capturar("leccion_mover")
+	op.leccion.cerrar()
+	op.mision.ensena = false
+	await _espera(1.4)
+	await _capturar("base")
+	op.mision.set_process(false)
+	var guardado: String = op.mision.paso
+	op.mision.paso = "quieto"
+	for toma: Array in [["nave", Vector2(560, 1300), -PI / 2.0], ["salida", Vector2(1500, 1800), 0.0], ["columna", Vector2(3050, 1840), 0.0], ["refugio", Vector2(3300, 2380), PI / 2.0], ["gasolinera", Vector2(4960, 1330), -PI / 2.0], ["bajo_techo", Vector2(4960, 860), 0.0],
+		["bloqueo", Vector2(5820, 1850), 0.0], ["puente_caido", Vector2(7050, 1800), 0.0], ["deposito", Vector2(6820, 1200), -PI / 2.0], ["deposito_2", Vector2(7560, 860), 0.0], ["campamento", Vector2(9750, 2360), 0.7], ["puente", Vector2(10850, 1800), 0.0], ["recta", Vector2(12200, 1800), 0.0], ["taller", Vector2(14280, 1330), -PI / 2.0], ["puesto", Vector2(15760, 1800), 0.0], ["puesto_paso", Vector2(16140, 1965), 0.0], ["cerco", Vector2(16900, 1800), 0.0], ["bosque", Vector2(14900, 2900), 0.4]]:
+		_llevar(op, toma[1], toma[2])
+		op.punteria = Vector2.from_angle(toma[2]) * 300.0
+		await _espera(1.7)
+		await _capturar(toma[0])
+	# Grieta de cerca y sellada.
+	_limpiar(op)
+	var herida: Dictionary = op.grietas(1)[0]
+	_llevar(op, herida.p + Vector2(-560, -60), 0.0)
+	await _espera(1.5)
 	await _capturar("grieta")
+	op.punteria = Vector2(700.0, 0.0)
+	op.sin_apuntar = 0.0
+	herida.erase("guardia")
+	await _espera(0.9)
+	await _capturar("grieta_nace")
+	await _espera(0.9)
+	await _capturar("grieta_sale")
 	op.romper(herida)
 	await _espera(3.0)
 	await _capturar("sellada")
-	# La horda tiene que rodear el patio para llegar.
-	_llevar(op, Vector2(3150, 1750), -PI / 2.0)
-	op.mandos.mover = Vector2.ZERO
-	_soltar_horda(op, Vector2(4000, 900), 600, 260.0)
-	_soltar_horda(op, Vector2(2100, 2500), 300, 200.0)
-	await _espera(4.5)
-	await _capturar("horda_puerta")
-	await _espera(2.5)
-	await _capturar("horda_encima")
-	# FUEGO sin apuntar con la horda pegada al casco.
-	var tiros := 0
-	var antes: float = op.tanque.recarga
-	op.mandos.fuego = true
-	for i in 300:
-		await get_tree().process_frame
-		if op.tanque.recarga > antes + 0.5:
-			tiros += 1
-		antes = op.tanque.recarga
-	op.mandos.fuego = false
-	print("QUEMARROPA ", tiros, " disparos en 10 s, recarga ", op.tanque.v.recarga)
-	await _capturar("quemarropa")
-	_tirar(op, Vector2(430, -160))
-	op.mandos.fuego = false
-	await _espera(2.2)
-	await _capturar("mira")
-	op._pausar()
-	await _espera(0.2)
-	await _capturar("pausa")
-	principal.datos.calidad = 1
-	Ajustes._pasar(principal, "calidad", 4, op._reajustar)
-	principal.datos.luz = 0
-	Ajustes._pasar(principal, "luz", 2, op._reajustar)
-	await _espera(0.2)
-	await _capturar("pausa_brillo")
-	var clara: float = get_viewport().get_texture().get_image().get_region(Rect2i(1150, 250, 100, 100)).get_pixel(50, 50).v
-	print("PAUSA pixel=", clara, " calidad=", Calidad.nivel, " luz=", principal.datos.luz, " detenido=", op.detenido())
-	principal.datos.luz = 0
-	op._cerrar_panel()
-	await _espera(0.3)
-	op.colosos.nacer(op.tanque.position + Vector2(420, -60), 620.0)
-	_dedo(Vector2(110, 110))
-	await _espera(0.3)
-	await _capturar("mapa")
-	print("RESULTADO zona ", op.resumen().replace("\n", " · "))
-	get_tree().quit()
-
-# Recorre escenas concretas para revisar luz, niebla y partículas.
-func _vistazo(op: Node) -> void:
-	op.abiertas = 2
+	# Horda de frente en la autopista.
+	_llevar(op, Vector2(13850, 1800), 0.0)
+	_soltar_horda(op, Vector2(14900, 1800), 700, 300.0)
 	await _espera(2.0)
-	op.mandos.mover = Vector2(1, 0.15)
-	await _espera(2.5)
-	await _capturar("inicio")
-	_llevar(op, Vector2(4000, 3300), 0.9)
-	op.mandos.mover = Vector2(0.7, 0.7)
-	await _espera(2.2)
-	await _capturar("patio_grieta")
-	_llevar(op, Vector2(2300, 2900), 0.0)
-	var quieta: int = op.marea.nueva_manada(op.marea.VAGA, Vector2(3150, 2950), 1.0)
-	for i in 120:
-		op.marea.nacer(Vector2(3150, 2950) + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * 170.0, 20.0, quieta)
-	for i in 40:
-		await _espera(0.1)
-		if op.marea.modo[quieta] == op.marea.ATACA:
-			print("DETECTA a los ", i / 10.0, " s")
-			break
-	await _espera(0.25)
-	await _capturar("descubierto")
-	await _espera(1.2)
-	await _capturar("embiste")
-	_llevar(op, Vector2(7900, 2900), PI)
-	_soltar_horda(op, Vector2(7000, 2950), 700, 330.0)
-	await _espera(1.6)
-	_tirar(op, Vector2(-480, 20))
-	await _espera(0.10)
+	await _capturar("horda_lejos")
+	_tirar(op, Vector2(480, -20))
+	await _espera(0.12)
 	await _capturar("canon")
-	await _espera(1.3)
+	await _espera(1.6)
 	await _capturar("horda")
-	op.explotar(Vector2(7450, 2820), 175.0, 260.0, true)
+	op.explotar(op.tanque.position + Vector2(420, -80), 175.0, 260.0, true)
 	await _espera(0.07)
 	await _capturar("explosion")
-	for o: Dictionary in op.mundo.objetos:
-		if o.tipo == "cisterna" and o.vivo and o.p.x > 10000.0 and o.p.x < 16000.0:
-			_llevar(op, o.p + Vector2(-430, 60), 0.0)
-			await _espera(1.0)
-			op.romper(o)
-			await _espera(0.10)
-			await _capturar("cisterna")
-			await _espera(2.5)
-			await _capturar("incendio")
-			break
-	_llevar(op, Vector2(12000, 1750), 0.0)
-	op.mandos.mover = Vector2(1, 0)
-	await _espera(2.0)
-	await _capturar("contenedores")
-	_llevar(op, Vector2(16800, 2900), 0.0)
-	op.fase = op.Fase.ASEDIO
-	op.cuenta = 60.0
-	for lado in 3:
-		_soltar_horda(op, Vector2(17000, 3000) + Vector2.from_angle(lado * 2.1) * 1100.0, 600, 300.0)
-	await _espera(2.6)
-	op._pedir_artilleria(Vector2(450, 150))
-	_tirar(op, Vector2(420, 120))
-	await _espera(2.2)
-	await _capturar("asedio")
 	_soltar(op)
+	op.colosos.nacer(op.tanque.position + Vector2(430, -60), 620.0)
+	op.colosos.lista[0].t = 0.1
+	await _espera(1.0)
+	await _capturar("coloso")
+	op.muertes.coloso = 3
+	op.botin.chatarra = 480
+	op.botin.aleacion = 26
+	op.tanque.integridad = op.tanque.maxima * 0.22
+	op.lados[0] = 0.9
+	op.lados[1] = 0.4
+	await _espera(1.6)
+	await _capturar("malherido")
+	op.tanque.integridad = op.tanque.maxima
+	_limpiar(op)
+	for dato: Array in [["apuntar", "ARRASTRA AQUÍ PARA APUNTAR\nLa ametralladora dispara sola"], ["fuego", "TOCA FUEGO\nEl proyectil cae donde está la mira"], ["artilleria", "MANTÉN Y ARRASTRA\nLa salva cae donde sueltas"]]:
+		op.leccion.mostrar(dato[0], dato[1])
+		await _espera(1.0)
+		await _capturar("leccion_" + dato[0])
+	op.leccion.cerrar()
+	op.mision.paso = "puesto"
 	_dedo(Vector2(110, 110))
-	await _espera(0.3)
+	await _espera(0.4)
 	print("MAPA abierto=", op.mapa.abierto, " detenido=", op.detenido())
 	await _capturar("mapa")
 	_dedo(Vector2(800, 400))
 	await _espera(0.3)
-	print("MAPA abierto=", op.mapa.abierto)
-	print("RESULTADO vistazo ", op.resumen().replace("\n", " · "), " medida=", principal.datos.medida)
-	op.invulnerable = false
-	op.tanque.integridad = 0.0
-	await _espera(0.5)
-	await _capturar("derrota")
-	principal.desplegar()
-	await _espera(1.5)
-	print("REPETIR terminado=", principal.actual.terminado, " nodos=", get_tree().get_node_count())
-	await _capturar("repetir")
-	var nueva: Node = principal.actual
-	var centro: Vector2 = nueva.mandos._centro_fuego()
-	_toque(5, Vector2(1050, 330), true)
-	_mover_dedo(5, Vector2(1050, 250))
-	await _espera(1.5)
-	print("MIRA apuntando=", nueva.mandos.apuntando, " distancia=", int(nueva.punteria.length()), " disparó=", nueva.tanque.recarga > 0.0)
-	_toque(5, Vector2(1050, 250), false)
-	await _espera(0.2)
-	print("SUELTA disparó=", nueva.tanque.recarga > 0.0)
-	_toque(6, centro, true)
-	await _espera(0.15)
-	print("FUEGO disparó=", nueva.tanque.recarga > 0.0)
-	_toque(6, centro, false)
-	await _espera(2.5)
-	nueva.mandos.al_soltar = true
-	_toque(5, Vector2(1050, 330), true)
-	_mover_dedo(5, Vector2(1050, 260))
-	await _espera(0.6)
-	print("MODO2 antes=", nueva.tanque.recarga > 0.0)
-	_toque(5, Vector2(1050, 260), false)
+	op._pausar()
 	await _espera(0.3)
-	print("MODO2 al soltar=", nueva.tanque.recarga > 0.0)
+	await _capturar("pausa")
+	op._cerrar_panel()
+	op.asegurar()
+	op.mision.paso = "asegurado"
+	_llevar(op, Vector2(16080, 1965), 0.0)
+	await _espera(2.0)
+	await _capturar("puesto_luz")
+	await _espera(1.2)
+	await _capturar("puesto_panel")
+	op._cerrar_panel()
+	await _probar_palanca(op)
+	op.mision.paso = guardado
+	print("RESULTADO vistazo ", op.resumen().replace("\n", " · "))
 	get_tree().quit()
 
 func _toque(dedo: int, donde: Vector2, baja: bool) -> void:
@@ -333,64 +272,89 @@ func _capturar(nombre: String) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	var op: Node = principal.actual
-	if op == null or not op.has_method("resumen") or op.tablero == null:
+	if op == null or not op.has_method("resumen") or op.mision == null:
 		return
 	if op.terminado:
 		set_process(false)
-		print("RESULTADO ", op.fase, " x=", int(op.tanque.position.x), " ", op.resumen().replace("\n", " · "))
+		print("RESULTADO ", op.mision.paso, " x=", int(op.tanque.position.x), " ", op.resumen().replace("\n", " · "))
 		await _capturar("final")
 		get_tree().quit()
 		return
 	if op.panel.visible:
-		await _capturar("puesto")
-		if op.panel.visible and not op.terminado:
-			op._cerrar_panel()
+		set_process(false)
+		_paneles += 1
+		await _capturar("panel")
+		op._seguir()
+		set_process(true)
 		return
 	var t: Node2D = op.tanque
+	if op.leccion.activa:
+		match op.leccion._foco:
+			"mover":
+				op.mandos.mover = Vector2.RIGHT
+			"apuntar":
+				op.mandos.apuntando = true
+			"fuego":
+				op.mandos.tiro = 0.5
+			"artilleria":
+				op._pedir_artilleria(op.meta() - t.position)
+		return
+	if op.mision.paso != _paso:
+		_paso = op.mision.paso
+		print("PASO %s a los %d s" % [_paso, int(op.tiempo)])
+		_capturar(_paso)
 	var meta: Vector2 = op.meta() - t.position
 	var mando := Vector2.ZERO
-	var freno := 520.0 if op.fase == 0 else 200.0
+	var fijo := Vector2.INF
+	var freno := 60.0
+	match _paso:
+		"gasolinera":
+			fijo = op.marea.cercana(Vector2(4960, 830), 420.0)
+			freno = 520.0
+		"bloqueo":
+			fijo = op.bloqueo.p
+			freno = 380.0
+		"campamento", "cerco":
+			fijo = op.meta()
+			freno = 520.0
+		"recta":
+			if op.mision._hecho.has("coloso"):
+				freno = 99999.0
+		"silencio":
+			if op.mision._hecho.has("callar"):
+				freno = 99999.0
 	if meta.length() > freno:
-		mando = meta.normalized()
-		if _camino == null:
-			_camino = Rutas.new()
-			_camino.alcance = 400
-			_camino.por_cuadro = 4000
-			_camino.preparar(op.mundo)
-		_camino.solido = op.mundo.rutas.solido
-		_camino.avanzar(op.meta(), _ciego)
-		if op.mundo.muestra:
-			mando = _camino.rumbo(t.position, mando)
-		# Zigzag suave para no quedarse trabado con los restos.
+		var guia: Array = op.guia.punto(170.0)
+		mando = ((guia[0] as Vector2) - t.position).normalized() if not guia.is_empty() else meta.normalized()
 		_reloj += delta
 		_rodeo -= delta
 		if _reloj > 2.0:
 			_reloj = 0.0
-			if t.position.distance_to(_ancla) < 45.0:
-				_rodeo = 1.6
+			if t.position.distance_to(_ancla) < 40.0:
+				_rodeo = 1.4
+				print("TRABADO en ", t.position.round(), " paso ", _paso)
 			_ancla = t.position
 		if _rodeo > 0.0:
 			mando = mando.rotated(1.9 if int(_t / 6.0) % 2 == 0 else -1.9)
-	else:
+	elif _paso == "cerco":
 		mando = meta.orthogonal().normalized() * 0.8
 	op.mandos.mover = mando
 	var blanco: Vector2 = op.marea.cercana(t.position + t.mira() * 260.0, 420.0)
 	if _rodeo > 0.0:
-		# Trabado: abre paso a cañonazos hacia el objetivo.
 		blanco = t.position + meta.normalized() * 260.0
-	elif op.fase == 0 and meta.length() < 620.0 and (blanco == Vector2.INF or blanco.distance_to(t.position) > 210.0):
-		blanco = op.meta()
+	elif fijo != Vector2.INF and fijo.distance_to(t.position) < 640.0 and (blanco == Vector2.INF or blanco.distance_to(t.position) > 190.0):
+		blanco = fijo
 	elif not op.colosos.lista.is_empty():
 		blanco = op.colosos.lista[0].p
-	if blanco != Vector2.INF:
+	if blanco != Vector2.INF and _paso != "silencio":
 		_tirar(op, blanco - t.position)
 	else:
 		_soltar(op)
-	if op.artilleria >= 38.0 and op.marea.cantidad > 500 and blanco != Vector2.INF:
+	if op.artilleria >= 38.0 and op.marea.activas() > 260 and blanco != Vector2.INF:
 		op._pedir_artilleria((blanco - t.position).limit_length(700.0) + t.mira() * 200.0)
 	if op.tiempo > _proxima:
-		_proxima += 15.0
-		print("t=%d fase=%d x=%d vida=%d dano=%d marea=%d bajas=%d ruido=%d colosos=%d ritmo=%d activas=%d" % [int(op.tiempo), op.fase, int(t.position.x), int(t.integridad), int(op.dano_total), op.marea.cantidad, op.bajas, int(op.ruido), op.colosos.lista.size(), op.manadas.ritmo, op.marea.activas()])
+		_proxima = op.tiempo + 15.0
+		print("t=%d paso=%s x=%d vida=%d dano=%d marea=%d bajas=%d ruido=%d colosos=%d activas=%d roto=%d" % [int(op.tiempo), _paso, int(t.position.x), int(t.integridad), int(op.dano_total), op.marea.cantidad, op.muertes.rastrero, int(op.ruido), op.colosos.lista.size(), op.marea.activas(), int(op.mision.roto * 100.0)])
 		_capturar("t%03d" % int(op.tiempo))
 	if _t > _limite:
 		print("LIMITE x=", int(t.position.x), " ", op.resumen())

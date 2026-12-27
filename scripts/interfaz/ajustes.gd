@@ -13,7 +13,8 @@ static func rejilla(principal: Node, ancho: float, al_cambiar: Callable) -> Grid
 			["Calidad: %s" % Calidad.nombre(datos), "calidad", 4],
 			["Brillo: %s" % ("alto" if int(datos.luz) == 1 else "normal"), "luz", 2],
 			["Sonido: %s" % VOLUMEN[int(datos.sonido)], "sonido", 4],
-			["Disparo: %s" % ("al soltar la mira" if int(datos.disparo) == 1 else "con botón"), "disparo", 2]]:
+			["Disparo: %s" % ("al soltar la mira" if int(datos.disparo) == 1 else "con botón"), "disparo", 2],
+			["Tutorial: %s" % ("sí" if int(datos.tutorial) == 1 else "no"), "tutorial", 2]]:
 		var boton := Estilo.boton(ajuste[0], _pasar.bind(principal, ajuste[1], ajuste[2], al_cambiar))
 		boton.custom_minimum_size.x = ancho
 		boton.add_theme_font_size_override("font_size", 22)

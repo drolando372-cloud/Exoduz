@@ -113,8 +113,6 @@ func _icono(clave: String, p: Vector2, color: Color, k: float) -> void:
 			draw_rect(Rect2(p - Vector2(8, 8) * k, Vector2(16, 16) * k), color, false, 2.2)
 			draw_line(p - Vector2(5, 0) * k, p + Vector2(5, 0) * k, color, 3.0 * k)
 			draw_line(p - Vector2(0, 5) * k, p + Vector2(0, 5) * k, color, 3.0 * k)
-		"generador":
-			Trazo.lamina(self, PackedVector2Array([p + Vector2(0, -9) * k, p + Vector2(9, 7) * k, p + Vector2(-9, 7) * k]), color)
 
 func _conocida(p: Vector2) -> bool:
 	var a: Node = op.atmosfera
@@ -152,9 +150,6 @@ func _draw() -> void:
 				draw_string(fuente, p + Vector2(-90, 34), hito[3], HORIZONTAL_ALIGNMENT_CENTER, 180, 18, Estilo.HUESO)
 	Trazo.arco(self, meta.clamp(dentro.position, dentro.end), 13.0 * k, 0.0, TAU, Estilo.SODIO, 2.5)
 	var yo := _punto(op.tanque.position, r)
-	# Hasta dónde te oyen ahora mismo.
-	var oyen: float = op.manadas.oido() / (_tramo.x * op.atmosfera.zona.size.x) * r.size.x
-	Trazo.arco(self, yo, oyen, 0.0, TAU, Color(Estilo.HUESO, 0.40), 1.5)
 	var d: Vector2 = op.tanque.frente()
 	var mira: Vector2 = op.tanque.mira()
 	var ancho := mira.orthogonal() * 12.0 * k
@@ -170,14 +165,12 @@ func _draw() -> void:
 		draw_string(fuente, Vector2(r.position.x, r.position.y - 28), "Toca para volver", HORIZONTAL_ALIGNMENT_RIGHT, r.size.x, 20, Estilo.SODIO)
 		var x := r.position.x + 12.0
 		var y := r.end.y + 40.0
-		for dato: Array in [["ruta", "Tu camino", Estilo.SODIO], ["grieta", "Grieta", Estilo.VENENO], ["estacion", "Taller", Estilo.SODIO], ["puesto", "Puesto", Estilo.HUESO], ["horda", "Horda vista", Estilo.VENENO], ["ruido", "Hasta aquí te oyen", Estilo.HUESO]]:
+		for dato: Array in [["ruta", "Tu camino", Estilo.SODIO], ["grieta", "Grieta", Estilo.VENENO], ["estacion", "Taller", Estilo.SODIO], ["puesto", "Puesto", Estilo.HUESO], ["horda", "Horda vista", Estilo.VENENO]]:
 			match dato[0]:
 				"ruta":
 					draw_line(Vector2(x - 10, y), Vector2(x + 12, y), dato[2], 4.0)
 				"horda":
 					Trazo.disco(self, Vector2(x, y), 9.0, Color(dato[2], 0.85))
-				"ruido":
-					Trazo.arco(self, Vector2(x, y), 9.0, 0.0, TAU, dato[2], 2.0)
 				_:
 					_icono(dato[0], Vector2(x, y), dato[2], 1.1)
 			draw_string(fuente, Vector2(x + 22, y + 7), dato[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Estilo.HUESO)

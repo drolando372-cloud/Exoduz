@@ -21,12 +21,49 @@ var _casa := {}
 var _rastro := {}
 # De qué grieta depende cada boca y cada nido.
 var _duenas: Array[Dictionary] = []
+# Neblina que sale de las grietas a la vista: lugar, alcance y fuerza.
+var neblina := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
+var _fuentes: Array[Dictionary] = []
+var _vaho := 0.0
 
 func _ready() -> void:
 	for b: Vector2 in op.mundo.bocas:
 		_duenas.append(_madre(b, false))
 	for n: Dictionary in op.mundo.nidos:
 		n["madre"] = _madre(n.p, false)
+
+# Las cuatro fuentes más cercanas a la cámara. Al sellar una grieta su banco se deshace.
+func bancos(delta: float) -> PackedVector4Array:
+	if _fuentes.is_empty():
+		for o: Dictionary in op.especiales:
+			if o.tipo == "grieta":
+				_fuentes.append({"p": o.p, "r": float(o.t.x) * 1.05, "f": 1.0, "o": o, "k": 1.0})
+		for i in op.mundo.bocas.size():
+			_fuentes.append({"p": op.mundo.bocas[i], "r": 330.0, "f": 0.88, "o": _duenas[i], "k": 0.4})
+	var ojo: Vector2 = op.ojo
+	var cerca: Array[Dictionary] = []
+	for f in _fuentes:
+		var viva: bool = not f.o.is_empty() and f.o.vivo
+		f.f = move_toward(f.f, (1.0 if f.k == 1.0 else 0.88) if viva else 0.0, delta * 0.35)
+		if f.f > 0.0 and absf(f.p.x - ojo.x) < 1400.0 + f.r:
+			cerca.append(f)
+	cerca.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return ojo.distance_squared_to(a.p) < ojo.distance_squared_to(b.p))
+	_vaho -= delta
+	var sopla := _vaho <= 0.0
+	if sopla:
+		_vaho = 0.16
+	for i in 4:
+		if i >= cerca.size():
+			neblina[i] = Vector4.ZERO
+			continue
+		var f := cerca[i]
+		neblina[i] = Vector4(f.p.x, f.p.y, f.r, f.f)
+		# Bocanadas que se despegan del borde y pasan por encima de la horda.
+		if sopla and f.f > 0.5 and op.vista.grow(200.0).has_point(f.p) and op.tantas(0.9) > 0:
+			var d := Vector2.from_angle(randf() * TAU)
+			var r: float = f.r
+			op.humo.soltar(f.p + d * r * (0.36 if f.k == 1.0 else 0.12), d * r * randf_range(0.10, 0.22), r * 0.16, r * 0.075, randf_range(2.6, 4.2), Color(0.40, 0.46, 0.43, 0.30))
+	return neblina
 
 # La grieta más cercana: todo Hueco vive del pulso de una.
 func _madre(p: Vector2, viva: bool) -> Dictionary:
@@ -38,9 +75,9 @@ func _madre(p: Vector2, viva: bool) -> Dictionary:
 			mejor = o
 	return mejor
 
-# En el primer tramo, sellar una grieta también calla sus brotes. Más allá hay otras raíces.
+# Sellar una grieta también calla sus brotes.
 func boca_viva(i: int) -> bool:
-	return op.fase > op.Fase.SELLADA or _duenas[i].is_empty() or _duenas[i].vivo
+	return not _duenas[i].is_empty() and _duenas[i].vivo
 
 func _bocas(minimo: float, maximo: float) -> Array[Vector2]:
 	var lista: Array[Vector2] = []
@@ -59,24 +96,22 @@ func _bocas(minimo: float, maximo: float) -> Array[Vector2]:
 
 func _encolar(boca: Vector2, cuantas: int, retraso: float, flanco: float, coloso: bool = false) -> void:
 	var madre := _madre(boca, true)
-	_cola.append({"p": boca, "n": cuantas, "t": retraso, "f": flanco, "g": -1, "c": coloso, "r": int(madre.get("clave", -1))})
+	# De una grieta grande salen por el borde, ya dentro del muro de neblina.
+	var grande: bool = not madre.is_empty() and boca == madre.p
+	var ancho: float = float(madre.t.x) if grande else 0.0
+	_cola.append({"p": boca, "n": cuantas, "t": retraso, "f": flanco, "g": -1, "c": coloso, "r": int(madre.get("clave", -1)), "a": ancho * 0.30, "b": ancho * 0.46 if grande else 110.0})
 
 func avanzar(delta: float) -> void:
 	_despertar()
 	_sentir(delta)
 	_emitir(delta)
 	_guiar(delta)
-	match op.fase:
-		op.Fase.CALMA:
-			_cola.clear()
-		op.Fase.ASEDIO:
-			_continuo(delta, 0.8, 150, 3800)
-		op.Fase.ABIERTA:
-			_continuo(delta, 1.7, 130, 2300)
-		_:
-			_llevar_ritmo(delta)
+	if op.mision.cerco:
+		_continuo(delta, 0.9, 130, 2600)
+	elif op.mision.oleadas:
+		_llevar_ritmo(delta)
 
-# Asedio y huida: las bocas no paran.
+# El Cerco: las bocas no paran.
 func _continuo(delta: float, cada: float, cuantas: int, tope: int) -> void:
 	_goteo -= delta
 	if _goteo > 0.0 or op.marea.cantidad > tope:
@@ -109,7 +144,7 @@ func _llevar_ritmo(delta: float) -> void:
 			ritmo = Ritmo.AVISO
 			reloj = 4.0
 			var avance := clampf(op.tanque.position.x / op.mundo.largo, 0.0, 1.0)
-			tamano = int(lerpf(420.0, 1800.0, avance) * (0.7 + op.ruido / 150.0) * (1.0 + 0.05 * numero))
+			tamano = int(lerpf(320.0, 1250.0, avance) * (0.7 + op.ruido / 150.0) * (1.0 + 0.05 * numero))
 			_cola.clear()
 			var ultimo := bocas.size() - 1
 			_encolar(bocas[0], int(tamano * 0.34), 4.0, 0.0, numero >= 2 or avance > 0.3)
@@ -187,8 +222,6 @@ func _sentir(delta: float) -> void:
 				op.sonido("chasquidos", lerpf(-4.0, -16.0, lejos / 1500.0), 0.8)
 			op.marea.meta[g] = tanque
 			op.marea.brio[g] = 1.9
-			if lejos < 1100.0:
-				op._avisar("escucha", "¿Ve esas luces verdes? Lo están oyendo.")
 			_casa[g] = {"p": tanque, "t": 6.0}
 		elif not dormida:
 			var casa: Dictionary = _casa.get(g, {"p": donde, "t": 0.0})
@@ -208,7 +241,7 @@ func _perseguir(g: int, paso: float) -> void:
 	var lejos: float = op.tanque.position.distance_to(donde)
 	if lejos < 460.0:
 		_rastro[g] = 0.0
-	if not _rastro.has(g) or op.fase >= op.Fase.ASEDIO:
+	if not _rastro.has(g) or op.mision.cerco:
 		return
 	if lejos > maxf(600.0, oido() * 1.1) and not op.atmosfera.ve(donde):
 		_rastro[g] += paso
@@ -221,17 +254,17 @@ func _perseguir(g: int, paso: float) -> void:
 	else:
 		_rastro[g] = 0.0
 
-# Cuántas te están oyendo ahora mismo: enciende la señal del tablero.
-func te_oyen() -> bool:
+# De 0 a 1: cuánta horda te está oyendo y a qué distancia. Es el murmullo que sube.
+func acecho() -> float:
+	var suma := 0.0
 	for g in op.marea.MANADAS:
-		if op.marea.vivos[g] <= 0:
+		if op.marea.vivos[g] <= 0 or op.marea.modo[g] == op.marea.DUERME:
 			continue
 		var lejos: float = op.tanque.position.distance_to(op.marea.centro[g])
-		if (op.marea.modo[g] == op.marea.ATACA or op.marea.modo[g] == op.marea.RODEA) and lejos < 1500.0:
-			return true
-		if op.marea.modo[g] == op.marea.VAGA and lejos < oido():
-			return true
-	return false
+		if op.marea.modo[g] == op.marea.VAGA and lejos > oido():
+			continue
+		suma += clampf(1.0 - lejos / 1700.0, 0.0, 1.0) * minf(1.0, 0.25 + op.marea.vivos[g] / 160.0)
+	return minf(1.0, suma)
 
 func detectar(g: int) -> void:
 	_alarma.erase(g)
@@ -254,14 +287,14 @@ func _emitir(delta: float) -> void:
 			op.marea.raiz[c.g] = c.r
 			if c.f != 0.0:
 				_rodeos[c.g] = {"f": c.f, "t": 9.0}
-			# Antes del primer puesto, un Coloso a la vez: con el blindado de serie es justo.
-			if c.c and op.colosos.lista.size() < (1 if op.fase <= op.Fase.SELLADA else 4):
+			# Antes del puesto, un Coloso a la vez: con el blindado de serie es justo.
+			if c.c and op.colosos.lista.size() < (3 if op.mision.cerco else 1):
 				op.colosos.nacer(c.p, 620.0, c.g)
 		c.t = 0.1
 		var tanda := mini(c.n, 26)
 		c.n -= tanda
 		for k in tanda:
-			op.marea.nacer(c.p + Vector2.from_angle(randf() * TAU) * randf() * 110.0, VIDA, c.g)
+			op.marea.nacer(c.p + Vector2.from_angle(randf() * TAU) * lerpf(c.a, c.b, randf()), VIDA, c.g)
 		if c.n <= 0:
 			_cola.remove_at(i)
 
@@ -288,8 +321,8 @@ func _despertar() -> void:
 	for grieta: Dictionary in op.grietas(0):
 		if not grieta.has("guardia") and tanque.distance_to(grieta.p) < 1000.0:
 			grieta["guardia"] = true
-			_encolar(grieta.p, 200 if grieta.grupo == 1 else 420, 0.0, 0.0, grieta.p.x > 5000.0)
-			_encolar(grieta.p, 120 if grieta.grupo == 1 else 200, 9.0, 1.0)
+			_encolar(grieta.p, 180 if grieta.grupo == 1 else 420, 0.0, 0.0, grieta.grupo == 2)
+			_encolar(grieta.p, 110 if grieta.grupo == 1 else 200, 9.0, 1.0, grieta.grupo == 1)
 			op.sonido("aullido", -2.0, 1.15)
 			op.tablero.alertar(grieta.p)
 	for i in op.mundo.nidos.size():
@@ -298,9 +331,9 @@ func _despertar() -> void:
 		if not nido.hecho and lejos < 1900.0:
 			nido.hecho = true
 			var madre: Dictionary = nido.madre
-			if op.fase <= op.Fase.SELLADA and not madre.is_empty() and not madre.vivo:
+			if not madre.is_empty() and not madre.vivo:
 				continue
-			var g: int = op.marea.nueva_manada(op.marea.DUERME if i % 5 < 2 else op.marea.VAGA, nido.p, 1.0)
+			var g: int = op.marea.nueva_manada(op.marea.DUERME if nido.duerme else op.marea.VAGA, nido.p, 1.0)
 			if g < 0:
 				continue
 			op.marea.raiz[g] = int(madre.get("clave", -1))

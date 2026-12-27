@@ -1,4 +1,4 @@
-# Lectura de combate: señal de ruido, silueta del tanque, objetivo, amenazas y radio.
+# Lectura de combate: vida, botín, bajas, objetivo, amenazas y radio.
 extends Control
 
 const Mapa := preload("res://scripts/interfaz/mapa.gd")
@@ -19,7 +19,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_objetivo = Estilo.texto("", 23)
 	_x = Mapa.margen(self) + Mapa.LADO + 20.0
-	_objetivo.position = Vector2(_x + 4.0, 146.0)
+	_objetivo.position = Vector2(_x + 4.0, 116.0)
 	add_child(_objetivo)
 	_placa = PanelContainer.new()
 	var caja := Estilo.caja(Color(0.03, 0.04, 0.04, 0.78), Color(Estilo.GRIS, 0.35), 1)
@@ -65,110 +65,93 @@ func _process(delta: float) -> void:
 	_placa.modulate.a = clampf(_resto, 0.0, 1.0)
 	_objetivo.text = op.objetivo()
 	_seguir_amenazas(delta)
-	_sintonizar(delta)
 	_ubicar(delta)
 	_sacude = maxf(0.0, _sacude - delta * 3.0)
 	for i in 4:
 		_destello[i] = maxf(0.0, _destello[i] - delta * 3.0)
 	queue_redraw()
 
-# --- Señal de ruido ---
+# --- Parte de guerra: vida, botín y lo que ya mataste ---
 
-const MUESTRAS := 64
-const PANEL := Vector2(330.0, 102.0)
-const VENTANA := Rect2(16.0, 11.5, 256.0, 80.0)
-var _onda := PackedFloat32Array()
-var _oida := PackedByteArray()
-var _tic := 0.0
-var _pico := 0.0
-var _ruido_antes := 0.0
-var _oyen := false
-var _escucha := 0.0
-
-# La línea avanza como el papel de un receptor: quieta en silencio, salta con cada disparo.
-func _sintonizar(delta: float) -> void:
-	_pico = maxf(_pico * exp(-5.0 * delta), clampf((op.ruido - _ruido_antes) * 0.075, 0.0, 1.0))
-	_ruido_antes = op.ruido
-	_escucha -= delta
-	if _escucha <= 0.0:
-		_escucha = 0.2
-		_oyen = op.manadas.te_oyen()
-	_tic += delta
-	while _tic > 0.03:
-		_tic -= 0.03
-		var fuerza := 0.03 + 0.62 * pow(op.ruido / 100.0, 1.25) + 0.6 * _pico
-		if op.manadas.ritmo == 1 and op.fase < op.Fase.ASEDIO:
-			# Antes de una oleada la señal tiembla sola: algo se acerca.
-			fuerza += 0.16 * absf(sin(op.tiempo * 9.0))
-		var signo := 1.0 if _onda.is_empty() or _onda[-1] < 0.0 else -1.0
-		_onda.append(minf(fuerza, 1.0) * signo * randf_range(0.45, 1.0))
-		_oida.append(1 if _oyen else 0)
-		if _onda.size() > MUESTRAS:
-			_onda.remove_at(0)
-			_oida.remove_at(0)
-
-func _dibujar_senal(fuente: Font) -> void:
-	var p := Vector2(_x, 14.0)
-	draw_texture_rect(Datos.arte("panel_senal"), Rect2(p, PANEL), false)
-	var v := Rect2(p + VENTANA.position, VENTANA.size)
-	var medio := v.get_center().y
-	draw_line(Vector2(v.position.x + 4.0, medio), Vector2(v.end.x - 4.0, medio), Color(Estilo.HUESO, 0.10), 1.0)
-	var paso := (v.size.x - 12.0) / (MUESTRAS - 1.0)
-	for i in range(1, _onda.size()):
-		var a := Vector2(v.position.x + 6.0 + (i - 1) * paso, medio + _onda[i - 1] * v.size.y * 0.44)
-		var b := Vector2(v.position.x + 6.0 + i * paso, medio + _onda[i] * v.size.y * 0.44)
-		var gasto := 0.35 + 0.65 * float(i) / MUESTRAS
-		if _oida[i] == 1:
-			draw_line(a, b, Color(Estilo.VENENO, 0.22 * gasto), 7.0)
-			draw_line(a, b, Color(Estilo.VENENO, gasto), 2.4)
-		else:
-			draw_line(a, b, Color(Estilo.HUESO, 0.85 * gasto), 2.0)
-	var letra := ("TE OYEN A %d m" if _oyen else "RUIDO HASTA %d m") % roundi(op.manadas.oido() / 25.0)
-	_escribir(fuente, Vector2(_x + 6.0, 138.0), letra, 20, Estilo.VENENO if _oyen else Estilo.HUESO)
-	# Botín que todavía puedes perder.
-	var q := p + Vector2(PANEL.x + 14.0, 6.0)
-	for dato: Array in [["i_chatarra", op.botin.chatarra], ["i_aleacion", op.botin.aleacion]]:
-		var dibujo := Datos.arte(dato[0])
-		draw_texture_rect(dibujo, Rect2(q, Vector2(44.0, 44.0 * dibujo.get_height() / dibujo.get_width())), false)
-		_escribir(fuente, q + Vector2(52.0, 26.0), str(dato[1]), 22, Estilo.HUESO)
-		q.y += 46.0
-
-func _escribir(fuente: Font, p: Vector2, letra: String, tamano: int, color: Color, ancho: float = -1.0, como: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	draw_string_outline(fuente, p, letra, como, ancho, tamano, 6, Color(0, 0, 0, 0.75 * color.a))
-	draw_string(fuente, p, letra, como, ancho, tamano, color)
-
-# --- Silueta del tanque ---
-
-const MARCO := Vector2(104.0, 124.0)
+const ALTO := 96.0
+# Icono de cada Hueco; solo aparece después de matar al primero.
+const HUECOS := [["rastrero", "i_rastrero"], ["coloso", "i_coloso"]]
+var _ancho := 0.0
 var _sacude := 0.0
 var _destello := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+var _sube := {}
 
 func golpe(lado: int, fuerza: float) -> void:
 	_sacude = minf(1.0, _sacude + 0.12 + fuerza * 0.02)
 	_destello[lado] = 1.0
 
-func _dibujar_silueta(fuente: Font, vida: float) -> void:
+# Marco metálico estirado: las esquinas conservan sus tornillos.
+func _marco(p: Vector2, ancho: float) -> void:
+	var placa := Datos.arte("panel_senal")
+	var k := placa.get_height() / ALTO
+	var e := 40.0
+	draw_texture_rect_region(placa, Rect2(p, Vector2(e, ALTO)), Rect2(0, 0, e * k, placa.get_height()))
+	draw_texture_rect_region(placa, Rect2(p + Vector2(e, 0), Vector2(ancho - e * 2.0, ALTO)), Rect2(e * k, 0, 260.0, placa.get_height()))
+	draw_texture_rect_region(placa, Rect2(p + Vector2(ancho - e, 0), Vector2(e, ALTO)), Rect2(placa.get_width() - e * k, 0, e * k, placa.get_height()))
+
+func _dato(fuente: Font, clave: String, icono: String, p: Vector2, valor: int, lado: float) -> void:
+	# La cifra da un salto cada vez que cambia.
+	var antes: Array = _sube.get(clave, [valor, 0.0])
+	if valor != antes[0]:
+		antes = [valor, 1.0]
+	antes[1] = maxf(0.0, antes[1] - get_process_delta_time() * 3.0)
+	_sube[clave] = antes
+	var dibujo := Datos.arte(icono)
+	var t := Vector2(lado, lado * dibujo.get_height() / dibujo.get_width())
+	draw_texture_rect(dibujo, Rect2(p + Vector2(0, -t.y * 0.5), t), false)
+	_escribir(fuente, p + Vector2(lado + 9.0, 8.0), str(valor), 23 + int(3.0 * antes[1]), Estilo.HUESO.lerp(Estilo.SODIO, antes[1]))
+
+func _dibujar_parte(fuente: Font) -> void:
 	var t: Node2D = op.tanque
-	var p := Vector2(size.x - 216.0, 14.0)
-	draw_texture_rect(Datos.arte("panel_silueta"), Rect2(p, MARCO), false)
-	var c := p + Vector2(MARCO.x * 0.5, 64.0) + Vector2(randf_range(-6.0, 6.0), randf_range(-6.0, 6.0)) * _sacude
+	var vida: float = t.integridad / t.maxima
+	var muertos := []
+	for dato: Array in HUECOS:
+		if int(op.muertes[dato[0]]) > 0:
+			muertos.append(dato)
+	var meta_ancho := 420.0 + (150.0 if not muertos.is_empty() else 0.0)
+	_ancho = meta_ancho if _ancho == 0.0 else lerpf(_ancho, meta_ancho, 0.12)
+	var p := Vector2(_x, 14.0)
+	_marco(p, _ancho)
+	_silueta(p + Vector2(88.0, ALTO * 0.5), vida)
+	var grave := smoothstep(0.55, 0.15, vida)
+	_escribir(fuente, p + Vector2(164.0, 57.0), "%d%%" % maxi(0, ceili(vida * 100.0)), 30, Estilo.HUESO.lerp(Color("d0604a"), grave))
+	draw_rect(Rect2(p + Vector2(252.0, 20.0), Vector2(2, ALTO - 40.0)), Color(Estilo.GRIS, 0.4))
+	_dato(fuente, "chatarra", "i_chatarra", p + Vector2(270.0, 32.0), op.botin.chatarra + op.asegurado.chatarra, 40.0)
+	_dato(fuente, "aleacion", "i_aleacion", p + Vector2(270.0, 65.0), op.botin.aleacion + op.asegurado.aleacion, 38.0)
+	if _ancho > 540.0:
+		draw_rect(Rect2(p + Vector2(396.0, 20.0), Vector2(2, ALTO - 40.0)), Color(Estilo.GRIS, 0.4))
+		for i in muertos.size():
+			_dato(fuente, muertos[i][0], muertos[i][1], p + Vector2(412.0, (32.0 + 33.0 * i) if muertos.size() > 1 else 48.0), op.muertes[muertos[i][0]], 46.0)
+
+func _escribir(fuente: Font, p: Vector2, letra: String, tamano: int, color: Color, ancho: float = -1.0, como: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
+	draw_string_outline(fuente, p, letra, como, ancho, tamano, 6, Color(0, 0, 0, 0.75 * color.a))
+	draw_string(fuente, p, letra, como, ancho, tamano, color)
+
+# La silueta del tanque mira a la derecha: se agrieta por el lado que recibe.
+func _silueta(centro: Vector2, vida: float) -> void:
+	var t: Node2D = op.tanque
+	var c := centro + Vector2(randf_range(-6.0, 6.0), randf_range(-6.0, 6.0)) * _sacude
 	var grave := smoothstep(0.55, 0.15, vida)
 	var tinta := Color(1.9, 1.85, 1.65).lerp(Color(1.5, 0.52, 0.36), grave)
 	if vida < 0.3:
 		tinta = tinta.lerp(Color(0.6, 0.15, 0.1), 0.5 + 0.5 * sin(op.tiempo * 7.0))
-	var k := 0.178
-	draw_set_transform(c, -PI / 2.0, Vector2(k, k))
+	var k := 0.19
+	draw_set_transform(c, 0.0, Vector2(k, k))
 	draw_texture(t._casco, -t._casco.get_size() * 0.5, tinta)
 	# Por debajo de un tercio la torreta se descuelga del anillo.
 	var cae := smoothstep(0.34, 0.12, vida)
-	draw_set_transform(c + Vector2(float(t.v.anillo[1]), -float(t.v.anillo[0])) * k + Vector2(5.0, 4.0) * cae, -PI / 2.0 + angle_difference(t.rumbo, t.torre) + 0.35 * cae, Vector2(k, k) * 0.9)
+	draw_set_transform(c + Vector2(float(t.v.anillo[0]), float(t.v.anillo[1])) * k + Vector2(5.0, 4.0) * cae, angle_difference(t.rumbo, t.torre) + 0.35 * cae, Vector2(k, k) * 0.9)
 	draw_texture(t._torreta, -t._torreta.get_size() * 0.5 - Vector2(t.v.pivote[0], t.v.pivote[1]), tinta.darkened(0.12 + 0.4 * cae))
-	# Cada lado se agrieta con los golpes que recibe.
+	draw_set_transform(c, 0.0, Vector2.ONE)
 	for i in 4:
-		var d := Vector2.UP.rotated(i * PI / 2.0)
-		var lejos := 40.0 if i % 2 == 0 else 21.0
+		var d := Vector2.RIGHT.rotated(i * PI / 2.0)
+		var lejos := 43.0 if i % 2 == 0 else 22.0
 		var dano: float = op.lados[i]
-		draw_set_transform(c, 0.0, Vector2.ONE)
 		if _destello[i] > 0.0:
 			Trazo.halo(self, d * lejos, 26.0, Color(1.0, 0.35, 0.2, 0.8 * _destello[i]))
 		if dano > 0.03:
@@ -179,7 +162,6 @@ func _dibujar_silueta(fuente: Font, vida: float) -> void:
 				var quiebre := PackedVector2Array([a, a - d * 8.0 + d.orthogonal() * 4.0, a - d * 13.0 - d.orthogonal() * 3.0, a - d * (17.0 + 9.0 * dano) + d.orthogonal() * 2.0])
 				Trazo.quebrada(self, quiebre, Color(0.02, 0.02, 0.02, 0.95), 2.4)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	_escribir(fuente, p + Vector2(0, MARCO.y + 22.0), "%d %%" % maxi(0, ceili(vida * 100.0)), 22, Estilo.HUESO.lerp(Color("d0604a"), grave), MARCO.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 # --- Rótulos que se teclean solos ---
 
@@ -217,11 +199,10 @@ func _dibujar_rotulo(fuente: Font) -> void:
 func _draw() -> void:
 	var t: Node2D = op.tanque
 	var fuente := ThemeDB.fallback_font
-	_dibujar_senal(fuente)
-	_dibujar_silueta(fuente, t.integridad / t.maxima)
+	_dibujar_parte(fuente)
 	_dibujar_rotulo(fuente)
 	var ajuste := "%s%s" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else ""]
-	var datos := "Marea %d   Abatidos %d   %s   FPS %d" % [op.marea.cantidad, op.bajas, ajuste, Engine.get_frames_per_second()]
+	var datos := "Marea %d   Abatidos %d   %s   FPS %d" % [op.marea.cantidad, op.muertes.rastrero, ajuste, Engine.get_frames_per_second()]
 	draw_string(fuente, Vector2(48, size.y - 8), datos, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Estilo.GRIS, 0.6))
 	# Cinta de la ametralladora.
 	var bajo: Vector2 = op.en_pantalla(t.position) + Vector2(-46, 128.0 * op.zoom)
@@ -319,10 +300,10 @@ func _dibujar_amenazas() -> void:
 		var entra := ease(float(garra.f), 0.35)
 		var radio := lerpf(size.y * 0.20, size.y * 0.375, entra)
 		var latido := pow(absf(sin(float(garra.t) * lerpf(2.6, 5.2, cerca))), 4.0)
-		var alfa := float(garra.f) * (0.42 + 0.38 * latido)
+		var alfa := float(garra.f) * (0.28 + 0.26 * latido)
 		_garra(centro, radio, garra.a, ancho, 13.0 + 20.0 * cerca + 7.0 * latido, Color(color, alfa))
 		var eco := fposmod(float(garra.t) * 0.75, 1.0)
-		_garra(centro, radio + 12.0 + eco * 46.0, garra.a, ancho * (0.92 - eco * 0.3), 7.0, Color(color, float(garra.f) * 0.45 * (1.0 - eco)))
+		_garra(centro, radio + 12.0 + eco * 46.0, garra.a, ancho * (0.92 - eco * 0.3), 7.0, Color(color, float(garra.f) * 0.28 * (1.0 - eco)))
 		var punta := centro + Vector2.from_angle(garra.a) * (radio - 20.0)
 		draw_string(ThemeDB.fallback_font, punta + Vector2(-40, 6), "%d m" % roundi(float(garra.d) / 25.0), HORIZONTAL_ALIGNMENT_CENTER, 80, 16, Color(Estilo.HUESO, float(garra.f) * 0.9))
 

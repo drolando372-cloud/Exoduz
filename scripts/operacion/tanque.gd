@@ -24,6 +24,9 @@ var cinta := 0
 var recarga_mg := 0.0
 var _casco: Texture2D
 var _torreta: Texture2D
+# Piezas mejoradas que se ven montadas: cañón, escape, placas y foco.
+var faros := true
+var _montadas: Array = [null, null, null, null]
 
 func preparar(datos: Dictionary) -> void:
 	v = datos
@@ -32,6 +35,10 @@ func preparar(datos: Dictionary) -> void:
 	cinta = int(v.mg_cinta)
 	_casco = Datos.arte(v.casco)
 	_torreta = Datos.arte(v.torreta)
+	var sello: String = str(v.casco).split("_")[0]
+	for i in 4:
+		var nivel := int(v.piezas[i]) if v.has("piezas") else 0
+		_montadas[i] = Datos.arte("%s_%s_%d" % [sello, ["canon", "escape", "placa", "foco"][i], nivel]) if nivel > 0 else null
 
 func frente() -> Vector2:
 	return Vector2.from_angle(rumbo)
@@ -141,12 +148,29 @@ func _draw() -> void:
 		for i in 16:
 			var x := -72.0 + i * 9.0 + corrida
 			draw_line(Vector2(x, lado * 37.0), Vector2(x, lado * 41.0), Color(0.05, 0.05, 0.05, 0.9), 4.0)
+	draw_set_transform(retroceso * 0.25 + mece * 0.4, rumbo, Vector2.ONE)
+	if _montadas[1] != null:
+		var humo: Texture2D = _montadas[1]
+		var lado := 34.0 * humo.get_height() / humo.get_width()
+		draw_texture_rect(humo, Rect2(-52.0, -lado * 0.5, -34.0, lado), false, Color(0.9, 0.9, 0.9))
+	if _montadas[2] != null:
+		for lado: float in [-1.0, 1.0]:
+			draw_texture_rect(_montadas[2], Rect2(-60.0, lado * 40.0 - 6.0, 118.0, 12.0 * lado), false, Color(0.92, 0.92, 0.92))
+	if _montadas[3] != null:
+		var foco: Texture2D = _montadas[3]
+		draw_texture_rect(foco, Rect2(54.0, -28.0, 18.0, 18.0 * foco.get_height() / foco.get_width()), false)
 	# Faros delante, pilotos rojos detrás: el frente se reconoce de un vistazo.
 	draw_set_transform(mece * 0.4, rumbo, Vector2.ONE)
-	for lado: float in [-1.0, 1.0]:
+	for lado: float in ([-1.0, 1.0] if faros else []):
 		Trazo.disco(self, Vector2(72.0, lado * 27.0), 4.6, Color(1.0, 0.93, 0.74))
 		draw_rect(Rect2(-78.0, lado * 27.0 - 3.5, 4.0, 7.0), Color(1.0, 0.16, 0.10) if not reversa else Color(1.0, 0.95, 0.85))
 	eje += mece
 	_pieza(_torreta, eje + retroceso + Vector2(5, 6), torre, pivote, LARGO * 0.9, sombra)
 	_pieza(_torreta, eje + retroceso, torre, pivote, LARGO * 0.9, Color.WHITE)
+	if _montadas[0] != null:
+		var tubo: Texture2D = _montadas[0]
+		var fin := float(v.boca) * LARGO * 0.9 * (1.03 if int(v.piezas[0]) == 1 else 1.10)
+		var largo := fin - 44.0
+		draw_set_transform(eje + retroceso, torre, Vector2.ONE)
+		draw_texture_rect(tubo, Rect2(44.0, -largo * 0.5 * tubo.get_height() / tubo.get_width(), largo, largo * tubo.get_height() / tubo.get_width()), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

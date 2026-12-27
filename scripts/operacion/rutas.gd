@@ -11,6 +11,8 @@ var alcance := 40
 # Holgura alrededor de lo sólido: poca para una criatura, mucha para un tanque.
 var margen := 14.0
 var por_cuadro := 420
+# Un tanque también rodea zanjas y bloques que la horda salta.
+var para_tanque := false
 var origen := Vector2.ZERO
 var columnas := 0
 var filas := 0
@@ -36,7 +38,7 @@ func preparar(mundo: Node2D) -> void:
 			if not mundo.dentro(origen + Vector2(x + 0.5, y + 0.5) * CELDA):
 				solido[y * columnas + x] = 1
 	for o: Dictionary in mundo.objetos:
-		if mundo.corta_paso(o):
+		if mundo.frena(o) if para_tanque else mundo.corta_paso(o):
 			pintar(mundo, o, 1)
 
 # Suma o resta un objeto alto en la rejilla.

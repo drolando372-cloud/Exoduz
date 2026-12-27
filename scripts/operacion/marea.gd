@@ -16,6 +16,9 @@ var vida := PackedFloat32Array()
 var espera := PackedFloat32Array()
 var talla := PackedFloat32Array()
 var visto := PackedByteArray()
+# Quién salió en pantalla en el último cuadro.
+var a_la_vista := PackedByteArray()
+var _presentes := PackedInt32Array()
 var grupo := PackedInt32Array()
 var cabeza := PackedInt32Array()
 var sigue := PackedInt32Array()
@@ -54,6 +57,7 @@ func _ready() -> void:
 	espera.resize(MAXIMO)
 	talla.resize(MAXIMO)
 	visto.resize(MAXIMO)
+	a_la_vista.resize(MAXIMO)
 	grupo.resize(MAXIMO)
 	sigue.resize(MAXIMO)
 	cabeza.resize(LADO * LADO)
@@ -99,7 +103,7 @@ func _cuencas() -> ArrayMesh:
 	var uvs := PackedVector2Array()
 	var tintas := PackedColorArray()
 	var indices := PackedInt32Array()
-	for pieza: Array in [[Vector2(21.0, -3.6), Vector2(5.4, 5.4), Color(1, 0, 0)], [Vector2(21.0, 3.6), Vector2(5.4, 5.4), Color(1, 0, 0)], [Vector2(27.0, 0.0), Vector2(8.0, 5.0), Color(0, 1, 0)], [Vector2(2.0, 0.0), Vector2(19.0, 8.0), Color(0, 0, 1)]]:
+	for pieza: Array in [[Vector2(21.0, -3.4), Vector2(4.0, 4.0), Color(1, 0, 0)], [Vector2(21.0, 3.4), Vector2(4.0, 4.0), Color(1, 0, 0)], [Vector2(27.0, 0.0), Vector2(8.0, 5.0), Color(0, 1, 0)], [Vector2(2.0, 0.0), Vector2(19.0, 8.0), Color(0, 0, 1)]]:
 		var n := puntos.size()
 		for esquina: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			puntos.append(pieza[0] + esquina * pieza[1])
@@ -154,6 +158,7 @@ func nacer(donde: Vector2, aguante: float, g: int) -> void:
 	vida[cantidad] = aguante
 	espera[cantidad] = 0.0
 	visto[cantidad] = 0
+	a_la_vista[cantidad] = 0
 	talla[cantidad] = randf_range(0.85, 1.2)
 	grupo[cantidad] = g
 	vivos[g] += 1
@@ -168,6 +173,7 @@ func _quitar(i: int) -> void:
 	vida[i] = vida[cantidad]
 	espera[i] = espera[cantidad]
 	visto[i] = visto[cantidad]
+	a_la_vista[i] = a_la_vista[cantidad]
 	talla[i] = talla[cantidad]
 	grupo[i] = grupo[cantidad]
 
@@ -182,16 +188,19 @@ func activas() -> int:
 func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, alcance: float, vista: Rect2, rutas: RefCounted) -> void:
 	cuadro += 1
 	reloj += delta
-	var i := 0
-	while i < cantidad:
-		if vida[i] <= 0.0:
-			_quitar(i)
-		else:
-			i += 1
-	cabeza.fill(-1)
-	vivos.fill(0)
-	centro.fill(Vector2.ZERO)
-	origen = objetivo - Vector2.ONE * CELDA * LADO * 0.5
+	# Un cuadro de cada dos se repasa la horda entera; en el otro, solo la que se ve.
+	var entera := cuadro % 2 == 0 or _presentes.is_empty()
+	if entera:
+		var i := 0
+		while i < cantidad:
+			if vida[i] <= 0.0:
+				_quitar(i)
+			else:
+				i += 1
+		cabeza.fill(-1)
+		vivos.fill(0)
+		centro.fill(Vector2.ZERO)
+		origen = objetivo - Vector2.ONE * CELDA * LADO * 0.5
 	var cerca := vista.grow(60.0)
 	var fase := cuadro % 3
 	var ro: Vector2 = rutas.origen
@@ -201,19 +210,25 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 	for g in MANADAS:
 		var ardor: float = 0.0 if modo[g] == DUERME else (0.55 if modo[g] == VAGA else 1.0)
 		brasa[g] = move_toward(brasa[g], ardor, delta * (2.4 if ardor > brasa[g] else 0.5))
-	for k in cantidad:
+	var lista: Variant = cantidad if entera else _presentes
+	var nuevos := PackedInt32Array()
+	for k: int in lista:
+		if not entera and (k >= cantidad or vida[k] <= 0.0):
+			continue
 		var p := pos[k]
 		var g := grupo[k]
 		var m := modo[g]
-		vivos[g] += 1
-		centro[g] += p
+		# La que estaba fuera de la vista recupera el cuadro que se saltó.
+		var tramo := delta if a_la_vista[k] == 1 else delta * 2.0
+		if entera:
+			vivos[g] += 1
+			centro[g] += p
 		if k % 3 == fase:
 			var hacia := objetivo - p
 			var lejos := hacia.length()
 			if lejos > 2500.0:
 				# Se pierde en la niebla sin contar como baja.
 				vida[k] = 0.0
-				vivos[g] -= 1
 				continue
 			var dir := hacia / maxf(lejos, 0.001)
 			if m == DUERME:
@@ -267,21 +282,25 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 				# El cuerpo gira poco a poco: así se ven las curvas.
 				var mira := cara[k].lerp(dir, 0.3)
 				cara[k] = mira.normalized() if mira.length_squared() > 0.01 else dir
-		var sigue_en: Vector2 = p + vel[k] * delta
+		var sigue_en: Vector2 = p + vel[k] * tramo
 		var antes_x := int((p.x - ro.x) / 50.0)
 		var antes_y := int((p.y - ro.y) / 50.0)
 		if int((sigue_en.x - ro.x) / 50.0) != antes_x or int((sigue_en.y - ro.y) / 50.0) != antes_y:
 			sigue_en = rutas.deslizar(p, sigue_en)
 		p = sigue_en
 		pos[k] = p
-		var q := p - origen
-		var gx := int(q.x / CELDA)
-		var gy := int(q.y / CELDA)
-		if q.x >= 0.0 and q.y >= 0.0 and gx < LADO and gy < LADO:
-			var celda := gy * LADO + gx
-			sigue[k] = cabeza[celda]
-			cabeza[celda] = k
+		if entera:
+			var q := p - origen
+			var gx := int(q.x / CELDA)
+			var gy := int(q.y / CELDA)
+			if q.x >= 0.0 and q.y >= 0.0 and gx < LADO and gy < LADO:
+				var celda := gy * LADO + gx
+				sigue[k] = cabeza[celda]
+				cabeza[celda] = k
+		a_la_vista[k] = 0
 		if cerca.has_point(p):
+			a_la_vista[k] = 1
+			nuevos.append(k)
 			var f := cara[k] * talla[k]
 			var dibujo := (paso + k * 3) & 7
 			if m == DUERME:
@@ -304,9 +323,11 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 			memoria[o + 10] = brasa[g]
 			memoria[o + 11] = float(k & 63) * 0.1
 			dibujados += 1
-	for g in MANADAS:
-		if vivos[g] > 0:
-			centro[g] /= vivos[g]
+	_presentes = nuevos
+	if entera:
+		for g in MANADAS:
+			if vivos[g] > 0:
+				centro[g] /= vivos[g]
 	multimesh.buffer = memoria
 	multimesh.visible_instance_count = dibujados
 	ascuas.multimesh.buffer = memoria
