@@ -138,7 +138,42 @@ func _vistazo(op: Node) -> void:
 	await _espera(1.5)
 	print("REPETIR terminado=", principal.actual.terminado, " nodos=", get_tree().get_node_count())
 	await _capturar("repetir")
+	var nueva: Node = principal.actual
+	var centro: Vector2 = nueva.mandos._centro_fuego()
+	_toque(5, Vector2(1050, 330), true)
+	_mover_dedo(5, Vector2(1050, 250))
+	await _espera(1.5)
+	print("MIRA apuntando=", nueva.mandos.apuntando, " distancia=", int(nueva.punteria.length()), " disparó=", nueva.tanque.recarga > 0.0)
+	_toque(5, Vector2(1050, 250), false)
+	await _espera(0.2)
+	print("SUELTA disparó=", nueva.tanque.recarga > 0.0)
+	_toque(6, centro, true)
+	await _espera(0.15)
+	print("FUEGO disparó=", nueva.tanque.recarga > 0.0)
+	_toque(6, centro, false)
+	await _espera(2.5)
+	nueva.mandos.al_soltar = true
+	_toque(5, Vector2(1050, 330), true)
+	_mover_dedo(5, Vector2(1050, 260))
+	await _espera(0.6)
+	print("MODO2 antes=", nueva.tanque.recarga > 0.0)
+	_toque(5, Vector2(1050, 260), false)
+	await _espera(0.3)
+	print("MODO2 al soltar=", nueva.tanque.recarga > 0.0)
 	get_tree().quit()
+
+func _toque(dedo: int, donde: Vector2, baja: bool) -> void:
+	var toque := InputEventScreenTouch.new()
+	toque.index = dedo
+	toque.position = donde
+	toque.pressed = baja
+	Input.parse_input_event(toque)
+
+func _mover_dedo(dedo: int, donde: Vector2) -> void:
+	var arrastre := InputEventScreenDrag.new()
+	arrastre.index = dedo
+	arrastre.position = donde
+	Input.parse_input_event(arrastre)
 
 func _dedo(donde: Vector2) -> void:
 	for baja: bool in [true, false]:
