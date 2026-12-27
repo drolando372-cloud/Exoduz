@@ -1,6 +1,7 @@
 # Piloto automático para comprobar el juego sin manos: godot -- --prueba
 # --escala fotografía lugares fijos para comparar cámara y tamaños; con --claro, sin oscuridad.
 # --rapido solo dibuja las capturas: una misión entera en un par de minutos.
+# --guardado comprueba que las partidas viejas se conviertan bien.
 # --vistazo repasa los menús; --mision=nombre juega esa misión de principio a fin.
 extends Node
 
@@ -35,14 +36,19 @@ func _guion() -> void:
 	await get_tree().create_timer(1.0).timeout
 	var datos: Dictionary = principal.datos
 	datos.calidad = int(_dato("calidad", "1"))
-	datos.vehiculo = int(_dato("vehiculo", "0"))
+	datos.vehiculo = Datos.VEHICULOS[int(_dato("vehiculo", "0"))]
 	Engine.max_fps = 0
+	if _hay("--guardado"):
+		_partidas()
+		get_tree().quit()
+		return
 	if _hay("--vistazo"):
 		await _interfaz()
 		get_tree().quit()
 		return
 	var piezas := int(_dato("piezas", "0"))
-	datos["piezas_%d" % int(datos.vehiculo)] = piezas
+	var cuatro := [piezas & 3, (piezas >> 2) & 3, (piezas >> 4) & 3, (piezas >> 6) & 3]
+	datos.garaje[datos.vehiculo] = cuatro
 	datos.tutorial = 0 if _hay("--escala") else 1
 	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto"))
 	principal.actual.invulnerable = _hay("--recorrido")
@@ -104,6 +110,25 @@ func _medir_escala(op: Node) -> void:
 			for otro: Node2D in otros:
 				otro.queue_free()
 
+# Una partida vieja tiene que llegar entera a la versión actual, y la actual volver igual del archivo.
+func _partidas() -> void:
+	var vieja := {"version": 3, "chatarra": 812, "aleacion": 31, "xp": 940, "vehiculo": 1, "avance": 2, "control": 1, "regalo": 1, "tengo": 18, "piezas_1": 1 + (2 << 4), "piezas_4": 1 << 2, "luz": 1}
+	var d := Guardado.convertir(vieja)
+	var vuelta := Guardado.convertir(JSON.parse_string(JSON.stringify(d)))
+	var jugada := Guardado.convertir({"version": 3, "vehiculo": 2, "avance": 1, "tengo": 4})
+	var antigua := Guardado.convertir({"version": 2, "chatarra": 500, "sonido": 0})
+	var pasos := {
+		"vehiculo y piezas": d.vehiculo == "m4a3e8" and d.garaje.m4a3e8 == [1, 0, 2, 0] and d.garaje.m7 == [0, 1, 0, 0],
+		"recursos": d.chatarra == 812 and d.aleacion == 31 and d.xp == 940 and d.luz == 1,
+		"puesto": d.puestos.has("mision_1"),
+		"ligero para quien superó la misión 1": d.garaje.has("brdm1") and d.estrena == "brdm1",
+		"ida y vuelta": vuelta == d,
+		"sin regalos de más": jugada.garaje.keys() == ["brdm1"] and jugada.estrena == "",
+		"anterior a la 0.5.2": antigua.chatarra == 0 and antigua.sonido == 0,
+		"sigue la misión 1": Misiones.siguiente(jugada).id == "mision_1"}
+	for paso: String in pasos:
+		print("GUARDADO %s: %s" % [paso, "bien" if pasos[paso] else "FALLA"])
+
 # Portada, elección, introducción, taller, árbol y misiones.
 func _interfaz() -> void:
 	var datos: Dictionary = principal.datos
@@ -119,7 +144,7 @@ func _interfaz() -> void:
 			principal.actual._seguir()
 	datos.empezada = 1
 	datos.avance = 1
-	Guardado.agregar(datos, 0)
+	Guardado.agregar(datos, "t34_85m")
 	datos.chatarra = 430
 	datos.aleacion = 10
 	datos.xp = 330
@@ -139,21 +164,27 @@ func _interfaz() -> void:
 	await _espera(0.4)
 	await _capturar("misiones")
 	datos.avance = 2
-	datos.regalo = 1
+	Guardado.agregar(datos, "brdm1")
+	datos.estrena = "brdm1"
 	datos.xp = 900
 	datos.chatarra = 1300
 	principal.hangar()
 	await _espera(0.5)
+	await _capturar("taller_estrena")
+	principal.actual._ir("arbol")
 	principal.actual._izar("Estados Unidos")
 	await _espera(0.4)
-	await _capturar("arbol_regalo")
-	principal.actual._abrir(3)
+	await _capturar("arbol_compra")
+	for id: String in ["m7", "m26"]:
+		principal.actual._abrir(id)
+		await _espera(0.4)
+		await _capturar("taller_ajeno_" + id)
+	principal.actual._levantar("m26")
+	await _espera(0.5)
+	await _capturar("taller_m26")
+	principal.actual._ir("misiones")
 	await _espera(0.4)
-	await _capturar("taller_ajeno")
-	for i in [2, 3, 4]:
-		principal.actual._elegir_rama(i)
-		await _espera(0.5)
-		await _capturar("taller_%d" % i)
+	await _capturar("misiones_dos")
 	principal.actual._ir("arbol")
 	await _espera(0.4)
 	await _capturar("arbol_despues")

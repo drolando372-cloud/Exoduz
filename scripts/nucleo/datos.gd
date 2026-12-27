@@ -7,10 +7,16 @@ static func leer(ruta: String) -> Dictionary:
 	push_error("Datos inválidos: " + ruta)
 	return {}
 
+# El orden en que se muestran. Las partidas guardan el nombre, no el lugar en la lista.
+const VEHICULOS := ["t34_85m", "m4a3e8", "brdm1", "m26", "m7"]
+
+static func vehiculo(id: String) -> Dictionary:
+	return leer("res://data/vehiculos/%s.json" % id)
+
 static func vehiculos() -> Array[Dictionary]:
 	var lista: Array[Dictionary] = []
-	for id: String in ["t34_85m", "m4a3e8", "brdm1", "m26", "m7"]:
-		lista.append(leer("res://data/vehiculos/%s.json" % id))
+	for id: String in VEHICULOS:
+		lista.append(vehiculo(id))
 	return lista
 
 # Se conservan en memoria: una textura dibujada a mano no puede liberarse.

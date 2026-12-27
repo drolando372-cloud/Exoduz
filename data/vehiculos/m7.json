@@ -2,8 +2,8 @@
  "id": "m7",
  "nombre": "M7 Priest",
  "nacion": "Estados Unidos",
- "clase": "Artillería",
  "tier": 1,
+ "llega": "mision_2",
  "casco": "m7_casco",
  "torreta": "m7_torreta",
  "anillo": [

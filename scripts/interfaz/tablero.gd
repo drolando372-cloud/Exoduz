@@ -135,7 +135,7 @@ func _dibujar_parte(fuente: Font) -> void:
 	var grave := smoothstep(0.55, 0.15, vida)
 	_escribir(fuente, p + Vector2(164.0, 57.0), "%d%%" % maxi(0, ceili(vida * 100.0)), 30, Estilo.HUESO.lerp(Color("d0604a"), grave))
 	draw_rect(Rect2(p + Vector2(252.0, 20.0), Vector2(2, ALTO - 40.0)), Color(Estilo.GRIS, 0.4))
-	_dato(fuente, "chatarra", "i_chatarra", p + Vector2(270.0, 32.0), op.botin.chatarra + op.asegurado.chatarra, 40.0)
+	_dato(fuente, "chatarra", "i_chatarra", p + Vector2(270.0, 32.0), int(op.botin.chatarra) + op.asegurado.chatarra, 40.0)
 	_dato(fuente, "aleacion", "i_aleacion", p + Vector2(270.0, 65.0), op.botin.aleacion + op.asegurado.aleacion, 38.0)
 	if _ancho > 540.0:
 		draw_rect(Rect2(p + Vector2(396.0, 20.0), Vector2(2, ALTO - 40.0)), Color(Estilo.GRIS, 0.4))

@@ -13,9 +13,9 @@ const ICONOS := ["i_canon", "i_motor", "i_placa", "i_optica"]
 const PRECIO := [[0, 0], [300, 0], [900, 15]]
 # Cada dato se multiplica según el nivel de su pieza.
 const EFECTO := [
-	{"dano": [1.12, 1.26], "recarga": [0.93, 0.84], "mg_dano": [1.15, 1.32]},
+	{"dano": [1.12, 1.21], "recarga": [0.93, 0.865], "mg_dano": [1.15, 1.32]},
 	{"velocidad": [1.07, 1.14], "aceleracion": [1.12, 1.25], "giro": [1.08, 1.16], "embestida": [1.2, 1.45]},
-	{"integridad": [1.18, 1.42]},
+	{"integridad": [1.14, 1.27]},
 	{"vision": [1.10, 1.20], "alcance": [1.06, 1.12], "giro_torreta": [1.12, 1.25], "mg_alcance": [1.06, 1.12]}]
 
 static func montar(v: Dictionary, niveles: Array) -> Dictionary:
@@ -30,7 +30,8 @@ static func montar(v: Dictionary, niveles: Array) -> Dictionary:
 	listo["piezas"] = niveles.duplicate()
 	return listo
 
-# De serie vale 100; con todo de élite, 140.
+# De serie vale 100; con todo de élite, 140. EFECTO cumple esa cifra: el fuego por
+# segundo y el aguante suben cerca de un 20 % con la reforzada y un 40 % con la última.
 static func poder(niveles: Array) -> int:
 	var suma := 100
 	for n: Variant in niveles:

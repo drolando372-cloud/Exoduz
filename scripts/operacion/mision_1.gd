@@ -5,7 +5,6 @@ var _fase := 3
 var _boca := {}
 
 func empezar(desde_puesto: bool) -> void:
-	ensena = int(op.principal.datos.tutorial) == 1
 	guardia = [150, 90]
 	dureza = 0.6
 	for o: Dictionary in op.especiales:
@@ -19,9 +18,6 @@ func empezar(desde_puesto: bool) -> void:
 	else:
 		destino = _p("deposito")
 		_guion()
-
-func premio(primera: bool) -> Dictionary:
-	return {"chatarra": 600 if primera else 250, "aleacion": 20 if primera else 8}
 
 func jefe() -> Dictionary:
 	if cerco and _boca.vivo:

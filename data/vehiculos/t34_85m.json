@@ -2,8 +2,8 @@
  "id": "t34_85m",
  "nombre": "T-34-85M",
  "nacion": "Rusia",
- "clase": "Medio",
  "tier": 1,
+ "coste": 600,
  "casco": "t34_casco",
  "torreta": "t34_torreta",
  "anillo": [

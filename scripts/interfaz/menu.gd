@@ -70,7 +70,7 @@ func _elegir() -> void:
 	columna.add_child(fila)
 	var lista := Datos.vehiculos().slice(0, 2)
 	for i in lista.size():
-		_ficha(fila, lista[i], i)
+		_ficha(fila, lista[i])
 	var pie := HBoxContainer.new()
 	pie.add_theme_constant_override("separation", 20)
 	columna.add_child(pie)
@@ -90,7 +90,7 @@ func _continuar() -> void:
 
 func _empezar() -> void:
 	principal.datos.empezada = 1
-	Guardado.agregar(principal.datos, int(principal.datos.vehiculo))
+	Guardado.agregar(principal.datos, principal.datos.vehiculo)
 	Guardado.guardar(principal.datos)
 	principal.intro()
 
@@ -98,20 +98,20 @@ func _volver() -> void:
 	_fondo.self_modulate = Color.WHITE
 	_portada()
 
-func _seleccionar(indice: int) -> void:
-	principal.datos.vehiculo = indice
+func _seleccionar(id: String) -> void:
+	principal.datos.vehiculo = id
 	principal.sonido.tocar("elegir")
 	Guardado.guardar(principal.datos)
 	_elegir()
 
-func _ficha(fila: Container, v: Dictionary, indice: int) -> void:
-	var elegido: bool = principal.datos.vehiculo == indice
+func _ficha(fila: Container, v: Dictionary) -> void:
+	var elegido: bool = principal.datos.vehiculo == v.id
 	var ficha := PanelContainer.new()
 	ficha.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ficha.add_theme_stylebox_override("panel", Estilo.caja(Color(0.05, 0.065, 0.065, 0.92), Estilo.SODIO if elegido else Color(Estilo.GRIS, 0.35), 3))
 	ficha.gui_input.connect(func(evento: InputEvent) -> void:
 		if evento is InputEventMouseButton and evento.pressed and not elegido:
-			_seleccionar.call_deferred(indice))
+			_seleccionar.call_deferred(v.id))
 	fila.add_child(ficha)
 	var columna := VBoxContainer.new()
 	columna.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -130,7 +130,7 @@ func _ficha(fila: Container, v: Dictionary, indice: int) -> void:
 		signo.modulate = dato[2]
 		signo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		origen.add_child(signo)
-	origen.add_child(Estilo.texto("%s · %s · Tier I" % [v.nacion, v.clase], 20, Estilo.GRIS))
+	origen.add_child(Estilo.texto("%s · %s · Tier I" % [v.nacion, v.rama], 20, Estilo.GRIS))
 	columna.add_child(Estilo.texto(v.nombre, 32, Estilo.SODIO if elegido else Estilo.HUESO))
 	var vista := TextureRect.new()
 	vista.texture = load("res://arte/%s.jpg" % v.tarjeta)
