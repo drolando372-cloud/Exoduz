@@ -20,6 +20,9 @@ void fragment() {
 	vec2 mundo = camara + (UV - 0.5) * pantalla / zoom;
 	vec3 base = texture(escena, UV).rgb;
 	vec3 l = texture(luz, UV).rgb * 3.4;
+	// Donde se juntan muchas luces el rojo llega antes al tope: se evita que vire a verde.
+	float lleno = smoothstep(2.5, 3.35, l.r);
+	l.gb = mix(l.gb, min(l.gb, l.r * vec2(0.78, 0.56)), lleno);
 	float brillo = dot(l, vec3(0.35, 0.45, 0.2));
 	float ve = smoothstep(0.0, 0.95, texture(vision, UV).r);
 	vec3 m = texture(memoria, (mundo - zona_origen) / zona_tamano).rgb;
