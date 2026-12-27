@@ -860,7 +860,7 @@ func _dibujar_frente() -> void:
 
 # Mira con el radio de la explosión; el punto es adonde apunta el cañón de verdad.
 func _dibujar_mira() -> void:
-	var activa := sin_apuntar < 3.0 or mandos.fuego
+	var activa: bool = sin_apuntar < 3.0 or mandos.fuego
 	var alfa := 0.95 if activa else 0.32
 	var donde: Vector2 = tanque.position + punteria
 	var real: Vector2 = tanque.position + tanque.mira() * punteria.length()
