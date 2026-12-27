@@ -4,60 +4,62 @@ extends Node2D
 
 const Rutas := preload("res://scripts/operacion/rutas.gd")
 const MURO := 300.0
-const GRUESO := 54.0
+const GRUESO := 40.0
 # Una textura de suelo cubre 640 unidades: 25 metros, como pide la hoja de estilo.
 const TEJA := 640.0
 const TROZO := 700.0
+# Escala: 25,6 unidades son un metro, para el largo, el ancho y también la altura.
 # para: detiene un proyectil aunque se vea por encima
 # w ancho dibujado · v vida (0 = indestructible) · s sólido · tapa la vista · h altura
 # a se aplasta al pasar · c parte del dibujo que choca · pared color del costado
 const CLASES := {
-	"muro": {"w": 300.0, "v": 0.0, "s": true, "tapa": true, "h": 62.0, "pared": Color(0.40, 0.39, 0.36)},
-	"pilar": {"w": 124.0, "v": 0.0, "s": true, "tapa": true, "h": 190.0, "pared": Color(0.40, 0.39, 0.36), "c": 0.56},
-	"cabina": {"w": 106.0, "v": 260.0, "s": true, "tapa": true, "h": 66.0, "pared": Color(0.36, 0.36, 0.35)},
+	"muro": {"w": 300.0, "v": 0.0, "s": true, "tapa": true, "h": 70.0, "pared": Color(0.40, 0.39, 0.36)},
+	"pilar": {"w": 124.0, "v": 0.0, "s": true, "tapa": true, "h": 205.0, "pared": Color(0.40, 0.39, 0.36), "c": 0.56},
+	"cabina": {"w": 106.0, "v": 260.0, "s": true, "tapa": true, "h": 76.0, "pared": Color(0.36, 0.36, 0.35)},
 	"barrera": {"w": 214.0, "v": 10.0, "s": true, "h": 10.0, "a": true},
-	"resto_casco": {"w": 214.0, "v": 0.0, "s": true, "tapa": true, "h": 40.0},
-	"resto_apc": {"w": 188.0, "v": 0.0, "s": true, "tapa": true, "h": 46.0},
-	"resto_camion": {"w": 200.0, "v": 0.0, "s": true, "tapa": true, "h": 46.0},
+	"resto_casco": {"w": 192.0, "v": 0.0, "s": true, "tapa": true, "h": 50.0},
+	"resto_apc": {"w": 188.0, "v": 0.0, "s": true, "tapa": true, "h": 56.0},
+	"resto_camion": {"w": 200.0, "v": 0.0, "s": true, "tapa": true, "h": 56.0},
 	"resto_hundido": {"w": 290.0, "v": 0.0, "s": true, "tapa": true, "h": 14.0, "c": 0.78},
 	"antena_0": {"w": 210.0, "v": 0.0, "s": true, "h": 0.0, "c": 0.42},
 	"antena_1": {"w": 210.0, "v": 0.0, "s": true, "h": 0.0, "c": 0.42},
 	"antena_2": {"w": 210.0, "v": 0.0, "s": true, "h": 0.0, "c": 0.42},
-	"contenedor": {"w": 305.0, "v": 420.0, "s": true, "tapa": true, "h": 70.0, "pared": Color(0.30, 0.30, 0.29)},
-	"cisterna": {"w": 235.0, "v": 110.0, "s": true, "tapa": true, "h": 46.0},
-	"camion": {"w": 235.0, "v": 160.0, "s": true, "tapa": true, "h": 46.0},
-	"ambulancia": {"w": 175.0, "v": 60.0, "s": true, "h": 34.0, "a": true},
-	"auto": {"w": 118.0, "v": 50.0, "s": true, "h": 20.0, "a": true},
-	"auto_quemado": {"w": 118.0, "v": 50.0, "s": true, "h": 20.0, "a": true},
+	"contenedor": {"w": 305.0, "v": 420.0, "s": true, "tapa": true, "h": 66.0, "pared": Color(0.30, 0.30, 0.29)},
+	"cisterna": {"w": 235.0, "v": 110.0, "s": true, "tapa": true, "h": 58.0},
+	"camion": {"w": 200.0, "v": 160.0, "s": true, "tapa": true, "h": 58.0},
+	"ambulancia": {"w": 175.0, "v": 60.0, "s": true, "h": 56.0, "a": true},
+	"auto": {"w": 118.0, "v": 50.0, "s": true, "h": 36.0, "a": true},
+	"auto_quemado": {"w": 118.0, "v": 50.0, "s": true, "h": 36.0, "a": true},
 	"barriles": {"w": 66.0, "v": 12.0, "s": true, "h": 20.0, "a": true},
 	"sacos": {"w": 128.0, "v": 90.0, "s": true, "h": 14.0, "a": true},
-	"bunker": {"w": 340.0, "v": 0.0, "s": true, "tapa": true, "h": 46.0, "pared": Color(0.34, 0.34, 0.32), "c": 0.94},
-	"tienda": {"w": 214.0, "v": 0.0, "s": true, "tapa": true, "h": 84.0, "pared": Color(0.33, 0.33, 0.32), "c": 0.96},
-	"nave": {"w": 760.0, "v": 0.0, "s": true, "tapa": true, "h": 120.0, "pared": Color(0.30, 0.30, 0.30), "c": 0.98},
+	"bunker": {"w": 340.0, "v": 0.0, "s": true, "tapa": true, "h": 100.0, "pared": Color(0.34, 0.34, 0.32), "c": 0.94},
+	"tienda": {"w": 214.0, "v": 0.0, "s": true, "tapa": true, "h": 115.0, "pared": Color(0.33, 0.33, 0.32), "c": 0.96},
+	"nave": {"w": 1024.0, "v": 0.0, "s": true, "tapa": true, "h": 205.0, "pared": Color(0.30, 0.30, 0.30), "c": 0.98},
 	"bulto": {"w": 100.0, "v": 0.0, "s": true, "h": 0.0},
-	"farola": {"w": 210.0, "v": 0.0, "h": 120.0},
+	"farola": {"w": 135.0, "v": 0.0, "h": 230.0},
 	"baranda": {"w": 168.0, "v": 10.0, "s": true, "h": 7.0, "a": true},
 	"baranda_rota": {"w": 168.0, "v": 0.0, "h": 0.0},
-	"bloque": {"w": 158.0, "v": 0.0, "s": true, "para": true, "h": 20.0, "pared": Color(0.40, 0.39, 0.36)},
+	"bloque": {"w": 158.0, "v": 0.0, "s": true, "para": true, "h": 24.0, "pared": Color(0.40, 0.39, 0.36)},
 	"bloque_roto": {"w": 162.0, "v": 100.0, "s": true, "para": true, "h": 10.0, "c": 0.9, "paso": true},
 	"valla": {"w": 130.0, "v": 10.0, "s": true, "h": 6.0, "a": true},
-	"conos": {"w": 60.0, "v": 0.0, "h": 0.0},
+	"conos": {"w": 44.0, "v": 0.0, "h": 0.0},
 	"carpa": {"w": 100.0, "v": 20.0, "s": true, "h": 16.0, "a": true},
-	"t_carpa": {"w": 172.0, "v": 60.0, "s": true, "h": 34.0, "a": true, "c": 0.7},
+	"t_carpa": {"w": 172.0, "v": 60.0, "s": true, "h": 64.0, "a": true, "c": 0.7},
 	"t_mando": {"w": 190.0, "v": 0.0, "h": 0.0},
 	"t_generador": {"w": 104.0, "v": 60.0, "s": true, "h": 16.0, "a": true},
 	"t_cajas": {"w": 88.0, "v": 30.0, "s": true, "h": 12.0, "a": true},
 	"t_camas": {"w": 110.0, "v": 30.0, "s": true, "h": 10.0, "a": true},
 	"pedestal_0": {"w": 300.0, "v": 0.0, "s": true, "h": 0.0, "c": 0.68},
 	"pedestal_1": {"w": 300.0, "v": 0.0, "s": true, "h": 0.0, "c": 0.68},
-	"copa_0": {"w": 290.0, "v": 45.0, "s": true, "h": 210.0, "a": true, "c": 0.15, "tronco": true},
-	"copa_1": {"w": 230.0, "v": 45.0, "s": true, "h": 170.0, "a": true, "c": 0.15, "tronco": true},
-	"copa_2": {"w": 280.0, "v": 45.0, "s": true, "h": 200.0, "a": true, "c": 0.15, "tronco": true},
-	"copa_3": {"w": 220.0, "v": 45.0, "s": true, "h": 160.0, "a": true, "c": 0.15, "tronco": true},
-	"tocon": {"w": 84.0, "v": 0.0, "h": 8.0},
+	"copa_0": {"w": 290.0, "v": 45.0, "s": true, "h": 330.0, "a": true, "c": 0.15, "tronco": true},
+	"copa_1": {"w": 230.0, "v": 45.0, "s": true, "h": 270.0, "a": true, "c": 0.15, "tronco": true},
+	"copa_2": {"w": 280.0, "v": 45.0, "s": true, "h": 310.0, "a": true, "c": 0.15, "tronco": true},
+	"copa_3": {"w": 220.0, "v": 45.0, "s": true, "h": 250.0, "a": true, "c": 0.15, "tronco": true},
+	"tocon": {"w": 58.0, "v": 0.0, "h": 8.0},
 	"grieta": {"w": 480.0, "v": 2100.0, "h": 0.0},
 	"estacion": {"w": 250.0, "v": 0.0, "s": true, "h": 0.0, "c": 0.62}}
-const INCLINA := 0.00058
+# Uno partido por la altura de la cámara: unos cien metros.
+const INCLINA := 0.0004
 var datos: Dictionary
 var largo := 1.0
 var alto := 1.0
@@ -194,7 +196,7 @@ func _leer() -> void:
 		nidos.append({"p": _v(n), "n": int(n[2]), "duerme": str(n[3]) == "duerme", "hecho": false})
 	for m: Array in datos.techos:
 		var arte := Datos.arte(m[0])
-		_techos.append({"arte": m[0], "cercha": m[1], "p": Vector2(m[2], m[3]), "g": float(m[4]), "t": Vector2(m[5], float(m[5]) * arte.get_height() / arte.get_width()), "k": 0.07, "alfa": 1.0})
+		_techos.append({"arte": m[0], "cercha": m[1], "p": Vector2(m[2], m[3]), "g": float(m[4]), "t": Vector2(m[5], float(m[5]) * arte.get_height() / arte.get_width()), "k": 154.0 * INCLINA, "alfa": 1.0})
 	for p: Array in datos.puentes:
 		# Tramos encadenados: el dibujo se repite de arriba abajo.
 		var tramo: float = float(p[3]) * 1590.0 / 560.0
@@ -203,7 +205,7 @@ func _leer() -> void:
 		while y - tramo * 0.5 < fin - 1.0:
 			# El último tramo se corta donde acaba el puente, para que se vea por dónde se pasa.
 			var parte := minf(1.0, (fin - y + tramo * 0.5) / tramo)
-			_techos.append({"arte": "puente", "cercha": "", "p": Vector2(p[0], y - tramo * 0.5 * (1.0 - parte)), "g": 0.0, "t": Vector2(p[3], tramo * parte), "k": 0.11, "alfa": 1.0, "parte": parte})
+			_techos.append({"arte": "puente", "cercha": "", "p": Vector2(p[0], y - tramo * 0.5 * (1.0 - parte)), "g": 0.0, "t": Vector2(p[3], tramo * parte), "k": 205.0 * INCLINA, "alfa": 1.0, "parte": parte})
 			y += tramo
 	_sembrar(azar)
 
@@ -232,13 +234,13 @@ func _sembrar(azar: RandomNumberGenerator) -> void:
 				marcar("maleza_%d" % [0, 1, 2, 3, 4, 5, 7][azar.randi() % 7], cerca, azar.randf_range(80.0, 150.0), true, azar.randf_range(-0.5, 0.5))
 	for i in 4:
 		_bosque.append(PackedVector3Array())
-	for lado in 2:
-		var x := -80.0
-		while x < largo + 120.0:
+	var x := -400.0
+	while x < largo + 420.0:
+		for lado in 2:
 			for fila in 3:
 				var y := -30.0 + fila * 150.0 + azar.randf_range(-45.0, 45.0)
 				_bosque[azar.randi() % 4].append(Vector3(x + azar.randf_range(-60.0, 60.0), y if lado == 0 else alto - y, azar.randf() * TAU))
-			x += 168.0
+		x += 168.0
 
 # Luces fijas: [lugar, radio, color, fuerza, cuánto deja ver, clave].
 func luces() -> Array:
@@ -323,11 +325,11 @@ func _dibujar_fondo() -> void:
 	for r in claros:
 		if vista.intersects(r):
 			draw_texture_rect(Datos.arte("luz"), r.grow(150.0), false, Color(0.02, 0.015, 0.01, 0.42))
-	for y: float in [0.0, alto]:
+	for y: float in [-400.0, alto + 400.0]:
 		# Bajo las copas del bosque no llega la luz.
 		if vista.position.y < limite.x + 160.0 or vista.end.y > limite.y - 160.0:
-			var borde := limite.x - 120.0 if y == 0.0 else limite.y + 120.0
-			var claro := borde + (190.0 if y == 0.0 else -190.0)
+			var borde := limite.x - 120.0 if y < 0.0 else limite.y + 120.0
+			var claro := borde + (190.0 if y < 0.0 else -190.0)
 			var a := vista.position.x - 80.0
 			var b := vista.end.x + 80.0
 			var negro := Color(0.01, 0.012, 0.012, 0.80)
@@ -401,7 +403,7 @@ func _poner(tipo: String, donde: Vector2, giro: float = 0.0, ancho: float = 0.0)
 		var textura := Datos.arte(arte)
 		t = Vector2(w, w * textura.get_height() / textura.get_width())
 	var o := {"tipo": tipo, "arte": arte, "p": donde, "g": giro, "t": t, "m": t * 0.5 * float(clase.get("c", 1.0)),
-		"vida": clase.v if clase.v > 0.0 else INF, "solido": clase.has("s"), "vivo": true, "k": float(clase.h) * INCLINA}
+		"vida": clase.v if clase.v > 0.0 else INF, "solido": clase.has("s"), "vivo": true, "k": float(clase.h) * INCLINA, "r": t.length() * 0.5 + 60.0}
 	if clase.has("tronco"):
 		o.m = Vector2(20, 20)
 	objetos.append(o)
@@ -542,6 +544,8 @@ func marcar(tipo: String, donde: Vector2, ancho: float, fija: bool = false, giro
 	marcas.append(m)
 
 var _adornos: Array[Dictionary] = []
+var _adornos_cerca: Array[Dictionary] = []
+var _zona_adornos := Rect2()
 
 func pisar(donde: Vector2, giro: float) -> void:
 	if huellas.size() > 240:
@@ -658,7 +662,7 @@ func _costados(p: Vector2, giro: float, medio: Vector2, k: float, tinte: Color) 
 		draw_primitive(PackedVector2Array([a, b, inclinado(b, k), inclinado(a, k)]), PackedColorArray([abajo, abajo, arriba, arriba]), PackedVector2Array())
 
 # Muro con volumen: costados y, encima, la tira de hormigón con alambre.
-func _bloque(tipo: String, p: Vector2, giro: float, k: float = 0.036) -> void:
+func _bloque(tipo: String, p: Vector2, giro: float, k: float) -> void:
 	var medio := Vector2(MURO * 0.5, GRUESO * 0.5)
 	_imagen(Datos.arte("luz"), p + Vector2(6, 9), giro, Vector2(MURO * 1.25, GRUESO * 2.6), Color(0, 0, 0, 0.55))
 	_costados(p, giro, medio, k, CLASES[tipo].pared)
@@ -678,21 +682,29 @@ func dibujar(tiempo: float) -> void:
 		techos.queue_redraw()
 
 func _draw() -> void:
+	# Margen para adornos y para lo que cae de la vista por medio cuerpo.
 	var r := vista.grow(420.0)
 	_dibujar_fondo()
-	for grupo: Array[Dictionary] in [_adornos, marcas]:
+	# Los adornos son cientos y no se mueven: se eligen de nuevo solo al desplazarse la vista.
+	if not _zona_adornos.encloses(r):
+		_zona_adornos = r.grow(260.0)
+		_adornos_cerca.assign(_adornos.filter(func(m: Dictionary) -> bool: return _zona_adornos.has_point(m.p)))
+	for grupo: Array[Dictionary] in [_adornos_cerca, marcas]:
 		for m in grupo:
 			if r.has_point(m.p):
 				var dibujo := Datos.arte(m.tipo)
 				_imagen(dibujo, m.p, m.g, Vector2(1.0, float(dibujo.get_height()) / dibujo.get_width()) * float(m.a))
 	_dibujar_sombras_altas()
-	var cerca := cercanos(r.get_center(), r.size.length() * 0.5)
+	var cerca := cercanos(r.get_center(), r.size.length() * 0.5).filter(func(o: Dictionary) -> bool: return vista.grow(o.r).has_point(o.p))
 	# Primero lo lejano: al inclinarse, lo cercano lo tapa.
 	cerca.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return ojo.distance_squared_to(a.p) > ojo.distance_squared_to(b.p))
 	for o: Dictionary in cerca:
-		if r.has_point(o.p):
-			_objeto(o)
+		_objeto(o)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+# Una grieta herida se encoge: así se ve cuánto le falta sin ponerle barra.
+func entereza(o: Dictionary) -> float:
+	return lerpf(0.74, 1.0, clampf(float(o.vida) / float(o.total), 0.0, 1.0)) if o.vivo else 1.0
 
 func _objeto(o: Dictionary) -> void:
 	var tipo: String = o.tipo
@@ -700,7 +712,7 @@ func _objeto(o: Dictionary) -> void:
 	if tipo == "grieta":
 		if o.abre <= 0.0:
 			return
-		t *= float(o.abre)
+		t *= float(o.abre) * entereza(o)
 		if o.vivo:
 			# Suelo quemado alrededor: el verde resalta también sobre concreto claro.
 			_imagen(Datos.arte("luz"), o.p, o.g, t * 1.35, Color(0, 0, 0, 0.75))
@@ -789,12 +801,24 @@ func _resto(o: Dictionary) -> void:
 		"t_carpa":
 			_imagen(Datos.arte("t_mando"), o.p, o.g, Vector2(190.0, 178.0))
 		"copa_0", "copa_1", "copa_2", "copa_3":
-			_imagen(Datos.arte("tocon"), o.p, o.g, Vector2(84, 73))
+			_imagen(Datos.arte("tocon"), o.p, o.g, Vector2(58, 50))
 			_imagen(Datos.arte("maleza_7"), o.p + Vector2(70, 20).rotated(o.g), o.g, Vector2(190, 122))
 		"barriles", "sacos", "valla", "carpa", "t_generador", "t_cajas", "t_camas":
 			_imagen(Datos.arte(o.arte), o.p, o.g, t * Vector2(1.12, 0.85), Color(0.26, 0.24, 0.23, 0.85))
 		_:
 			_imagen(Datos.arte(o.arte), o.p, o.g, t * Vector2(1.02, 0.93), Color(0.16, 0.15, 0.15))
+
+# Primer árbol que puede estar a la derecha de `x`.
+func _desde(fila: PackedVector3Array, x: float) -> int:
+	var a := 0
+	var b := fila.size()
+	while a < b:
+		var medio := (a + b) / 2
+		if fila[medio].x < x:
+			a = medio + 1
+		else:
+			b = medio
+	return a
 
 # Capa alta: copas de árboles y techos que enseñan su esqueleto cuando pasas por debajo.
 func dibujar_techos() -> void:
@@ -813,14 +837,19 @@ func dibujar_techos() -> void:
 		if cercha and m.alfa < 0.98:
 			techos.draw_texture_rect(Datos.arte(m.cercha), Rect2(-m.t * 0.5, m.t), false, Color(1, 1, 1, 0.8 * (1.0 - m.alfa)))
 	for o: Dictionary in cercanos(r.get_center(), r.size.length() * 0.5):
-		if o.vivo and es(o, "tronco") and r.has_point(o.p):
+		if o.vivo and es(o, "tronco") and vista.grow(o.r).has_point(o.p):
 			techos.draw_set_transform(inclinado(o.p, o.k), o.g, Vector2.ONE * (1.0 + o.k))
 			techos.draw_texture_rect(Datos.arte(o.arte), Rect2(-o.t * 0.5, o.t), false, Color(1, 1, 1, 0.92))
 	for i in 4:
 		var copa := Datos.arte("copa_%d" % i)
-		for a: Vector3 in _bosque[i]:
+		# Van de izquierda a derecha, con un desorden menor de 130: basta mirar el tramo a la vista.
+		var fila := _bosque[i]
+		for n in range(_desde(fila, r.position.x - 130.0), fila.size()):
+			var a := fila[n]
+			if a.x > r.end.x + 130.0:
+				break
 			var p := Vector2(a.x, a.y)
 			if r.has_point(p):
-				techos.draw_set_transform(inclinado(p, 0.10), a.z, Vector2.ONE)
+				techos.draw_set_transform(inclinado(p, 300.0 * INCLINA), a.z, Vector2.ONE)
 				techos.draw_texture_rect(copa, Rect2(-155.0, -155.0, 310.0, 310.0), false, Color(0.62, 0.62, 0.62))
 	techos.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

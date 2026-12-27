@@ -70,7 +70,7 @@ void fragment() {
 
 	// A la vista: el mundo con su luz y la bruma por delante.
 	vec3 vivo = base * (ambiente + l);
-	float lejos = smoothstep(190.0, 820.0, distance(mundo, tanque));
+	float lejos = smoothstep(300.0, 1300.0, distance(mundo, tanque));
 	float densa = espesor * (0.14 + 0.50 * jirones + 0.58 * bancos * (0.40 + 0.60 * jirones)) * mix(0.42, 1.14, lejos);
 	densa = clamp(densa * (1.0 - m.g * 0.80), 0.0, 0.88);
 	// La luz se queda en la niebla: el haz del reflector se ve como un cuerpo.

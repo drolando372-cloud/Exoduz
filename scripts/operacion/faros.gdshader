@@ -27,11 +27,11 @@ void fragment() {
 		+ texture(ruido, mundo / 390.0 + vec2(tiempo * 0.034, -tiempo * 0.012)).r * 0.4;
 	// Cuanto más lejos, más manda la neblina sobre lo que llega de luz.
 	float come = mix(1.0, smoothstep(0.28, 0.66, n), smoothstep(120.0, 620.0, d) * 0.80);
-	float reflector = haz(local - rumbo * 34.0, rumbo, 0.875, 0.992, alcance * 0.96) * exp(-d / 640.0) * come;
+	float reflector = haz(local - rumbo * 34.0, rumbo, 0.875, 0.992, alcance * 0.96) * exp(-d / 860.0) * come;
 	vec2 costado = vec2(-frente.y, frente.x);
 	float faros = haz(local - frente * 70.0 - costado * 27.0, normalize(frente + costado * 0.10), 0.68, 0.98, 430.0)
 		+ haz(local - frente * 70.0 + costado * 27.0, normalize(frente - costado * 0.10), 0.68, 0.98, 430.0);
-	float casco = pow(max(0.0, 1.0 - d / 700.0), 1.5);
-	vec3 color = (vec3(0.90, 0.80, 0.62) * reflector * 1.02 + vec3(0.50, 0.35, 0.18) * faros * (0.35 + 0.65 * come) * 0.40) * pulso + vec3(0.34, 0.37, 0.37) * casco * 1.18;
+	float casco = pow(max(0.0, 1.0 - d / 1250.0), 1.5);
+	vec3 color = (vec3(0.90, 0.80, 0.62) * reflector * 1.02 + vec3(0.50, 0.35, 0.18) * faros * (0.35 + 0.65 * come) * 0.40) * pulso + vec3(0.34, 0.37, 0.37) * casco * 1.30;
 	COLOR = vec4(color * 0.588, COLOR.a);
 }

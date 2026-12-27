@@ -35,6 +35,10 @@ func avanzar(delta: float) -> void:
 		c.t -= delta
 		c.golpe -= delta
 		c.luz = maxf(0.0, c.luz - delta * 6.0)
+		# Sin barra de vida, el daño se lee en el cuerpo: gotea savia al quedar malherido.
+		var herido: float = 1.0 - float(c.vida) / float(c.total)
+		if herido > 0.4 and randf() < delta * 9.0 * herido:
+			op.restos.soltar(c.p, Vector2.from_angle(randf() * TAU) * randf_range(30.0, 150.0), randf_range(4.0, 9.0), 0.0, randf_range(5.0, 12.0), Color(0.16, 0.30, 0.06), op.restos.TERRON)
 		c.paso += delta * (13.0 if c.fase == "embiste" else 6.5)
 		match c.fase:
 			"acecha":
@@ -141,7 +145,7 @@ func ojos(l: Node2D) -> void:
 		for lado: float in [-1.0, 1.0]:
 			var p: Vector2 = c.p + d * 74.0 + d.orthogonal() * 11.0 * lado
 			Trazo.halo(l, p, 24.0, Color(color, 0.5 * fuerza))
-			Trazo.disco(l, p, 3.8, Color(color.lerp(Color.WHITE, 0.45), fuerza))
+			Trazo.disco(l, p, 3.8 * op.trazo, Color(color.lerp(Color.WHITE, 0.45), fuerza))
 
 func _draw() -> void:
 	var lado := Vector2(230.0, 201.0)
@@ -156,5 +160,7 @@ func _draw() -> void:
 			tinte = tinte.lerp(Color(0.86, 1.08, 0.74), 0.5 + 0.3 * sin(c.t * 22.0))
 		elif c.fase == "embiste":
 			tinte = Color(0.92, 1.12, 0.78)
+		# Se ennegrece con cada herida.
+		tinte = tinte.darkened(0.42 * (1.0 - float(c.vida) / float(c.total)))
 		draw_texture_rect_region(_tex, Rect2(-lado * 0.5, lado), trozo, tinte)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

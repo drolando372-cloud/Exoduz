@@ -30,14 +30,8 @@ func avanzar(_delta: float) -> void:
 func tras_puesto() -> void:
 	pass
 
-# Lo que se muestra con barra de vida: {nombre, parte, cortes}. Vacío si no hay nada.
+# Solo un jefe lleva barra de vida: {nombre, parte, cortes}. Colosos y grietas normales no.
 func jefe() -> Dictionary:
-	for c: Dictionary in op.colosos.lista:
-		if con_colosos and _hecho.has("coloso") and not cerco and op.tanque.position.distance_to(c.p) < 1400.0:
-			return {"nombre": "COLOSO", "parte": float(c.vida) / float(c.total), "cortes": []}
-	for g: Dictionary in op.grietas(1):
-		if op.permite.artilleria and op.tanque.position.distance_to(g.p) < 1050.0:
-			return {"nombre": "GRIETA", "parte": float(g.vida) / float(g.total), "cortes": []}
 	return {}
 
 func premio(_primera: bool) -> Dictionary:

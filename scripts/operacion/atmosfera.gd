@@ -7,8 +7,11 @@ const RAYOS := 180
 const PASO := TAU / RAYOS
 const CELDA := 50.0
 const BORDE := 46.0
-const CERCA := 600.0
-const LEJOS := 1.32
+const CERCA := 1000.0
+const FRENTE := 960.0
+const LEJOS := 1.6
+# Ver más lejos no te delata desde más lejos: la horda nota el faro a la distancia de siempre.
+const DELATA := 1.32
 # La imagen de luz guarda hasta 3,4 veces la luz normal sin quemar colores.
 const MARGEN := 0.588
 
@@ -57,6 +60,8 @@ func _ready() -> void:
 	vision = _marco(true)
 	luz = _marco(true)
 	escena = _marco(false)
+	# Con la cámara alta todo se dibuja reducido: sin esto, tejados y orugas parpadean.
+	escena.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_ojos = _nodo(vision, _dibujar_mirada.bind(true), "mirada")
 	_manchas = _nodo(vision, _dibujar_manchas)
 	_faros = _nodo(luz, _dibujar_mirada.bind(false), "faros")
@@ -143,7 +148,7 @@ func preparar() -> void:
 			_foco(o.p, 460.0, Color(0.34, 1.0, 0.05), 0.32, 0.35, "grieta", o)
 	_meta = rayos(op.tanque.position, alcance, true)
 	_muro = _meta.duplicate()
-	revelar(op.tanque.position, 700.0)
+	revelar(op.tanque.position, 900.0)
 
 func _foco(p: Vector2, r: float, color: Color, fuerza: float, ve: float, clave: String, objeto: Dictionary = {}) -> void:
 	focos.append({"p": p, "r": r, "c": color, "e": fuerza, "base": fuerza, "ve": ve, "ve0": ve, "clave": clave, "o": objeto, "malla": {}, "hecha": false})
@@ -210,7 +215,7 @@ func ve(p: Vector2) -> bool:
 	var h: Vector2 = p - op.tanque.position
 	var d := h.length()
 	if d <= _meta[posmod(roundi(h.angle() / PASO), RAYOS)]:
-		if d < CERCA * 0.82 or (d < alcance * 0.88 and h.dot(op.tanque.mira()) > d * 0.86) or (d < 740.0 and h.dot(op.tanque.frente()) > d * 0.76):
+		if d < CERCA * 0.82 or (d < alcance * 0.88 and h.dot(op.tanque.mira()) > d * 0.86) or (d < FRENTE and h.dot(op.tanque.frente()) > d * 0.76):
 			return true
 	for f in focos:
 		if f.ve > 0.0 and f.e > 0.0 and p.distance_squared_to(f.p) < f.r * f.r * 0.45:
@@ -231,7 +236,7 @@ func alumbra(p: Vector2) -> int:
 	var d := h.length()
 	if d > _meta[posmod(roundi(h.angle() / PASO), RAYOS)] + 60.0:
 		return 0
-	return 2 if d < alcance and h.dot(op.tanque.mira()) > d * 0.94 else 1
+	return 2 if d < float(op.tanque.v.vision) * DELATA and h.dot(op.tanque.mira()) > d * 0.94 else 1
 
 func revelar(donde: Vector2, radio: float) -> void:
 	_circulo(donde, radio, func(o: int, k: float) -> void:
@@ -271,7 +276,7 @@ func _recordar(desde: Vector2) -> void:
 				continue
 			var h := esquina + Vector2(x, y) * CELDA
 			var d := h.length()
-			if d > CERCA * 0.86 and (d > alcance * 0.9 or h.dot(mira) < d * 0.87) and (d > 740.0 or h.dot(frente) < d * 0.76):
+			if d > CERCA * 0.86 and (d > alcance * 0.9 or h.dot(mira) < d * 0.87) and (d > FRENTE or h.dot(frente) < d * 0.76):
 				continue
 			if d < _meta[posmod(roundi(h.angle() / PASO), RAYOS)] + 40.0:
 				bytes[o] = mini(255, bytes[o] + 110)
@@ -439,7 +444,7 @@ func avanzar(delta: float) -> void:
 	_tinta.set_shader_parameter("tanque", t.position)
 	_tinta.set_shader_parameter("espesor", op.espesor)
 	_tinta.set_shader_parameter("brillo", 1.22 if op.principal.datos.luz == 1 else 1.0)
-	_tinta.set_shader_parameter("ambiente", Vector3(0.50, 0.545, 0.555) if op.principal.datos.luz == 1 else Vector3(0.200, 0.228, 0.240))
+	_tinta.set_shader_parameter("ambiente", Vector3(0.50, 0.545, 0.555) if op.principal.datos.luz == 1 else Vector3(0.235, 0.265, 0.277))
 
 # La Neblina ahoga la corriente: los faros tiemblan siempre un poco y, cerca de una
 # grieta, se quedan casi apagados por un instante.

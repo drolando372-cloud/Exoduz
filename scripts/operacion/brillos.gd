@@ -35,7 +35,7 @@ func _draw() -> void:
 			continue
 		if o.tipo == "grieta" and o.vivo:
 			var golpe := latido(t + p.x * 0.01)
-			var lado: Vector2 = Vector2(o.t) * float(o.abre) * (1.0 + 0.035 * golpe)
+			var lado: Vector2 = Vector2(o.t) * float(o.abre) * op.mundo.entereza(o) * (1.0 + 0.035 * golpe)
 			draw_set_transform(p, o.g, Vector2.ONE)
 			draw_texture_rect(_venas, Rect2(-lado * 0.5, lado), false, Color(1, 1, 1, 0.34 + 0.60 * golpe))
 		elif o.tipo == "estacion":
