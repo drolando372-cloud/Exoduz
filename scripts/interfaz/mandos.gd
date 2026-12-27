@@ -1,4 +1,4 @@
-# Izquierda: conducir. Derecha: arrastrar para apuntar. El cañón solo dispara
+# Izquierda: conducir, con la palanca fija en su sitio. Derecha: arrastrar para apuntar. El cañón solo dispara
 # con el botón FUEGO (o al soltar la mira, según el ajuste del menú).
 extends Control
 
@@ -7,7 +7,9 @@ signal mapa
 signal artilleria(desplazamiento: Vector2)
 
 const Mapa := preload("res://scripts/interfaz/mapa.gd")
-const RADIO := 78.0
+const RADIO := 124.0
+# Pasado este punto el motor ya va a fondo: el pulgar puede resbalar sin perder marcha.
+const PLENO := 0.62
 const RADIO_MIRA := 100.0
 const BOTON := 58.0
 const FUEGO := 84.0
@@ -24,6 +26,7 @@ var marcando := false
 var viendo_mapa := false
 var marca := Vector2.ZERO
 var carga := 1.0
+var reversa := false
 var _dedos := [-1, -1]
 var _origen := [Vector2.ZERO, Vector2.ZERO]
 var _punto := [Vector2.ZERO, Vector2.ZERO]
@@ -49,6 +52,16 @@ func soltar() -> void:
 
 func _process(_delta: float) -> void:
 	queue_redraw()
+
+func _centro_mover() -> Vector2:
+	return Vector2(Mapa.margen(self) + 168.0, get_viewport_rect().size.y - 178.0)
+
+# La dirección se mide siempre desde el centro fijo de la palanca.
+func _conducir(donde: Vector2) -> void:
+	var desvio := donde - _centro_mover()
+	_punto[0] = _centro_mover() + desvio.limit_length(RADIO)
+	var parte := desvio.length() / RADIO
+	mover = Vector2.ZERO if parte < 0.15 else desvio.normalized() * lerpf(0.22, 1.0, clampf((parte - 0.15) / (PLENO - 0.15), 0.0, 1.0))
 
 func _centro_artilleria() -> Vector2:
 	var vista := get_viewport_rect().size
@@ -82,20 +95,17 @@ func _arrastrar(dedo: int, donde: Vector2) -> void:
 		if corre.length() > 46.0 or apuntando:
 			apuntando = corre.length() > 30.0
 			apuntar = _limpio((corre - corre.normalized() * 26.0) / RADIO_MIRA) if apuntando else Vector2.ZERO
-	for lado in 2:
-		if _dedos[lado] == dedo:
-			var tope := RADIO if lado == 0 else RADIO_MIRA
-			var desvio: Vector2 = donde - _origen[lado]
-			if desvio.length() > tope:
-				# La base sigue al dedo: cambiar de sentido no obliga a volver al centro.
-				_origen[lado] = donde - desvio.limit_length(tope)
-				desvio = desvio.limit_length(tope)
-			_punto[lado] = _origen[lado] + desvio
-			if lado == 0:
-				mover = _limpio(desvio / tope)
-			else:
-				apuntar = _limpio(desvio / tope)
-				apuntando = apuntar != Vector2.ZERO
+	if _dedos[0] == dedo:
+		_conducir(donde)
+	if _dedos[1] == dedo:
+		var desvio: Vector2 = donde - _origen[1]
+		if desvio.length() > RADIO_MIRA:
+			# Aquí la base sí sigue al dedo: cambiar de sentido no obliga a volver al centro.
+			_origen[1] = donde - desvio.limit_length(RADIO_MIRA)
+			desvio = desvio.limit_length(RADIO_MIRA)
+		_punto[1] = _origen[1] + desvio
+		apuntar = _limpio(desvio / RADIO_MIRA)
+		apuntando = apuntar != Vector2.ZERO
 
 func _limpio(valor: Vector2) -> Vector2:
 	var largo := minf(valor.length(), 1.0)
@@ -127,6 +137,8 @@ func _tocar(dedo: int, donde: Vector2) -> void:
 		_dedos[lado] = dedo
 		_origen[lado] = donde
 		_punto[lado] = donde
+		if lado == 0:
+			_conducir(donde)
 
 func _levantar(dedo: int) -> void:
 	if dedo == _dedo_marca:
@@ -151,23 +163,65 @@ func _levantar(dedo: int) -> void:
 		apuntando = false
 		apuntar = Vector2.ZERO
 
-func _boton(centro: Vector2, radio: float, nombre: String, parte: float, pulsado: bool, letra: int) -> void:
+func _boton(centro: Vector2, radio: float, nombre: String, parte: float, pulsado: bool, letra: int, icono: Callable) -> void:
 	var lista := parte >= 1.0
-	draw_circle(centro, radio, Color(0.03, 0.04, 0.04, 0.62) if not pulsado else Color(Estilo.SODIO, 0.35))
-	draw_arc(centro, radio, 0.0, TAU, 56, Color(1, 1, 1, 0.16), 5.0)
-	draw_arc(centro, radio, -PI / 2.0, -PI / 2.0 + TAU * clampf(parte, 0.0, 1.0), 56, Estilo.SODIO if lista else Color(Estilo.SODIO, 0.65), 6.0)
-	draw_string(ThemeDB.fallback_font, centro + Vector2(-radio, letra * 0.36), nombre, HORIZONTAL_ALIGNMENT_CENTER, radio * 2.0, letra, Estilo.HUESO if lista else Estilo.GRIS)
+	var tinta := Estilo.HUESO if lista else Estilo.GRIS
+	draw_circle(centro, radio, Color(0.03, 0.04, 0.04, 0.66) if not pulsado else Color(0.32, 0.20, 0.06, 0.8))
+	draw_arc(centro, radio - 9.0, 0.0, TAU, 56, Color(1, 1, 1, 0.10), 1.5)
+	# Aro partido en dientes: se llena mientras recarga.
+	var dientes := 24
+	for i in dientes:
+		var a := -PI / 2.0 + TAU * i / dientes
+		var lleno := (i + 1.0) / dientes <= parte + 0.001
+		draw_arc(centro, radio, a + 0.035, a + TAU / dientes - 0.035, 4, Color(Estilo.SODIO, 1.0 if lista else 0.8) if lleno else Color(1, 1, 1, 0.14), 7.0)
+	icono.call(centro - Vector2(0, radio * 0.20), radio * 0.34, tinta)
+	draw_string(ThemeDB.fallback_font, centro + Vector2(-radio, radio * 0.52), nombre, HORIZONTAL_ALIGNMENT_CENTER, radio * 2.0, letra, tinta)
+
+# Proyectil de perfil: banda de cobre, cuerpo y ojiva.
+func _proyectil(p: Vector2, k: float, color: Color) -> void:
+	var cuerpo := PackedVector2Array([Vector2(-0.36, 1.0), Vector2(-0.36, -0.15), Vector2(-0.26, -0.62), Vector2(0.0, -1.05), Vector2(0.26, -0.62), Vector2(0.36, -0.15), Vector2(0.36, 1.0)])
+	for i in cuerpo.size():
+		cuerpo[i] = p + cuerpo[i] * k
+	draw_colored_polygon(cuerpo, color)
+	draw_rect(Rect2(p + Vector2(-0.46, 0.48) * k, Vector2(0.92, 0.18) * k), Estilo.SODIO)
+
+# Tres proyectiles que caen.
+func _salva(p: Vector2, k: float, color: Color) -> void:
+	for d: Vector2 in [Vector2(-0.95, 0.15), Vector2(0.0, -0.25), Vector2(0.95, 0.15)]:
+		var c := p + d * k
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-0.24, -0.7) * k, c + Vector2(0.24, -0.7) * k, c + Vector2(0.24, 0.25) * k, c + Vector2(0.0, 0.8) * k, c + Vector2(-0.24, 0.25) * k]), color)
+
+func _palanca() -> void:
+	var c := _centro_mover()
+	var usada: bool = _dedos[0] != -1
+	var fuerza := 1.0 if usada else 0.55
+	draw_circle(c, RADIO, Color(0.03, 0.04, 0.04, 0.42 * fuerza))
+	draw_arc(c, RADIO, 0.0, TAU, 64, Color(1, 1, 1, 0.26 * fuerza), 3.0)
+	draw_arc(c, RADIO * PLENO, 0.0, TAU, 48, Color(1, 1, 1, 0.10 * fuerza), 1.5)
+	for i in 4:
+		var d := Vector2.from_angle(i * PI / 2.0)
+		var punta := c + d * (RADIO - 12.0)
+		draw_colored_polygon(PackedVector2Array([punta, punta - d * 13.0 + d.orthogonal() * 10.0, punta - d * 13.0 - d.orthogonal() * 10.0]), Color(1, 1, 1, 0.34 * fuerza))
+	var perilla: Vector2 = _punto[0] if usada else c
+	if mover != Vector2.ZERO:
+		var color := Color(1.0, 0.42, 0.34) if reversa else Estilo.HUESO
+		draw_arc(c, RADIO + 2.0, mover.angle() - 0.42, mover.angle() + 0.42, 16, Color(color, 0.35 + 0.6 * mover.length()), 8.0)
+		if reversa:
+			draw_string(ThemeDB.fallback_font, c + Vector2(-60, -RADIO - 14.0), "REVERSA", HORIZONTAL_ALIGNMENT_CENTER, 120, 17, color)
+	draw_circle(perilla, 46.0, Color(0.10, 0.12, 0.12, 0.85 * fuerza))
+	draw_arc(perilla, 46.0, 0.0, TAU, 40, Color(Estilo.HUESO, 0.75 * fuerza), 3.0)
+	draw_circle(perilla, 9.0, Color(Estilo.HUESO, 0.5 * fuerza))
 
 func _draw() -> void:
 	if viendo_mapa:
 		return
-	for lado in 2:
-		if _dedos[lado] != -1:
-			draw_arc(_origen[lado], RADIO if lado == 0 else RADIO_MIRA, 0.0, TAU, 48, Color(1, 1, 1, 0.22), 3.0)
-			draw_circle(_punto[lado], 32.0, Color(1, 1, 1, 0.22))
-	_boton(_centro_artilleria(), BOTON, "ARTILLERÍA", carga, marcando, 16)
+	_palanca()
+	if _dedos[1] != -1:
+		draw_arc(_origen[1], RADIO_MIRA, 0.0, TAU, 48, Color(1, 1, 1, 0.22), 3.0)
+		draw_circle(_punto[1], 32.0, Color(1, 1, 1, 0.22))
+	_boton(_centro_artilleria(), BOTON, "ARTILLERÍA", carga, marcando, 15, _salva)
 	if not al_soltar:
-		_boton(_centro_fuego(), FUEGO, "FUEGO", recarga, fuego, 26)
+		_boton(_centro_fuego(), FUEGO, "FUEGO", recarga, fuego, 24, _proyectil)
 	var p := _centro_pausa()
 	draw_circle(p, 34.0, Color(0.03, 0.04, 0.04, 0.6))
 	draw_rect(Rect2(p + Vector2(-11, -13), Vector2(7, 26)), Estilo.HUESO)

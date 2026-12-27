@@ -16,6 +16,8 @@ var cabeceo := 0.0
 var _balanceo := 0.0
 var radio := 50.0
 var reversa := false
+var _falta := 0.0
+var _ultimo := Vector2.ZERO
 var rodado := 0.0
 var giro_oruga := 0.0
 var cinta := 0
@@ -43,6 +45,25 @@ func anillo() -> Vector2:
 func boca() -> Vector2:
 	return anillo() + mira() * float(v.boca) * LARGO * 0.9
 
+# La marcha se elige al empujar la palanca, no mientras la giras: dar la vuelta con el
+# pulgar hace que el casco lo siga la vuelta entera, y solo entra la reversa si la palanca
+# pasa por el centro hacia atrás.
+func _embragar(mando: Vector2) -> void:
+	var salto := _ultimo.angle_to(mando) if _ultimo != Vector2.ZERO else PI
+	_ultimo = mando
+	var atras := absf(angle_difference(rumbo, mando.angle()))
+	if mando.length() < 0.36 or absf(salto) > 1.3:
+		reversa = atras > (1.75 if reversa else 2.0)
+		_falta = angle_difference(rumbo + (PI if reversa else 0.0), mando.angle())
+		return
+	if reversa and atras < 0.6:
+		reversa = false
+	var corta := angle_difference(rumbo + (PI if reversa else 0.0), mando.angle())
+	# Lo que falta por girar conserva su sentido aunque pase de media vuelta.
+	_falta = corta + TAU * roundf((_falta + salto - corta) / TAU)
+	if absf(_falta) > 5.2:
+		_falta = corta
+
 # Conducción con masa: el motor tarda en empujar, el giro toma impulso y el casco
 # frena antes de una curva cerrada. Empujar hacia atrás engrana la reversa.
 func conducir(delta: float, mando: Vector2, punteria: Vector2) -> Vector2:
@@ -54,19 +75,18 @@ func conducir(delta: float, mando: Vector2, punteria: Vector2) -> Vector2:
 	var deseada := 0.0
 	var viraje := 0.0
 	if mando != Vector2.ZERO:
-		var desvio := angle_difference(rumbo, mando.angle())
-		# Margen distinto para entrar y salir de la reversa: así no titubea.
-		reversa = absf(desvio) > (1.8 if reversa else 2.25)
+		_embragar(mando)
+		var tope_giro := float(v.giro) * lerpf(1.0, 0.78, rapidez)
+		viraje = clampf(_falta * 3.6, -tope_giro, tope_giro)
+		# Con el rumbo muy cruzado pivota en el sitio; después arranca sin dejar de girar.
+		deseada = tope * mando.length() * smoothstep(1.75, 0.45, absf(_falta))
 		if reversa:
-			desvio = angle_difference(rumbo, mando.angle() + PI)
-		var tope_giro := float(v.giro) * lerpf(1.0, 0.74, rapidez)
-		viraje = clampf(desvio * 3.4, -tope_giro, tope_giro)
-		# Con el rumbo muy cruzado primero pivota y después arranca.
-		deseada = tope * mando.length() * smoothstep(1.35, 0.30, absf(desvio))
-		if reversa:
-			deseada *= -0.5
+			deseada *= -0.6
+	else:
+		_ultimo = Vector2.ZERO
 	giro_oruga = move_toward(giro_oruga, viraje, float(v.inercia_giro) * delta)
 	rumbo = wrapf(rumbo + giro_oruga * delta, -PI, PI)
+	_falta -= giro_oruga * delta
 	if deseada != 0.0 and (marcha == 0.0 or signf(deseada) == signf(marcha)) and absf(deseada) > absf(marcha):
 		marcha = move_toward(marcha, deseada, float(v.aceleracion) * (1.3 - 0.85 * rapidez) * delta)
 	else:

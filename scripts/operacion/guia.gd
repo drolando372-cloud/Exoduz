@@ -1,0 +1,82 @@
+# Camino hasta el objetivo rodeando muros y edificios, con ancho para el tanque.
+extends RefCounted
+
+const Rutas := preload("res://scripts/operacion/rutas.gd")
+
+class Ciego:
+	extends Node
+	func sin_muros(_p: Vector2) -> bool:
+		return false
+
+var senda := PackedVector2Array()
+var largo := 0.0
+var _campo := Rutas.new()
+var _ciego := Ciego.new()
+var _destino := Vector2.INF
+var _calculando := false
+var _reloj := 0.0
+var _mundo: Node2D
+
+func preparar(mundo: Node2D) -> void:
+	_mundo = mundo
+	_campo.margen = 46.0
+	_campo.alcance = 900
+	_campo.por_cuadro = 320
+	_campo.preparar(mundo)
+
+func soltar() -> void:
+	_ciego.free()
+
+# Algo que cerraba el paso cayó: se quita del plano y se busca de nuevo.
+func abrir(o: Dictionary) -> void:
+	_campo.pintar(_mundo, o, -1)
+	_destino = Vector2.INF
+
+func avanzar(delta: float, desde: Vector2, meta: Vector2) -> void:
+	if meta.distance_to(_destino) > 90.0 and not _calculando:
+		_destino = meta
+		_calculando = true
+		_campo.empezar(meta)
+	if _calculando:
+		_calculando = not _campo.repartir(_ciego)
+	_reloj -= delta
+	if _reloj <= 0.0:
+		_reloj = 0.22
+		_trazar(desde, meta)
+
+func _trazar(desde: Vector2, meta: Vector2) -> void:
+	var pasos := PackedVector2Array([desde])
+	var p := _campo.cercana_con_ruta(desde)
+	if p != Vector2.INF:
+		for i in 700:
+			if p.distance_to(meta) < 75.0:
+				break
+			var r := _campo.rumbo(p, Vector2.ZERO)
+			if r == Vector2.ZERO:
+				break
+			# Del centro de una celda al centro de la siguiente.
+			p += Vector2(signf(roundf(r.x)), signf(roundf(r.y))) * Rutas.CELDA
+			pasos.append(p)
+	pasos.append(meta)
+	# Tensa la cuerda: solo quedan las esquinas de verdad.
+	senda = PackedVector2Array([desde])
+	largo = 0.0
+	var i := 0
+	while i < pasos.size() - 1:
+		var j := mini(i + 26, pasos.size() - 1)
+		while j > i + 1 and not _campo.despejado(pasos[i], pasos[j]):
+			j -= 1 if j - i < 7 else 3
+		j = maxi(j, i + 1)
+		largo += pasos[i].distance_to(pasos[j])
+		senda.append(pasos[j])
+		i = j
+
+# Punto de la senda a cierta distancia del tanque, con su dirección.
+func punto(lejos: float) -> Array:
+	var resta := lejos
+	for i in range(1, senda.size()):
+		var tramo := senda[i - 1].distance_to(senda[i])
+		if resta <= tramo and tramo > 0.1:
+			return [senda[i - 1].lerp(senda[i], resta / tramo), (senda[i] - senda[i - 1]) / tramo]
+		resta -= tramo
+	return []

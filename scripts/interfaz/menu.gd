@@ -40,45 +40,7 @@ func _portada() -> void:
 	aire.custom_minimum_size.y = 70
 	columna.add_child(aire)
 	columna.add_child(Estilo.boton("ENTRAR AL CORREDOR", _elegir, true))
-	var ajustes := GridContainer.new()
-	ajustes.columns = 2
-	ajustes.add_theme_constant_override("h_separation", 14)
-	ajustes.add_theme_constant_override("v_separation", 14)
-	columna.add_child(ajustes)
-	for ajuste: Array in [
-			["Sonido: %s" % ("sí" if principal.datos.sonido == 1 else "no"), _sonido],
-			["Calidad: %s" % Calidad.nombre(principal.datos), _calidad],
-			["Brillo: %s" % ("alto" if principal.datos.luz == 1 else "normal"), _luz],
-			["Disparo: %s" % ("al soltar la mira" if principal.datos.disparo == 1 else "con botón"), _disparo]]:
-		var boton := Estilo.boton(ajuste[0], ajuste[1])
-		boton.custom_minimum_size.x = 293
-		boton.add_theme_font_size_override("font_size", 22)
-		ajustes.add_child(boton)
-
-func _disparo() -> void:
-	principal.datos.disparo = 1 - int(principal.datos.disparo)
-	Guardado.guardar(principal.datos)
-	_portada()
-
-func _sonido() -> void:
-	principal.datos.sonido = 1 - int(principal.datos.sonido)
-	principal.sonido.activar(principal.datos.sonido == 1)
-	Guardado.guardar(principal.datos)
-	_portada()
-
-func _calidad() -> void:
-	# Automática vuelve a medir el teléfono en la siguiente operación.
-	principal.datos.calidad = (int(principal.datos.calidad) + 1) % 4
-	if principal.datos.calidad == Calidad.AUTOMATICA:
-		principal.datos.medida = -1
-	Calidad.aplicar(principal.datos)
-	Guardado.guardar(principal.datos)
-	_portada()
-
-func _luz() -> void:
-	principal.datos.luz = 1 - int(principal.datos.luz)
-	Guardado.guardar(principal.datos)
-	_portada()
+	columna.add_child(Ajustes.rejilla(principal, 293.0, _portada))
 
 func _elegir() -> void:
 	_limpiar()

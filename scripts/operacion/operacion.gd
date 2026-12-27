@@ -13,6 +13,8 @@ const Manadas := preload("res://scripts/operacion/manadas.gd")
 const Mandos := preload("res://scripts/interfaz/mandos.gd")
 const Tablero := preload("res://scripts/interfaz/tablero.gd")
 const Mapa := preload("res://scripts/interfaz/mapa.gd")
+const Guia := preload("res://scripts/operacion/guia.gd")
+const Brillos := preload("res://scripts/operacion/brillos.gd")
 # Cerca al explorar, lejos cuando llega la horda.
 const ZOOM_CERCA := 0.75
 const ZOOM_LEJOS := 0.55
@@ -37,6 +39,15 @@ var rendimiento: Node
 var mandos: Control
 var tablero: Control
 var mapa: Control
+var guia: RefCounted
+# Segundos que quedan de marcas de ruta en el suelo, y el mejor avance logrado.
+var pista := 9.0
+var _cerca := INF
+var _perdido := 0.0
+var _objetivo := Vector2.INF
+var _corazon := 0.0
+var _blanco := false
+var _lista_desde := 9.0
 var panel: PanelContainer
 var herida: ColorRect
 var avisos: Node2D
@@ -97,7 +108,7 @@ func _ready() -> void:
 	mundo = Mundo.new() if principal.zona == "" else Zona.new()
 	escena.add_child(mundo)
 	for o: Dictionary in mundo.objetos:
-		if o.tipo == "grieta" or o.tipo == "estacion":
+		if o.tipo in ["grieta", "estacion", "puesto_control"]:
 			especiales.append(o)
 	mundo.mojar(atmosfera.luz.get_texture())
 	marea = Marea.new()
@@ -109,6 +120,12 @@ func _ready() -> void:
 	colosos = Colosos.new()
 	colosos.op = self
 	escena.add_child(colosos)
+	var brillos := Brillos.new()
+	brillos.op = self
+	escena.add_child(brillos)
+	guia = Guia.new()
+	guia.preparar(mundo)
+	tree_exiting.connect(guia.soltar)
 	tanque = Tanque.new()
 	tanque.preparar(Datos.vehiculos()[int(principal.datos.vehiculo)])
 	tanque.position = mundo.inicio
@@ -243,13 +260,13 @@ func hitos() -> Array:
 	var lista := []
 	for o in especiales:
 		if o.tipo == "grieta":
-			lista.append(["grieta", o.p, Color("5fe0b0") if o.vivo else Estilo.GRIS, "Grieta" if o.vivo else "Sellada"])
-		else:
-			lista.append(["estacion", o.p, Color("6fb4d8") if o.reserva > 0.0 else Estilo.GRIS, "Reparación" if o.reserva > 0.0 else "Agotada"])
+			lista.append(["grieta" if o.vivo else "sellada", o.p, Estilo.BRECHA if o.vivo else Estilo.GRIS, "Grieta" if o.vivo else "Sellada"])
+		elif o.tipo == "estacion":
+			lista.append(["estacion", o.p, Estilo.NEON if o.reserva > 0.0 else Estilo.GRIS, "Reparación" if o.reserva > 0.0 else "Agotada"])
 	for clave: String in ["puesto_1", "puesto_2"]:
 		if mundo.datos.has(clave):
 			var p := _punto(clave)
-			lista.append(["puesto", p, Estilo.GRIS if p.x < tanque.position.x - 400.0 else Estilo.HUESO, "Puesto " + clave.right(1)])
+			lista.append(["puesto", p, Estilo.GRIS if p.x < tanque.position.x - 400.0 else Estilo.NEON, "Puesto " + clave.right(1)])
 	if mundo.datos.has("generador"):
 		lista.append(["generador", _punto("generador"), Estilo.GRIS if fase >= Fase.ABIERTA else Estilo.ROJO, "Generador"])
 	return lista
@@ -335,6 +352,7 @@ func _process(delta: float) -> void:
 	_mover_tanque(delta)
 	manadas.avanzar(delta)
 	_estaciones(delta)
+	_guiar(delta)
 	_medir_vista()
 	var antes := Time.get_ticks_usec()
 	mundo.rutas.avanzar(tanque.position, atmosfera)
@@ -360,6 +378,33 @@ func _process(delta: float) -> void:
 			asegurado[clave] += int(botin[clave] * 0.5)
 			botin[clave] = 0
 		_terminar("VEHÍCULO DESTRUIDO", "Perdiste la mitad de lo que no habías asegurado.", false)
+
+# Las marcas del suelo salen al cambiar de objetivo o si llevas rato sin acercarte.
+func _guiar(delta: float) -> void:
+	var destino := meta()
+	guia.avanzar(delta, tanque.position, destino)
+	pista = maxf(0.0, pista - delta)
+	if destino.distance_to(_objetivo) > 200.0:
+		_objetivo = destino
+		_cerca = INF
+		pista = 10.0
+	if guia.largo < _cerca - 60.0:
+		_cerca = guia.largo
+		_perdido = 0.0
+	else:
+		_perdido += delta
+	if _perdido > 9.0 and marea.activas() < 120:
+		_perdido = 0.0
+		_cerca = guia.largo
+		pista = 7.0
+	# La grieta se oye latir antes de verla.
+	_corazon += delta
+	if _corazon > 0.1:
+		_corazon = 0.0
+		for g in grietas(0):
+			var lejos: float = tanque.position.distance_to(g.p)
+			if lejos < 1500.0 and fposmod(tiempo + g.p.x * 0.01, 1.7) < 0.1:
+				sonido("latido", lerpf(-1.0, -22.0, lejos / 1500.0))
 
 func _medir_vista() -> void:
 	var medida := get_viewport_rect().size / zoom
@@ -532,7 +577,8 @@ func _recoger_caidos() -> void:
 		if explosion.z > 0.0 and p.distance_to(Vector2(explosion.x, explosion.y)) < explosion.z:
 			# La onda los lanza por los aires.
 			empuje = (p - Vector2(explosion.x, explosion.y)).normalized() * randf_range(55.0, 120.0)
-		marea.dejar_cuerpo(c, empuje)
+		if not _tragado(p):
+			marea.dejar_cuerpo(c, empuje)
 		if sangre < 10:
 			sangre += 1
 			humo.soltar(p, lejos.normalized() * 90.0, 8.0, 40.0, 0.4, Color(0.25, 0.05, 0.06, 0.6))
@@ -542,6 +588,13 @@ func _recoger_caidos() -> void:
 		sonido("muerte", -9.0)
 	marea.caidos.clear()
 	explosion = Vector3.ZERO
+
+# Lo que muere sobre una grieta viva se hunde en ella: así nunca queda enterrada.
+func _tragado(p: Vector2) -> bool:
+	for o in especiales:
+		if o.tipo == "grieta" and o.vivo and p.distance_squared_to(o.p) < 52000.0:
+			return true
+	return false
 
 func cayo_coloso(donde: Vector2, manada: int) -> void:
 	manadas.descabezar(manada)
@@ -558,6 +611,7 @@ func cayo_coloso(donde: Vector2, manada: int) -> void:
 
 func _armas(delta: float) -> void:
 	var v: Dictionary = tanque.v
+	mandos.reversa = tanque.reversa
 	mandos.recarga = 1.0 - tanque.recarga / float(v.recarga)
 	mandos.tiro = maxf(0.2 if mandos.fuego else 0.0, mandos.tiro - delta)
 	if mandos.tiro <= 0.0:
@@ -708,6 +762,8 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool) -> void:
 func romper(o: Dictionary) -> void:
 	if not o.vivo or terminado:
 		return
+	if mundo.corta_paso(o):
+		guia.abrir(o)
 	mundo.derribar(o)
 	mapa.roto(o)
 	atmosfera.cambio(o.p)
@@ -747,7 +803,7 @@ func romper(o: Dictionary) -> void:
 			explotar(o.p, 460.0, 400.0, true)
 			# Sin su grieta, lo que salió de ella se desploma.
 			ondas.append({"p": o.p, "r": 60.0, "tope": 1700.0 if o.grupo == 1 and grietas(1).is_empty() else 1050.0})
-			atmosfera.destello(o.p, 1200.0, Color(0.55, 0.95, 0.75, 0.8), 1.3)
+			atmosfera.destello(o.p, 1300.0, Color(0.85, 0.16, 0.62, 0.9), 1.3)
 			sonido("rugido", 0.0, 0.5)
 			botin.creditos += 150
 			botin.aleacion += 10
@@ -910,12 +966,17 @@ func _arder(delta: float) -> void:
 			fuego.soltar(f.p, Vector2(randf_range(-120, 160), -randf_range(60, 260)), randf_range(2.5, 4.5), -1.0, randf_range(0.8, 2.0), Color(1.0, 0.6, 0.25), fuego.BRILLO)
 
 func _dibujar_avisos() -> void:
+	_dibujar_pista()
 	for o in obuses:
-		avisos.draw_arc(o.p, 60.0, 0.0, TAU, 28, Color(Estilo.SODIO, 0.35), 3.0)
+		# El aro se cierra: cuando llega al centro, cae.
+		var falta: float = clampf(o.t / 1.6, 0.0, 1.0)
+		avisos.draw_arc(o.p, 16.0 + 90.0 * falta, 0.0, TAU, 28, Color(Estilo.SODIO, 0.65 - 0.4 * falta), 3.5)
+		avisos.draw_line(o.p - Vector2(9, 0), o.p + Vector2(9, 0), Color(Estilo.SODIO, 0.6), 3.0)
+		avisos.draw_line(o.p - Vector2(0, 9), o.p + Vector2(0, 9), Color(Estilo.SODIO, 0.6), 3.0)
 	for o in ondas:
 		var gasto: float = 1.0 - o.r / o.tope
-		avisos.draw_arc(o.p, o.r, 0.0, TAU, 72, Color(0.70, 0.95, 0.82, 0.34 * gasto), 14.0)
-		avisos.draw_arc(o.p, o.r * 0.94, 0.0, TAU, 72, Color(0.70, 0.95, 0.82, 0.14 * gasto), 34.0)
+		avisos.draw_arc(o.p, o.r, 0.0, TAU, 72, Color(1.0, 0.30, 0.55, 0.40 * gasto), 14.0)
+		avisos.draw_arc(o.p, o.r * 0.94, 0.0, TAU, 72, Color(0.62, 0.25, 1.0, 0.18 * gasto), 34.0)
 	for o in ojos:
 		var alfa := minf(1.0, o.t * 2.6) * (0.75 + 0.25 * sin(o.t * 30.0 + o.p.x))
 		for lado: float in [-1.0, 1.0]:
@@ -924,10 +985,60 @@ func _dibujar_avisos() -> void:
 	_dibujar_frente()
 	_dibujar_mira()
 	if mandos.marcando:
-		var donde: Vector2 = tanque.position + mandos.marca
-		avisos.draw_circle(donde, 300.0, Color(Estilo.SODIO, 0.12))
-		avisos.draw_arc(donde, 300.0, 0.0, TAU, 56, Estilo.SODIO, 4.0)
-		avisos.draw_line(tanque.position, donde, Color(Estilo.SODIO, 0.4), 3.0)
+		_mira_artilleria(tanque.position + mandos.marca)
+
+func _raya(a: Vector2, b: Vector2, color: Color, ancho: float = 3.6) -> void:
+	# Filo oscuro debajo: se lee igual sobre barro, luz o sangre.
+	avisos.draw_line(a, b, Color(0.02, 0.03, 0.03, color.a * 0.7), ancho + 3.6)
+	avisos.draw_line(a, b, color, ancho)
+
+func _arco(p: Vector2, r: float, a: float, b: float, color: Color, ancho: float = 3.6) -> void:
+	var pasos := maxi(4, int(absf(b - a) * 9.0))
+	avisos.draw_arc(p, r, a, b, pasos, Color(0.02, 0.03, 0.03, color.a * 0.7), ancho + 3.6)
+	avisos.draw_arc(p, r, a, b, pasos, color, ancho)
+
+# Zona de la salva: aro partido, puntas que giran hacia dentro y la distancia.
+func _mira_artilleria(donde: Vector2) -> void:
+	var valida: bool = mandos.marca.length() > 90.0
+	var color := Color(Estilo.SODIO, 1.0 if valida else 0.45)
+	avisos.draw_circle(donde, 300.0, Color(Estilo.SODIO, 0.09))
+	for i in 12:
+		_arco(donde, 300.0, i * TAU / 12.0 + 0.06, (i + 1) * TAU / 12.0 - 0.06, color, 4.0)
+	for i in 4:
+		var d := Vector2.from_angle(tiempo * 0.7 + i * PI / 2.0)
+		var p := donde + d * (268.0 + 10.0 * sin(tiempo * 6.0))
+		avisos.draw_colored_polygon(PackedVector2Array([p - d * 34.0, p + d.orthogonal() * 16.0, p - d.orthogonal() * 16.0]), color)
+	for i in 4:
+		var d := Vector2.from_angle(i * PI / 2.0)
+		_raya(donde + d * 20.0, donde + d * 58.0, color)
+	avisos.draw_circle(donde, 6.0, color)
+	avisos.draw_dashed_line(tanque.position, donde, Color(Estilo.SODIO, 0.35), 3.0, 18.0)
+	_letrero(donde + Vector2(0, 345), "SUELTA PARA PEDIR" if valida else "ARRASTRA AL OBJETIVO", color)
+
+func _letrero(p: Vector2, letra: String, color: Color) -> void:
+	var fuente := ThemeDB.fallback_font
+	avisos.draw_string_outline(fuente, p + Vector2(-200, 0), letra, HORIZONTAL_ALIGNMENT_CENTER, 400, 26, 8, Color(0.02, 0.03, 0.03, color.a * 0.8))
+	avisos.draw_string(fuente, p + Vector2(-200, 0), letra, HORIZONTAL_ALIGNMENT_CENTER, 400, 26, color)
+
+# Galones verdes sobre el suelo, que corren hacia el objetivo.
+func _dibujar_pista() -> void:
+	if pista <= 0.0 or guia.senda.size() < 2:
+		return
+	var fuerza := minf(1.0, pista * 0.7)
+	var corre := fposmod(tiempo * 90.0, 95.0)
+	for i in 10:
+		var lejos := 300.0 + i * 95.0 + corre
+		if lejos > guia.largo - 120.0:
+			break
+		var dato: Array = guia.punto(lejos)
+		if dato.is_empty():
+			break
+		var p: Vector2 = dato[0]
+		var d: Vector2 = dato[1]
+		var alfa := fuerza * clampf((lejos - 300.0) / 90.0, 0.0, 1.0) * clampf((1250.0 - lejos) / 500.0, 0.0, 1.0) * 0.85
+		var forma := PackedVector2Array([p - d * 18.0 + d.orthogonal() * 24.0, p + d * 4.0, p - d * 18.0 - d.orthogonal() * 24.0])
+		avisos.draw_polyline(forma, Color(0.02, 0.05, 0.0, alfa * 0.6), 13.0)
+		avisos.draw_polyline(forma, Color(Estilo.RUTA, alfa), 7.0)
 
 # Galón delante del casco: hacia dónde avanzas, aunque la torreta mire a otro lado.
 func _dibujar_frente() -> void:
@@ -940,24 +1051,60 @@ func _dibujar_frente() -> void:
 		var punta: Vector2 = tanque.position + d * (112.0 + i * 15.0)
 		avisos.draw_polyline(PackedVector2Array([punta - d * 13.0 + lado * 19.0, punta, punta - d * 13.0 - lado * 19.0]), Color(color, 0.80 - i * 0.24), 5.0)
 
-# Mira con el radio de la explosión; el punto es adonde apunta el cañón de verdad.
+# Retícula de visor militar. Los soportes marcan hasta dónde llega la explosión, el
+# rombo es adonde apunta el cañón de verdad y todo encaja cuando está alineado.
 func _dibujar_mira() -> void:
 	var activa: bool = sin_apuntar < 3.0 or mandos.fuego
-	var alfa := 0.95 if activa else 0.32
+	var alfa := 1.0 if activa else 0.38
 	var donde: Vector2 = tanque.position + punteria
-	var real: Vector2 = tanque.position + tanque.mira() * punteria.length()
+	var lejos := punteria.length()
+	var real: Vector2 = tanque.position + tanque.mira() * lejos
 	var lista: bool = tanque.recarga <= 0.0
-	var color := Color(Estilo.HUESO if lista else Estilo.GRIS, alfa)
+	var alineada: bool = tanque.alineada(punteria, 0.09)
+	if cuadros % 5 == 0:
+		_blanco = marea.cercana(donde, float(tanque.v.radio) * 0.6) != Vector2.INF
+	var color := Color(Color("ff5a3c") if _blanco and activa else Estilo.HUESO, alfa)
+	var tenue := Color(color, alfa * 0.8)
 	var radio := float(tanque.v.radio) * 0.62
 	if activa:
-		avisos.draw_circle(donde, radio, Color(Estilo.SODIO, 0.06))
-		avisos.draw_dashed_line(tanque.boca() + tanque.mira() * 14.0, real - tanque.mira() * 24.0, Color(1, 1, 1, 0.20), 2.5, 16.0)
+		avisos.draw_dashed_line(tanque.boca() + tanque.mira() * 14.0, real - tanque.mira() * 30.0, Color(1, 1, 1, 0.22), 2.5, 16.0)
+	# Soportes de la explosión; al terminar la recarga dan un golpe hacia fuera.
+	_lista_desde = _lista_desde + get_process_delta_time() if lista else 0.0
+	var golpe := 12.0 * maxf(0.0, 1.0 - _lista_desde * 5.0) if lista else 0.0
 	for i in 4:
-		avisos.draw_arc(donde, radio, i * PI / 2.0 + 0.38, (i + 1) * PI / 2.0 - 0.38, 10, color, 3.5)
+		var medio := i * PI / 2.0 + PI / 4.0
+		_arco(donde, radio + golpe, medio - 0.27, medio + 0.27, tenue)
 	if not lista:
 		var parte: float = 1.0 - tanque.recarga / float(tanque.v.recarga)
-		avisos.draw_arc(donde, radio + 9.0, -PI / 2.0, -PI / 2.0 + TAU * parte, 40, Color(Estilo.SODIO, alfa), 4.0)
-	avisos.draw_circle(real, 6.0, Color(Estilo.SODIO if tanque.alineada(punteria, 0.09) else Estilo.GRIS, alfa))
+		for i in 20:
+			if i / 20.0 < parte:
+				avisos.draw_arc(donde, radio + 13.0, -PI / 2.0 + i * TAU / 20.0 + 0.04, -PI / 2.0 + (i + 1) * TAU / 20.0 - 0.04, 4, Color(Estilo.SODIO, alfa), 6.0)
+	if tanque.v.nacion == "Rusia":
+		# Visor soviético: galón central y marcas de deriva a los lados.
+		_raya(donde + Vector2(-17, 20), donde, color, 4.4)
+		_raya(donde + Vector2(17, 20), donde, color, 4.4)
+		for lado: float in [-1.0, 1.0]:
+			for i in 3:
+				var x := lado * (30.0 + i * 15.0)
+				_raya(donde + Vector2(x, 0), donde + Vector2(x, 13.0 if i == 1 else 8.0), tenue, 3.0)
+	else:
+		# Visor estadounidense: cruz abierta con escala de caída.
+		for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP]:
+			_raya(donde + d * 14.0, donde + d * 42.0, color, 3.8)
+		_raya(donde + Vector2(0, 14), donde + Vector2(0, 58), color, 3.8)
+		for i in 3:
+			var y := 24.0 + i * 14.0
+			_raya(donde + Vector2(-11.0 + i * 3.0, y), donde + Vector2(11.0 - i * 3.0, y), tenue, 3.0)
+		avisos.draw_circle(donde, 3.4, color)
+	var k := 8.0
+	if not alineada:
+		var rombo := PackedVector2Array([real + Vector2(0, -k), real + Vector2(k, 0), real + Vector2(0, k), real + Vector2(-k, 0), real + Vector2(0, -k)])
+		avisos.draw_polyline(rombo, Color(0.02, 0.03, 0.03, alfa * 0.7), 7.0)
+		avisos.draw_polyline(rombo, Color(Estilo.SODIO, alfa), 3.4)
+	elif lista and activa:
+		avisos.draw_circle(donde, 5.0, Color(Estilo.SODIO, alfa))
+	if activa:
+		_letrero(donde + Vector2(0, radio + 40.0), "%d m" % roundi(lejos / 25.0), tenue)
 
 # --- Paneles ---
 
@@ -967,7 +1114,19 @@ func _pausar() -> void:
 	if mapa.abierto:
 		_ver_mapa()
 	principal.sonido.motor(-1.0)
-	_mostrar("PAUSA", "Salir ahora cuenta como perder el vehículo.", [["CONTINUAR", _cerrar_panel, true], ["Abandonar", _abandonar, false]])
+	_menu_pausa()
+
+func _menu_pausa() -> void:
+	_mostrar("PAUSA", "Los ajustes cambian al instante. Abandonar cuenta como perder el vehículo.", [["CONTINUAR", _cerrar_panel, true], ["Abandonar la operación", _abandonar, false]],
+		Ajustes.rejilla(principal, 323.0, _reajustar))
+
+func _reajustar() -> void:
+	mandos.al_soltar = principal.datos.disparo == 1
+	mundo.mojar(atmosfera.luz.get_texture())
+	atmosfera.reajustar()
+	_encuadrar(0.0)
+	atmosfera.avanzar(0.0)
+	_menu_pausa()
 
 func _abandonar() -> void:
 	tanque.integridad = 0.0
@@ -977,7 +1136,7 @@ func _cerrar_panel() -> void:
 	panel.visible = false
 	mandos.soltar()
 
-func _mostrar(titulo: String, texto: String, opciones: Array) -> void:
+func _mostrar(titulo: String, texto: String, opciones: Array, extra: Control = null) -> void:
 	mandos.soltar()
 	for hijo in panel.get_children():
 		panel.remove_child(hijo)
@@ -991,6 +1150,8 @@ func _mostrar(titulo: String, texto: String, opciones: Array) -> void:
 	cuerpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cuerpo.custom_minimum_size.x = 660
 	columna.add_child(cuerpo)
+	if extra != null:
+		columna.add_child(extra)
 	for opcion: Array in opciones:
 		columna.add_child(Estilo.boton(opcion[0], opcion[1], opcion[2]))
 	panel.visible = true

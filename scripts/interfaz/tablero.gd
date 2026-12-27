@@ -12,11 +12,12 @@ var _resto := 0.0
 var _alerta := 0.0
 var _peligro := Vector2.ZERO
 var _garras := {}
+var _rumbo := Vector2.RIGHT
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_objetivo = Estilo.texto("", 24)
+	_objetivo = Estilo.texto("", 24, Estilo.RUTA)
 	_x = Mapa.margen(self) + Mapa.LADO + 20.0
 	_objetivo.position = Vector2(_x, 66)
 	add_child(_objetivo)
@@ -90,14 +91,30 @@ func _draw() -> void:
 	draw_rect(Rect2(bajo, Vector2(92, 5)), Color(0, 0, 0, 0.5))
 	draw_rect(Rect2(bajo, Vector2(92.0 * llena, 5)), Color(Estilo.HUESO if t.recarga_mg <= 0.0 else Estilo.ROJO, 0.75))
 	_dibujar_amenazas()
-	# Flecha hacia el objetivo cuando queda fuera de la vista.
-	var meta: Vector2 = op.meta()
-	var lejos: Vector2 = meta - t.position
-	if lejos.length() > 500.0:
-		var base: Vector2 = op.en_pantalla(t.position) + lejos.normalized() * 225.0 * op.zoom
-		var d := lejos.normalized()
-		draw_colored_polygon(PackedVector2Array([base + d * 18.0, base + d.orthogonal() * 10.0, base - d.orthogonal() * 10.0]), Color(Estilo.SODIO, 0.8))
-		draw_string(fuente, base - Vector2(40, -34), "%d m" % roundi(lejos.length() / 25.0), HORIZONTAL_ALIGNMENT_CENTER, 80, 15, Color(Estilo.SODIO, 0.8))
+	_dibujar_flecha()
+
+# Flecha que sigue el camino real, no la línea recta.
+func _dibujar_flecha() -> void:
+	var t: Node2D = op.tanque
+	if op.guia.senda.size() < 2 or op.guia.largo < 420.0:
+		return
+	var dato: Array = op.guia.punto(210.0)
+	if dato.is_empty():
+		return
+	var hacia: Vector2 = (dato[0] - t.position).normalized()
+	_rumbo = _rumbo.slerp(hacia, 0.16).normalized() if _rumbo.dot(hacia) > -0.98 else hacia
+	var d := _rumbo
+	var c: Vector2 = op.en_pantalla(t.position) + d * (245.0 * op.zoom + 4.0 * sin(op.tiempo * 5.0))
+	var forma := PackedVector2Array([c + d * 27.0, c - d * 13.0 + d.orthogonal() * 22.0, c - d * 3.0, c - d * 13.0 - d.orthogonal() * 22.0])
+	var borde := forma.duplicate()
+	borde.append(forma[0])
+	draw_polyline(borde, Color(Estilo.RUTA, 0.20), 16.0)
+	draw_polyline(borde, Color(0.03, 0.06, 0.0, 0.95), 7.0)
+	draw_colored_polygon(forma, Estilo.RUTA)
+	var letra := "%d m" % roundi(op.guia.largo / 25.0)
+	var sitio := c - d * 34.0 + d.orthogonal() * (44.0 if d.x < 0.0 else -44.0) + Vector2(-50, 7)
+	draw_string_outline(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 20, 7, Color(0.03, 0.06, 0.0, 0.9))
+	draw_string(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 20, Estilo.RUTA)
 
 # --- Amenazas fuera de la vista ---
 

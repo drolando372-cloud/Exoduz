@@ -74,6 +74,42 @@ func _soltar_horda(op: Node, centro: Vector2, cuantas: int, ancho: float) -> voi
 	for i in cuantas:
 		op.marea.nacer(centro + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * ancho, 20.0, g)
 
+# La palanca con toques reales: vuelta entera, avance largo con el dedo corrido y reversa.
+func _probar_palanca(op: Node) -> void:
+	_llevar(op, Vector2(3900, 1900), 0.0)
+	op.marea.golpear(op.tanque.position, op.tanque.position, 3000.0, 9999.0, 9000)
+	var c: Vector2 = op.mandos._centro_mover()
+	var giro := 0.0
+	var antes: float = op.tanque.rumbo
+	_toque(1, c + Vector2(100, 0), true)
+	var pasos := 0
+	while absf(giro) < TAU and pasos < 400:
+		pasos += 1
+		_mover_dedo(1, c + Vector2.from_angle(minf(pasos * 0.09, TAU)) * 100.0)
+		await get_tree().process_frame
+		giro += angle_difference(antes, op.tanque.rumbo)
+		antes = op.tanque.rumbo
+		if op.tanque.reversa:
+			print("VUELTA entró reversa en el paso ", pasos)
+			break
+	print("VUELTA %d grados en %.1f s" % [roundi(rad_to_deg(giro)), pasos / 30.0])
+	await _capturar("palanca")
+	_llevar(op, Vector2(3200, 1900), 0.0)
+	# El pulgar resbala hacia el centro y sube: no debe perder marcha.
+	for i in 120:
+		_mover_dedo(1, c + Vector2(lerpf(190.0, 84.0, i / 120.0), 0))
+		await get_tree().process_frame
+	print("AVANCE marcha=", int(op.tanque.marcha), " de ", op.tanque.v.velocidad)
+	for i in 8:
+		_mover_dedo(1, c + Vector2(lerpf(84.0, -84.0, i / 7.0), 0))
+		await get_tree().process_frame
+	for i in 110:
+		await get_tree().process_frame
+	print("REVERSA marcha=", int(op.tanque.marcha), " reversa=", op.tanque.reversa, " rumbo=", snappedf(op.tanque.rumbo, 0.01))
+	await _capturar("reversa")
+	_toque(1, c, false)
+	await get_tree().process_frame
+
 # Vistas de la zona del peaje.
 func _vistazo_zona(op: Node) -> void:
 	await _espera(1.5)
@@ -84,7 +120,22 @@ func _vistazo_zona(op: Node) -> void:
 		op.mandos.mover = toma[3]
 		await _espera(1.6)
 		await _capturar(toma[0])
+	await _probar_palanca(op)
+	_llevar(op, Vector2(4650, 1900), 0.0)
+	await _espera(1.4)
+	await _capturar("puesto")
+	_llevar(op, Vector2(3500, 2330), 0.0)
+	for o: Dictionary in op.especiales:
+		if o.tipo == "estacion":
+			print("NEON reserva ", o.reserva)
+	await _espera(1.2)
+	await _capturar("taller")
 	var herida: Dictionary = op.grietas(1)[1]
+	op.mandos.marcando = true
+	op.mandos.marca = Vector2(520, -120)
+	await _espera(0.4)
+	await _capturar("mira_artilleria")
+	op.mandos.marcando = false
 	_llevar(op, herida.p + Vector2(-330, 60), 0.0)
 	await _espera(0.45)
 	await _capturar("grieta")
@@ -112,6 +163,23 @@ func _vistazo_zona(op: Node) -> void:
 	op.mandos.fuego = false
 	print("QUEMARROPA ", tiros, " disparos en 10 s, recarga ", op.tanque.v.recarga)
 	await _capturar("quemarropa")
+	_tirar(op, Vector2(430, -160))
+	op.mandos.fuego = false
+	await _espera(2.2)
+	await _capturar("mira")
+	op._pausar()
+	await _espera(0.2)
+	await _capturar("pausa")
+	principal.datos.calidad = 1
+	Ajustes._pasar(principal, "calidad", 4, op._reajustar)
+	principal.datos.luz = 0
+	Ajustes._pasar(principal, "luz", 2, op._reajustar)
+	await _espera(0.2)
+	await _capturar("pausa_brillo")
+	print("PAUSA calidad=", Calidad.nivel, " luz=", principal.datos.luz, " detenido=", op.detenido())
+	principal.datos.luz = 0
+	op._cerrar_panel()
+	await _espera(0.3)
 	op.colosos.nacer(op.tanque.position + Vector2(420, -60), 620.0)
 	_dedo(Vector2(110, 110))
 	await _espera(0.3)

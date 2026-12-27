@@ -8,6 +8,8 @@ const DIRECTO := 8
 const PASOS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(-1, -1), Vector2i(1, -1)]
 const VUELTA: Array[int] = [2, 3, 0, 1, 6, 7, 4, 5]
 var alcance := 40
+# Holgura alrededor de lo sólido: poca para una criatura, mucha para un tanque.
+var margen := 14.0
 var por_cuadro := 420
 var origen := Vector2.ZERO
 var columnas := 0
@@ -39,12 +41,12 @@ func preparar(mundo: Node2D) -> void:
 
 # Suma o resta un objeto alto en la rejilla.
 func pintar(mundo: Node2D, o: Dictionary, valor: int) -> void:
-	var r: float = Vector2(o.m).length() + CELDA
+	var r: float = Vector2(o.m).length() + CELDA + margen
 	var a := Vector2i((o.p - Vector2(r, r) - origen) / CELDA)
 	var b := Vector2i((o.p + Vector2(r, r) - origen) / CELDA)
 	for y in range(maxi(0, a.y), mini(filas, b.y + 1)):
 		for x in range(maxi(0, a.x), mini(columnas, b.x + 1)):
-			if mundo.toca(o, origen + Vector2(x + 0.5, y + 0.5) * CELDA, 14.0):
+			if mundo.toca(o, origen + Vector2(x + 0.5, y + 0.5) * CELDA, margen):
 				var i := y * columnas + x
 				solido[i] = clampi(solido[i] + valor, 0, 250)
 
@@ -77,6 +79,47 @@ func avanzar(objetivo: Vector2, atmosfera: Node) -> void:
 			campo = _nuevo
 			_nuevo = viejo
 		_empezar(objetivo)
+	_expandir(atmosfera)
+
+# Cálculo único: `repartir` devuelve verdadero cuando el campo ya está publicado.
+func empezar(objetivo: Vector2) -> void:
+	_empezar(objetivo)
+
+func repartir(vista: Node) -> bool:
+	_expandir(vista)
+	if _cabeza < _cola.size():
+		return false
+	var viejo := campo
+	campo = _nuevo
+	_nuevo = viejo
+	return true
+
+func _celda(p: Vector2) -> Vector2i:
+	return Vector2i(((p - origen) / CELDA).floor())
+
+# Centro de la celda con ruta más próxima; un tanque pegado al muro queda en celda cerrada.
+func cercana_con_ruta(p: Vector2) -> Vector2:
+	var c := _celda(p)
+	var mejor := Vector2.INF
+	var minimo := INF
+	for y in range(maxi(0, c.y - 3), mini(filas, c.y + 4)):
+		for x in range(maxi(0, c.x - 3), mini(columnas, c.x + 4)):
+			if campo[y * columnas + x] != NADA:
+				var centro := origen + Vector2(x + 0.5, y + 0.5) * CELDA
+				var d := centro.distance_squared_to(p)
+				if d < minimo:
+					minimo = d
+					mejor = centro
+	return mejor
+
+func despejado(a: Vector2, b: Vector2) -> bool:
+	var pasos := ceili(a.distance_to(b) / 26.0)
+	for i in range(1, pasos):
+		if not libre(a.lerp(b, float(i) / pasos)):
+			return false
+	return true
+
+func _expandir(atmosfera: Node) -> void:
 	var hechos := 0
 	while _cabeza < _cola.size() and hechos < por_cuadro:
 		var c := _cola[_cabeza]

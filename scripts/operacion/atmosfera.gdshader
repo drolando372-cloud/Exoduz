@@ -55,6 +55,9 @@ void fragment() {
 
 	// La niebla deja pasar resplandores aunque no se vea de dónde vienen.
 	color += l * (0.055 + 0.10 * jirones) * (1.0 - ve);
+	// Lo que no es luz de lámpara (grieta, neón) tiñe la niebla con su propio color.
+	float vivo_color = (max(l.r, max(l.g, l.b)) - min(l.r, min(l.g, l.b))) / max(max(l.r, max(l.g, l.b)), 0.01);
+	color += l * smoothstep(0.70, 0.95, vivo_color) * (0.10 + 0.10 * jirones);
 	color += l * l * 0.028;
 	if (agua > 0.5) {
 		float gota = texture(lluvia, mundo / 620.0 + vec2(tiempo * 0.45, -tiempo * 2.3)).r;

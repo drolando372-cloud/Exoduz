@@ -1,8 +1,9 @@
 extends Node
 
-const NOMBRES := ["canon_t34", "canon_m4", "cinta", "aullido", "taller", "ametralladora", "explosion", "chasquidos", "muerte", "rugido", "sirena", "golpe", "radio", "recarga", "chillido", "arranque"]
+const NOMBRES := ["canon_t34", "canon_m4", "cinta", "aullido", "taller", "ametralladora", "explosion", "chasquidos", "muerte", "rugido", "sirena", "golpe", "radio", "recarga", "chillido", "arranque", "latido"]
 # Milisegundos mínimos entre dos repeticiones del mismo sonido.
 const PAUSA := {"taller": 900, "ametralladora": 60, "muerte": 70, "golpe": 160, "explosion": 90, "chasquidos": 900, "chillido": 700}
+const NIVEL := [-80.0, 0.0, -9.0, -18.0]
 var activo := true
 var _sonidos := {}
 var _voces: Array[AudioStreamPlayer] = []
@@ -33,9 +34,11 @@ func _voz() -> AudioStreamPlayer:
 	add_child(voz)
 	return voz
 
-func activar(valor: bool) -> void:
-	activo = valor
-	AudioServer.set_bus_mute(0, not valor)
+# 0 apagado, 1 alto, 2 medio, 3 bajo.
+func activar(nivel: int) -> void:
+	activo = nivel != 0
+	AudioServer.set_bus_mute(0, not activo)
+	AudioServer.set_bus_volume_db(0, NIVEL[clampi(nivel, 0, 3)])
 
 func tocar(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> void:
 	var ahora := Time.get_ticks_msec()

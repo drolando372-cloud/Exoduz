@@ -219,7 +219,7 @@ func _levantar() -> void:
 func luces() -> Array:
 	var lista := []
 	for clave: String in ["puesto_1", "puesto_2"]:
-		lista.append([Vector2(datos[clave][0], datos[clave][1]), 900.0, Color(1.0, 0.70, 0.36), 0.62, 1.0, clave])
+		lista.append([Vector2(datos[clave][0], datos[clave][1]), 900.0, Color(0.22, 0.74, 1.0), 0.62, 1.0, clave])
 	lista.append([Vector2(datos.generador[0], datos.generador[1]), 1050.0, Color(1.0, 0.66, 0.34), 0.0, 0.0, "generador"])
 	return lista
 
@@ -231,10 +231,10 @@ func alcance_puesto() -> float:
 	return 640.0
 
 func _plano_base(imagen: Image) -> void:
-	_franja_plano(imagen, Rect2(0.0, y0, largo, y1 - y0), Color(0.17, 0.165, 0.14))
+	_franja_plano(imagen, Rect2(0.0, y0, largo, y1 - y0), CAMPO)
 	for patio in patios:
-		_franja_plano(imagen, Rect2(patio.x0, patio.y0, patio.x1 - patio.x0, patio.y1 - patio.y0), Color(0.23, 0.225, 0.21))
-	_franja_plano(imagen, Rect2(0.0, centro - VIA, largo, VIA * 2.0), Color(0.29, 0.295, 0.30))
+		_franja_plano(imagen, Rect2(patio.x0, patio.y0, patio.x1 - patio.x0, patio.y1 - patio.y0), LOSA)
+	_via_plano(imagen, Rect2(0.0, centro - VIA, largo, VIA * 2.0), true)
 
 func en_asfalto(p: Vector2) -> bool:
 	return absf(p.y - centro) < VIA or p.y < y0 or p.y > y1
@@ -400,22 +400,39 @@ func _esquinas(p: Vector2, giro: float, medio: Vector2) -> PackedVector2Array:
 	var ey := Vector2(-eje.y, eje.x) * medio.y
 	return PackedVector2Array([p - ex - ey, p + ex - ey, p + ex + ey, p - ex + ey])
 
-# --- Plano del sector para el minimapa, a 25 unidades por punto ---
+# --- Plano táctico para el minimapa, a 12,5 unidades por punto ---
 
-const PLANO := 25.0
-const TINTAS := {"contenedor": Color(0.40, 0.33, 0.26), "cisterna": Color(0.36, 0.34, 0.28), "camion": Color(0.34, 0.36, 0.27), "muro": Color(0.62, 0.60, 0.53), "muro_roto": Color(0.60, 0.42, 0.27), "caseta": Color(0.50, 0.46, 0.40), "garita": Color(0.50, 0.44, 0.38), "oficina": Color(0.47, 0.46, 0.43), "subestacion": Color(0.45, 0.46, 0.45), "torre": Color(0.62, 0.52, 0.34), "pilar": Color(0.55, 0.54, 0.50)}
+const PLANO := 12.5
+const MASA := Color(0.62, 0.64, 0.59)
+const CHICO := Color(0.50, 0.53, 0.50)
+const TINTAS := {"contenedor": MASA, "cisterna": CHICO, "camion": CHICO, "muro": Color(0.90, 0.89, 0.83), "muro_roto": Color(0.86, 0.60, 0.34), "caseta": MASA, "garita": MASA, "oficina": MASA, "subestacion": MASA, "torre": Color(0.74, 0.70, 0.58), "pilar": Color(0.80, 0.80, 0.75)}
+
+const CAMPO := Color(0.135, 0.175, 0.16)
+const LOSA := Color(0.235, 0.29, 0.285)
+const FIRME := Color(0.40, 0.455, 0.475)
+
+# Carretera con bordes claros y su línea central.
+func _via_plano(imagen: Image, r: Rect2, linea: bool) -> void:
+	_franja_plano(imagen, r, FIRME.lightened(0.16))
+	var acostada := r.size.x > r.size.y
+	_franja_plano(imagen, r.grow_individual(0.0, -26.0, 0.0, -26.0) if acostada else r.grow_individual(-26.0, 0.0, -26.0, 0.0), FIRME)
+	if linea and acostada:
+		var x := r.position.x
+		while x < r.end.x:
+			_franja_plano(imagen, Rect2(x, r.get_center().y - 10.0, minf(110.0, r.end.x - x), 20.0), Color(0.82, 0.85, 0.80))
+			x += 210.0
 
 func _franja_plano(imagen: Image, r: Rect2, color: Color) -> void:
 	imagen.fill_rect(Rect2i(Vector2i(((r.position - zona.position) / PLANO).floor()), Vector2i((r.size / PLANO).ceil())), color)
 
 func plano() -> Image:
 	var imagen := Image.create(int(zona.size.x / PLANO), int(zona.size.y / PLANO), false, Image.FORMAT_RGB8)
-	imagen.fill(Color(0.03, 0.035, 0.04))
+	imagen.fill(Color(0.055, 0.07, 0.075))
 	_plano_base(imagen)
 	for i in range(0, _bordes.size(), 2):
 		var a := _bordes[i]
 		var b := _bordes[i + 1]
-		_franja_plano(imagen, Rect2(minf(a.x, b.x), minf(a.y, b.y), maxf(absf(a.x - b.x), PLANO * 1.5), maxf(absf(a.y - b.y), PLANO * 1.5)), TINTAS.muro)
+		_franja_plano(imagen, Rect2(minf(a.x, b.x), minf(a.y, b.y), maxf(absf(a.x - b.x), 42.0), maxf(absf(a.y - b.y), 42.0)), TINTAS.muro)
 	for o in objetos:
 		if TINTAS.has(o.tipo):
 			en_plano(imagen, o, TINTAS[o.tipo])
@@ -478,6 +495,8 @@ func toca(o: Dictionary, p: Vector2, radio: float) -> bool:
 # Material de suelo mojado; en calidad baja se dibuja la textura tal cual.
 func mojar(luz: Texture2D) -> void:
 	if Calidad.v("agua") < 1.0:
+		suelo.material = null
+		pisos.material = null
 		return
 	var pintura := ShaderMaterial.new()
 	pintura.shader = load("res://scripts/operacion/suelo.gdshader")

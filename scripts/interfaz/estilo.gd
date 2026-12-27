@@ -4,6 +4,10 @@ const SODIO := Color("e8a33d")
 const HUESO := Color("d9d6c8")
 const GRIS := Color("8d9694")
 const ROJO := Color("c2402f")
+# Un color, un significado: camino, ayuda con energía y grieta viva.
+const RUTA := Color("c6ff2e")
+const NEON := Color("35e0ff")
+const BRECHA := Color("ff2a5e")
 
 static func caja(fondo: Color, borde: Color, ancho: int = 2) -> StyleBoxFlat:
 	var estilo := StyleBoxFlat.new()

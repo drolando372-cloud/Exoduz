@@ -19,7 +19,7 @@
  "blindaje": 0.16,
  "velocidad": 200,
  "aceleracion": 112,
- "giro": 1.5,
+ "giro": 1.75,
  "giro_torreta": 2.7,
  "embestida": 55,
  "calibre": "76 mm",
@@ -39,6 +39,6 @@
  "mg_cinta": 140,
  "mg_recarga": 3.4,
  "freno": 270,
- "inercia_giro": 4.2,
+ "inercia_giro": 5.2,
  "tarjeta": "tarjeta_m4"
 }

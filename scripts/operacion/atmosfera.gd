@@ -2,6 +2,7 @@
 # Tres imágenes pequeñas (mundo, luz y visión) se unen al final en pantalla.
 extends Node
 
+const Brillos := preload("res://scripts/operacion/brillos.gd")
 const RAYOS := 180
 const PASO := TAU / RAYOS
 const CELDA := 50.0
@@ -120,9 +121,10 @@ func preparar() -> void:
 		_foco(l[0], l[1], l[2], l[3], l[4], l[5])
 	for o: Dictionary in op.mundo.objetos:
 		if o.tipo == "estacion":
-			_foco(o.p, 520.0, Color(0.55, 0.80, 1.0), 0.55, 0.8, "estacion", o)
+			_foco(o.p, 560.0, Color(0.14, 0.72, 1.0), 0.85, 0.8, "estacion", o)
 		elif o.tipo == "grieta":
-			_foco(o.p, 620.0, Color(0.72, 0.70, 0.46), 0.46, 0.0, "grieta", o)
+			_foco(o.p, 980.0, Color(0.42, 0.13, 0.95), 0.62, 0.0, "grieta", o)
+			_foco(o.p, 480.0, Color(1.0, 0.10, 0.20), 0.92, 0.35, "grieta", o)
 	_meta = rayos(op.tanque.position, alcance, true)
 	_muro = _meta.duplicate()
 	revelar(op.tanque.position, 700.0)
@@ -137,6 +139,14 @@ func medir() -> void:
 	luz.size = Vector2i((ventana * Calidad.v("luz")).max(Vector2(64, 64)))
 	vision.size = Vector2i((ventana * 0.22).max(Vector2(64, 64)))
 	_tinta.set_shader_parameter("agua", Calidad.v("agua"))
+
+# Un ajuste cambió en la pausa: tamaños nuevos y sombras otra vez.
+func reajustar() -> void:
+	medir()
+	for f in focos:
+		f.hecha = false
+		if Calidad.v("sombras") < 1.0:
+			f.malla = {}
 
 func encuadrar(centro: Vector2, zoom: float) -> void:
 	var pantalla := velo.get_viewport_rect().size
@@ -350,9 +360,12 @@ func _alumbrar(delta: float) -> void:
 	for f in focos:
 		match f.clave:
 			"grieta":
-				f.e = (f.base * (0.8 + 0.2 * sin(t * 2.3))) if f.o.vivo else 0.0
+				# Late con las venas: el resplandor atraviesa la niebla.
+				f.e = f.base * (0.55 + 0.55 * Brillos.latido(t + f.p.x * 0.01)) if f.o.vivo else 0.0
+				if not f.o.vivo:
+					f.ve = 0.0
 			"estacion":
-				f.e = f.base if f.o.reserva > 0.0 else 0.14
+				f.e = f.base * Brillos.energia(f.o.reserva, t)
 			"generador":
 				var encendido: bool = op.fase >= op.Fase.CALMA
 				f.e = move_toward(f.e, (0.72 + 0.06 * sin(t * 21.0)) if encendido else 0.0, delta * 1.5)

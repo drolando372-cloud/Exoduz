@@ -79,7 +79,7 @@ func _sembrar() -> void:
 				_poner(["arbusto_0", "arbusto_1", "tocon"][azar.randi() % 3], cerca, azar.randf() * TAU)
 
 func luces() -> Array:
-	var lista := [[_v(datos.puesto_1), 820.0, Color(1.0, 0.70, 0.36), 0.62, 1.0, "puesto_1"]]
+	var lista := [[_v(datos.puesto_1), 820.0, Color(0.22, 0.74, 1.0), 0.62, 1.0, "puesto_1"]]
 	for l: Array in datos.luces:
 		lista.append([_v(l), float(l[2]), Color(1.0, 0.70, 0.36), 0.50, 0.9, "farola"])
 	return lista
@@ -91,11 +91,11 @@ func alcance_puesto() -> float:
 	return 330.0
 
 func _plano_base(imagen: Image) -> void:
-	_franja_plano(imagen, zona, Color(0.17, 0.165, 0.14))
+	_franja_plano(imagen, zona, CAMPO)
 	for r in losas:
-		_franja_plano(imagen, r, Color(0.23, 0.225, 0.21))
+		_franja_plano(imagen, r, LOSA)
 	for via in vias:
-		_franja_plano(imagen, _cinta(via), Color(0.29, 0.295, 0.30))
+		_via_plano(imagen, _cinta(via), via.linea)
 
 func _cinta(via: Dictionary) -> Rect2:
 	var ancho := Vector2(0, via.medio) if via.a.y == via.b.y else Vector2(via.medio, 0)
