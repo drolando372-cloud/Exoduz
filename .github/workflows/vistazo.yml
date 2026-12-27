@@ -29,7 +29,7 @@ jobs:
           correr() { timeout 420 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution $2 --fixed-fps 30 -- --prueba $3 2>&1 | tee /tmp/c/registro_$1.txt || true; for f in pruebas/*.jpg; do mv $f /tmp/c/$1_$(basename $f); done; }
           correr z 1600x720 "--zona --vistazo --calidad=2"
           correr n1 960x432 "--zona --calidad=0"
-          correr n2 960x432 "--calidad=0"
+          correr n2 960x432 "--zona --m4 --calidad=0"
       - name: Publicar capturas
         if: always()
         run: |

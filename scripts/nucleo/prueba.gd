@@ -84,6 +84,13 @@ func _vistazo_zona(op: Node) -> void:
 		op.mandos.mover = toma[3]
 		await _espera(1.6)
 		await _capturar(toma[0])
+	var herida: Dictionary = op.grietas(1)[1]
+	_llevar(op, herida.p + Vector2(-330, 60), 0.0)
+	await _espera(0.45)
+	await _capturar("grieta")
+	op.romper(herida)
+	await _espera(3.0)
+	await _capturar("sellada")
 	# La horda tiene que rodear el patio para llegar.
 	_llevar(op, Vector2(3150, 1750), -PI / 2.0)
 	op.mandos.mover = Vector2.ZERO

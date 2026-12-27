@@ -122,7 +122,7 @@ func preparar() -> void:
 		if o.tipo == "estacion":
 			_foco(o.p, 520.0, Color(0.55, 0.80, 1.0), 0.55, 0.8, "estacion", o)
 		elif o.tipo == "grieta":
-			_foco(o.p, 700.0, Color(0.36, 0.86, 0.62), 0.6, 0.0, "grieta", o)
+			_foco(o.p, 620.0, Color(0.72, 0.70, 0.46), 0.46, 0.0, "grieta", o)
 	_meta = rayos(op.tanque.position, alcance, true)
 	_muro = _meta.duplicate()
 	revelar(op.tanque.position, 700.0)
