@@ -8,13 +8,13 @@ const MANADAS := 64
 const DATO := 12
 enum { DUERME, RODEA, ATACA, VAGA }
 # La hoja: cuadros del paso, y dónde empiezan ataque, sueño y muerte.
-const PASOS := 8
-const ZARPA := 8
-const SUENO := 12
-const CUERPO := 14
-const FILAS := 4.0
+const PASOS := 16
+const ZARPA := 16
+const SUENO := 20
+const CUERPO := 22
+const FILAS := 6.0
 # Lo que avanza el cuerpo en un ciclo entero: así la mano apoyada no patina.
-const ZANCADA := 70.0
+const ZANCADA := 66.8
 
 var cantidad := 0
 var pos := PackedVector2Array()

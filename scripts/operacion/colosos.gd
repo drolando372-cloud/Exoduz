@@ -19,9 +19,9 @@ const DANO := 90.0
 const ROCE := 26.0
 # Como mucho dos encima a la vez: los demás esperan su turno.
 const TURNOS := 2
-const PASOS := 8
+const PASOS := 16
 # Lo que avanza en un ciclo del paso. Cargando galopa: cada zancada cubre más.
-const ZANCADA := 90.0
+const ZANCADA := 82.4
 const GALOPE := 190.0
 const SAVIA := Color(0.16, 0.30, 0.06)
 var op: Node
@@ -456,12 +456,12 @@ func _draw() -> void:
 		var trozo := _cuadro(c)
 		# Va a ras de suelo: mancha ancha debajo y la silueta apenas corrida. Lejos, flotaría.
 		draw_set_transform(c.p, c.g, Vector2.ONE)
-		draw_texture_rect(mancha, Rect2(-lado * Vector2(0.62, 0.60), lado * Vector2(1.24, 1.20)), false, Color(0, 0, 0, 0.75))
+		draw_texture_rect(mancha, Rect2(-lado * 0.74, lado * 1.48), false, Color(0, 0, 0, 0.75))
 		draw_set_transform(c.p + Vector2(3, 5), c.g, Vector2.ONE * 1.02)
 		draw_texture_rect_region(_tex, Rect2(-lado * 0.5, lado), trozo, Color(0, 0, 0, 0.5))
 		# Respira aunque no camine.
 		draw_set_transform(c.p, c.g, Vector2(1.0, 1.0 + 0.018 * sin(c.aire)))
-		var tinte := Color.WHITE.lerp(Color(1.05, 1.3, 0.85), c.luz)
+		var tinte := Color(0.88, 0.87, 0.85).lerp(Color(1.05, 1.3, 0.85), c.luz)
 		if c.fase == "anuncia":
 			tinte = tinte.lerp(Color(0.86, 1.08, 0.74), 0.5 + 0.3 * sin(c.t * 22.0))
 		elif c.fase == "embiste":
