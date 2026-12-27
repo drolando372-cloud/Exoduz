@@ -81,6 +81,8 @@ var rodadas: Array[PackedVector2Array] = []
 var puesto := Vector2.INF
 var nidos: Array[Dictionary] = []
 var huellas: Array[Vector3] = []
+# Donde un Coloso apoyó su peso.
+var pisotones: Array[Vector3] = []
 var vista := Rect2()
 # Punto de fuga de la inclinación: el centro de la cámara.
 var ojo := Vector2.ZERO
@@ -560,6 +562,11 @@ func pisar(donde: Vector2, giro: float) -> void:
 		huellas.pop_front()
 	huellas.append(Vector3(donde.x, donde.y, giro))
 
+func hundir(donde: Vector2, giro: float) -> void:
+	if pisotones.size() > 70:
+		pisotones.pop_front()
+	pisotones.append(Vector3(donde.x, donde.y, giro))
+
 # --- Choques ---
 
 func ajustar(p: Vector2, radio: float) -> Vector2:
@@ -648,6 +655,12 @@ func _dibujar_huellas() -> void:
 		for lado: float in [-31.0, 31.0]:
 			pisos.draw_rect(Rect2(-13.0, lado - 7.0, 9.0, 14.0), tinta)
 			pisos.draw_rect(Rect2(2.0, lado - 7.0, 9.0, 14.0), tinta)
+	var hueco := Datos.arte("luz")
+	for i in pisotones.size():
+		var h := pisotones[i]
+		if r.has_point(Vector2(h.x, h.y)):
+			pisos.draw_set_transform(Vector2(h.x, h.y), h.z, Vector2.ONE)
+			pisos.draw_texture_rect(hueco, Rect2(-27.0, -20.0, 54.0, 40.0), false, Color(0.02, 0.02, 0.015, 0.8 * minf(1.0, (i + 8.0) / 40.0)))
 	pisos.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _imagen(textura: Texture2D, donde: Vector2, giro: float, tamano: Vector2, color: Color = Color.WHITE) -> void:

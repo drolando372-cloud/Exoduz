@@ -83,8 +83,9 @@ func _centro_artilleria() -> Vector2:
 	var vista := get_viewport_rect().size
 	return Vector2(vista.x - 118.0, vista.y * 0.36)
 
+# Por encima de la placa de radio: más abajo taparía el retrato de quien habla.
 func _centro_motor() -> Vector2:
-	return _centro_mover() + Vector2(202.0, 70.0)
+	return _centro_mover() + Vector2(154.0, -112.0)
 
 # La fila de la escuadra, encima de la palanca: 0 cambia de vehículo y 1 a 3 son las órdenes.
 func _centro_escuadra(cual: int) -> Vector2:

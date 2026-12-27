@@ -5,7 +5,7 @@ extends RefCounted
 enum Orden { SIGUE, DEFIENDE, ATACA }
 const Guia := preload("res://scripts/operacion/guia.gd")
 # Más allá se pierde en la niebla: suelta lo que hacía y vuelve contigo.
-const CORREA := 1450.0
+const CORREA := 1250.0
 # Una tripulación novata tarda más en disparar y apunta algo peor que tú.
 const CALMA := 1.6
 const PULSO := 0.05
@@ -94,7 +94,7 @@ func avanzar(delta: float) -> void:
 func _cumplir(delta: float) -> void:
 	var lejos: float = t.position.distance_to(op.tanque.position)
 	if orden == Orden.SIGUE:
-		if lejos > 1900.0 and not op.vista.grow(150.0).has_point(t.position):
+		if lejos > 1700.0 and not op.vista.grow(150.0).has_point(t.position):
 			_alcanzar()
 		return
 	if lejos > CORREA:
@@ -105,7 +105,7 @@ func _cumplir(delta: float) -> void:
 	if presa.is_empty():
 		# Un lugar sin nada que perseguir: lo limpia y vuelve.
 		_limpia = _limpia + delta if _blanco == Vector2.INF and t.position.distance_to(sitio) < 420.0 else 0.0
-		if _limpia > 4.0:
+		if _limpia > 2.5:
 			_volver("")
 		return
 	sitio = presa.p
@@ -125,8 +125,9 @@ func _anotar_rastro() -> void:
 			_rastro.remove_at(0)
 
 func _alcanzar() -> void:
+	var ahora: float = t.position.distance_to(op.tanque.position)
 	for i in range(_rastro.size() - 1, -1, -1):
-		if not op.vista.grow(150.0).has_point(_rastro[i]) and op.tanque.position.distance_to(_rastro[i]) < 1900.0:
+		if not op.vista.grow(150.0).has_point(_rastro[i]) and op.tanque.position.distance_to(_rastro[i]) < ahora - 200.0:
 			t.position = op.mundo.ajustar(_rastro[i], t.radio)
 			t.marcha = 0.0
 			t.impulso = Vector2.ZERO
@@ -140,13 +141,13 @@ func _conducir(delta: float) -> void:
 	# Una vez en su sitio no se mueve por cada paso que das.
 	if lejos < 70.0:
 		_parado = true
-	elif lejos > (230.0 if orden == Orden.SIGUE else 130.0):
+	elif lejos > (230.0 if orden == Orden.SIGUE and absf(op.tanque.marcha) < 120.0 else 130.0):
 		_parado = false
 	var atras := 0.0
 	if orden == Orden.SIGUE:
 		# Un vehículo más lento que el tuyo tiene que poder alcanzarte.
 		var falta := maxf(1.0, float(op.tanque.v.velocidad) * 1.12 / float(t.v.velocidad))
-		atras = smoothstep(260.0, 600.0, lejos) * (falta - 1.0)
+		atras = smoothstep(260.0, 600.0, lejos) * (falta - 1.0) + smoothstep(700.0, 1300.0, lejos) * 0.35
 	t.prisa = 1.0 + atras
 	var va := Vector2.ZERO
 	if not _parado:
