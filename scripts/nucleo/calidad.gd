@@ -3,8 +3,8 @@ class_name Calidad
 
 const NIVELES := [
 	{"nombre": "Baja", "mundo": 0.6, "luz": 0.25, "luces": 8, "particulas": 300, "cuerpos": 150, "fps": 30, "bruma": 0, "sombras": 0, "agua": 0, "incendios": 2, "tic": 0.12},
-	{"nombre": "Media", "mundo": 0.8, "luz": 0.35, "luces": 24, "particulas": 900, "cuerpos": 500, "fps": 60, "bruma": 1, "sombras": 1, "agua": 1, "incendios": 5, "tic": 0.09},
-	{"nombre": "Alta", "mundo": 1.0, "luz": 0.5, "luces": 64, "particulas": 2000, "cuerpos": 1500, "fps": 60, "bruma": 2, "sombras": 2, "agua": 1, "incendios": 10, "tic": 0.066}]
+	{"nombre": "Media", "mundo": 0.7, "luz": 0.35, "luces": 24, "particulas": 900, "cuerpos": 500, "fps": 60, "bruma": 1, "sombras": 1, "agua": 1, "incendios": 5, "tic": 0.09},
+	{"nombre": "Alta", "mundo": 0.85, "luz": 0.5, "luces": 64, "particulas": 2000, "cuerpos": 1500, "fps": 60, "bruma": 2, "sombras": 2, "agua": 1, "incendios": 10, "tic": 0.066}]
 const AUTOMATICA := 3
 static var nivel := 1
 # Escalones que se quitan solos si el teléfono se queda corto.

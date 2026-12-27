@@ -117,7 +117,20 @@ func _ficha(fila: Container, v: Dictionary, indice: int) -> void:
 	columna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	columna.add_theme_constant_override("separation", 6)
 	ficha.add_child(columna)
-	columna.add_child(Estilo.texto("%s · %s · Tier I" % [v.nacion, v.clase], 20, Estilo.GRIS))
+	var origen := HBoxContainer.new()
+	origen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	origen.add_theme_constant_override("separation", 10)
+	columna.add_child(origen)
+	for dato: Array in [["b_rusia" if v.nacion == "Rusia" else "b_eeuu", Vector2(48, 32), Color.WHITE], ["c_medio", Vector2(24, 32), Estilo.SODIO]]:
+		var signo := TextureRect.new()
+		signo.texture = Datos.arte(dato[0])
+		signo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		signo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		signo.custom_minimum_size = dato[1]
+		signo.modulate = dato[2]
+		signo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		origen.add_child(signo)
+	origen.add_child(Estilo.texto("%s · %s · Tier I" % [v.nacion, v.clase], 20, Estilo.GRIS))
 	columna.add_child(Estilo.texto(v.nombre, 32, Estilo.SODIO if elegido else Estilo.HUESO))
 	var vista := TextureRect.new()
 	vista.texture = load("res://arte/%s.jpg" % v.tarjeta)

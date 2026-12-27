@@ -42,8 +42,19 @@ func _guion() -> void:
 	var piezas := int(_dato("piezas", "0"))
 	datos["piezas_%d" % int(datos.vehiculo)] = piezas
 	datos.tutorial = 1
-	principal.desplegar(_dato("mision", "prologo"), _hay("--puesto"))
+	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto"))
 	principal.actual.invulnerable = _hay("--recorrido")
+	if _hay("--obra"):
+		for sitio: Array in [["puente_oeste", Vector2(4000, 900), 0.0], ["puente_norte", Vector2(4260, 1130), -PI / 2.0], ["puente_este", Vector2(4560, 1330), PI]]:
+			_llevar(principal.actual, sitio[1], sitio[2])
+			await _espera(2.5)
+			await _capturar(sitio[0])
+		_llevar(principal.actual, Vector2(700, 1800), 0.0)
+	if principal.mision == "mision_1":
+		# El puente caído tiene que cerrar el paso de punta a punta.
+		for y in [1290, 1500, 1900, 2600, 3000]:
+			var sale: Vector2 = principal.actual.mundo.ajustar(Vector2(4460.0, y), 60.0)
+			print("PUENTE y=%d %s" % [y, "cierra" if sale.x > 4484.0 else "SE ATRAVIESA"])
 	set_process(true)
 
 # Portada, elección, introducción, taller, árbol y misiones.
@@ -68,6 +79,9 @@ func _interfaz() -> void:
 	principal.hangar()
 	await _espera(0.6)
 	await _capturar("taller_primera")
+	principal.actual._senalar(0, 1)
+	await _espera(0.4)
+	await _capturar("taller_senala")
 	principal.actual._comprar(0, 1)
 	await _espera(0.4)
 	await _capturar("taller_montada")
@@ -83,7 +97,12 @@ func _interfaz() -> void:
 	datos.chatarra = 1300
 	principal.hangar()
 	await _espera(0.5)
+	principal.actual._izar("Estados Unidos")
+	await _espera(0.4)
 	await _capturar("arbol_regalo")
+	principal.actual._abrir(3)
+	await _espera(0.4)
+	await _capturar("taller_ajeno")
 	for i in [2, 3, 4]:
 		principal.actual._elegir_rama(i)
 		await _espera(0.5)
@@ -91,6 +110,10 @@ func _interfaz() -> void:
 	principal.actual._ir("arbol")
 	await _espera(0.4)
 	await _capturar("arbol_despues")
+	principal.desplegar("prologo")
+	await _espera(0.05)
+	await _capturar("carga")
+	await _espera(3.0)
 	principal.menu()
 	await _espera(0.4)
 	await _capturar("portada_2")
@@ -188,6 +211,9 @@ func _process(delta: float) -> void:
 	if ahora.begins_with("CIERRA"):
 		fijo = op.meta()
 		freno = 540.0
+	elif ahora.begins_with("DERRIBA") and not op.colosos.lista.is_empty():
+		meta = op.colosos.lista[0].p - t.position
+		freno = 430.0
 	elif ahora.begins_with("ROMPE"):
 		freno = 400.0
 	elif ahora.begins_with("DISPARA"):

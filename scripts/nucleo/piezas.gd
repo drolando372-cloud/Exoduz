@@ -2,7 +2,12 @@
 class_name Piezas
 
 const NOMBRES := ["Armamento", "Motor", "Blindaje", "Óptica"]
-const NIVELES := ["De serie", "Mejorada", "De élite"]
+# De serie, reforzada y última generación: una línea por sistema.
+const TITULOS := [
+	["Arma de serie", "Arma reforzada", "Arma con freno de boca"],
+	["Motor de serie", "Escape abierto", "Motor con rejilla blindada"],
+	["Casco de serie", "Placas soldadas", "Placas espaciadas"],
+	["Mira de serie", "Reflector", "Reflector doble y periscopio"]]
 const ICONOS := ["i_canon", "i_motor", "i_placa", "i_optica"]
 # Por nivel: [chatarra, aleación].
 const PRECIO := [[0, 0], [300, 0], [900, 15]]
@@ -34,13 +39,13 @@ static func poder(niveles: Array) -> int:
 
 static func efecto(i: int, nivel: int) -> String:
 	if nivel == 0:
-		return "Sin mejoras"
+		return "Es la que trae el vehículo"
 	var n := nivel - 1
 	match i:
 		0:
-			return "+%d %% de daño, recarga %d %% más corta" % [roundi((EFECTO[0].dano[n] - 1.0) * 100.0), roundi((1.0 - EFECTO[0].recarga[n]) * 100.0)]
+			return "+%d %% de daño, recarga un %d %% más corta" % [roundi((EFECTO[0].dano[n] - 1.0) * 100.0), roundi((1.0 - EFECTO[0].recarga[n]) * 100.0)]
 		1:
 			return "+%d %% de velocidad, arrolla un %d %% más" % [roundi((EFECTO[1].velocidad[n] - 1.0) * 100.0), roundi((EFECTO[1].embestida[n] - 1.0) * 100.0)]
 		2:
-			return "+%d %% de integridad, encaja mejor los golpes" % roundi((EFECTO[2].integridad[n] - 1.0) * 100.0)
+			return "+%d %% de integridad y encaja mejor los golpes" % roundi((EFECTO[2].integridad[n] - 1.0) * 100.0)
 	return "+%d %% de visión, la torreta gira un %d %% más rápido" % [roundi((EFECTO[3].vision[n] - 1.0) * 100.0), roundi((EFECTO[3].giro_torreta[n] - 1.0) * 100.0)]

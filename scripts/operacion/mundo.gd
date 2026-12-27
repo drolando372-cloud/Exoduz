@@ -94,6 +94,8 @@ var quien := Vector2.ZERO
 # El otro tanque del monumento, el que no elegiste.
 var vecino := {}
 var _trozos := {}
+# Lo que mide más que un trozo de mapa se busca aparte: si no, sus puntas no chocan.
+var _largos: Array[Dictionary] = []
 var _hoyos: Array[Dictionary] = []
 var _tiempo := 0.0
 var _techos: Array[Dictionary] = []
@@ -197,8 +199,11 @@ func _leer() -> void:
 		# Tramos encadenados: el dibujo se repite de arriba abajo.
 		var tramo: float = float(p[3]) * 1590.0 / 560.0
 		var y: float = float(p[1]) + tramo * 0.5
-		while y - tramo * 0.5 < float(p[2]):
-			_techos.append({"arte": "puente", "cercha": "", "p": Vector2(p[0], y), "g": 0.0, "t": Vector2(p[3], tramo), "k": 0.11, "alfa": 1.0})
+		var fin: float = float(p[1]) + float(p[2])
+		while y - tramo * 0.5 < fin - 1.0:
+			# El último tramo se corta donde acaba el puente, para que se vea por dónde se pasa.
+			var parte := minf(1.0, (fin - y + tramo * 0.5) / tramo)
+			_techos.append({"arte": "puente", "cercha": "", "p": Vector2(p[0], y - tramo * 0.5 * (1.0 - parte)), "g": 0.0, "t": Vector2(p[3], tramo * parte), "k": 0.11, "alfa": 1.0, "parte": parte})
 			y += tramo
 	_sembrar(azar)
 
@@ -239,9 +244,9 @@ func _sembrar(azar: RandomNumberGenerator) -> void:
 func luces() -> Array:
 	var lista := []
 	if puesto != Vector2.INF:
-		lista.append([puesto, 900.0, Color(1.0, 0.68, 0.32), 0.62, 1.0, "puesto"])
+		lista.append([puesto, 900.0, Color(1.0, 0.62, 0.26), 0.46, 1.0, "puesto"])
 	for l: Array in datos.luces:
-		lista.append([_v(l), float(l[2]), Color(1.0, 0.70, 0.36), 0.66, 0.9, "farola"])
+		lista.append([_v(l), float(l[2]) * 0.86, Color(1.0, 0.62, 0.27), 0.44, 0.75, "farola"])
 	return lista
 
 func en_asfalto(p: Vector2) -> bool:
@@ -403,6 +408,9 @@ func _poner(tipo: String, donde: Vector2, giro: float = 0.0, ancho: float = 0.0)
 	return o
 
 func _archivar(o: Dictionary) -> void:
+	if Vector2(o.m).length() > 280.0:
+		_largos.append(o)
+		return
 	var c := Vector2i((o.p / TROZO).floor())
 	if not _trozos.has(c):
 		_trozos[c] = []
@@ -416,6 +424,9 @@ func cercanos(p: Vector2, radio: float) -> Array:
 	for y in range(a.y, b.y + 1):
 		for x in range(a.x, b.x + 1):
 			lista.append_array(_trozos.get(Vector2i(x, y), []))
+	for o in _largos:
+		if p.distance_to(o.p) < radio + Vector2(o.m).length():
+			lista.append(o)
 	return lista
 
 func es(o: Dictionary, rasgo: String) -> bool:
@@ -441,18 +452,31 @@ func inclinado(p: Vector2, k: float) -> Vector2:
 
 # Pares de puntos que cortan la vista cerca de un lugar. Con `inclina` se usa el borde
 # del tejado tal como se dibuja, para que la sombra empiece justo detrás.
-func tapias(desde: Vector2, radio: float, inclina: bool = false) -> PackedVector2Array:
+# `alto`: lo que mide menos no tapa; una farola alumbra por encima de los restos bajos.
+func tapias(desde: Vector2, radio: float, inclina: bool = false, alto_minimo: float = 0.0) -> PackedVector2Array:
 	var lista := PackedVector2Array()
 	for o: Dictionary in cercanos(desde, radio + 160.0):
-		if not o.vivo or not es(o, "tapa"):
+		if not o.vivo or not es(o, "tapa") or float(CLASES[o.tipo].h) < alto_minimo:
 			continue
-		var esquinas := _esquinas(o.p, o.g, o.m)
-		for i in 4:
+		# Una luz dentro de un objeto quedaría encerrada en su caja.
+		if toca(o, desde, 14.0):
+			continue
+		var resto: bool = str(o.tipo).begins_with("resto")
+		var esquinas := _ochavado(o.p, o.g, o.m) if resto else _esquinas(o.p, o.g, o.m)
+		var cuantas := esquinas.size()
+		for i in cuantas:
 			var a := esquinas[i]
-			var b := esquinas[(i + 1) % 4]
+			var b := esquinas[(i + 1) % cuantas]
 			if (a - desde).cross(b - desde) > 0.0:
 				lista.append(inclinado(a, o.k) if inclina else a)
 				lista.append(inclinado(b, o.k) if inclina else b)
+	return lista
+
+# Un vehículo destruido no es una caja: su sombra va sin puntas.
+func _ochavado(p: Vector2, giro: float, medio: Vector2) -> PackedVector2Array:
+	var lista := PackedVector2Array()
+	for q: Vector2 in [Vector2(-0.45, -0.86), Vector2(0.45, -0.86), Vector2(0.86, -0.4), Vector2(0.86, 0.4), Vector2(0.45, 0.86), Vector2(-0.45, 0.86), Vector2(-0.86, 0.4), Vector2(-0.86, -0.4)]:
+		lista.append(p + (q * medio).rotated(giro))
 	return lista
 
 func _esquinas(p: Vector2, giro: float, medio: Vector2) -> PackedVector2Array:
@@ -783,7 +807,9 @@ func dibujar_techos() -> void:
 		var cercha: bool = m.cercha != ""
 		m.alfa = move_toward(m.alfa, (0.0 if cercha else 0.16) if debajo else 1.0, 0.045)
 		techos.draw_set_transform(inclinado(m.p, m.k), m.g, Vector2.ONE * (1.0 + m.k))
-		techos.draw_texture_rect(Datos.arte(m.arte), Rect2(-m.t * 0.5, m.t), false, Color(1, 1, 1, m.alfa) if cercha else Color(0.72, 0.72, 0.72, m.alfa))
+		var dibujo := Datos.arte(m.arte)
+		var tinte := Color(1, 1, 1, m.alfa) if cercha else Color(0.72, 0.72, 0.72, m.alfa)
+		techos.draw_texture_rect_region(dibujo, Rect2(-m.t * 0.5, m.t), Rect2(Vector2.ZERO, dibujo.get_size() * Vector2(1.0, float(m.get("parte", 1.0)))), tinte)
 		if cercha and m.alfa < 0.98:
 			techos.draw_texture_rect(Datos.arte(m.cercha), Rect2(-m.t * 0.5, m.t), false, Color(1, 1, 1, 0.8 * (1.0 - m.alfa)))
 	for o: Dictionary in cercanos(r.get_center(), r.size.length() * 0.5):

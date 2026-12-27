@@ -176,7 +176,7 @@ func _ready() -> void:
 	rendimiento.op = self
 	rendimiento.activo = not OS.get_cmdline_user_args().has("--prueba") or OS.get_cmdline_user_args().has("--medir")
 	add_child(rendimiento)
-	medidos = [get_tree().root, atmosfera.escena, atmosfera.luz, atmosfera.vision]
+	medidos = [get_tree().root, atmosfera.mezcla, atmosfera.escena, atmosfera.luz, atmosfera.vision]
 	for marco in medidos:
 		RenderingServer.viewport_set_measure_render_time(marco.get_viewport_rid(), true)
 	principal.sonido.elegir_motor(tanque.v.motor, float(tanque.v.get("motor_tono", 1.0)))
