@@ -515,7 +515,11 @@ func _misiones(medida: Vector2) -> void:
 			if retoma:
 				botones.append(["DESDE EL PUESTO", principal.desplegar.bind(ficha.id, true), true])
 		var aviso := "Bloqueada" if ficha.lista else "En construcción"
-		lista.add_child(_renglon("%s · %s" % [ficha.rotulo, ficha.nombre], ficha.texto + (" Repetirla paga menos." if hecha else ""), botones, hecha, aviso))
+		lista.add_child(_renglon("%s · %s" % [ficha.rotulo, ficha.nombre], ficha.texto + (" Repetirla paga menos." if hecha else "") + _compania(ficha.id), botones, hecha, aviso))
+
+func _compania(id: String) -> String:
+	var salen := Misiones.escuadra(principal.datos, id)
+	return "" if salen.size() < 2 else " Sales con el %s y el %s." % [Datos.vehiculo(salen[0]).nombre, Datos.vehiculo(salen[1]).nombre]
 
 func _renglon(titulo: String, texto: String, botones: Array, hecha: bool, espera: String) -> PanelContainer:
 	var ficha := PanelContainer.new()

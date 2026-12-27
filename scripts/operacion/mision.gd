@@ -86,6 +86,16 @@ func leccion(foco: String, texto: String) -> void:
 	op.leccion.mostrar(foco, texto)
 	await op.leccion.cerrada
 
+# La primera vez que sales acompañado.
+func ensenar_ordenes() -> void:
+	var datos: Dictionary = op.principal.datos
+	if op.escuadra.size() < 2 or int(datos.ordenes) == 1:
+		return
+	await leccion("cambiar", "CAMBIA DE VEHÍCULO\nToca aquí para conducir el otro.\nEl que dejas te sigue y pelea solo.")
+	await leccion("ordenes", "DALE UNA ORDEN\nQue te siga, que defienda donde estás\no que ataque lo que marca tu mira.")
+	datos.ordenes = 1
+	Guardado.guardar(datos)
+
 func soltar(donde: Vector2, cuantos: int, como: int, ancho: float = -1.0) -> int:
 	var g: int = op.marea.nueva_manada(como, op.tanque.position, 0.9)
 	var r := ancho if ancho >= 0.0 else 20.0 + cuantos * 5.0

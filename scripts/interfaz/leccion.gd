@@ -3,7 +3,7 @@ extends Control
 
 signal cerrada
 # Estas no piden usar un control: solo leer y tocar para seguir.
-const LEER := ["mapa", "vida", "botin", "bajas", "orden"]
+const LEER := ["mapa", "vida", "botin", "bajas", "orden", "cambiar", "ordenes"]
 var op: Node
 var activa := false
 var _foco := ""
@@ -64,6 +64,10 @@ func _input(evento: InputEvent) -> void:
 func _marco() -> Rect2:
 	if _foco == "mapa":
 		return (op.mapa.recuadro() as Rect2).grow(8.0)
+	if _foco == "cambiar":
+		return op.mandos.zona_escuadra(0, 0)
+	if _foco == "ordenes":
+		return op.mandos.zona_escuadra(1, 3)
 	return op.tablero.zona(_foco)
 
 func _centro() -> Array:

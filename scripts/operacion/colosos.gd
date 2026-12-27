@@ -37,21 +37,34 @@ func _ready() -> void:
 
 func nacer(donde: Vector2, vida: float, manada: int = -1) -> void:
 	var c := _cerebro.nuevo("buscar", OIDO, donde)
-	c.merge({"p": donde, "manada": manada, "g": 0.0, "vida": vida, "total": vida, "fase": "acecha", "t": 0.0, "d": Vector2.ZERO, "golpe": 0.0, "paso": randf() * TAU, "luz": 0.0,
+	c.merge({"presa": op.presa(donde), "p": donde, "manada": manada, "g": 0.0, "vida": vida, "total": vida, "fase": "acecha", "t": 0.0, "d": Vector2.ZERO, "golpe": 0.0, "paso": randf() * TAU, "luz": 0.0,
 		"descansa": randf_range(2.0, 4.0), "ansia": 0.0, "fallos": 0, "amagos": 1, "ojeo": -1, "envio": 0.0, "curado": false, "sanando": false, "jadeo": 0.0, "brillo": 1.0})
 	lista.append(c)
 
 # --- Lo que sabe ---
 
-func _sentir(c: Dictionary, lejos: float, delta: float) -> void:
+# Con quién se mide ahora: el que tiene más cerca de donde cree que estás. Una vez que
+# se lanza no cambia de idea.
+func _elegir(c: Dictionary) -> Node2D:
+	if c.fase == "acecha" or c.presa.caido:
+		c.presa = op.presa(c.p if op.mision.cerco else c.cree)
+	return c.presa
+
+func _sentir(c: Dictionary, delta: float) -> void:
 	_cerebro.oir(c, op.ruidos, delta)
-	var t: Vector2 = op.tanque.position
 	var marea: Node = op.marea
+	var cerca: Node2D = op.presa(c.p)
 	if op.mision.cerco:
 		# Dentro del Cerco no hay dónde esconderse.
-		_cerebro.saber(c, t, 1.0)
-	elif lejos < 420.0 and op.atmosfera.sin_muros(c.p) or lejos < 900.0 and op.atmosfera.alumbra(c.p) == 2:
-		_cerebro.saber(c, t, 1.0)
+		_cerebro.saber(c, cerca.position, 1.0)
+		return
+	var visto: Node2D = null
+	for t: Node2D in op.en_pie:
+		var lejos: float = t.position.distance_to(c.p)
+		if (lejos < 420.0 and op.atmosfera.sin_muros(c.p, t) or lejos < 900.0 and op.atmosfera.alumbra(c.p, t) == 2) and (visto == null or t == cerca):
+			visto = t
+	if visto != null:
+		_cerebro.saber(c, visto.position, 1.0)
 	else:
 		# La manada y los exploradores oyen por él.
 		for g: int in [c.manada, c.ojeo]:
@@ -70,13 +83,18 @@ func _ocupados() -> int:
 
 # Con el cañón cargado y apuntándole, sabe que le toca a él.
 func _encanonado(c: Dictionary) -> bool:
-	return op.tanque.recarga <= 0.0 and op.permite.canon and op.tanque.mira().dot((c.p - op.tanque.position).normalized()) > 0.96
+	if not op.permite.canon:
+		return false
+	for t: Node2D in op.en_pie:
+		if t.recarga <= 0.0 and t.mira().dot((c.p - t.position).normalized()) > 0.96:
+			return true
+	return false
 
 func _a_tiro(c: Dictionary) -> bool:
-	if c.seguro < 0.6 or c.descansa > 0.0 or _ocupados() >= TURNOS or not op.atmosfera.sin_muros(c.p):
+	if c.seguro < 0.6 or c.descansa > 0.0 or _ocupados() >= TURNOS or not op.atmosfera.sin_muros(c.p, c.presa):
 		return false
 	# Tras dos fallos deja de tirarse desde lejos.
-	return c.p.distance_to(op.tanque.position) < (SALTO if c.fallos < 2 else 380.0)
+	return c.p.distance_to(c.presa.position) < (SALTO if c.fallos < 2 else 380.0)
 
 # --- Cuánto le apetece cada cosa ---
 
@@ -98,7 +116,7 @@ func _amagar(c: Dictionary) -> float:
 func _embestir(c: Dictionary) -> float:
 	if not _a_tiro(c):
 		return 0.0
-	var t: Node2D = op.tanque
+	var t: Node2D = c.presa
 	var de_espaldas: bool = t.mira().dot((c.p - t.position).normalized()) < -0.2
 	if _encanonado(c) and c.ansia < 6.0:
 		return 0.0
@@ -133,23 +151,27 @@ func avanzar(delta: float) -> void:
 			peligros.remove_at(i)
 	for i in range(lista.size() - 1, -1, -1):
 		var c := lista[i]
-		var hacia: Vector2 = op.tanque.position - c.p
-		var lejos := hacia.length()
-		if lejos > 2600.0:
+		var presa := _elegir(c)
+		var hacia: Vector2 = presa.position - c.p
+		if op.distancia(c.p) > 2600.0:
 			lista.remove_at(i)
 			continue
 		for reloj: String in ["golpe", "descansa", "envio"]:
 			c[reloj] -= delta
 		c.luz = maxf(0.0, c.luz - delta * 6.0)
-		_sentir(c, lejos, delta)
+		_sentir(c, delta)
 		_sangrar(c, delta)
 		if c.fase == "acecha":
 			_cerebro.pensar(c, _conductas, delta)
 			_actuar(c, delta)
 		else:
 			_atacar(c, hacia, delta)
-		if lejos < RADIO + op.tanque.radio and c.golpe <= 0.0:
-			_chocar(c, hacia)
+		if c.golpe <= 0.0:
+			# Se lleva por delante a cualquiera, aunque no fuera a por él.
+			for t: Node2D in op.en_pie:
+				if t.position.distance_to(c.p) < RADIO + t.radio:
+					_chocar(c, t)
+					break
 	queue_redraw()
 
 func _actuar(c: Dictionary, delta: float) -> void:
@@ -232,8 +254,8 @@ func _ir(c: Dictionary, sitio: Vector2, rapidez: float, basta: float, delta: flo
 	var mira: Vector2 = c.cree - c.p
 	if va.length() > basta:
 		var por := va.normalized()
-		# El campo de rutas lleva hacia el tanque: solo sirve si va en esa dirección.
-		if por.dot((op.tanque.position - c.p).normalized()) > 0.3:
+		# El campo de rutas lleva hacia el vehículo más próximo: solo sirve si va hacia allí.
+		if por.dot((op.presa(c.p).position - c.p).normalized()) > 0.3:
 			por = op.mundo.rutas_anchas.rumbo(c.p, op.mundo.rutas.rumbo(c.p, por))
 		# Malherido cojea: una zancada sí y otra no.
 		var cojea := 0.62 + 0.30 * sin(c.paso * 0.5) if _herido(c) > 0.65 else 1.0
@@ -265,7 +287,7 @@ func _atacar(c: Dictionary, hacia: Vector2, delta: float) -> void:
 			var rumbo := hacia.angle()
 			if c.fallos >= 2 and c.fase == "anuncia":
 				# Ya aprendió: no va adonde estás, va adonde vas a estar.
-				var luego: Vector2 = hacia + op.tanque.impulso * (hacia.length() / 640.0)
+				var luego: Vector2 = hacia + c.presa.impulso * (hacia.length() / 640.0)
 				rumbo += clampf(angle_difference(rumbo, luego.angle()), -deg_to_rad(25.0), deg_to_rad(25.0))
 			c.g = lerp_angle(c.g, rumbo, minf(1.0, 5.0 * delta))
 			if c.t <= 0.0:
@@ -304,11 +326,11 @@ func _acabar(c: Dictionary, hace: String, descansa: float) -> void:
 	c.descansa = descansa
 	c.ansia = 0.0
 
-func _chocar(c: Dictionary, hacia: Vector2) -> void:
+func _chocar(c: Dictionary, t: Node2D) -> void:
 	var fuerte: bool = c.fase == "embiste"
 	c.golpe = 1.1
-	op.herir(DANO if fuerte else ROCE, c.p, fuerte)
-	op.empujar(hacia.normalized() * (46.0 if fuerte else 16.0))
+	op.herir(DANO if fuerte else ROCE, c.p, fuerte, t)
+	op.empujar((t.position - c.p).normalized() * (46.0 if fuerte else 16.0), t)
 	if fuerte:
 		c.fallos = 0
 		c.amagos = mini(c.amagos + 1, 1)
@@ -392,8 +414,8 @@ func savia(l: Node2D) -> void:
 	var luz := Datos.arte("coloso_luz")
 	var lado := Vector2(230.0, 201.0)
 	for c in lista:
-		var lejos: float = c.p.distance_to(op.tanque.position)
-		if lejos > 1250.0 or not op.atmosfera.sin_muros(c.p):
+		var lejos: float = op.distancia(c.p)
+		if lejos > 1250.0 or not op.atmosfera.a_la_vista(c.p):
 			continue
 		var lleno := 0.0
 		var fuerza: float = (0.32 + 0.10 * sin(c.paso)) * c.brillo * _parpadeo(c)
@@ -415,8 +437,8 @@ func savia(l: Node2D) -> void:
 # Cuencas y, al cargar, el suelo encendido por donde va a pasar.
 func ojos(l: Node2D) -> void:
 	for c in lista:
-		var lejos: float = c.p.distance_to(op.tanque.position)
-		if lejos > 1250.0 or not op.atmosfera.sin_muros(c.p):
+		var lejos: float = op.distancia(c.p)
+		if lejos > 1250.0 or not op.atmosfera.a_la_vista(c.p):
 			continue
 		var d := Vector2.from_angle(c.g)
 		var color: Color = Estilo.VENENO
