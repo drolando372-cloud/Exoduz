@@ -36,7 +36,7 @@ func avanzar(delta: float) -> void:
 				c.g = lerp_angle(c.g, hacia.angle(), minf(1.0, 3.0 * delta))
 				if c.t <= 0.0 and lejos < 620.0:
 					c.fase = "anuncia"
-					c.t = 0.9
+					c.t = 1.2
 					op.sonido("rugido", -2.0)
 					# La embestida siempre se ve venir, incluso a oscuras.
 					op.atmosfera.destello(c.p, 330.0, Color(1.0, 0.30, 0.20, 0.55), 1.1, 0.95)
