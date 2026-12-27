@@ -2,8 +2,8 @@
  "id": "brdm1",
  "nombre": "BRDM-1",
  "nacion": "Rusia",
- "clase": "Ligero",
  "tier": 1,
+ "llega": "mision_1",
  "casco": "brdm1_casco",
  "torreta": "brdm1_torreta",
  "anillo": [

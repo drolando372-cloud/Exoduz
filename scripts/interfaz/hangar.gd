@@ -5,8 +5,6 @@ extends CanvasLayer
 const Tanque := preload("res://scripts/operacion/tanque.gd")
 const CLASES := [["Ligero", "c_ligero"], ["Medio", "c_medio"], ["Pesado", "c_pesado"], ["Cazacarros", "c_cazacarros"], ["Artillería", "c_artilleria"]]
 const BANDERAS := [["Rusia", "b_rusia"], ["Estados Unidos", "b_eeuu"], ["China", "b_china"]]
-# Lo que cuesta levantar un vehículo: [experiencia, chatarra]. El otro monumento ya está en la base.
-const COSTE := [[250, 600], [250, 600], [500, 1200], [500, 1200], [500, 1200]]
 # Tier II ya elegido. Lo que no aparece aquí todavía no tiene vehículo.
 const DESPUES := {"Rusia": {"Ligero": "PT-76", "Medio": "T-54", "Pesado": "IS-3", "Artillería": "ISU-152"},
 	"Estados Unidos": {"Ligero": "M41 Walker Bulldog", "Medio": "M48 Patton", "Pesado": "M103", "Artillería": "M44"}}
@@ -14,7 +12,8 @@ const MUDO := Control.MOUSE_FILTER_IGNORE
 var principal: Node
 var hoja := "taller"
 # Vehículo abierto en el taller, pieza señalada [sistema, nivel] y bandera del árbol.
-var visto := 0
+var visto := ""
+var estrenado := ""
 var pieza := []
 var bandera := "Rusia"
 var _raiz: Control
@@ -29,10 +28,15 @@ func _ready() -> void:
 	fondo.modulate = Color(0.34, 0.33, 0.32)
 	add_child(fondo)
 	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	visto = int(principal.datos.vehiculo)
-	bandera = str(Datos.vehiculos()[visto].nacion)
-	if int(principal.datos.regalo) == 1:
-		hoja = "arbol"
+	visto = principal.datos.vehiculo
+	if principal.datos.estrena != "":
+		# Lo primero que ves al volver es el vehículo que acabas de recibir.
+		estrenado = principal.datos.estrena
+		visto = estrenado
+		principal.datos.vehiculo = estrenado
+		principal.datos.estrena = ""
+		Guardado.guardar(principal.datos)
+	bandera = str(Datos.vehiculo(visto).nacion)
 	_armar()
 
 func _process(delta: float) -> void:
@@ -165,8 +169,8 @@ func _consejo(texto: String, p: Vector2, ancho: float) -> void:
 # --- Taller: un vehículo y sus cuatro líneas de piezas ---
 
 func _mejorado() -> bool:
-	for i in 5:
-		if int(principal.datos["piezas_%d" % i]) > 0:
+	for niveles: Array in principal.datos.garaje.values():
+		if niveles.max() > 0:
 			return true
 	return false
 
@@ -174,19 +178,19 @@ func _es_primera() -> bool:
 	var datos: Dictionary = principal.datos
 	return int(datos.avance) == 1 and not _mejorado() and int(datos.chatarra) >= int(Piezas.PRECIO[1][0])
 
-func _abrir(i: int) -> void:
-	visto = i
+func _abrir(id: String) -> void:
+	visto = id
 	pieza = []
 	hoja = "taller"
-	if Guardado.tiene(principal.datos, i):
-		principal.datos.vehiculo = i
+	if Guardado.tiene(principal.datos, id):
+		principal.datos.vehiculo = id
 		Guardado.guardar(principal.datos)
 		principal.sonido.tocar("elegir")
 	_armar.call_deferred()
 
 func _taller(medida: Vector2) -> void:
 	var datos: Dictionary = principal.datos
-	var v := Datos.vehiculos()[visto]
+	var v := Datos.vehiculo(visto)
 	var mio := Guardado.tiene(datos, visto)
 	var niveles := Guardado.piezas(datos, visto)
 	var listo := Piezas.montar(v, niveles)
@@ -196,7 +200,7 @@ func _taller(medida: Vector2) -> void:
 	_poner(_imagen(_icono_bandera(v.nacion), Vector2(84, 56)), Vector2(40, 94))
 	_poner(Estilo.texto(str(v.nombre), 31 if str(v.nombre).length() < 14 else 26), Vector2(138, 86))
 	_poner(_imagen(_icono_clase(v.rama), Vector2(28, 28), Estilo.SODIO), Vector2(138, 126))
-	_poner(Estilo.texto("%s · Tier I" % v.rama, 21, Estilo.GRIS), Vector2(174, 125))
+	_poner(Estilo.texto("%s · Tier %s" % [v.rama, "I".repeat(int(v.tier))], 21, Estilo.GRIS), Vector2(174, 125))
 	_poner(Estilo.texto("PODER %d" % Piezas.poder(niveles), 30, Estilo.SODIO), Vector2(40, 158))
 	_tanque = Tanque.new()
 	_tanque.preparar(listo)
@@ -304,7 +308,9 @@ func _senalar(i: int, n: int) -> void:
 # Qué hace la pieza señalada y el botón para montarla.
 func _detalle(niveles: Array, mio: bool, p: Vector2, ancho: float) -> void:
 	if pieza.is_empty():
-		if _es_primera():
+		if visto == estrenado:
+			_consejo("Lo levantamos con los restos de la columna. Es rápido, hace la mitad de ruido y ve más lejos, pero no aguanta que lo rodeen. Es suyo.", p, ancho)
+		elif _es_primera():
 			_consejo("Con lo que trajo alcanza para una pieza. Toque una de la columna REFORZADA y se la montan ahora mismo.", p, ancho)
 		elif not mio:
 			_consejo("Todavía no es suyo. Estas son las piezas que podrá investigar cuando lo levante.", p, ancho)
@@ -360,12 +366,11 @@ func _pie(medida: Vector2, mio: bool) -> void:
 	var volver := Estilo.boton("Portada", principal.menu)
 	volver.custom_minimum_size = Vector2(150, 72)
 	pie.add_child(volver)
-	var lista := Datos.vehiculos()
-	for i in lista.size():
-		if Guardado.tiene(datos, i):
-			var suya := i == visto
-			var boton := _tarjeta(Vector2(132, 72), Color(0.17, 0.13, 0.07, 0.94) if suya else Color(0.05, 0.06, 0.06, 0.9), Estilo.SODIO if suya else Color(Estilo.GRIS, 0.4), 3 if suya else 2, _abrir.bind(i))
-			_dentro(boton, _imagen(lista[i].plano, Vector2(108, 50), Estilo.SODIO if suya else Estilo.HUESO), Vector2(12, 11))
+	for v in Datos.vehiculos():
+		if Guardado.tiene(datos, v.id):
+			var suya: bool = v.id == visto
+			var boton := _tarjeta(Vector2(132, 72), Color(0.17, 0.13, 0.07, 0.94) if suya else Color(0.05, 0.06, 0.06, 0.9), Estilo.SODIO if suya else Color(Estilo.GRIS, 0.4), 3 if suya else 2, _abrir.bind(v.id))
+			_dentro(boton, _imagen(v.plano, Vector2(108, 50), Estilo.SODIO if suya else Estilo.HUESO), Vector2(12, 11))
 			pie.add_child(boton)
 	var salir: Button
 	if not mio:
@@ -373,54 +378,50 @@ func _pie(medida: Vector2, mio: bool) -> void:
 	elif _es_primera():
 		salir = Estilo.boton("Primero monta una pieza", _ir.bind("taller"))
 		_apagar(salir)
-	elif int(datos.avance) == 0:
-		salir = Estilo.boton("PRÓLOGO: SALIR DE LA BASE", principal.desplegar.bind("prologo"), true)
-	elif int(datos.control) == 1:
-		salir = Estilo.boton("SEGUIR DESDE EL PUESTO", principal.desplegar.bind("mision_1", true), true)
-	elif int(datos.avance) == 1:
-		salir = Estilo.boton("MISIÓN 1: EL CORREDOR", principal.desplegar.bind("mision_1"), true)
 	else:
-		salir = Estilo.boton("ELEGIR MISIÓN", _ir.bind("misiones"), true)
+		salir = _boton_salir()
 	salir.custom_minimum_size.y = 72
 	salir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pie.add_child(salir)
 
+# La misión que toca; si hay un puesto asegurado, se sigue desde él.
+func _boton_salir() -> Button:
+	var toca := Misiones.siguiente(principal.datos)
+	if toca.is_empty():
+		return Estilo.boton("ELEGIR MISIÓN", _ir.bind("misiones"), true)
+	if principal.datos.puestos.has(toca.id):
+		return Estilo.boton("SEGUIR DESDE EL PUESTO", principal.desplegar.bind(toca.id, true), true)
+	return Estilo.boton("%s: %s" % [toca.rotulo, str(toca.nombre).to_upper()], principal.desplegar.bind(toca.id), true)
+
 # --- Conseguir un vehículo ---
 
-# 0 no se puede todavía, 1 se compra, 2 es el que toca gratis.
-func _acceso(i: int) -> int:
-	if int(principal.datos.avance) < 2:
-		return 0
-	return 2 if int(principal.datos.regalo) == 1 and Datos.vehiculos()[i].rama != "Medio" else 1
+# Vacío si ya se puede comprar; si no, por qué todavía no.
+func _espera_a(v: Dictionary) -> String:
+	if v.has("llega"):
+		return "Llega en la %s" % str(Misiones.ficha(v.llega).rotulo).to_lower()
+	return "" if Misiones.superada(principal.datos, "mision_1") else "Tras la misión 1"
 
-func _boton_levantar(i: int) -> Button:
-	var datos: Dictionary = principal.datos
+func _boton_levantar(id: String) -> Button:
+	var v := Datos.vehiculo(id)
+	var motivo := _espera_a(v)
 	var boton: Button
-	match _acceso(i):
-		0:
-			boton = Estilo.boton("Se levanta después de la misión 1", _ir.bind("arbol"))
-			_apagar(boton)
-		2:
-			boton = Estilo.boton("ELEGIR ESTE: NO CUESTA NADA", _elegir_rama.bind(i), true)
-		_:
-			boton = Estilo.boton("LEVANTAR: %d exp + %d chatarra" % COSTE[i], _levantar.bind(i), true)
-			if int(datos.xp) < COSTE[i][0] or int(datos.chatarra) < COSTE[i][1]:
-				_apagar(boton)
+	if motivo != "":
+		boton = Estilo.boton(motivo, _ir.bind("arbol"))
+		_apagar(boton)
+		return boton
+	boton = Estilo.boton("LEVANTAR: %d de chatarra" % int(v.coste), _levantar.bind(id), true)
+	if int(principal.datos.chatarra) < int(v.coste):
+		_apagar(boton)
 	return boton
 
-func _elegir_rama(i: int) -> void:
-	principal.datos.regalo = 0
-	_recibir(i)
-
-func _levantar(i: int) -> void:
-	principal.datos.xp -= COSTE[i][0]
-	principal.datos.chatarra -= COSTE[i][1]
-	_recibir(i)
-
-func _recibir(i: int) -> void:
-	Guardado.agregar(principal.datos, i)
+func _levantar(id: String) -> void:
+	var coste := int(Datos.vehiculo(id).coste)
+	if int(principal.datos.chatarra) < coste or Guardado.tiene(principal.datos, id):
+		return
+	principal.datos.chatarra -= coste
+	Guardado.agregar(principal.datos, id)
 	principal.sonido.tocar("montar")
-	_abrir(i)
+	_abrir(id)
 
 # --- Árbol: una bandera, cinco clases y los tiers hacia abajo ---
 
@@ -457,33 +458,31 @@ func _arbol(medida: Vector2) -> void:
 		union.color = Color(Estilo.GRIS, 0.4)
 		union.size = Vector2(4, 34)
 		_poner(union, Vector2(x + ancho * 0.5 - 2.0, y1 + alto))
-		var cual := -1
-		for i in lista.size():
-			if lista[i].rama == rama and lista[i].nacion == bandera:
-				cual = i
-		_poner(_vehiculo(lista[cual], cual, Vector2(ancho, alto)) if cual >= 0 else _vacio("", CLASES[c][1], Vector2(ancho, alto)), Vector2(x, y1))
+		var cual := {}
+		for v in lista:
+			if v.rama == rama and v.nacion == bandera:
+				cual = v
+		_poner(_vehiculo(cual, Vector2(ancho, alto)) if not cual.is_empty() else _vacio("", CLASES[c][1], Vector2(ancho, alto)), Vector2(x, y1))
 		_poner(_vacio(str((DESPUES[bandera] as Dictionary).get(rama, "")), CLASES[c][1], Vector2(ancho, alto2)), Vector2(x, y2))
 	var consejo := "Cada clase pelea distinto. Toque un vehículo para ver sus piezas."
-	if int(principal.datos.regalo) == 1:
-		consejo = "Con los restos de la columna podemos levantar un vehículo entero, de la bandera que quiera. Toque uno: ese no le cuesta nada."
-	elif int(principal.datos.avance) < 2:
-		consejo = "Al abrir la salida, en la misión 1, su escuadra podrá levantar un segundo vehículo. Toque cualquiera para conocerlo."
+	if not Misiones.superada(principal.datos, "mision_1"):
+		consejo = "Al abrir la salida, en la misión 1, su taller levantará un vehículo ligero. Toque cualquiera para conocerlo."
 	_consejo(consejo, Vector2(x0, medida.y - 88.0), medida.x - x0 - 40.0)
 
-func _vehiculo(v: Dictionary, i: int, medida: Vector2) -> Button:
+func _vehiculo(v: Dictionary, medida: Vector2) -> Button:
 	var datos: Dictionary = principal.datos
-	var mio := Guardado.tiene(datos, i)
-	var uso := mio and int(datos.vehiculo) == i
-	var acceso := _acceso(i)
-	var borde := Estilo.SODIO if mio or acceso == 2 else Color(Estilo.HUESO, 0.4)
-	var boton := _tarjeta(medida, Color(0.17, 0.13, 0.07, 0.95) if uso else Color(0.05, 0.06, 0.06, 0.94), borde, 3 if mio or acceso == 2 else 2, _abrir.bind(i))
+	var mio := Guardado.tiene(datos, v.id)
+	var uso: bool = mio and datos.vehiculo == v.id
+	var motivo := _espera_a(v)
+	var borde := Estilo.SODIO if mio else Color(Estilo.HUESO, 0.4)
+	var boton := _tarjeta(medida, Color(0.17, 0.13, 0.07, 0.95) if uso else Color(0.05, 0.06, 0.06, 0.94), borde, 3 if mio else 2, _abrir.bind(v.id))
 	var w := medida.x - 24.0
 	_dentro(boton, _renglones(v.nombre, 21, Estilo.HUESO, Vector2(w, 52)), Vector2(12, 6))
 	_dentro(boton, _imagen(v.plano, Vector2(w, 96), Estilo.SODIO if mio else Color(Estilo.HUESO, 0.8)), Vector2(12, 62))
-	_dentro(boton, Estilo.texto("PODER %d" % Piezas.poder(Guardado.piezas(datos, i)), 21, Estilo.HUESO), Vector2(12, 172))
-	var letra: String = "En uso" if uso else ("En tu taller" if mio else ["Tras la misión 1", "%d exp + %d" % COSTE[i], "Gratis: elígelo"][acceso])
-	var tinte := Estilo.SODIO if mio or acceso == 2 else Estilo.GRIS
-	var marca := "c_hecho" if mio else ("c_candado" if acceso == 0 else "")
+	_dentro(boton, Estilo.texto("PODER %d" % Piezas.poder(Guardado.piezas(datos, v.id)), 21, Estilo.HUESO), Vector2(12, 172))
+	var letra: String = "En uso" if uso else ("En tu taller" if mio else (motivo if motivo != "" else "%d de chatarra" % int(v.coste)))
+	var tinte := Estilo.SODIO if mio else Estilo.GRIS
+	var marca := "c_hecho" if mio else ("c_candado" if motivo != "" else "")
 	if marca != "":
 		_dentro(boton, _imagen(marca, Vector2(22, 22), tinte), Vector2(12, 218))
 	_dentro(boton, _renglones(letra, 18, tinte, Vector2(w - (28.0 if marca != "" else 0.0), 46)), Vector2(40 if marca != "" else 12, 206))
@@ -502,20 +501,23 @@ func _vacio(nombre: String, icono: String, medida: Vector2) -> Button:
 
 func _misiones(medida: Vector2) -> void:
 	var datos: Dictionary = principal.datos
-	var avance := int(datos.avance)
 	var lista := VBoxContainer.new()
 	lista.add_theme_constant_override("separation", 12)
 	lista.custom_minimum_size.x = medida.x - 80.0
 	_poner(lista, Vector2(40, 104))
-	var uno := [["Repetir" if avance >= 2 else "EMPEZAR", principal.desplegar.bind("mision_1"), int(datos.control) == 0]]
-	if int(datos.control) == 1:
-		uno.append(["DESDE EL PUESTO", principal.desplegar.bind("mision_1", true), true])
-	lista.add_child(_renglon("PRÓLOGO · La salida de la base", "Aprende a manejar el tanque y cierra tu primera grieta.", [["Repetir" if avance >= 1 else "EMPEZAR", principal.desplegar.bind("prologo"), avance == 0]], avance >= 1))
-	lista.add_child(_renglon("MISIÓN 1 · El Corredor", "Llega al puesto de control y abre la salida.", uno if avance >= 1 else [], avance >= 2))
-	lista.add_child(_renglon("MISIÓN 2 · El peaje", "Alguien sigue vivo en una garita. Primera salida con dos vehículos.", [], false))
-	lista.add_child(_renglon("MISIÓN 3 · El apagón", "Algo está cazando las luces. Tu tercer vehículo.", [], false))
+	for i in Misiones.CAMPANA.size():
+		var ficha: Dictionary = Misiones.CAMPANA[i]
+		var hecha := Misiones.superada(datos, ficha.id)
+		var retoma: bool = datos.puestos.has(ficha.id)
+		var botones := []
+		if ficha.lista and int(datos.avance) >= i:
+			botones.append(["Repetir" if hecha else "EMPEZAR", principal.desplegar.bind(ficha.id), not hecha and not retoma])
+			if retoma:
+				botones.append(["DESDE EL PUESTO", principal.desplegar.bind(ficha.id, true), true])
+		var aviso := "Bloqueada" if ficha.lista else "En construcción"
+		lista.add_child(_renglon("%s · %s" % [ficha.rotulo, ficha.nombre], ficha.texto + (" Repetirla paga menos." if hecha else ""), botones, hecha, aviso))
 
-func _renglon(titulo: String, texto: String, botones: Array, hecha: bool) -> PanelContainer:
+func _renglon(titulo: String, texto: String, botones: Array, hecha: bool, espera: String) -> PanelContainer:
 	var ficha := PanelContainer.new()
 	var caja := Estilo.caja(Color(0.045, 0.055, 0.055, 0.92 if not botones.is_empty() else 0.62), Color(Estilo.SODIO if hecha else Estilo.GRIS, 0.6 if hecha else 0.35), 2)
 	ficha.add_theme_stylebox_override("panel", caja)
@@ -528,7 +530,7 @@ func _renglon(titulo: String, texto: String, botones: Array, hecha: bool) -> Pan
 	textos.add_child(Estilo.texto(titulo + ("  ·  Completada" if hecha else ""), 27, Estilo.HUESO if not botones.is_empty() else Estilo.GRIS))
 	textos.add_child(Estilo.texto(texto, 20, Estilo.GRIS))
 	if botones.is_empty():
-		var aviso := Estilo.texto("Bloqueada" if titulo.begins_with("MISIÓN 1") else "En construcción", 22, Estilo.GRIS)
+		var aviso := Estilo.texto(espera, 22, Estilo.GRIS)
 		aviso.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		fila.add_child(aviso)
 	for dato: Array in botones:

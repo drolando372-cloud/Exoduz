@@ -1,0 +1,39 @@
+# La campaña en orden: qué paga cada misión, qué entrega y qué se lee en el taller.
+# Superar la que está en el lugar N deja `avance` en N + 1.
+class_name Misiones
+
+# premio y repetir: chatarra y aleación al terminarla la primera vez y las siguientes.
+# entrega: vehículo que se recibe. Sin `lista`, solo tiene ficha en el taller.
+const CAMPANA := [
+	{"id": "prologo", "lista": true, "rotulo": "PRÓLOGO", "nombre": "La salida de la base",
+		"texto": "Aprende a manejar el tanque y cierra tu primera grieta.",
+		"premio": [320, 0], "repetir": [40, 0],
+		"final": ["A SALVO", "Su escuadra ya tiene un taller. Con lo que recogió alcanza para la primera mejora.", "De vuelta en el taller."]},
+	{"id": "mision_1", "lista": true, "rotulo": "MISIÓN 1", "nombre": "El Corredor",
+		"texto": "Llega al puesto de control y abre la salida.",
+		"premio": [600, 20], "repetir": [100, 8], "entrega": "brdm1",
+		"final": ["CERCO ROTO", "La salida está abierta. Con lo que quedó de la columna, su taller levantó un vehículo ligero: el BRDM-1.", "La salida sigue abierta."]},
+	{"id": "mision_2", "lista": false, "rotulo": "MISIÓN 2", "nombre": "El peaje",
+		"texto": "Alguien sigue vivo en una garita. Sales con dos vehículos y vuelves con tres."},
+	{"id": "mision_3", "lista": false, "rotulo": "MISIÓN 3", "nombre": "El convoy",
+		"texto": "Tres camiones llenos de gente y un solo camino. La escuadra completa."}]
+# Repetir una misión superada rinde menos: el dinero grande está en avanzar.
+const RINDE_REPETIDA := 0.35
+
+static func lugar(id: String) -> int:
+	for i in CAMPANA.size():
+		if CAMPANA[i].id == id:
+			return i
+	push_error("Misión desconocida: " + id)
+	return 0
+
+static func ficha(id: String) -> Dictionary:
+	return CAMPANA[lugar(id)]
+
+static func superada(datos: Dictionary, id: String) -> bool:
+	return int(datos.avance) > lugar(id)
+
+# La que toca jugar ahora, o nada si ya superaste todas las que existen.
+static func siguiente(datos: Dictionary) -> Dictionary:
+	var i := int(datos.avance)
+	return CAMPANA[i] if i < CAMPANA.size() and CAMPANA[i].lista else {}

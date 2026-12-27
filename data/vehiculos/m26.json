@@ -2,8 +2,8 @@
  "id": "m26",
  "nombre": "M26 Pershing",
  "nacion": "Estados Unidos",
- "clase": "Pesado",
  "tier": 1,
+ "coste": 1200,
  "casco": "m26_casco",
  "torreta": "m26_torreta",
  "anillo": [
