@@ -89,12 +89,19 @@ var alumbrado := {}
 var acerca := 1.08
 var _alumbra := 0.0
 # Lo que ya aprendiste a usar.
-var permite := {"canon": true, "artilleria": true}
+var permite := {"canon": true, "artilleria": true, "motor": true}
 # Un punto que el guion quiere que mires.
 var marca := Vector2.INF
 var motor_parado := false
 var tiempo := 0.0
 var ruido := 0.0
+# Ruidos con lugar: es lo que oyen las criaturas con cabeza. {p, fuerza, t, n}
+var ruidos: Array[Dictionary] = []
+var _cuenta_ruidos := 0
+var _ronroneo := 0.0
+# El motor lo apagó el jugador, no el guion: al mover la palanca vuelve a arrancar.
+var _a_oscuras := false
+var _arranca := 0.0
 var botin := {"chatarra": 0, "aleacion": 0}
 var asegurado := {"chatarra": 0, "aleacion": 0}
 var proyectiles: Array[Dictionary] = []
@@ -247,6 +254,7 @@ func _capas() -> void:
 	mandos.mapa.connect(_ver_mapa)
 	mandos.pausa.connect(_pausar)
 	mandos.artilleria.connect(_pedir_artilleria)
+	mandos.motor.connect(_llave)
 	panel = PanelContainer.new()
 	panel.visible = false
 	panel.add_theme_stylebox_override("panel", Estilo.caja(Color(0.04, 0.05, 0.05, 0.94), Color(Estilo.GRIS, 0.5)))
@@ -352,10 +360,52 @@ func ganar() -> void:
 
 func apagar_motor(parar: bool) -> void:
 	motor_parado = parar
+	_a_oscuras = false
+	_arranca = 0.0
 	sonido("apagado" if parar else "arranque", -2.0)
 	if parar:
 		principal.sonido.motor(-1.0)
 		ruido = 0.0
+
+# El botón del motor. Arrancar cuesta un segundo y se oye.
+func _llave() -> void:
+	if escena or terminado or not permite.motor or _arranca > 0.0:
+		return
+	if motor_parado:
+		_arranca = 0.9
+		sonido("arranque", -2.0)
+		sonar(tanque.position, 40.0)
+	else:
+		var queda := ruido
+		apagar_motor(true)
+		# Lo que ya sonó tarda en apagarse: callarse no borra un cañonazo.
+		ruido = queda
+		_a_oscuras = true
+
+func _arrancar(delta: float) -> void:
+	if not _a_oscuras:
+		return
+	if _arranca <= 0.0:
+		if mandos.mover != Vector2.ZERO:
+			_llave()
+		return
+	_arranca -= delta
+	if _arranca <= 0.0:
+		motor_parado = false
+		_a_oscuras = false
+
+# Algo sonó en un sitio concreto. Se recuerda tres segundos, y como mucho 16 a la vez.
+func sonar(p: Vector2, fuerza: float) -> void:
+	_cuenta_ruidos += 1
+	ruidos.append({"p": p, "fuerza": fuerza, "t": 3.0, "n": _cuenta_ruidos})
+	if ruidos.size() > 16:
+		ruidos.pop_front()
+
+func _apagar_ruidos(delta: float) -> void:
+	for i in range(ruidos.size() - 1, -1, -1):
+		ruidos[i].t -= delta
+		if ruidos[i].t <= 0.0:
+			ruidos.remove_at(i)
 
 func apuntar_a(p: Vector2) -> void:
 	punteria = (p - tanque.position).limit_length(float(tanque.v.alcance))
@@ -396,6 +446,8 @@ func _process(delta: float) -> void:
 	for grupo: Node in [humo, fuego, restos]:
 		grupo.reloj(tiempo)
 	_apuntar(delta)
+	_arrancar(delta)
+	_apagar_ruidos(delta)
 	_mover_tanque(delta)
 	manadas.avanzar(delta)
 	_estaciones(delta)
@@ -403,6 +455,8 @@ func _process(delta: float) -> void:
 	_medir_vista()
 	var antes := Time.get_ticks_usec()
 	mundo.rutas.avanzar(tanque.position, atmosfera)
+	if not colosos.lista.is_empty():
+		mundo.rutas_anchas.avanzar(tanque.position, atmosfera)
 	marea.avanzar(delta, tanque.position, 172.0, tanque.mira(), float(tanque.v.vision), vista, mundo.rutas)
 	logica += (Time.get_ticks_usec() - antes) / 1000.0
 	pico_marea = maxi(pico_marea, marea.cantidad)
@@ -516,6 +570,10 @@ func _mover_tanque(delta: float) -> void:
 	# El motor marca un mínimo; lo que suena por encima se va apagando.
 	var fondo: float = 0.0 if motor_parado else (8.0 + 26.0 * clampf(esfuerzo, 0.0, 1.0)) * float(tanque.v.get("ruido", 1.0))
 	ruido = clampf(ruido + (fondo - ruido) * (0.22 if ruido > fondo else 0.9) * delta, 0.0, 100.0)
+	_ronroneo -= delta
+	if fondo > 0.0 and _ronroneo <= 0.0:
+		_ronroneo = 0.5
+		sonar(tanque.position, fondo)
 	if esfuerzo > 0.25 and randf() < delta * 14.0:
 		var atras: Vector2 = tanque.position - tanque.frente() * 78.0
 		humo.soltar(atras + Vector2(randf_range(-22, 22), randf_range(-22, 22)), -tanque.frente() * 30.0, 14.0, 34.0, 1.1, Color(0.16, 0.16, 0.16, 0.4))
@@ -591,10 +649,11 @@ func _parchar(parte: float) -> void:
 	for i in 4:
 		lados[i] = maxf(0.0, lados[i] - parte * 0.7)
 
-func herir(dano: float, desde: Vector2 = Vector2.INF) -> void:
+# `seco`: un golpe de criatura grande, que ninguna misión suaviza.
+func herir(dano: float, desde: Vector2 = Vector2.INF, seco: bool = false) -> void:
 	if escena:
 		return
-	var real: float = dano * (1.0 - float(tanque.v.blindaje)) * mision.dureza
+	var real: float = dano * (1.0 - float(tanque.v.blindaje)) * (1.0 if seco else mision.dureza)
 	dano_total += real
 	var lado := randi() % 4
 	if desde != Vector2.INF:
@@ -659,6 +718,8 @@ func cayo_coloso(donde: Vector2, manada: int) -> void:
 func _armas(delta: float) -> void:
 	var v: Dictionary = tanque.v
 	mandos.reversa = tanque.reversa
+	mandos.apagado = motor_parado
+	mandos.arranque = 1.0 - _arranca / 0.9 if _arranca > 0.0 else 1.0
 	mandos.recarga = 1.0 - tanque.recarga / float(v.recarga)
 	mandos.tiro = 0.0 if escena or not permite.canon else maxf(0.2 if mandos.fuego else 0.0, mandos.tiro - delta)
 	if mandos.tiro <= 0.0:
@@ -701,7 +762,7 @@ func _armas(delta: float) -> void:
 		fuego.trazo(antes, p.p, 26.0, 0.07, Color(1.0, 0.72, 0.38, 0.9))
 		atmosfera.apartar(p.p, 90.0)
 		if fin:
-			explotar(p.p, float(v.radio), float(v.dano), true, p.get("en", {}))
+			explotar(p.p, float(v.radio), float(v.dano), true, p.get("en", {}), p.sale)
 			proyectiles.remove_at(i)
 	artilleria = minf(RECARGA_ARTILLERIA, artilleria + delta)
 	mandos.carga = artilleria / RECARGA_ARTILLERIA
@@ -725,7 +786,8 @@ func _ametrallar(delta: float) -> void:
 	ametralla = 1.0 / float(v.mg_cadencia)
 	var d: Vector2 = tanque.mira()
 	var desde: Vector2 = tanque.anillo() + d * 44.0 + d.orthogonal() * 7.0
-	var alcance := float(v.mg_alcance)
+	# Con el motor apagado calla hasta que los tiene encima: si no, te delataría.
+	var alcance := minf(float(v.mg_alcance), 260.0) if motor_parado else float(v.mg_alcance)
 	var blanco: Vector2 = marea.cercana(desde + d * alcance * 0.35, alcance * 0.35)
 	if blanco == Vector2.INF or absf(d.angle_to(blanco - desde)) > (0.42 if desde.distance_to(blanco) > 150.0 else 0.95) or not atmosfera.ve(blanco):
 		blanco = Vector2.INF
@@ -737,7 +799,7 @@ func _ametrallar(delta: float) -> void:
 	var tiro := (blanco - desde).normalized().rotated(randf_range(-0.03, 0.03))
 	var hasta := desde + tiro * minf(alcance, desde.distance_to(blanco) + 130.0)
 	marea.golpear(desde, hasta, 13.0, float(v.mg_dano), 3)
-	colosos.golpear(desde, hasta, 4.0, float(v.mg_dano), 1)
+	colosos.golpear(desde, hasta, 4.0, float(v.mg_dano), 1, desde)
 	fuego.trazo(desde.lerp(hasta, 0.15), hasta, 11.0, 0.07, Color(1.0, 0.8, 0.45, 0.95))
 	fuego.soltar(desde, Vector2.ZERO, 20.0, 0.0, 0.05, FUEGO)
 	atmosfera.destello(desde + d * 30.0, 330.0, Color(LUZ_FUEGO, 0.42), 0.06, 0.0)
@@ -747,6 +809,8 @@ func _ametrallar(delta: float) -> void:
 		fuego.soltar(hasta, -tiro.rotated(randf_range(-1.0, 1.0)) * randf_range(120.0, 340.0), 3.0, 0.0, 0.22, Color(1.0, 0.8, 0.5), fuego.CHISPA)
 	sonido("ametralladora", -9.0)
 	ruido = minf(100.0, ruido + 0.42)
+	if randf() < 0.12:
+		sonar(tanque.position, 34.0)
 	tanque.cinta -= 1
 	if tanque.cinta <= 0:
 		tanque.recarga_mg = float(v.mg_recarga)
@@ -756,7 +820,7 @@ func _canon() -> void:
 	var v: Dictionary = tanque.v
 	var d: Vector2 = tanque.mira()
 	var boca: Vector2 = tanque.boca()
-	var disparo := {"p": boca, "d": d, "r": maxf(30.0, punteria.length() - tanque.position.distance_to(boca))}
+	var disparo := {"p": boca, "sale": tanque.position, "d": d, "r": maxf(30.0, punteria.length() - tanque.position.distance_to(boca))}
 	if not v.has("curvo") and not mundo.choque(tanque.anillo(), boca, 4.0).is_empty():
 		# Con el cañón pegado a un muro, el proyectil sale ya dentro de él.
 		disparo.p = tanque.anillo()
@@ -768,6 +832,7 @@ func _canon() -> void:
 	sacudida = maxf(sacudida, fuerza * 0.7)
 	golpe_camara = -d * fuerza * 2.4
 	ruido = minf(100.0, ruido + 15.0)
+	sonar(tanque.position, 60.0)
 	sonido(v.sonido, 3.0 if float(v.recarga) > 0.6 else -5.0, float(v.get("sonido_tono", 1.0)))
 	atmosfera.destello(boca + d * 60.0, 1050.0, Color(LUZ_FUEGO, 0.70), 0.20, 0.9)
 	atmosfera.apartar(boca + d * 80.0, 230.0)
@@ -780,11 +845,13 @@ func _canon() -> void:
 		humo.soltar(boca + d * i * 8.0, d * randf_range(60.0, 260.0) + d.orthogonal() * randf_range(-50.0, 50.0), 16.0, 70.0, 0.9, Color(0.55, 0.54, 0.5, 0.35))
 	Input.vibrate_handheld(35)
 
-func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: Dictionary = {}) -> void:
+func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: Dictionary = {}, desde: Vector2 = Vector2.INF) -> void:
 	explosion = Vector3(donde.x, donde.y, radio + 10.0)
 	marea.golpear(donde, donde, radio, dano, 4000)
 	if dano > 0.0:
-		colosos.golpear(donde, donde, radio * 0.55, dano, int(tanque.v.penetracion))
+		colosos.golpear(donde, donde, radio * 0.55, dano, int(tanque.v.penetracion), desde)
+		# Suena donde cae: sirve para llamarles la atención lejos de ti.
+		sonar(donde, 30.0 if desde != Vector2.INF else 60.0)
 	mundo.marcar("crater", donde, radio * 0.95)
 	atmosfera.destello(donde, minf(radio * 5.2, 1200.0), LUZ_FUEGO, 0.42)
 	atmosfera.apartar(donde, radio * 1.9)
@@ -933,7 +1000,7 @@ func _ambientar(delta: float) -> void:
 # La música sube con lo que se te viene encima; el murmullo, con lo que te oye.
 func _musicar(delta: float) -> void:
 	var tension := clampf(marea.activas() / 260.0, 0.0, 1.0)
-	if motor_parado:
+	if motor_parado and (escena or marea.activas() == 0):
 		principal.sonido.musica(0.0)
 		principal.sonido.acecho(0.75, delta)
 		return
