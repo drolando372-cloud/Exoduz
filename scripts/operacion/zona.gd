@@ -79,7 +79,7 @@ func _sembrar() -> void:
 				_poner(["arbusto_0", "arbusto_1", "tocon"][azar.randi() % 3], cerca, azar.randf() * TAU)
 
 func luces() -> Array:
-	var lista := [[_v(datos.puesto_1), 820.0, Color(0.22, 0.74, 1.0), 0.62, 1.0, "puesto_1"]]
+	var lista := [[_v(datos.puesto_1), 820.0, Color(1.0, 0.68, 0.32), 0.46, 1.0, "puesto_1"]]
 	for l: Array in datos.luces:
 		lista.append([_v(l), float(l[2]), Color(1.0, 0.70, 0.36), 0.50, 0.9, "farola"])
 	return lista

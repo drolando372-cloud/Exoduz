@@ -132,6 +132,14 @@ func _vistazo_zona(op: Node) -> void:
 	_llevar(op, Vector2(4650, 1900), 0.0)
 	await _espera(1.4)
 	await _capturar("puesto")
+	_llevar(op, Vector2(4100, 1960), 0.0)
+	op.colosos.nacer(Vector2(4560, 1860), 620.0)
+	op.colosos.lista[0].t = 0.1
+	await _espera(1.05)
+	await _capturar("coloso_carga")
+	await _espera(0.45)
+	await _capturar("coloso_embiste")
+	op.colosos.lista.clear()
 	_llevar(op, Vector2(3500, 2330), 0.0)
 	for o: Dictionary in op.especiales:
 		if o.tipo == "estacion":

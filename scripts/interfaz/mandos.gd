@@ -27,6 +27,7 @@ var viendo_mapa := false
 var marca := Vector2.ZERO
 var carga := 1.0
 var reversa := false
+var _dibujado := []
 var _dedos := [-1, -1]
 var _origen := [Vector2.ZERO, Vector2.ZERO]
 var _punto := [Vector2.ZERO, Vector2.ZERO]
@@ -51,7 +52,10 @@ func soltar() -> void:
 	queue_redraw()
 
 func _process(_delta: float) -> void:
-	queue_redraw()
+	var ahora := [_dedos[0], _dedos[1], _punto[0], _punto[1], mover, reversa, fuego, marcando, viendo_mapa, al_soltar, int(recarga * 24.0), int(carga * 24.0), recarga >= 1.0, carga >= 1.0, get_viewport_rect().size]
+	if ahora != _dibujado:
+		_dibujado = ahora
+		queue_redraw()
 
 func _centro_mover() -> Vector2:
 	return Vector2(Mapa.margen(self) + 168.0, get_viewport_rect().size.y - 178.0)
@@ -166,14 +170,14 @@ func _levantar(dedo: int) -> void:
 func _boton(centro: Vector2, radio: float, nombre: String, parte: float, pulsado: bool, letra: int, icono: Callable) -> void:
 	var lista := parte >= 1.0
 	var tinta := Estilo.HUESO if lista else Estilo.GRIS
-	draw_circle(centro, radio, Color(0.03, 0.04, 0.04, 0.66) if not pulsado else Color(0.32, 0.20, 0.06, 0.8))
-	draw_arc(centro, radio - 9.0, 0.0, TAU, 56, Color(1, 1, 1, 0.10), 1.5)
+	Trazo.disco(self, centro, radio, Color(0.03, 0.04, 0.04, 0.66) if not pulsado else Color(0.32, 0.20, 0.06, 0.8))
+	Trazo.arco(self, centro, radio - 9.0, 0.0, TAU, Color(1, 1, 1, 0.10), 1.5)
 	# Aro partido en dientes: se llena mientras recarga.
 	var dientes := 24
 	for i in dientes:
 		var a := -PI / 2.0 + TAU * i / dientes
 		var lleno := (i + 1.0) / dientes <= parte + 0.001
-		draw_arc(centro, radio, a + 0.035, a + TAU / dientes - 0.035, 4, Color(Estilo.SODIO, 1.0 if lista else 0.8) if lleno else Color(1, 1, 1, 0.14), 7.0)
+		Trazo.arco(self, centro, radio, a + 0.035, a + TAU / dientes - 0.035, Color(Estilo.SODIO, 1.0 if lista else 0.8) if lleno else Color(1, 1, 1, 0.14), 7.0)
 	icono.call(centro - Vector2(0, radio * 0.20), radio * 0.34, tinta)
 	draw_string(ThemeDB.fallback_font, centro + Vector2(-radio, radio * 0.52), nombre, HORIZONTAL_ALIGNMENT_CENTER, radio * 2.0, letra, tinta)
 
@@ -182,47 +186,50 @@ func _proyectil(p: Vector2, k: float, color: Color) -> void:
 	var cuerpo := PackedVector2Array([Vector2(-0.36, 1.0), Vector2(-0.36, -0.15), Vector2(-0.26, -0.62), Vector2(0.0, -1.05), Vector2(0.26, -0.62), Vector2(0.36, -0.15), Vector2(0.36, 1.0)])
 	for i in cuerpo.size():
 		cuerpo[i] = p + cuerpo[i] * k
-	draw_colored_polygon(cuerpo, color)
+	Trazo.lamina(self, PackedVector2Array([cuerpo[0], cuerpo[1], cuerpo[5], cuerpo[6]]), color)
+	Trazo.lamina(self, PackedVector2Array([cuerpo[1], cuerpo[2], cuerpo[4], cuerpo[5]]), color)
+	Trazo.lamina(self, PackedVector2Array([cuerpo[2], cuerpo[3], cuerpo[4]]), color)
 	draw_rect(Rect2(p + Vector2(-0.46, 0.48) * k, Vector2(0.92, 0.18) * k), Estilo.SODIO)
 
 # Tres proyectiles que caen.
 func _salva(p: Vector2, k: float, color: Color) -> void:
 	for d: Vector2 in [Vector2(-0.95, 0.15), Vector2(0.0, -0.25), Vector2(0.95, 0.15)]:
 		var c := p + d * k
-		draw_colored_polygon(PackedVector2Array([c + Vector2(-0.24, -0.7) * k, c + Vector2(0.24, -0.7) * k, c + Vector2(0.24, 0.25) * k, c + Vector2(0.0, 0.8) * k, c + Vector2(-0.24, 0.25) * k]), color)
+		Trazo.lamina(self, PackedVector2Array([c + Vector2(-0.24, -0.7) * k, c + Vector2(0.24, -0.7) * k, c + Vector2(0.24, 0.25) * k, c + Vector2(-0.24, 0.25) * k]), color)
+		Trazo.lamina(self, PackedVector2Array([c + Vector2(0.24, 0.25) * k, c + Vector2(0.0, 0.8) * k, c + Vector2(-0.24, 0.25) * k]), color)
 
 func _palanca() -> void:
 	var c := _centro_mover()
 	var usada: bool = _dedos[0] != -1
 	var fuerza := 1.0 if usada else 0.55
-	draw_circle(c, RADIO, Color(0.03, 0.04, 0.04, 0.42 * fuerza))
-	draw_arc(c, RADIO, 0.0, TAU, 64, Color(1, 1, 1, 0.26 * fuerza), 3.0)
-	draw_arc(c, RADIO * PLENO, 0.0, TAU, 48, Color(1, 1, 1, 0.10 * fuerza), 1.5)
+	Trazo.disco(self, c, RADIO, Color(0.03, 0.04, 0.04, 0.42 * fuerza))
+	Trazo.arco(self, c, RADIO, 0.0, TAU, Color(1, 1, 1, 0.26 * fuerza), 3.0)
+	Trazo.arco(self, c, RADIO * PLENO, 0.0, TAU, Color(1, 1, 1, 0.10 * fuerza), 1.5)
 	for i in 4:
 		var d := Vector2.from_angle(i * PI / 2.0)
 		var punta := c + d * (RADIO - 12.0)
-		draw_colored_polygon(PackedVector2Array([punta, punta - d * 13.0 + d.orthogonal() * 10.0, punta - d * 13.0 - d.orthogonal() * 10.0]), Color(1, 1, 1, 0.34 * fuerza))
+		Trazo.lamina(self, PackedVector2Array([punta, punta - d * 13.0 + d.orthogonal() * 10.0, punta - d * 13.0 - d.orthogonal() * 10.0]), Color(1, 1, 1, 0.34 * fuerza))
 	var perilla: Vector2 = _punto[0] if usada else c
 	if mover != Vector2.ZERO:
-		var color := Color(1.0, 0.42, 0.34) if reversa else Estilo.HUESO
-		draw_arc(c, RADIO + 2.0, mover.angle() - 0.42, mover.angle() + 0.42, 16, Color(color, 0.35 + 0.6 * mover.length()), 8.0)
+		var color := Color("c9705a") if reversa else Estilo.HUESO
+		Trazo.arco(self, c, RADIO + 2.0, mover.angle() - 0.42, mover.angle() + 0.42, Color(color, 0.35 + 0.6 * mover.length()), 8.0)
 		if reversa:
 			draw_string(ThemeDB.fallback_font, c + Vector2(-60, -RADIO - 14.0), "REVERSA", HORIZONTAL_ALIGNMENT_CENTER, 120, 17, color)
-	draw_circle(perilla, 46.0, Color(0.10, 0.12, 0.12, 0.85 * fuerza))
-	draw_arc(perilla, 46.0, 0.0, TAU, 40, Color(Estilo.HUESO, 0.75 * fuerza), 3.0)
-	draw_circle(perilla, 9.0, Color(Estilo.HUESO, 0.5 * fuerza))
+	Trazo.disco(self, perilla, 46.0, Color(0.10, 0.12, 0.12, 0.85 * fuerza))
+	Trazo.arco(self, perilla, 46.0, 0.0, TAU, Color(Estilo.HUESO, 0.75 * fuerza), 3.0)
+	Trazo.disco(self, perilla, 9.0, Color(Estilo.HUESO, 0.5 * fuerza))
 
 func _draw() -> void:
 	if viendo_mapa:
 		return
 	_palanca()
 	if _dedos[1] != -1:
-		draw_arc(_origen[1], RADIO_MIRA, 0.0, TAU, 48, Color(1, 1, 1, 0.22), 3.0)
-		draw_circle(_punto[1], 32.0, Color(1, 1, 1, 0.22))
+		Trazo.arco(self, _origen[1], RADIO_MIRA, 0.0, TAU, Color(1, 1, 1, 0.22), 3.0)
+		Trazo.disco(self, _punto[1], 32.0, Color(1, 1, 1, 0.22))
 	_boton(_centro_artilleria(), BOTON, "ARTILLERÍA", carga, marcando, 15, _salva)
 	if not al_soltar:
 		_boton(_centro_fuego(), FUEGO, "FUEGO", recarga, fuego, 24, _proyectil)
 	var p := _centro_pausa()
-	draw_circle(p, 34.0, Color(0.03, 0.04, 0.04, 0.6))
+	Trazo.disco(self, p, 34.0, Color(0.03, 0.04, 0.04, 0.6))
 	draw_rect(Rect2(p + Vector2(-11, -13), Vector2(7, 26)), Estilo.HUESO)
 	draw_rect(Rect2(p + Vector2(4, -13), Vector2(7, 26)), Estilo.HUESO)

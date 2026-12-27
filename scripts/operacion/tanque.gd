@@ -144,7 +144,7 @@ func _draw() -> void:
 	# Faros delante, pilotos rojos detrás: el frente se reconoce de un vistazo.
 	draw_set_transform(mece * 0.4, rumbo, Vector2.ONE)
 	for lado: float in [-1.0, 1.0]:
-		draw_circle(Vector2(72.0, lado * 27.0), 4.6, Color(1.0, 0.93, 0.74))
+		Trazo.disco(self, Vector2(72.0, lado * 27.0), 4.6, Color(1.0, 0.93, 0.74))
 		draw_rect(Rect2(-78.0, lado * 27.0 - 3.5, 4.0, 7.0), Color(1.0, 0.16, 0.10) if not reversa else Color(1.0, 0.95, 0.85))
 	eje += mece
 	_pieza(_torreta, eje + retroceso + Vector2(5, 6), torre, pivote, LARGO * 0.9, sombra)

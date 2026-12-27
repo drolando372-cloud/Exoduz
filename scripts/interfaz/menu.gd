@@ -68,16 +68,17 @@ func _elegir() -> void:
 	var lista := Datos.vehiculos()
 	for i in lista.size():
 		_ficha(fila, lista[i], i)
+	columna.add_child(Estilo.texto("La campaña empieza en la versión 0.5 con la misión 1. Por ahora, dos mapas de prueba:", 21, Estilo.GRIS))
 	var pie := HBoxContainer.new()
 	pie.add_theme_constant_override("separation", 20)
 	columna.add_child(pie)
 	var volver := Estilo.boton("Volver", _volver)
 	volver.custom_minimum_size.x = 220
 	pie.add_child(volver)
-	var salir := Estilo.boton("AUTOPISTA NORTE", principal.desplegar.bind(""), true)
+	var salir := Estilo.boton("PRUEBA A · Autopista y asedio", principal.desplegar.bind(""), true)
 	salir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pie.add_child(salir)
-	var peaje := Estilo.boton("ZONA DE MUESTRA: EL PEAJE", principal.desplegar.bind("peaje"), true)
+	var peaje := Estilo.boton("PRUEBA B · Peaje y edificios", principal.desplegar.bind("peaje"), true)
 	peaje.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pie.add_child(peaje)
 

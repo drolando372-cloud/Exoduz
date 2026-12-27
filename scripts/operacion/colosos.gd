@@ -40,13 +40,14 @@ func avanzar(delta: float) -> void:
 					c.t = 1.2
 					op.sonido("rugido", -2.0)
 					# La embestida siempre se ve venir, incluso a oscuras.
-					op.atmosfera.destello(c.p, 330.0, Color(1.0, 0.30, 0.20, 0.55), 1.1, 0.95)
+					op.atmosfera.destello(c.p, 330.0, Color(0.62, 0.16, 1.0, 0.60), 1.2, 0.95)
 			"anuncia":
 				c.g = lerp_angle(c.g, hacia.angle(), minf(1.0, 5.0 * delta))
 				if c.t <= 0.0:
 					c.fase = "embiste"
 					c.t = 0.95
 					c.d = Vector2.from_angle(c.g)
+					op.atmosfera.destello(c.p, 420.0, Color(1.0, 0.10, 0.34, 0.62), 0.7, 0.95)
 			"embiste":
 				c.p += c.d * 640.0 * delta
 				if op.arrollar(c.p, 78.0):
@@ -83,6 +84,32 @@ func golpear(a: Vector2, b: Vector2, radio: float, dano: float, penetracion: int
 			lista.remove_at(i)
 	return golpes
 
+# Azul mientras acecha, violeta al cargar, carmín al embestir. Se dibuja sobre la niebla.
+func ojos(l: Node2D) -> void:
+	for c in lista:
+		var lejos: float = c.p.distance_to(op.tanque.position)
+		if lejos > 1150.0 or not op.atmosfera.sin_muros(c.p):
+			continue
+		var d := Vector2.from_angle(c.g)
+		var color: Color = Estilo.ESCUCHA
+		var fuerza := 0.55 + 0.15 * sin(c.paso)
+		if c.fase == "anuncia":
+			var sube: float = 1.0 - clampf(c.t / 1.2, 0.0, 1.0)
+			color = Estilo.CARGA.lerp(Estilo.GOLPE, sube)
+			fuerza = 0.8 + 0.2 * sin(c.t * 30.0)
+			# El suelo se enciende por donde va a pasar.
+			var ancho := d.orthogonal() * 58.0
+			var fin: Vector2 = c.p + d * lerpf(120.0, 600.0, sube)
+			var claro := Color(color, 0.0)
+			l.draw_primitive(PackedVector2Array([c.p - ancho, c.p + ancho, fin + ancho * 0.7, fin - ancho * 0.7]), PackedColorArray([Color(color, 0.30 * sube), Color(color, 0.30 * sube), claro, claro]), PackedVector2Array())
+		elif c.fase == "embiste":
+			color = Estilo.GOLPE
+			fuerza = 1.0
+		for lado: float in [-1.0, 1.0]:
+			var p: Vector2 = c.p + d * 74.0 + d.orthogonal() * 11.0 * lado
+			Trazo.halo(l, p, 24.0, Color(color, 0.55 * fuerza))
+			Trazo.disco(l, p, 3.6, Color(color.lerp(Color.WHITE, 0.6), fuerza))
+
 func _draw() -> void:
 	var lado := Vector2(230.0, 201.0)
 	for c in lista:
@@ -91,8 +118,10 @@ func _draw() -> void:
 		draw_set_transform(c.p + Vector2(8, 12), c.g, Vector2.ONE)
 		draw_texture_rect_region(_tex, Rect2(-lado * 0.5, lado), trozo, Color(0, 0, 0, 0.5))
 		draw_set_transform(c.p, c.g, Vector2.ONE)
-		var tinte := Color.WHITE.lerp(Color(1.5, 0.8, 0.7), c.luz)
+		var tinte := Color.WHITE.lerp(Color(1.3, 0.85, 1.1), c.luz)
 		if c.fase == "anuncia":
-			tinte = tinte.lerp(Color(1.5, 0.7, 0.6), 0.5 + 0.5 * sin(c.t * 40.0))
+			tinte = tinte.lerp(Color(1.05, 0.62, 1.55), 0.45 + 0.35 * sin(c.t * 22.0))
+		elif c.fase == "embiste":
+			tinte = Color(1.5, 0.62, 0.92)
 		draw_texture_rect_region(_tex, Rect2(-lado * 0.5, lado), trozo, tinte)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

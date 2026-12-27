@@ -1,13 +1,18 @@
 class_name Estilo
 
-const SODIO := Color("e8a33d")
-const HUESO := Color("d9d6c8")
+# Lo nuestro: ámbar para el mando, menta para reparar y fósforo verde para el camino.
+const SODIO := Color("d99c46")
+const HUESO := Color("d3cfbf")
 const GRIS := Color("8d9694")
-const ROJO := Color("c2402f")
-# Un color, un significado: camino, ayuda con energía y grieta viva.
-const RUTA := Color("c6ff2e")
-const NEON := Color("35e0ff")
-const BRECHA := Color("ff2a5e")
+const ROJO := Color("a8483c")
+const RUTA := Color("a8c070")
+const TALLER := Color("52c9a4")
+const PUESTO := Color("dba04c")
+# Lo de Umbral: azul cuando escucha, violeta cuando carga y carmín cuando golpea.
+const ESCUCHA := Color("6fb2ff")
+const CARGA := Color("a04cf0")
+const GOLPE := Color("d8335f")
+const BRECHA := GOLPE
 
 static func caja(fondo: Color, borde: Color, ancho: int = 2) -> StyleBoxFlat:
 	var estilo := StyleBoxFlat.new()

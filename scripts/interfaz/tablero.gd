@@ -17,7 +17,7 @@ var _rumbo := Vector2.RIGHT
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_objetivo = Estilo.texto("", 24, Estilo.RUTA)
+	_objetivo = Estilo.texto("", 23)
 	_x = Mapa.margen(self) + Mapa.LADO + 20.0
 	_objetivo.position = Vector2(_x, 66)
 	add_child(_objetivo)
@@ -104,20 +104,28 @@ func _dibujar_flecha() -> void:
 	var hacia: Vector2 = (dato[0] - t.position).normalized()
 	_rumbo = _rumbo.slerp(hacia, 0.16).normalized() if _rumbo.dot(hacia) > -0.98 else hacia
 	var d := _rumbo
-	var c: Vector2 = op.en_pantalla(t.position) + d * (245.0 * op.zoom + 4.0 * sin(op.tiempo * 5.0))
-	# Si la mira pasa por ahí, la flecha se aparta a un segundo plano.
-	var junto: float = c.distance_to(op.en_pantalla(t.position + op.punteria))
-	var alfa := 0.35 if op.sin_apuntar < 1.0 and junto < 95.0 else 1.0
-	var forma := PackedVector2Array([c + d * 27.0, c - d * 13.0 + d.orthogonal() * 22.0, c - d * 3.0, c - d * 13.0 - d.orthogonal() * 22.0])
-	var borde := forma.duplicate()
-	borde.append(forma[0])
-	draw_polyline(borde, Color(Estilo.RUTA, 0.20 * alfa), 16.0)
-	draw_polyline(borde, Color(0.03, 0.06, 0.0, 0.95 * alfa), 7.0)
-	draw_colored_polygon(forma, Color(Estilo.RUTA, alfa))
+	var centro: Vector2 = op.en_pantalla(t.position)
+	var r: float = 212.0 * op.zoom
+	# Si la mira pasa por ahí, la marca se aparta a un segundo plano.
+	var junto: float = (centro + d * r).distance_to(op.en_pantalla(t.position + op.punteria))
+	var alfa := 0.3 if op.sin_apuntar < 1.0 and junto < 90.0 else 0.85
+	# Marca de brújula grabada: un tramo de limbo, tres rayas y un índice pequeño.
+	var a := d.angle()
+	var tinta := Color(Estilo.RUTA, alfa)
+	var filo := Color(0.02, 0.03, 0.02, alfa * 0.75)
+	Trazo.arco(self, centro, r, a - 0.20, a + 0.20, filo, 5.0)
+	Trazo.arco(self, centro, r, a - 0.20, a + 0.20, tinta, 2.0)
+	for lado: float in [-0.20, 0.20]:
+		var e := Vector2.from_angle(a + lado)
+		draw_line(centro + e * (r - 6.0), centro + e * (r + 1.0), tinta, 2.0)
+	var punta := centro + d * (r + 17.0)
+	var n := d.orthogonal()
+	Trazo.lamina(self, PackedVector2Array([punta + d * 4.0, punta - d * 15.0 + n * 11.0, punta - d * 15.0 - n * 11.0]), filo)
+	Trazo.lamina(self, PackedVector2Array([punta, punta - d * 12.0 + n * 8.0, punta - d * 12.0 - n * 8.0]), tinta)
 	var letra := "%d m" % roundi(op.guia.largo / 25.0)
-	var sitio := c - d * 34.0 + d.orthogonal() * (44.0 if d.x < 0.0 else -44.0) + Vector2(-50, 7)
-	draw_string_outline(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 20, 7, Color(0.03, 0.06, 0.0, 0.9 * alfa))
-	draw_string(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 20, Color(Estilo.RUTA, alfa))
+	var sitio := centro + d * (r - 24.0) + Vector2(-50, 6)
+	draw_string_outline(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 15, 5, filo)
+	draw_string(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 15, tinta)
 
 # --- Amenazas fuera de la vista ---
 
@@ -168,12 +176,12 @@ func _dibujar_amenazas() -> void:
 		puestas.append(garra.a)
 		var cerca := clampf(1.0 - (float(garra.d) - 350.0) / 1500.0, 0.0, 1.0)
 		var ancho := lerpf(0.17, 0.42, clampf(float(garra.n) / 420.0, 0.0, 1.0))
-		var color: Color = Estilo.SODIO if garra.aviso else Color("cbb9a6").lerp(Color("d8301f"), 0.35 + 0.65 * cerca)
+		var color: Color = Estilo.SODIO if garra.aviso else Color("8f8aa8").lerp(Color("b23a66"), 0.25 + 0.75 * cerca)
 		# Entra desde cerca del tanque y se asienta en el borde, latiendo.
 		var entra := ease(float(garra.f), 0.35)
 		var radio := lerpf(size.y * 0.20, size.y * 0.375, entra)
 		var latido := pow(absf(sin(float(garra.t) * lerpf(2.6, 5.2, cerca))), 4.0)
-		var alfa := float(garra.f) * (0.55 + 0.45 * latido)
+		var alfa := float(garra.f) * (0.42 + 0.38 * latido)
 		_garra(centro, radio, garra.a, ancho, 13.0 + 20.0 * cerca + 7.0 * latido, Color(color, alfa))
 		var eco := fposmod(float(garra.t) * 0.75, 1.0)
 		_garra(centro, radio + 12.0 + eco * 46.0, garra.a, ancho * (0.92 - eco * 0.3), 7.0, Color(color, float(garra.f) * 0.45 * (1.0 - eco)))

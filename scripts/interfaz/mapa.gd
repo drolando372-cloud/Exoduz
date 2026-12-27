@@ -14,6 +14,8 @@ var _textura: ImageTexture
 var _desde := Vector2.ZERO
 var _tramo := Vector2.ONE
 var _marco := StyleBoxFlat.new()
+var _sucio := false
+var _turno := 0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -59,9 +61,16 @@ func recuadro() -> Rect2:
 func roto(o: Dictionary) -> void:
 	if op.mundo.TINTAS.has(o.tipo):
 		op.mundo.en_plano(_plano, o, op.mundo.CAMPO)
-		_textura.update(_plano)
+		_sucio = true
 
 func _process(_delta: float) -> void:
+	# A media cadencia basta: el mapa se mueve despacio.
+	_turno += 1
+	if _sucio and _turno % 30 == 0:
+		_sucio = false
+		_textura.update(_plano)
+	if _turno % 2 == 1 and not abierto:
+		return
 	var zona: Rect2 = op.atmosfera.zona
 	var r := recuadro()
 	if abierto:
@@ -86,26 +95,26 @@ func _punto(p: Vector2, r: Rect2) -> Vector2:
 func _icono(clave: String, p: Vector2, color: Color, k: float) -> void:
 	match clave:
 		"puesto":
-			draw_rect(Rect2(p - Vector2(8, 8) * k, Vector2(16, 16) * k), Color(0.02, 0.09, 0.11, 0.95))
+			draw_rect(Rect2(p - Vector2(8, 8) * k, Vector2(16, 16) * k), Color(0.05, 0.06, 0.06, 0.95))
 			draw_rect(Rect2(p - Vector2(8, 8) * k, Vector2(16, 16) * k), color, false, 2.2)
 			draw_line(p + Vector2(-3, 5) * k, p + Vector2(-3, -5) * k, color, 2.0 * k)
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-3, -5) * k, p + Vector2(5, -2) * k, p + Vector2(-3, 1) * k]), color)
+			Trazo.lamina(self, PackedVector2Array([p + Vector2(-3, -5) * k, p + Vector2(5, -2) * k, p + Vector2(-3, 1) * k]), color)
 		"grieta":
 			var late: float = Brillos.latido(op.tiempo + 0.2)
-			draw_circle(p, (10.0 + 5.0 * late) * k, Color(color, 0.28 + 0.25 * late))
-			draw_circle(p, 8.0 * k, Color(0.14, 0.01, 0.05, 0.95))
-			draw_arc(p, 8.0 * k, 0.0, TAU, 24, color, 2.2)
-			draw_polyline(PackedVector2Array([p + Vector2(-3, -5) * k, p + Vector2(1, -1) * k, p + Vector2(-1, 1) * k, p + Vector2(3, 5) * k]), Color(1.0, 0.85, 0.9), 2.2)
+			Trazo.disco(self, p, (10.0 + 5.0 * late) * k, Color(color, 0.28 + 0.25 * late))
+			Trazo.disco(self, p, 8.0 * k, Color(0.14, 0.01, 0.05, 0.95))
+			Trazo.arco(self, p, 8.0 * k, 0.0, TAU, color, 2.2)
+			Trazo.quebrada(self, PackedVector2Array([p + Vector2(-3, -5) * k, p + Vector2(1, -1) * k, p + Vector2(-1, 1) * k, p + Vector2(3, 5) * k]), Color(1.0, 0.85, 0.9), 2.2)
 		"sellada":
 			draw_line(p - Vector2(5, 5) * k, p + Vector2(5, 5) * k, color, 2.5)
 			draw_line(p - Vector2(5, -5) * k, p + Vector2(5, -5) * k, color, 2.5)
 		"estacion":
-			draw_rect(Rect2(p - Vector2(8, 8) * k, Vector2(16, 16) * k), Color(0.02, 0.09, 0.11, 0.95))
+			draw_rect(Rect2(p - Vector2(8, 8) * k, Vector2(16, 16) * k), Color(0.05, 0.06, 0.06, 0.95))
 			draw_rect(Rect2(p - Vector2(8, 8) * k, Vector2(16, 16) * k), color, false, 2.2)
 			draw_line(p - Vector2(5, 0) * k, p + Vector2(5, 0) * k, color, 3.0 * k)
 			draw_line(p - Vector2(0, 5) * k, p + Vector2(0, 5) * k, color, 3.0 * k)
 		"generador":
-			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -9) * k, p + Vector2(9, 7) * k, p + Vector2(-9, 7) * k]), color)
+			Trazo.lamina(self, PackedVector2Array([p + Vector2(0, -9) * k, p + Vector2(9, 7) * k, p + Vector2(-9, 7) * k]), color)
 
 func _conocida(p: Vector2) -> bool:
 	var a: Node = op.atmosfera
@@ -127,8 +136,8 @@ func _draw() -> void:
 			break
 		senda.append(p)
 	if senda.size() > 1:
-		draw_polyline(senda, Color(0.03, 0.05, 0.02, 0.85), 7.0)
-		draw_polyline(senda, Estilo.RUTA, 3.2)
+		Trazo.quebrada(self, senda, Color(0.03, 0.05, 0.02, 0.85), 7.0)
+		Trazo.quebrada(self, senda, Estilo.RUTA, 3.2)
 	for hito: Array in op.hitos():
 		var p := _punto(hito[1], r)
 		var es_meta: bool = p.distance_to(meta) < 3.0
@@ -141,33 +150,34 @@ func _draw() -> void:
 			if abierto and hito[3] != "":
 				draw_string_outline(fuente, p + Vector2(-90, 34), hito[3], HORIZONTAL_ALIGNMENT_CENTER, 180, 18, 6, Color(0, 0, 0, 0.8))
 				draw_string(fuente, p + Vector2(-90, 34), hito[3], HORIZONTAL_ALIGNMENT_CENTER, 180, 18, Estilo.HUESO)
-	draw_arc(meta.clamp(dentro.position, dentro.end), 13.0 * k, 0.0, TAU, 28, Estilo.RUTA, 2.5)
+	Trazo.arco(self, meta.clamp(dentro.position, dentro.end), 13.0 * k, 0.0, TAU, Estilo.RUTA, 2.5)
 	var yo := _punto(op.tanque.position, r)
 	# Hasta dónde te oyen ahora mismo.
 	var oyen: float = op.manadas.oido() / (_tramo.x * op.atmosfera.zona.size.x) * r.size.x
-	draw_arc(yo, oyen, 0.0, TAU, 48, Color(Estilo.SODIO, 0.55), 1.5)
+	Trazo.arco(self, yo, oyen, 0.0, TAU, Color(Estilo.SODIO, 0.55), 1.5)
 	var d: Vector2 = op.tanque.frente()
 	var mira: Vector2 = op.tanque.mira()
 	var ancho := mira.orthogonal() * 12.0 * k
-	draw_colored_polygon(PackedVector2Array([yo, yo + mira * 40.0 * k + ancho, yo + mira * 40.0 * k - ancho]), Color(1.0, 0.95, 0.78, 0.22))
+	Trazo.lamina(self, PackedVector2Array([yo, yo + mira * 40.0 * k + ancho, yo + mira * 40.0 * k - ancho]), Color(1.0, 0.95, 0.78, 0.22))
 	var flecha := PackedVector2Array([yo + d * 14.0 * k, yo - d * 9.0 * k + d.orthogonal() * 9.0 * k, yo - d * 4.0 * k, yo - d * 9.0 * k - d.orthogonal() * 9.0 * k])
-	draw_colored_polygon(flecha, Color.WHITE)
+	Trazo.lamina(self, PackedVector2Array([flecha[0], flecha[1], flecha[2]]), Color.WHITE)
+	Trazo.lamina(self, PackedVector2Array([flecha[0], flecha[2], flecha[3]]), Color.WHITE)
 	flecha.append(flecha[0])
-	draw_polyline(flecha, Color(0, 0, 0, 0.9), 2.0)
+	Trazo.quebrada(self, flecha, Color(0, 0, 0, 0.9), 2.0)
 	if abierto:
 		draw_rect(r, Color(Estilo.GRIS, 0.8), false, 2.0)
 		draw_string(fuente, Vector2(r.position.x, r.position.y - 26), str(op.mundo.datos.nombre).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Estilo.HUESO)
 		draw_string(fuente, Vector2(r.position.x, r.position.y - 28), "Toca para volver", HORIZONTAL_ALIGNMENT_RIGHT, r.size.x, 20, Estilo.SODIO)
 		var x := r.position.x + 12.0
 		var y := r.end.y + 40.0
-		for dato: Array in [["ruta", "Tu camino", Estilo.RUTA], ["grieta", "Grieta", Estilo.BRECHA], ["estacion", "Reparación", Estilo.NEON], ["puesto", "Puesto", Estilo.NEON], ["horda", "Horda vista", Color(0.95, 0.22, 0.14)], ["ruido", "Hasta aquí te oyen", Estilo.SODIO]]:
+		for dato: Array in [["ruta", "Tu camino", Estilo.RUTA], ["grieta", "Grieta", Estilo.BRECHA], ["estacion", "Reparación", Estilo.TALLER], ["puesto", "Puesto", Estilo.PUESTO], ["horda", "Horda vista", Estilo.GOLPE], ["ruido", "Hasta aquí te oyen", Estilo.SODIO]]:
 			match dato[0]:
 				"ruta":
 					draw_line(Vector2(x - 10, y), Vector2(x + 12, y), dato[2], 4.0)
 				"horda":
-					draw_circle(Vector2(x, y), 9.0, Color(dato[2], 0.85))
+					Trazo.disco(self, Vector2(x, y), 9.0, Color(dato[2], 0.85))
 				"ruido":
-					draw_arc(Vector2(x, y), 9.0, 0.0, TAU, 24, dato[2], 2.0)
+					Trazo.arco(self, Vector2(x, y), 9.0, 0.0, TAU, dato[2], 2.0)
 				_:
 					_icono(dato[0], Vector2(x, y), dato[2], 1.1)
 			draw_string(fuente, Vector2(x + 22, y + 7), dato[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Estilo.HUESO)

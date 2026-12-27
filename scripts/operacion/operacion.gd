@@ -47,6 +47,8 @@ var _perdido := 0.0
 var _objetivo := Vector2.INF
 var _corazon := 0.0
 var _blanco := false
+var _enojo := 0.0
+var _golpe_visto := 0.0
 var _lista_desde := 9.0
 var panel: PanelContainer
 var herida: ColorRect
@@ -186,7 +188,7 @@ func _capas() -> void:
 	add_child(capa)
 	herida = ColorRect.new()
 	herida.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	herida.color = Color(0.45, 0.02, 0.0, 0.0)
+	herida.color = Color(0.26, 0.015, 0.06, 0.0)
 	var borde := ShaderMaterial.new()
 	borde.shader = load("res://scripts/operacion/herida.gdshader")
 	herida.material = borde
@@ -270,13 +272,13 @@ func hitos() -> Array:
 		if o.tipo == "grieta":
 			lista.append(["grieta" if o.vivo else "sellada", o.p, Estilo.BRECHA if o.vivo else Estilo.GRIS, "Grieta" if o.vivo else "Sellada"])
 		elif o.tipo == "estacion":
-			lista.append(["estacion", o.p, Estilo.NEON if o.reserva > 0.0 else Estilo.GRIS, "Reparación" if o.reserva > 0.0 else "Agotada"])
+			lista.append(["estacion", o.p, Estilo.TALLER if o.reserva > 0.0 else Estilo.GRIS, "Reparación" if o.reserva > 0.0 else "Agotada"])
 	for clave: String in ["puesto_1", "puesto_2"]:
 		if mundo.datos.has(clave):
 			var p := _punto(clave)
-			lista.append(["puesto", p, Estilo.GRIS if p.x < tanque.position.x - 400.0 else Estilo.NEON, "Puesto " + clave.right(1)])
+			lista.append(["puesto", p, Estilo.GRIS if p.x < tanque.position.x - 400.0 else Estilo.PUESTO, "Puesto " + clave.right(1)])
 	if mundo.datos.has("generador"):
-		lista.append(["generador", _punto("generador"), Estilo.GRIS if fase >= Fase.ABIERTA else Estilo.ROJO, "Generador"])
+		lista.append(["generador", _punto("generador"), Estilo.GRIS if fase >= Fase.ABIERTA else Estilo.SODIO, "Generador"])
 	return lista
 
 func _punto(clave: String) -> Vector2:
@@ -558,6 +560,10 @@ func _contacto(delta: float) -> void:
 		var encima: Vector2i = marea.golpear(tanque.position, tanque.position, 74.0, 0.0, 12)
 		if encima.x > 0:
 			mordida = 0.4
+			# Zarpazos: tajos de luz violeta sobre el casco.
+			for i in tantas(3):
+				var a := Vector2.from_angle(randf() * TAU)
+				fuego.trazo(tanque.position + a * 66.0 + a.orthogonal() * 26.0, tanque.position + a * 58.0 - a.orthogonal() * 26.0, 8.0, 0.14, Color(0.66, 0.30, 1.0, 0.8))
 			herir(0.74 * encima.x)
 
 func herir(dano: float) -> void:
@@ -568,7 +574,7 @@ func herir(dano: float) -> void:
 	dano_total += real
 	if not invulnerable:
 		tanque.integridad -= real
-	herida.color.a = maxf(herida.color.a, 0.6 if dano > 20.0 else 0.22)
+	_golpe_visto = maxf(_golpe_visto, 0.62 if dano > 20.0 else 0.24)
 	if dano > 20.0:
 		sacudida = maxf(sacudida, 14.0)
 		sonido("golpe", 3.0, 0.7)
@@ -582,8 +588,8 @@ func _recoger_caidos() -> void:
 	var sangre := 0
 	for c in marea.caidos:
 		bajas += 1
-		if bajas % 10 == 0:
-			botin.creditos += 2
+		if bajas % 20 == 0:
+			botin.creditos += 1
 		var p := Vector2(c.x, c.y)
 		var lejos: Vector2 = p - tanque.position
 		var empuje := lejos.normalized() * randf_range(4.0, 22.0)
@@ -612,7 +618,7 @@ func _tragado(p: Vector2) -> bool:
 func cayo_coloso(donde: Vector2, manada: int) -> void:
 	manadas.descabezar(manada)
 	grandes += 1
-	botin.creditos += 40
+	botin.creditos += 20
 	botin.aleacion += 3
 	sonido("rugido", 0.0, 0.7)
 	sacudida = maxf(sacudida, 10.0)
@@ -873,7 +879,8 @@ func _ambientar(delta: float) -> void:
 	sacudida = maxf(0.0, sacudida - 42.0 * delta)
 	golpe_camara = golpe_camara.lerp(Vector2.ZERO, minf(1.0, 11.0 * delta))
 	var baja: float = 0.40 * (0.6 + 0.4 * sin(tiempo * 5.0)) if tanque.integridad < tanque.maxima * 0.3 else 0.0
-	herida.color.a = maxf(baja, herida.color.a - delta * 0.8)
+	_golpe_visto = maxf(baja, _golpe_visto - delta * 0.7)
+	herida.color.a = lerpf(herida.color.a, _golpe_visto, 1.0 - exp(-9.0 * delta))
 	_encuadrar(delta)
 	_arder(delta)
 	_ondear(delta)
@@ -926,7 +933,7 @@ func _oir() -> void:
 		return
 	var donde: Vector2 = marea.centro[ocultas.pick_random()]
 	sonido("chasquidos", lerpf(-7.0, -18.0, tanque.position.distance_to(donde) / 1500.0), randf_range(0.7, 1.2))
-	atmosfera.destello(donde, 400.0, Color(0.50, 0.62, 0.60, 0.22), 0.8, 0.5)
+	atmosfera.destello(donde, 400.0, Color(0.40, 0.56, 0.85, 0.24), 0.8, 0.5)
 	atmosfera.contacto(donde, 130)
 
 # Una manada te acaba de descubrir: chillan y les brillan los ojos entre la niebla.
@@ -979,22 +986,22 @@ func _arder(delta: float) -> void:
 			fuego.soltar(f.p, Vector2(randf_range(-120, 160), -randf_range(60, 260)), randf_range(2.5, 4.5), -1.0, randf_range(0.8, 2.0), Color(1.0, 0.6, 0.25), fuego.BRILLO)
 
 func _dibujar_avisos() -> void:
-	_dibujar_pista()
+	colosos.ojos(avisos)
 	for o in obuses:
 		# El aro se cierra: cuando llega al centro, cae.
 		var falta: float = clampf(o.t / 1.6, 0.0, 1.0)
-		avisos.draw_arc(o.p, 16.0 + 90.0 * falta, 0.0, TAU, 28, Color(Estilo.SODIO, 0.65 - 0.4 * falta), 3.5)
+		Trazo.arco(avisos, o.p, 16.0 + 90.0 * falta, 0.0, TAU, Color(Estilo.SODIO, 0.65 - 0.4 * falta), 3.5)
 		avisos.draw_line(o.p - Vector2(9, 0), o.p + Vector2(9, 0), Color(Estilo.SODIO, 0.6), 3.0)
 		avisos.draw_line(o.p - Vector2(0, 9), o.p + Vector2(0, 9), Color(Estilo.SODIO, 0.6), 3.0)
 	for o in ondas:
 		var gasto: float = 1.0 - o.r / o.tope
-		avisos.draw_arc(o.p, o.r, 0.0, TAU, 72, Color(1.0, 0.30, 0.55, 0.40 * gasto), 14.0)
-		avisos.draw_arc(o.p, o.r * 0.94, 0.0, TAU, 72, Color(0.62, 0.25, 1.0, 0.18 * gasto), 34.0)
+		Trazo.arco(avisos, o.p, o.r, 0.0, TAU, Color(1.0, 0.30, 0.55, 0.40 * gasto), 14.0)
+		Trazo.arco(avisos, o.p, o.r * 0.94, 0.0, TAU, Color(0.62, 0.25, 1.0, 0.18 * gasto), 34.0)
 	for o in ojos:
 		var alfa := minf(1.0, o.t * 2.6) * (0.75 + 0.25 * sin(o.t * 30.0 + o.p.x))
 		for lado: float in [-1.0, 1.0]:
-			avisos.draw_circle(o.p + o.d * lado, 5.5, Color(0.72, 1.0, 0.86, 0.16 * alfa))
-			avisos.draw_circle(o.p + o.d * lado, 2.3, Color(0.92, 1.0, 0.95, alfa))
+			Trazo.disco(avisos, o.p + o.d * lado, 5.5, Color(Estilo.ESCUCHA, 0.24 * alfa))
+			Trazo.disco(avisos, o.p + o.d * lado, 2.3, Color(0.80, 0.91, 1.0, alfa))
 	_dibujar_frente()
 	_dibujar_mira()
 	if mandos.marcando:
@@ -1007,25 +1014,25 @@ func _raya(a: Vector2, b: Vector2, color: Color, ancho: float = 5.0) -> void:
 
 func _arco(p: Vector2, r: float, a: float, b: float, color: Color, ancho: float = 5.0) -> void:
 	var pasos := maxi(4, int(absf(b - a) * 9.0))
-	avisos.draw_arc(p, r, a, b, pasos, Color(0.02, 0.03, 0.03, color.a * 0.7), ancho + 5.0)
-	avisos.draw_arc(p, r, a, b, pasos, color, ancho)
+	Trazo.arco(avisos, p, r, a, b, Color(0.02, 0.03, 0.03, color.a * 0.7), ancho + 5.0)
+	Trazo.arco(avisos, p, r, a, b, color, ancho)
 
 # Zona de la salva: aro partido, puntas que giran hacia dentro y la distancia.
 func _mira_artilleria(donde: Vector2) -> void:
 	var valida: bool = mandos.marca.length() > 90.0
 	var color := Color(Estilo.SODIO, 1.0 if valida else 0.45)
-	avisos.draw_circle(donde, 300.0, Color(Estilo.SODIO, 0.09))
+	Trazo.disco(avisos, donde, 300.0, Color(Estilo.SODIO, 0.09))
 	for i in 12:
 		_arco(donde, 300.0, i * TAU / 12.0 + 0.06, (i + 1) * TAU / 12.0 - 0.06, color, 4.0)
 	for i in 4:
 		var d := Vector2.from_angle(tiempo * 0.7 + i * PI / 2.0)
 		var p := donde + d * (268.0 + 10.0 * sin(tiempo * 6.0))
-		avisos.draw_colored_polygon(PackedVector2Array([p - d * 34.0, p + d.orthogonal() * 16.0, p - d.orthogonal() * 16.0]), color)
+		Trazo.lamina(avisos, PackedVector2Array([p - d * 34.0, p + d.orthogonal() * 16.0, p - d.orthogonal() * 16.0]), color)
 	for i in 4:
 		var d := Vector2.from_angle(i * PI / 2.0)
 		_raya(donde + d * 20.0, donde + d * 58.0, color)
-	avisos.draw_circle(donde, 6.0, color)
-	avisos.draw_dashed_line(tanque.position, donde, Color(Estilo.SODIO, 0.35), 3.0, 18.0)
+	Trazo.disco(avisos, donde, 6.0, color)
+	Trazo.guiones(avisos, tanque.position, donde, Color(Estilo.SODIO, 0.35), 3.0, 18.0)
 	_letrero(donde + Vector2(0, 345), "SUELTA PARA PEDIR" if valida else "ARRASTRA AL OBJETIVO", color)
 
 func _letrero(p: Vector2, letra: String, color: Color) -> void:
@@ -1033,36 +1040,16 @@ func _letrero(p: Vector2, letra: String, color: Color) -> void:
 	avisos.draw_string_outline(fuente, p + Vector2(-200, 0), letra, HORIZONTAL_ALIGNMENT_CENTER, 400, 26, 8, Color(0.02, 0.03, 0.03, color.a * 0.8))
 	avisos.draw_string(fuente, p + Vector2(-200, 0), letra, HORIZONTAL_ALIGNMENT_CENTER, 400, 26, color)
 
-# Galones verdes sobre el suelo, que corren hacia el objetivo.
-func _dibujar_pista() -> void:
-	if pista <= 0.0 or guia.senda.size() < 2:
-		return
-	var fuerza := minf(1.0, pista * 0.7)
-	var corre := fposmod(tiempo * 90.0, 95.0)
-	for i in 10:
-		var lejos := 300.0 + i * 95.0 + corre
-		if lejos > guia.largo - 120.0:
-			break
-		var dato: Array = guia.punto(lejos)
-		if dato.is_empty():
-			break
-		var p: Vector2 = dato[0]
-		var d: Vector2 = dato[1]
-		var alfa := fuerza * clampf((lejos - 300.0) / 90.0, 0.0, 1.0) * clampf((1250.0 - lejos) / 500.0, 0.0, 1.0) * 0.85
-		var forma := PackedVector2Array([p - d * 18.0 + d.orthogonal() * 24.0, p + d * 4.0, p - d * 18.0 - d.orthogonal() * 24.0])
-		avisos.draw_polyline(forma, Color(0.02, 0.05, 0.0, alfa * 0.6), 13.0)
-		avisos.draw_polyline(forma, Color(Estilo.RUTA, alfa), 7.0)
-
 # Galón delante del casco: hacia dónde avanzas, aunque la torreta mire a otro lado.
 func _dibujar_frente() -> void:
 	var reversa: bool = tanque.reversa and tanque.marcha < -4.0
 	var d: Vector2 = tanque.frente() * (-1.0 if reversa else 1.0)
 	var lado := d.orthogonal()
 	var rapidez := clampf(absf(tanque.marcha) / float(tanque.v.velocidad), 0.0, 1.0)
-	var color := Color(1.0, 0.42, 0.34) if reversa else Estilo.HUESO
+	var color := Color("c9705a") if reversa else Estilo.HUESO
 	for i in 1 + int(rapidez * 2.4):
 		var punta: Vector2 = tanque.position + d * (112.0 + i * 15.0)
-		avisos.draw_polyline(PackedVector2Array([punta - d * 13.0 + lado * 19.0, punta, punta - d * 13.0 - lado * 19.0]), Color(color, 0.80 - i * 0.24), 5.0)
+		Trazo.quebrada(avisos, PackedVector2Array([punta - d * 13.0 + lado * 19.0, punta, punta - d * 13.0 - lado * 19.0]), Color(color, 0.80 - i * 0.24), 5.0)
 
 # Retícula de visor militar. Los soportes marcan hasta dónde llega la explosión, el
 # rombo es adonde apunta el cañón de verdad y todo encaja cuando está alineado.
@@ -1076,11 +1063,12 @@ func _dibujar_mira() -> void:
 	var alineada: bool = tanque.alineada(punteria, 0.09)
 	if cuadros % 5 == 0:
 		_blanco = marea.cercana(donde, float(tanque.v.radio) * 0.6) != Vector2.INF
-	var color := Color(Color("ff5a3c") if _blanco and activa else Estilo.HUESO, alfa)
+	_enojo = move_toward(_enojo, 1.0 if _blanco and activa else 0.0, get_process_delta_time() * 5.0)
+	var color := Color(Estilo.HUESO.lerp(Color("bf6a55"), _enojo), alfa)
 	var tenue := Color(color, alfa * 0.8)
 	var radio := float(tanque.v.radio) * 0.62
 	if activa:
-		avisos.draw_dashed_line(tanque.boca() + tanque.mira() * 14.0, real - tanque.mira() * 30.0, Color(1, 1, 1, 0.22), 2.5, 16.0)
+		Trazo.guiones(avisos, tanque.boca() + tanque.mira() * 14.0, real - tanque.mira() * 30.0, Color(1, 1, 1, 0.22), 2.5, 16.0)
 	# Soportes de la explosión; al terminar la recarga dan un golpe hacia fuera.
 	_lista_desde = _lista_desde + get_process_delta_time() if lista else 0.0
 	var golpe := 12.0 * maxf(0.0, 1.0 - _lista_desde * 5.0) if lista else 0.0
@@ -1091,7 +1079,7 @@ func _dibujar_mira() -> void:
 		var parte: float = 1.0 - tanque.recarga / float(tanque.v.recarga)
 		for i in 20:
 			if i / 20.0 < parte:
-				avisos.draw_arc(donde, radio + 13.0, -PI / 2.0 + i * TAU / 20.0 + 0.04, -PI / 2.0 + (i + 1) * TAU / 20.0 - 0.04, 4, Color(Estilo.SODIO, alfa), 6.0)
+				Trazo.arco(avisos, donde, radio + 13.0, -PI / 2.0 + i * TAU / 20.0 + 0.04, -PI / 2.0 + (i + 1) * TAU / 20.0 - 0.04, Color(Estilo.SODIO, alfa), 6.0)
 	if tanque.v.nacion == "Rusia":
 		# Visor soviético: galón central y marcas de deriva a los lados.
 		_raya(donde + Vector2(-24, 28), donde, color, 6.0)
@@ -1108,14 +1096,14 @@ func _dibujar_mira() -> void:
 		for i in 3:
 			var y := 32.0 + i * 18.0
 			_raya(donde + Vector2(-15.0 + i * 4.0, y), donde + Vector2(15.0 - i * 4.0, y), tenue, 4.0)
-		avisos.draw_circle(donde, 5.0, color)
+		Trazo.disco(avisos, donde, 5.0, color)
 	var k := 12.0
 	if not alineada:
 		var rombo := PackedVector2Array([real + Vector2(0, -k), real + Vector2(k, 0), real + Vector2(0, k), real + Vector2(-k, 0), real + Vector2(0, -k)])
-		avisos.draw_polyline(rombo, Color(0.02, 0.03, 0.03, alfa * 0.7), 9.5)
-		avisos.draw_polyline(rombo, Color(Estilo.SODIO, alfa), 4.6)
+		Trazo.quebrada(avisos, rombo, Color(0.02, 0.03, 0.03, alfa * 0.7), 9.5)
+		Trazo.quebrada(avisos, rombo, Color(Estilo.SODIO, alfa), 4.6)
 	elif lista and activa:
-		avisos.draw_circle(donde, 7.0, Color(Estilo.SODIO, alfa))
+		Trazo.disco(avisos, donde, 7.0, Color(Estilo.SODIO, alfa))
 	if activa:
 		_letrero(donde + Vector2(0, radio + 40.0), "%d m" % roundi(lejos / 25.0), tenue)
 
@@ -1180,7 +1168,7 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	terminado = true
 	mandos.soltar()
 	principal.sonido.motor(-1.0)
-	var xp := int(bajas / 4.0) + grandes * 20 + (300 if victoria else 0)
+	var xp := int(bajas / 20.0) + grandes * 15 + (300 if victoria else 0)
 	var d: Dictionary = principal.datos
 	d.creditos += asegurado.creditos
 	d.aleacion += asegurado.aleacion

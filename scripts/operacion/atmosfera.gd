@@ -121,7 +121,7 @@ func preparar() -> void:
 		_foco(l[0], l[1], l[2], l[3], l[4], l[5])
 	for o: Dictionary in op.mundo.objetos:
 		if o.tipo == "estacion":
-			_foco(o.p, 560.0, Color(0.14, 0.72, 1.0), 0.85, 0.8, "estacion", o)
+			_foco(o.p, 500.0, Color(0.20, 0.78, 0.58), 0.40, 0.8, "estacion", o)
 		elif o.tipo == "grieta":
 			_foco(o.p, 980.0, Color(0.30, 0.04, 0.95), 0.34, 0.0, "grieta", o)
 			_foco(o.p, 460.0, Color(1.0, 0.02, 0.05), 0.52, 0.35, "grieta", o)

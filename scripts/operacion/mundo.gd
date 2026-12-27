@@ -219,7 +219,7 @@ func _levantar() -> void:
 func luces() -> Array:
 	var lista := []
 	for clave: String in ["puesto_1", "puesto_2"]:
-		lista.append([Vector2(datos[clave][0], datos[clave][1]), 900.0, Color(0.22, 0.74, 1.0), 0.62, 1.0, clave])
+		lista.append([Vector2(datos[clave][0], datos[clave][1]), 900.0, Color(1.0, 0.68, 0.32), 0.46, 1.0, clave])
 	lista.append([Vector2(datos.generador[0], datos.generador[1]), 1050.0, Color(1.0, 0.66, 0.34), 0.0, 0.0, "generador"])
 	return lista
 
@@ -304,7 +304,7 @@ func _dibujar_limites(r: Rect2) -> void:
 		if r.has_point(b):
 			# Muro reventado desde fuera: oscuridad y cascotes.
 			draw_set_transform(b + Vector2(0, -30.0 if b.y < centro else 30.0), 0.0, Vector2(1.0, 0.42))
-			draw_circle(Vector2.ZERO, 120.0, Color(0.015, 0.02, 0.02))
+			Trazo.disco(self, Vector2.ZERO, 120.0, Color(0.015, 0.02, 0.02))
 			_imagen(Datos.arte("derrumbe"), b, 0.0 if b.y < centro else PI, Vector2(330, 262))
 	for patio in patios:
 		for lado: float in [patio.x0, patio.x1]:
@@ -570,7 +570,7 @@ func _costados(p: Vector2, giro: float, medio: Vector2, k: float, tinte: Color) 
 		var claro := 0.52 + 0.40 * maxf(0.0, Vector2(e.y, -e.x).dot(Vector2(-0.6, -0.8)))
 		var abajo := Color(tinte.r * claro * 0.42, tinte.g * claro * 0.42, tinte.b * claro * 0.44)
 		var arriba := Color(tinte.r * claro, tinte.g * claro, tinte.b * claro)
-		draw_polygon(PackedVector2Array([a, b, inclinado(b, k), inclinado(a, k)]), PackedColorArray([abajo, abajo, arriba, arriba]))
+		draw_primitive(PackedVector2Array([a, b, inclinado(b, k), inclinado(a, k)]), PackedColorArray([abajo, abajo, arriba, arriba]), PackedVector2Array())
 
 # Muro con volumen: costados y, encima, la tira de hormigón con alambre.
 func _bloque(tipo: String, p: Vector2, giro: float, k: float = 0.036) -> void:
