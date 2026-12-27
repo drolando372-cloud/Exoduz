@@ -47,9 +47,10 @@ func _ready() -> void:
 	for dato: Array in mapa.get("techos", []):
 		nombres[str(dato[0])] = true
 		nombres[str(dato[1])] = true
-	var elegido: Dictionary = Datos.vehiculo(principal.datos.vehiculo)
-	for clave: String in ["casco", "torreta", "plano"]:
-		nombres[str(elegido[clave])] = true
+	for id in Misiones.escuadra(principal.datos, principal.mision):
+		var elegido := Datos.vehiculo(id)
+		for clave: String in ["casco", "torreta", "plano"]:
+			nombres[str(elegido[clave])] = true
 	for nombre: String in nombres:
 		if nombre != "" and ResourceLoader.exists("res://arte/%s.png" % nombre):
 			_faltan.append(nombre)

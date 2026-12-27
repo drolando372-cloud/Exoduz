@@ -23,7 +23,6 @@ var velo: ColorRect
 # La mezcla se hace al tamaño del mundo y se amplía al final: el tablero sigue nítido.
 var mezcla: SubViewport
 var _salida: TextureRect
-var alcance := 1000.0
 var zona := Rect2()
 var columnas := 0
 var filas := 0
@@ -34,16 +33,13 @@ var focos: Array[Dictionary] = []
 var destellos: Array[Dictionary] = []
 var _imagen: Image
 var _dirs := PackedVector2Array()
-var _meta := PackedFloat32Array()
-var _muro := PackedFloat32Array()
-var _puntos := PackedVector2Array()
 var _colores := PackedColorArray()
 var _indices := PackedInt32Array()
 var _claros := {}
 var _contactos := {}
 var _tinta: ShaderMaterial
-var _faros: Node2D
-var _ojos: Node2D
+# Los ojos y los faros de cada vehículo: {t, muro, puntos, ojos, faros}.
+var _miradas: Array[Dictionary] = []
 var _lienzo: Node2D
 var _manchas: Node2D
 var _redonda: Texture2D
@@ -62,9 +58,7 @@ func _ready() -> void:
 	escena = _marco(false)
 	# Con la cámara alta todo se dibuja reducido: sin esto, tejados y orugas parpadean.
 	escena.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_ojos = _nodo(vision, _dibujar_mirada.bind(true), "mirada")
 	_manchas = _nodo(vision, _dibujar_manchas)
-	_faros = _nodo(luz, _dibujar_mirada.bind(false), "faros")
 	_lienzo = _nodo(luz, _dibujar_luces)
 	_tinta = ShaderMaterial.new()
 	_tinta.shader = load("res://scripts/operacion/atmosfera.gdshader")
@@ -72,7 +66,6 @@ func _ready() -> void:
 	_tinta.set_shader_parameter("luz", luz.get_texture())
 	_tinta.set_shader_parameter("vision", vision.get_texture())
 	_tinta.set_shader_parameter("ruido", Datos.arte("ruido"))
-	(_faros.material as ShaderMaterial).set_shader_parameter("ruido", Datos.arte("ruido"))
 	_tinta.set_shader_parameter("lluvia", Datos.arte("lluvia"))
 	var capa := CanvasLayer.new()
 	capa.layer = 1
@@ -90,8 +83,6 @@ func _ready() -> void:
 	capa.add_child(_salida)
 	_salida.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dirs.resize(RAYOS)
-	_muro.resize(RAYOS)
-	_puntos.resize(RAYOS * 2 + 1)
 	_colores.resize(RAYOS * 2 + 1)
 	_colores[0] = Color.WHITE
 	for i in RAYOS:
@@ -128,7 +119,6 @@ func _nodo(marco: SubViewport, dibujo: Callable, sombreado: String = "") -> Node
 
 # Se llama con el mundo ya creado.
 func preparar() -> void:
-	alcance = float(op.tanque.v.vision) * LEJOS
 	zona = op.mundo.zona
 	columnas = int(zona.size.x / CELDA)
 	filas = int(zona.size.y / CELDA)
@@ -146,9 +136,24 @@ func preparar() -> void:
 		elif o.tipo == "grieta":
 			_foco(o.p, 980.0, Color(0.16, 0.62, 0.03), 0.30, 0.0, "grieta", o)
 			_foco(o.p, 460.0, Color(0.34, 1.0, 0.05), 0.32, 0.35, "grieta", o)
-	_meta = rayos(op.tanque.position, alcance, true)
-	_muro = _meta.duplicate()
-	revelar(op.tanque.position, 900.0)
+	for t: Node2D in op.escuadra:
+		mirar_por(t)
+
+# Un vehículo se suma: desde ahora también se ve lo que él ve.
+func mirar_por(t: Node2D) -> void:
+	var m := {"t": t, "muro": PackedFloat32Array(), "puntos": PackedVector2Array()}
+	m.ojos = _nodo(vision, _dibujar_mirada.bind(m, true), "mirada")
+	m.faros = _nodo(luz, _dibujar_mirada.bind(m, false), "faros")
+	(m.ojos.material as ShaderMaterial).set_shader_parameter("cerca", CERCA)
+	(m.faros.material as ShaderMaterial).set_shader_parameter("ruido", Datos.arte("ruido"))
+	m.puntos.resize(RAYOS * 2 + 1)
+	t.libre = rayos(t.position, _alcance(t), true)
+	m.muro = t.libre.duplicate()
+	_miradas.append(m)
+	revelar(t.position, 900.0)
+
+func _alcance(t: Node2D) -> float:
+	return float(t.v.vision) * LEJOS
 
 func _foco(p: Vector2, r: float, color: Color, fuerza: float, ve: float, clave: String, objeto: Dictionary = {}) -> void:
 	focos.append({"p": p, "r": r, "c": color, "e": fuerza, "base": fuerza, "ve": ve, "ve0": ve, "clave": clave, "o": objeto, "malla": {}, "hecha": false})
@@ -211,12 +216,14 @@ func rayos(desde: Vector2, lejos: float, inclina: bool = false, alto: float = 0.
 				libre[r] = minf(libre[r], giro / den)
 	return libre
 
+# Lo que ve un vehículo lo ve toda la escuadra.
 func ve(p: Vector2) -> bool:
-	var h: Vector2 = p - op.tanque.position
-	var d := h.length()
-	if d <= _meta[posmod(roundi(h.angle() / PASO), RAYOS)]:
-		if d < CERCA * 0.82 or (d < alcance * 0.88 and h.dot(op.tanque.mira()) > d * 0.86) or (d < FRENTE and h.dot(op.tanque.frente()) > d * 0.76):
-			return true
+	for t: Node2D in op.en_pie:
+		var h: Vector2 = p - t.position
+		var d := h.length()
+		if d <= t.libre[posmod(roundi(h.angle() / PASO), RAYOS)]:
+			if d < CERCA * 0.82 or (d < _alcance(t) * 0.88 and h.dot(t.mira()) > d * 0.86) or (d < FRENTE and h.dot(t.frente()) > d * 0.76):
+				return true
 	for f in focos:
 		if f.ve > 0.0 and f.e > 0.0 and p.distance_squared_to(f.p) < f.r * f.r * 0.45:
 			return true
@@ -225,18 +232,25 @@ func ve(p: Vector2) -> bool:
 			return true
 	return false
 
-# Línea recta despejada desde el tanque, sin importar la luz.
-func sin_muros(p: Vector2) -> bool:
-	var h: Vector2 = p - op.tanque.position
-	return h.length() < _meta[posmod(roundi(h.angle() / PASO), RAYOS)] - 20.0
+# Línea recta despejada desde un vehículo, sin importar la luz.
+func sin_muros(p: Vector2, t: Node2D) -> bool:
+	var h: Vector2 = p - t.position
+	return h.length() < t.libre[posmod(roundi(h.angle() / PASO), RAYOS)] - 20.0
 
-# 0: no hay línea de vista. 1: podría verte. 2: tu faro le da de lleno.
-func alumbra(p: Vector2) -> int:
-	var h: Vector2 = p - op.tanque.position
+# ¿Alguno de la escuadra lo tiene en línea recta?
+func a_la_vista(p: Vector2) -> bool:
+	for t: Node2D in op.en_pie:
+		if sin_muros(p, t):
+			return true
+	return false
+
+# 0: no hay línea de vista. 1: podría verlo. 2: su faro le da de lleno.
+func alumbra(p: Vector2, t: Node2D) -> int:
+	var h: Vector2 = p - t.position
 	var d := h.length()
-	if d > _meta[posmod(roundi(h.angle() / PASO), RAYOS)] + 60.0:
+	if d > t.libre[posmod(roundi(h.angle() / PASO), RAYOS)] + 60.0:
 		return 0
-	return 2 if d < float(op.tanque.v.vision) * DELATA and h.dot(op.tanque.mira()) > d * 0.94 else 1
+	return 2 if d < float(t.v.vision) * DELATA and h.dot(t.mira()) > d * 0.94 else 1
 
 func revelar(donde: Vector2, radio: float) -> void:
 	_circulo(donde, radio, func(o: int, k: float) -> void:
@@ -260,15 +274,18 @@ func _circulo(donde: Vector2, radio: float, hacer: Callable) -> void:
 			if d < 1.0:
 				hacer.call((y * columnas + x) * 3, 1.0 - d)
 
-func _recordar(desde: Vector2) -> void:
-	var mira: Vector2 = op.tanque.mira()
-	var frente: Vector2 = op.tanque.frente()
+func _recordar(t: Node2D, fila_par: int) -> void:
+	var desde := t.position
+	var alcance := _alcance(t)
+	var mira: Vector2 = t.mira()
+	var frente: Vector2 = t.frente()
+	var libre: PackedFloat32Array = t.libre
 	var x0 := maxi(0, int((desde.x - alcance - zona.position.x) / CELDA))
 	var x1 := mini(columnas, int((desde.x + alcance - zona.position.x) / CELDA) + 1)
 	var y0 := maxi(0, int((desde.y - alcance - zona.position.y) / CELDA))
 	var y1 := mini(filas, int((desde.y + alcance - zona.position.y) / CELDA) + 1)
 	var esquina := zona.position + Vector2(CELDA, CELDA) * 0.5 - desde
-	for y in range(y0 + (_turno & 1), y1, 2):
+	for y in range(y0 + fila_par, y1, 2):
 		var fila := y * columnas
 		for x in range(x0, x1):
 			var o := (fila + x) * 3
@@ -278,7 +295,7 @@ func _recordar(desde: Vector2) -> void:
 			var d := h.length()
 			if d > CERCA * 0.86 and (d > alcance * 0.9 or h.dot(mira) < d * 0.87) and (d > FRENTE or h.dot(frente) < d * 0.76):
 				continue
-			if d < _meta[posmod(roundi(h.angle() / PASO), RAYOS)] + 40.0:
+			if d < libre[posmod(roundi(h.angle() / PASO), RAYOS)] + 40.0:
 				bytes[o] = mini(255, bytes[o] + 110)
 
 # Anota en el mapa dónde se ve a la horda ahora mismo; lo demás se va borrando.
@@ -365,11 +382,11 @@ func _dibujar_manchas() -> void:
 			if f.ve > 0.01 and f.e > 0.0 and _visible(f):
 				_pintar(_manchas, f, Color(1, 1, 1, minf(1.0, f.ve * 1.6)))
 
-func _dibujar_mirada(ojos: bool) -> void:
-	if _meta.is_empty():
+func _dibujar_mirada(m: Dictionary, ojos: bool) -> void:
+	if m.puntos[1] == m.puntos[2]:
 		return
-	var nodo := _ojos if ojos else _faros
-	RenderingServer.canvas_item_add_triangle_array(nodo.get_canvas_item(), _indices, _puntos, _colores)
+	var nodo: Node2D = m.ojos if ojos else m.faros
+	RenderingServer.canvas_item_add_triangle_array(nodo.get_canvas_item(), _indices, m.puntos, _colores)
 
 func _alumbrar(delta: float) -> void:
 	var t: float = op.tiempo
@@ -409,42 +426,57 @@ func avanzar(delta: float) -> void:
 	if _reloj <= 0.0:
 		_reloj = Calidad.v("tic")
 		_turno += 1
-		_meta = rayos(t.position, alcance, true)
-		_recordar(t.position)
-		_disipar(t.position)
+		for m in _miradas:
+			# Los aliados se turnan con un cuadro de descanso: su vista se nota menos.
+			if not m.t.caido and (m.t == t or _turno % 2 == 1):
+				m.t.libre = rayos(m.t.position, _alcance(m.t), true)
+				_recordar(m.t, (_turno if m.t == t else _turno >> 1) & 1)
+		_disipar()
 		if _turno % 2 == 0:
 			_anotar()
 		_imagen.set_data(columnas, filas, false, Image.FORMAT_RGB8, bytes)
 		memoria.update(_imagen)
 	var k := 1.0 - exp(-15.0 * delta)
-	for i in RAYOS:
-		var libre := lerpf(_muro[i], _meta[i], k)
-		_muro[i] = libre
-		_puntos[i + 1] = _dirs[i] * libre
-		_puntos[i + 1 + RAYOS] = _dirs[i] * (libre + BORDE)
 	_alumbrar(delta)
 	_titilar(delta)
-	var mira: Vector2 = t.mira()
-	for nodo: Node2D in [_ojos, _faros]:
-		nodo.position = t.position
-		var tinte: ShaderMaterial = nodo.material
-		tinte.set_shader_parameter("rumbo", mira)
-		tinte.set_shader_parameter("frente", t.frente())
-		tinte.set_shader_parameter("alcance", alcance)
-		nodo.queue_redraw()
-	var haz: ShaderMaterial = _faros.material
-	haz.set_shader_parameter("lugar", t.position)
-	haz.set_shader_parameter("tiempo", op.tiempo)
-	haz.set_shader_parameter("pulso", _pulso)
-	(_ojos.material as ShaderMaterial).set_shader_parameter("cerca", CERCA)
+	for m in _miradas:
+		_abrir_ojos(m, k)
 	_lienzo.queue_redraw()
 	_manchas.queue_redraw()
 	_tinta.set_shader_parameter("tiempo", op.tiempo)
 	_tinta.set_shader_parameter("bocas", op.manadas.bancos(delta))
-	_tinta.set_shader_parameter("tanque", t.position)
+	_tinta.set_shader_parameter("vehiculos", op.lugares)
 	_tinta.set_shader_parameter("espesor", op.espesor)
 	_tinta.set_shader_parameter("brillo", 1.22 if op.principal.datos.luz == 1 else 1.0)
 	_tinta.set_shader_parameter("ambiente", Vector3(0.50, 0.545, 0.555) if op.principal.datos.luz == 1 else Vector3(0.235, 0.265, 0.277))
+
+func _abrir_ojos(m: Dictionary, k: float) -> void:
+	var t: Node2D = m.t
+	m.ojos.visible = not t.caido
+	m.faros.visible = not t.caido
+	if t.caido:
+		return
+	var libre: PackedFloat32Array = t.libre
+	var muro: PackedFloat32Array = m.muro
+	var puntos: PackedVector2Array = m.puntos
+	for i in RAYOS:
+		var hasta := lerpf(muro[i], libre[i], k)
+		muro[i] = hasta
+		puntos[i + 1] = _dirs[i] * hasta
+		puntos[i + 1 + RAYOS] = _dirs[i] * (hasta + BORDE)
+	m.muro = muro
+	m.puntos = puntos
+	for nodo: Node2D in [m.ojos, m.faros]:
+		nodo.position = t.position
+		var tinte: ShaderMaterial = nodo.material
+		tinte.set_shader_parameter("rumbo", t.mira())
+		tinte.set_shader_parameter("frente", t.frente())
+		tinte.set_shader_parameter("alcance", _alcance(t))
+		nodo.queue_redraw()
+	var haz: ShaderMaterial = m.faros.material
+	haz.set_shader_parameter("lugar", t.position)
+	haz.set_shader_parameter("tiempo", op.tiempo)
+	haz.set_shader_parameter("pulso", _pulso)
 
 # La Neblina ahoga la corriente: los faros tiemblan siempre un poco y, cerca de una
 # grieta, se quedan casi apagados por un instante.
@@ -470,7 +502,7 @@ func _titilar(delta: float) -> void:
 	_pulso = lerpf(_pulso, meta, 1.0 - exp(-32.0 * delta))
 
 # La bruma vuelve a cerrarse poco a poco sobre lo que se apartó.
-func _disipar(desde: Vector2) -> void:
+func _disipar() -> void:
 	if Calidad.v("bruma") < 1.0:
 		return
 	for o: int in _claros.keys():
@@ -480,7 +512,8 @@ func _disipar(desde: Vector2) -> void:
 			_claros.erase(o)
 		else:
 			_claros[o] = queda
-	apartar(desde, 190.0)
+	for t: Node2D in op.en_pie:
+		apartar(t.position, 190.0)
 	if Calidad.v("bruma") >= 2.0:
 		for c: Dictionary in op.colosos.lista:
 			apartar(c.p, 150.0)

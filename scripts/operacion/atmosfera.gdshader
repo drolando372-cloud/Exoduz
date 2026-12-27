@@ -15,7 +15,8 @@ uniform vec2 zona_tamano = vec2(1.0);
 uniform vec3 ambiente = vec3(0.235, 0.262, 0.270);
 uniform float agua = 1.0;
 uniform float tiempo;
-uniform vec2 tanque;
+// La escuadra; los que faltan están muy lejos.
+uniform vec2 vehiculos[3];
 // Cuánta niebla hay ahora: sube antes de cada oleada.
 uniform float espesor = 1.0;
 uniform float brillo = 1.0;
@@ -70,7 +71,8 @@ void fragment() {
 
 	// A la vista: el mundo con su luz y la bruma por delante.
 	vec3 vivo = base * (ambiente + l);
-	float lejos = smoothstep(300.0, 1300.0, distance(mundo, tanque));
+	float cerca = min(distance(mundo, vehiculos[0]), min(distance(mundo, vehiculos[1]), distance(mundo, vehiculos[2])));
+	float lejos = smoothstep(300.0, 1300.0, cerca);
 	float densa = espesor * (0.14 + 0.50 * jirones + 0.58 * bancos * (0.40 + 0.60 * jirones)) * mix(0.42, 1.14, lejos);
 	densa = clamp(densa * (1.0 - m.g * 0.80), 0.0, 0.88);
 	// La luz se queda en la niebla: el haz del reflector se ve como un cuerpo.
@@ -119,7 +121,7 @@ void fragment() {
 		}
 	}
 	// El tanque y las explosiones abren un hueco en el banco, pero no lo borran.
-	banco = clamp(banco, 0.0, 0.95) * (1.0 - m.g * 0.50) * mix(0.35, 1.0, smoothstep(110.0, 330.0, distance(mundo, tanque)));
+	banco = clamp(banco, 0.0, 0.95) * (1.0 - m.g * 0.50) * mix(0.35, 1.0, smoothstep(110.0, 330.0, cerca));
 	vec3 vaho = vec3(0.50, 0.57, 0.54) * (ambiente * 1.35 + min(l, vec3(1.2)) * 0.36) * (0.70 + 0.55 * jirones);
 	vivo = mix(vivo, vaho, banco);
 	vivo += vec3(0.20, 0.62, 0.05) * brasa;

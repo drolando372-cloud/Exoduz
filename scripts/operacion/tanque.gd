@@ -1,4 +1,4 @@
-# Blindado del jugador: casco con orugas y torreta independiente.
+# Un vehículo de la escuadra: casco con orugas y torreta independiente.
 extends Node2D
 
 # Unidades del mundo por punto del dibujo.
@@ -27,6 +27,25 @@ var _casco: Texture2D
 var _torreta: Texture2D
 # Piezas mejoradas que se ven montadas: cañón, escape, placas y foco.
 var faros := true
+# De este vehículo al punto donde caerá su proyectil.
+var punteria := Vector2(420.0, 0.0)
+# Daño recibido por cada lado del casco: frente, derecha, atrás e izquierda.
+var lados := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+# Cuánto se le oye, de 0 a 100.
+var ruido := 0.0
+var ametralla := 0.0
+var mordida := 0.0
+var ronroneo := 0.0
+var ultima_huella := Vector2.ZERO
+# Quien lo conduce cuando no eres tú.
+var escolta: RefCounted
+# Un aliado que se queda atrás corre algo más de lo que da su motor.
+var prisa := 1.0
+# Sin integridad queda parado; `auxilio` va de 0 a 1 mientras otro lo pone en marcha.
+var caido := false
+var auxilio := 0.0
+# Distancia despejada en cada dirección: hasta dónde ve y alumbra.
+var libre := PackedFloat32Array()
 var _montadas: Array = [null, null, null, null]
 
 func preparar(datos: Dictionary) -> void:
@@ -78,7 +97,7 @@ func _embragar(mando: Vector2) -> void:
 func conducir(delta: float, mando: Vector2, punteria: Vector2) -> Vector2:
 	recarga = maxf(0.0, recarga - delta)
 	culatazo = lerpf(culatazo, 0.0, minf(1.0, 7.0 * delta))
-	var tope := float(v.velocidad)
+	var tope := float(v.velocidad) * prisa
 	var rapidez := clampf(absf(marcha) / tope, 0.0, 1.0)
 	var antes := marcha
 	var deseada := 0.0
@@ -97,7 +116,7 @@ func conducir(delta: float, mando: Vector2, punteria: Vector2) -> Vector2:
 	rumbo = wrapf(rumbo + giro_oruga * delta, -PI, PI)
 	_falta -= giro_oruga * delta
 	if deseada != 0.0 and (marcha == 0.0 or signf(deseada) == signf(marcha)) and absf(deseada) > absf(marcha):
-		marcha = move_toward(marcha, deseada, float(v.aceleracion) * (1.3 - 0.85 * rapidez) * delta)
+		marcha = move_toward(marcha, deseada, float(v.aceleracion) * prisa * (1.3 - 0.85 * rapidez) * delta)
 	else:
 		marcha = move_toward(marcha, deseada, float(v.freno) * (1.0 if deseada != 0.0 else 0.62) * delta)
 	rodado += marcha * delta

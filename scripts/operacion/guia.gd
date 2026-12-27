@@ -1,11 +1,11 @@
-# Camino hasta el objetivo rodeando muros y edificios, con ancho para el tanque.
+# Camino hasta un lugar rodeando muros y edificios, con ancho para un vehículo.
 extends RefCounted
 
 const Rutas := preload("res://scripts/operacion/rutas.gd")
 
 class Ciego:
 	extends Node
-	func sin_muros(_p: Vector2) -> bool:
+	func sin_muros(_p: Vector2, _quien: Node2D) -> bool:
 		return false
 
 var senda := PackedVector2Array()
@@ -24,6 +24,19 @@ func preparar(mundo: Node2D) -> void:
 	_campo.alcance = 900
 	_campo.por_cuadro = 340
 	_campo.preparar(mundo)
+
+# La de un aliado: usa el plano de la guía principal y solo mira cerca de su destino.
+func acompanar(otra: RefCounted) -> void:
+	_mundo = otra._mundo
+	_campo.alcance = 46
+	_campo.por_cuadro = 220
+	_campo.compartir(otra._campo)
+
+func despejado(a: Vector2, b: Vector2) -> bool:
+	return _campo.despejado(a, b)
+
+func libre(p: Vector2) -> bool:
+	return _campo.libre(p)
 
 func soltar() -> void:
 	_ciego.free()

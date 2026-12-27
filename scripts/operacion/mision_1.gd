@@ -30,6 +30,7 @@ func _guion() -> void:
 	await habla("Bien montado. Con esa pieza ya tiene una oportunidad, Blindado Uno.")
 	await habla("El plan es sencillo: siga la autopista hasta el puesto de control. Detrás está la salida de la zona.")
 	op.escena = false
+	await ensenar_ordenes()
 	orden = "SIGUE LAS HUELLAS"
 	await hasta_x(3100.0)
 	orden = "RODEA EL PUENTE CAÍDO"
@@ -160,7 +161,6 @@ func avanzar(delta: float) -> void:
 		if op.marea.vivos[g] > 0:
 			op.marea.alertar(g, 1.2, 2.6)
 	op.manadas._goteo = 5.0
-	op.tanque.integridad = minf(op.tanque.maxima, op.tanque.integridad + op.tanque.maxima * 0.2)
-	op._parchar(0.2)
+	op.aliviar(0.2)
 	op.colosos.nacer(_boca.p + Vector2(-60.0, 250.0), 700.0)
 	dice("¡Le duele! Se está encogiendo. No pare." if _fase == 3 else "Ya casi. Un esfuerzo más, Blindado Uno.")

@@ -5,6 +5,8 @@ extends Control
 signal pausa
 signal mapa
 signal motor
+signal cambiar
+signal mandar(orden: int)
 signal artilleria(desplazamiento: Vector2)
 
 const Mapa := preload("res://scripts/interfaz/mapa.gd")
@@ -15,6 +17,8 @@ const RADIO_MIRA := 100.0
 const BOTON := 58.0
 const FUEGO := 84.0
 const LLAVE := 48.0
+const ORDEN := 40.0
+const ORDENES := ["SÍGUEME", "DEFIENDE", "ATACA"]
 const ESCALA_APUNTADO := 4.5
 var mover := Vector2.ZERO
 var apuntar := Vector2.ZERO
@@ -33,6 +37,8 @@ var carga := 1.0
 var reversa := false
 var apagado := false
 var arranque := 1.0
+# El otro vehículo de la escuadra: {plano, vida, orden, caido, auxilio}. Vacío si vas solo.
+var aliado := {}
 var _dibujado := []
 var _dedos := [-1, -1]
 var _origen := [Vector2.ZERO, Vector2.ZERO]
@@ -58,7 +64,7 @@ func soltar() -> void:
 	queue_redraw()
 
 func _process(_delta: float) -> void:
-	var ahora := [_dedos[0], _dedos[1], _punto[0], _punto[1], mover, reversa, fuego, marcando, viendo_mapa, permite.canon, permite.artilleria, permite.motor, apagado, int(arranque * 24.0), al_soltar, int(recarga * 24.0), int(carga * 24.0), recarga >= 1.0, carga >= 1.0, get_viewport_rect().size]
+	var ahora := [_dedos[0], _dedos[1], _punto[0], _punto[1], mover, reversa, fuego, marcando, viendo_mapa, permite.canon, permite.artilleria, permite.motor, apagado, int(arranque * 24.0), al_soltar, int(recarga * 24.0), int(carga * 24.0), recarga >= 1.0, carga >= 1.0, get_viewport_rect().size, aliado]
 	if ahora != _dibujado:
 		_dibujado = ahora
 		queue_redraw()
@@ -80,6 +86,13 @@ func _centro_artilleria() -> Vector2:
 # Por encima de la placa de radio: más abajo taparía el retrato de quien habla.
 func _centro_motor() -> Vector2:
 	return _centro_mover() + Vector2(154.0, -112.0)
+
+# La fila de la escuadra, encima de la palanca: 0 cambia de vehículo y 1 a 3 son las órdenes.
+func _centro_escuadra(cual: int) -> Vector2:
+	return Vector2(Mapa.margen(self) + 50.0 + 94.0 * cual, get_viewport_rect().size.y * 0.44)
+
+func zona_escuadra(desde: int, hasta: int) -> Rect2:
+	return Rect2(_centro_escuadra(desde), Vector2.ZERO).expand(_centro_escuadra(hasta)).grow(ORDEN + 8.0)
 
 func _centro_fuego() -> Vector2:
 	var vista := get_viewport_rect().size
@@ -149,6 +162,14 @@ func _tocar(dedo: int, donde: Vector2) -> void:
 	if permite.motor and donde.distance_to(_centro_motor()) < LLAVE * 1.1:
 		motor.emit()
 		return
+	if not aliado.is_empty():
+		for i in 4:
+			if donde.distance_to(_centro_escuadra(i)) < ORDEN * 1.12:
+				if i == 0:
+					cambiar.emit()
+				else:
+					mandar.emit(i - 1)
+				return
 	var lado := 0 if donde.x < get_viewport_rect().size.x * 0.5 else 1
 	if _dedos[lado] == -1:
 		_dedos[lado] = dedo
@@ -216,6 +237,49 @@ func _contacto(p: Vector2, k: float, color: Color) -> void:
 	Trazo.arco(self, p, k * 0.9, -PI / 2.0 + 0.6, TAU - PI / 2.0 - 0.6, color, 4.0)
 	draw_line(p + Vector2(0.0, -k * 1.15), p + Vector2(0.0, -k * 0.1), color, 4.0)
 
+# Flecha tras un punto, escudo y diana.
+func _sena(cual: int, p: Vector2, k: float, color: Color) -> void:
+	match cual:
+		0:
+			for i in 2:
+				var q := p + Vector2(0.0, (i - 0.6) * k * 0.9)
+				Trazo.quebrada(self, PackedVector2Array([q + Vector2(-0.7, 0.5) * k, q + Vector2(0.0, -0.2) * k, q + Vector2(0.7, 0.5) * k]), color, 4.0)
+		1:
+			Trazo.quebrada(self, PackedVector2Array([p + Vector2(-0.75, -0.8) * k, p + Vector2(0.75, -0.8) * k, p + Vector2(0.75, 0.1) * k, p + Vector2(0.0, 1.0) * k, p + Vector2(-0.75, 0.1) * k, p + Vector2(-0.75, -0.8) * k]), color, 3.5)
+		2:
+			Trazo.arco(self, p, k * 0.72, 0.0, TAU, color, 3.5)
+			for i in 4:
+				var d := Vector2.from_angle(i * PI / 2.0)
+				draw_line(p + d * k * 0.35, p + d * k * 1.1, color, 3.5)
+
+func _escuadra() -> void:
+	var fuente := ThemeDB.fallback_font
+	var c := _centro_escuadra(0)
+	var tinta: Color = Estilo.ROJO.lightened(0.2) if aliado.caido else Estilo.HUESO
+	Trazo.disco(self, c, ORDEN, Color(0.03, 0.04, 0.04, 0.72))
+	Trazo.arco(self, c, ORDEN, 0.0, TAU, Color(1, 1, 1, 0.14), 6.0)
+	# El aro es su vida; caído, lo que falta para ponerlo en marcha.
+	var parte: float = aliado.auxilio if aliado.caido else aliado.vida
+	if parte > 0.0:
+		var color: Color = Estilo.SODIO if aliado.caido else Estilo.HUESO.lerp(Estilo.ROJO, smoothstep(0.55, 0.15, parte))
+		Trazo.arco(self, c, ORDEN, -PI / 2.0, -PI / 2.0 + TAU * parte, color, 6.0)
+	var plano := Datos.arte(aliado.plano)
+	var t := Vector2(58.0, 58.0 * plano.get_height() / plano.get_width())
+	draw_texture_rect(plano, Rect2(c - t * 0.5 - Vector2(0, 7), t), false, tinta)
+	_rotulo(fuente, c, "CAÍDO" if aliado.caido else "CAMBIAR", tinta)
+	for i in 3:
+		var p := _centro_escuadra(i + 1)
+		var puesta: bool = aliado.orden == i
+		var color := Estilo.SODIO if puesta else (Estilo.GRIS if aliado.caido else Estilo.HUESO)
+		Trazo.disco(self, p, ORDEN, Color(0.32, 0.20, 0.06, 0.8) if puesta else Color(0.03, 0.04, 0.04, 0.66))
+		Trazo.arco(self, p, ORDEN, 0.0, TAU, Color(color, 0.9 if puesta else 0.35), 3.0)
+		_sena(i, p - Vector2(0, 7), 14.0, color)
+		_rotulo(fuente, p, ORDENES[i], color)
+
+func _rotulo(fuente: Font, c: Vector2, letra: String, color: Color) -> void:
+	draw_string_outline(fuente, c + Vector2(-50, 26), letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 13, 4, Color(0, 0, 0, 0.8))
+	draw_string(fuente, c + Vector2(-50, 26), letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 13, color)
+
 func _palanca() -> void:
 	var c := _centro_mover()
 	var usada: bool = _dedos[0] != -1
@@ -241,6 +305,8 @@ func _draw() -> void:
 	if viendo_mapa:
 		return
 	_palanca()
+	if not aliado.is_empty():
+		_escuadra()
 	if _dedos[1] != -1:
 		Trazo.arco(self, _origen[1], RADIO_MIRA, 0.0, TAU, Color(1, 1, 1, 0.22), 3.0)
 		Trazo.disco(self, _punto[1], 32.0, Color(1, 1, 1, 0.22))

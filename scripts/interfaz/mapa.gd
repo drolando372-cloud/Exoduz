@@ -149,6 +149,11 @@ func _draw() -> void:
 				draw_string_outline(fuente, p + Vector2(-90, 34), hito[3], HORIZONTAL_ALIGNMENT_CENTER, 180, 18, 6, Color(0, 0, 0, 0.8))
 				draw_string(fuente, p + Vector2(-90, 34), hito[3], HORIZONTAL_ALIGNMENT_CENTER, 180, 18, Estilo.HUESO)
 	Trazo.arco(self, meta.clamp(dentro.position, dentro.end), 13.0 * k, 0.0, TAU, Estilo.SODIO, 2.5)
+	for t: Node2D in op.escuadra:
+		var aqui := _punto(t.position, r)
+		if t != op.tanque and dentro.has_point(aqui):
+			Trazo.disco(self, aqui, 7.0 * k, Color(0, 0, 0, 0.9))
+			Trazo.disco(self, aqui, 5.0 * k, Estilo.ROJO if t.caido else Estilo.HUESO)
 	var yo := _punto(op.tanque.position, r)
 	var d: Vector2 = op.tanque.frente()
 	var mira: Vector2 = op.tanque.mira()

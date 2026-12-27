@@ -157,7 +157,7 @@ func _silueta(centro: Vector2, vida: float) -> void:
 	var t := Vector2(124.0, 124.0 * plano.get_height() / plano.get_width())
 	for i in 4:
 		var d := Vector2.RIGHT.rotated(i * PI / 2.0)
-		var dano: float = op.lados[i]
+		var dano: float = op.tanque.lados[i]
 		var brillo: float = maxf(minf(0.65, dano * 0.8), 0.9 * _destello[i])
 		if brillo > 0.03:
 			var p := c + Vector2(d.x * t.x * 0.40 - 8.0 * absf(d.y), d.y * t.y * 0.42)

@@ -211,7 +211,14 @@ func activas() -> int:
 			total += vivos[g]
 	return total
 
-func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, alcance: float, vista: Rect2, rutas: RefCounted) -> void:
+# Cada criatura va por el vehículo que tiene más cerca.
+func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect2, rutas: RefCounted) -> void:
+	var lugares := PackedVector2Array()
+	var medio := Vector2.ZERO
+	for t in vehiculos:
+		lugares.append(t.position)
+		medio += t.position / vehiculos.size()
+	var varios := vehiculos.size()
 	cuadro += 1
 	reloj += delta
 	# Un cuadro de cada dos se repasa la horda entera; en el otro, solo la que se ve.
@@ -226,7 +233,7 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 		cabeza.fill(-1)
 		vivos.fill(0)
 		centro.fill(Vector2.ZERO)
-		origen = objetivo - Vector2.ONE * CELDA * LADO * 0.5
+		origen = medio - Vector2.ONE * CELDA * LADO * 0.5
 	var cerca := vista.grow(60.0)
 	var fase := cuadro % 3
 	var ro: Vector2 = rutas.origen
@@ -243,6 +250,11 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 			continue
 		var p := pos[k]
 		var g := grupo[k]
+		var cual := 0
+		for j in range(1, varios):
+			if p.distance_squared_to(lugares[j]) < p.distance_squared_to(lugares[cual]):
+				cual = j
+		var objetivo := lugares[cual]
 		var m := modo[g]
 		# La que estaba fuera de la vista recupera el cuadro que se saltó.
 		var tramo := delta if a_la_vista[k] == 1 else delta * 2.0
@@ -274,14 +286,14 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 					var giro := cara[k].lerp(ruta.normalized(), 0.14)
 					cara[k] = giro.normalized() if giro.length_squared() > 0.01 else dir
 					vel[k] = cara[k] * rapidez * 0.34 * brio[g]
-			elif m == ATACA and visto[k] == 0 and lejos < alcance and lejos > 260.0 and -dir.dot(faros) > 0.93:
+			elif m == ATACA and visto[k] == 0 and lejos > 260.0 and lejos < float(vehiculos[cual].v.vision) and -dir.dot(vehiculos[cual].mira()) > 0.93:
 				# La luz las paraliza un instante antes de lanzarse.
 				visto[k] = 1
 				espera[k] = randf_range(0.2, 0.65)
 				vel[k] = Vector2.ZERO
 			else:
 				if lejos > 90.0:
-					dir = rutas.rumbo(p, dir)
+					dir = rutas.rumbo(p, dir, cual)
 				# Dos empujones por ciclo, uno con cada par de patas.
 				var tiron := 0.94 + 0.20 * vaiven[int(andar[k] * 64.0) & 31]
 				if m == RODEA and lejos > 230.0:
@@ -465,14 +477,15 @@ func cercana(donde: Vector2, radio: float) -> Vector2:
 	return mejor
 
 # Dirección donde se amontonan más criaturas, con preferencia por la que ya mira el cañón.
-func sector(donde: Vector2, radio: float, mira: Vector2) -> Vector2:
+# Con `despiertas` no cuenta a las que duermen o merodean.
+func sector(donde: Vector2, radio: float, mira: Vector2, despiertas: bool = false) -> Vector2:
 	var peso := PackedFloat32Array()
 	var lejos := PackedFloat32Array()
 	peso.resize(16)
 	lejos.resize(16)
 	var salto := maxi(1, cantidad / 700)
 	for k in range(0, cantidad, salto):
-		if vida[k] <= 0.0:
+		if vida[k] <= 0.0 or (despiertas and (modo[grupo[k]] == DUERME or modo[grupo[k]] == VAGA)):
 			continue
 		var h := pos[k] - donde
 		var d := h.length()

@@ -11,10 +11,11 @@ const AJUSTES := ["sonido", "luz", "calidad", "medida", "disparo"]
 # avance: cuántas misiones de la campaña están superadas, contando el prólogo.
 # garaje: las cuatro piezas de cada vehículo que tienes, por nombre.
 # puestos: misiones que se retoman desde su puesto de control.
+# ordenes: ya te enseñaron a mandar la escuadra.
 # estrena: vehículo recién recibido que el taller todavía no te presentó.
 static func nuevo() -> Dictionary:
 	return {"version": VERSION, "chatarra": 0, "aleacion": 0, "xp": 0, "vehiculo": "t34_85m", "sonido": 1, "luz": 0, "calidad": 3, "medida": -1, "disparo": 0, "operaciones": 0, "completadas": 0, "bajas": 0,
-		"empezada": 0, "tutorial": 1, "avance": 0, "estrena": "", "garaje": {}, "puestos": {}}
+		"empezada": 0, "tutorial": 1, "ordenes": 0, "avance": 0, "estrena": "", "garaje": {}, "puestos": {}}
 
 static func tiene(datos: Dictionary, vehiculo: String) -> bool:
 	return datos.garaje.has(vehiculo)

@@ -2,6 +2,7 @@
 # --escala fotografía lugares fijos para comparar cámara y tamaños; con --claro, sin oscuridad.
 # --rapido solo dibuja las capturas: una misión entera en un par de minutos.
 # --guardado comprueba que las partidas viejas se conviertan bien.
+# --escuadra repite la misión con el BRDM-1 al lado, le da órdenes y cambia de vehículo.
 # --vistazo repasa los menús; --mision=nombre juega esa misión de principio a fin.
 extends Node
 
@@ -49,6 +50,11 @@ func _guion() -> void:
 	var piezas := int(_dato("piezas", "0"))
 	var cuatro := [piezas & 3, (piezas >> 2) & 3, (piezas >> 4) & 3, (piezas >> 6) & 3]
 	datos.garaje[datos.vehiculo] = cuatro
+	if _hay("--escuadra"):
+		datos.avance = Misiones.lugar(_dato("mision", "prologo")) + 1
+		for id: String in ["brdm1", "t34_85m"]:
+			if datos.vehiculo == "brdm1" or id == "brdm1":
+				Guardado.agregar(datos, id)
 	datos.tutorial = 0 if _hay("--escala") else 1
 	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto"))
 	principal.actual.invulnerable = _hay("--recorrido")
@@ -262,6 +268,8 @@ func _process(delta: float) -> void:
 	var m: Node = op.mision
 	if op.terminado:
 		set_process(false)
+		if op.escuadra.size() > 1:
+			print("ESCUADRA ", _parte(op))
 		print("RESULTADO avance=", principal.datos.avance, " chatarra=", principal.datos.chatarra, " x=", int(op.tanque.position.x), " vida=", int(op.tanque.integridad), " dano=", int(op.dano_total), " ", op.resumen().replace("\n", " · "))
 		await _capturar("final")
 		get_tree().quit()
@@ -283,6 +291,9 @@ func _process(delta: float) -> void:
 		var jefe: Dictionary = m.jefe()
 		print("t=%d %s x=%d vida=%d dano=%d marea=%d bajas=%d ruido=%d colosos=%d activas=%d jefe=%d" % [int(op.tiempo), ahora, int(t.position.x), int(t.integridad), int(op.dano_total), op.marea.cantidad, op.muertes.rastrero, int(op.ruido), op.colosos.lista.size(), op.marea.activas(), int(float(jefe.get("parte", -0.01)) * 100.0)])
 		_capturar("t%03d" % int(op.tiempo))
+		if op.escuadra.size() > 1:
+			print("  escuadra ", _parte(op))
+			_turnar(op)
 	if _t > _limite:
 		print("LIMITE x=", int(t.position.x), " ", op.resumen())
 		get_tree().quit()
@@ -296,6 +307,9 @@ func _process(delta: float) -> void:
 	if ahora.begins_with("CIERRA"):
 		fijo = op.meta()
 		freno = 540.0
+	elif op.companero() != null and op.companero().caido:
+		meta = op.companero().position - t.position
+		freno = 150.0
 	elif ahora.begins_with("DERRIBA") and not op.colosos.lista.is_empty():
 		meta = op.colosos.lista[0].p - t.position
 		freno = 430.0
@@ -308,7 +322,7 @@ func _process(delta: float) -> void:
 		freno = 99999.0
 	var mando := Vector2.ZERO
 	if meta.length() > freno:
-		var guia: Array = op.guia.punto(170.0)
+		var guia: Array = op.guia.punto(170.0) if op.companero() == null or not op.companero().caido else []
 		mando = ((guia[0] as Vector2) - t.position).normalized() if not guia.is_empty() else meta.normalized()
 		_reloj += delta
 		_rodeo -= delta
@@ -342,6 +356,24 @@ func _process(delta: float) -> void:
 		_soltar(op)
 	if op.artilleria >= 38.0 and (op.marea.activas() > 260 or m.cerco) and blanco != Vector2.INF:
 		op._pedir_artilleria((fijo if fijo != Vector2.INF else blanco) - t.position)
+
+# Cada tanto prueba otra cosa: seguir, defender, atacar, cambiar de vehículo y que uno caiga.
+var _toca := 0
+
+func _turnar(op: Node) -> void:
+	_toca += 1
+	match _toca % 7:
+		1: op.mandar(op.Escolta.Orden.DEFIENDE)
+		2: op.mandar(op.Escolta.Orden.SIGUE)
+		3: op.mandar(op.Escolta.Orden.ATACA)
+		5: op.cambiar()
+		6: (op.tanque if _toca > 7 else op.companero()).integridad = 0.0
+
+func _parte(op: Node) -> String:
+	var lineas := []
+	for t: Node2D in op.escuadra:
+		lineas.append("%s%s vida=%d a %d orden=%d%s" % ["* " if t == op.tanque else "", t.v.nombre, int(t.integridad), int(t.position.distance_to(op.tanque.position)), t.escolta.orden, " CAÍDO" if t.caido else ""])
+	return " | ".join(lineas)
 
 # Mira la lección un momento y hace lo que pide.
 var _mirada := 0.0

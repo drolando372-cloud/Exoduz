@@ -63,8 +63,9 @@ func _circulo(p: Vector2, queda: float, fuerza: float, t: float) -> void:
 	if fuerza <= 0.0:
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var dentro: bool = op.tanque.position.distance_to(p) < CURA
-	var late := (0.5 + 0.5 * sin(t * 5.0)) if dentro and op.tanque.integridad < op.tanque.maxima else 0.0
+	var suyo: Node2D = op.presa(p)
+	var dentro: bool = suyo.position.distance_to(p) < CURA
+	var late := (0.5 + 0.5 * sin(t * 5.0)) if dentro and suyo.integridad < suyo.maxima else 0.0
 	Trazo.disco(self, p, CURA, Color(GRANATE, (0.20 + 0.10 * late) * fuerza))
 	Trazo.arco(self, p, CURA, 0.0, TAU, Color(GRANATE, 0.30 * fuerza), 5.0)
 	var fin := -PI / 2.0 + TAU * clampf(queda, 0.0, 1.0)
