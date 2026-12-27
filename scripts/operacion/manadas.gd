@@ -86,6 +86,9 @@ func _madre(p: Vector2, viva: bool) -> Dictionary:
 	return mejor
 
 # Sellar una grieta también calla sus brotes.
+func es_suya(i: int, grieta: Dictionary) -> bool:
+	return is_same(_duenas[i], grieta)
+
 func boca_viva(i: int) -> bool:
 	return late(_duenas[i])
 

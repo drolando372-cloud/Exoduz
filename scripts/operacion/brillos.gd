@@ -41,7 +41,17 @@ func _draw() -> void:
 			var golpe := latido(t + p.x * 0.01)
 			var lado: Vector2 = Vector2(o.t) * float(o.abre) * op.mundo.entereza(o) * (1.0 + 0.035 * golpe)
 			draw_set_transform(p, o.g, Vector2.ONE)
-			draw_texture_rect(_venas, Rect2(-lado * 0.5, lado), false, Color(1, 1, 1, 0.34 + 0.60 * golpe))
+			var traga := float(o.get("carga", 0.0))
+			draw_texture_rect(_venas, Rect2(-lado * 0.5, lado), false, Color(1, 1, 1, minf(1.0, 0.34 + 0.60 * golpe + traga)))
+			if traga > 0.0:
+				# A punto de reventar: las venas se ponen casi blancas.
+				draw_texture_rect(_venas, Rect2(-lado * 0.5, lado), false, Color(1.0, 0.9, 0.7, traga * traga))
+		elif o.tipo == "grieta" and t - float(o.get("sello", -99.0)) < 6.0:
+			# Las venas siguen ardiendo un rato después de cerrarse.
+			var queda: float = 1.0 - (t - o.sello) / 6.0
+			var lado := Vector2(o.t) * (1.0 + 0.10 * queda)
+			draw_set_transform(p, o.g, Vector2.ONE)
+			draw_texture_rect(_venas, Rect2(-lado * 0.5, lado), false, Color(1, 1, 1, queda * queda * (0.85 + 0.15 * sin(t * 23.0))))
 		elif o.tipo == "estacion":
 			var fuerza := energia(o.reserva, t)
 			_circulo(p, float(o.reserva) / RESERVA, fuerza, t)

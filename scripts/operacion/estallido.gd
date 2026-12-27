@@ -1,0 +1,174 @@
+# Cómo muere una grieta: traga aire, revienta en verde y manda una onda por el suelo.
+extends Node2D
+
+# Lo que tarda en reventar desde el último disparo: es el tiempo para apartarse.
+const CARGA := 1.1
+const CARGA_JEFE := 1.9
+# Daño a quien se quede cerca: en el centro y en el borde.
+const CENTRO := 170.0
+const BORDE := 60.0
+const VERDE := Color(0.42, 1.0, 0.10)
+var op: Node
+var cargas: Array[Dictionary] = []
+# Estallidos que llegan después: brotes de la misma raíz y segundos golpes del jefe.
+var _luego: Array[Dictionary] = []
+var _brasas: Array[Dictionary] = []
+
+func _ready() -> void:
+	var tinta := ShaderMaterial.new()
+	tinta.shader = load("res://scripts/operacion/onda.gdshader")
+	tinta.set_shader_parameter("ruido", Datos.arte("ruido"))
+	material = tinta
+
+# Hasta dónde hace daño.
+static func alcance(o: Dictionary) -> float:
+	return float(o.t.x) * 0.55 + 90.0
+
+func iniciar(o: Dictionary) -> void:
+	if o.has("carga"):
+		return
+	o["carga"] = 0.0
+	var dura := CARGA_JEFE if o.grupo == 2 else CARGA
+	cargas.append({"o": o, "t": 0.0, "dura": dura, "toque": 0.0})
+	op.sonido("desgarro", 0.0, 0.8)
+
+func avanzar(delta: float) -> void:
+	for i in range(cargas.size() - 1, -1, -1):
+		var c := cargas[i]
+		c.t += delta
+		var k: float = minf(1.0, c.t / c.dura)
+		c.o.carga = k
+		_tragar(c, k, delta)
+		if k >= 1.0:
+			cargas.remove_at(i)
+			_reventar(c.o)
+	for i in range(_luego.size() - 1, -1, -1):
+		var l := _luego[i]
+		l.t -= delta
+		if l.t <= 0.0:
+			_luego.remove_at(i)
+			_brote(l.p, l.r)
+	for i in range(_brasas.size() - 1, -1, -1):
+		var b := _brasas[i]
+		b.t -= delta
+		if b.t <= 0.0:
+			_brasas.remove_at(i)
+		elif op.vista.grow(b.r).has_point(b.p):
+			# Quedan ascuas verdes subiendo de lo que fue la boca.
+			for n in op.tantas(delta * 34.0 * minf(1.0, b.t)):
+				var a := Vector2.from_angle(randf() * TAU)
+				op.fuego.soltar(b.p + a * sqrt(randf()) * b.r, Vector2(randf_range(-30, 30), -randf_range(20, 110)), randf_range(3.0, 7.0), -1.5, randf_range(0.8, 2.0), Color(VERDE, 0.9), op.fuego.BRILLO)
+	queue_redraw()
+
+# Todo se va hacia dentro y el corazón se le desboca.
+func _tragar(c: Dictionary, k: float, delta: float) -> void:
+	var o: Dictionary = c.o
+	var r := alcance(o)
+	op.sacudida = maxf(op.sacudida, lerpf(2.0, 9.0, k * k))
+	c.toque -= delta
+	if c.toque <= 0.0:
+		c.toque = lerpf(0.34, 0.09, k)
+		op.sonido("latido", lerpf(-4.0, 4.0, k), lerpf(1.0, 1.7, k))
+		op.atmosfera.destello(o.p, r * 1.3, Color(VERDE, 0.25 + 0.35 * k), 0.2, 0.9)
+	for n in op.tantas(delta * lerpf(50.0, 170.0, k)):
+		var a := Vector2.from_angle(randf() * TAU)
+		var desde := r * randf_range(0.7, 1.1)
+		op.fuego.soltar(o.p + a * desde, -a * desde * 2.4, randf_range(4.0, 8.0), -4.0, 0.42, Color(VERDE, 0.9), op.fuego.CHISPA)
+
+func _reventar(o: Dictionary) -> void:
+	var jefe: bool = o.grupo == 2
+	var r := alcance(o)
+	var p: Vector2 = o.p
+	op.sellar(o)
+	o["sello"] = op.tiempo
+	op.ondas.append({"p": p, "r": 60.0, "tope": 3000.0 if jefe else 2600.0, "clave": o.clave, "fuerza": 1.0, "todos": jefe})
+	op.marea.golpear(p, p, r, 400.0, 4000)
+	op.explosion = Vector3(p.x, p.y, r * 1.1)
+	# Fogonazo casi blanco, luego un resplandor verde que tarda en irse.
+	op.atmosfera.destello(p, 2300.0 if jefe else 1700.0, Color(0.86, 1.0, 0.66, 1.0), 0.22)
+	op.atmosfera.destello(p, 2000.0 if jefe else 1400.0, Color(VERDE, 0.95), 2.2 if jefe else 1.5, 0.9)
+	op.atmosfera.apartar(p, r * 1.8)
+	op.sacudida = maxf(op.sacudida, 34.0 if jefe else 24.0)
+	op.zoom *= 0.90 if jefe else 0.94
+	Input.vibrate_handheld(420 if jefe else 220)
+	op.sonido("explosion", 5.0, 0.42 if jefe else 0.55)
+	op.sonido("rugido", 3.0, 0.42 if jefe else 0.5)
+	op.sonido("desgarro", 2.0, 0.55)
+	_llamarada(p, r * 0.62, 1.0)
+	for i in op.tantas(34 if jefe else 22):
+		var a := Vector2.from_angle(randf() * TAU)
+		op.restos.soltar(p + a * r * 0.25, a * r * randf_range(1.0, 3.4), randf_range(6.0, 20.0), 0.0, randf_range(6.0, 26.0), [Color(0.17, 0.17, 0.16), Color(0.24, 0.20, 0.17), Color(0.12, 0.20, 0.05)].pick_random(), op.restos.TERRON)
+	_herir(p, r)
+	_brasas.append({"p": p, "r": r * 0.5, "t": 5.0})
+	# La onda despierta los brotes de la misma raíz según pasa por ellos.
+	for i in op.mundo.bocas.size():
+		var b: Vector2 = op.mundo.bocas[i]
+		if op.manadas.es_suya(i, o) and b.distance_to(p) < 2600.0:
+			_luego.append({"p": b, "r": 120.0, "t": b.distance_to(p) / op.ONDA})
+	if jefe:
+		for i in 5:
+			_luego.append({"p": p + Vector2.from_angle(TAU * i / 5.0 + randf()) * r * randf_range(0.35, 0.7), "r": 190.0, "t": 0.16 + i * 0.13})
+
+# Bola de fuego verde: núcleo claro, llamas que se abren y chispas.
+func _llamarada(p: Vector2, r: float, fuerza: float) -> void:
+	op.fuego.soltar(p, Vector2.ZERO, r * 1.1, r * 2.2, 0.16, Color(0.50, 1.0, 0.34, 0.75 * fuerza), op.fuego.BRILLO)
+	op.fuego.soltar(p, Vector2.ZERO, r * 0.7, r * 1.6, 0.7, Color(0.24, 0.85, 0.04, 0.5 * fuerza), op.fuego.BRILLO)
+	for i in op.tantas(20.0 * fuerza):
+		var a := Vector2.from_angle(randf() * TAU)
+		var calor := randf()
+		op.fuego.soltar(p + a * r * randf_range(0.05, 0.55), a * r * randf_range(0.5, 2.0), r * randf_range(0.26, 0.46), r * 0.5, randf_range(0.30, 0.95), Color(lerpf(0.06, 0.40, calor), lerpf(0.55, 1.0, calor), lerpf(0.02, 0.30, calor), 0.55))
+	for i in op.tantas(30.0 * fuerza):
+		var a := Vector2.from_angle(randf() * TAU)
+		op.fuego.soltar(p, a * r * randf_range(1.6, 5.5), randf_range(4.0, 8.0), 0.0, randf_range(0.35, 1.0), Color(0.62, 1.0, 0.28), op.fuego.CHISPA)
+	for i in op.tantas(10.0 * fuerza):
+		var a := Vector2.from_angle(randf() * TAU)
+		op.humo.soltar(p + a * r * 0.5, a * r * randf_range(0.3, 0.9), r * 0.34, r * 0.40, randf_range(1.4, 3.2), Color(0.07, 0.11, 0.05, 0.55))
+
+func _brote(p: Vector2, r: float) -> void:
+	op.marea.golpear(p, p, r, 200.0, 200)
+	op.atmosfera.destello(p, r * 4.0, Color(VERDE, 0.7), 0.5, 0.9)
+	if not op.vista.grow(r * 2.0).has_point(p):
+		return
+	op.sacudida = maxf(op.sacudida, 9.0)
+	op.sonido("explosion", -3.0, 0.75)
+	_llamarada(p, r, 0.4)
+	for i in op.tantas(6):
+		var a := Vector2.from_angle(randf() * TAU)
+		op.restos.soltar(p, a * r * randf_range(1.5, 4.0), randf_range(3.0, 9.0), 0.0, randf_range(4.0, 14.0), Color(0.20, 0.18, 0.15), op.restos.TERRON)
+
+# Duele y empuja, pero nunca remata: cerrar una grieta no puede costar la partida.
+func _herir(p: Vector2, r: float) -> void:
+	for t: Node2D in op.en_pie:
+		var va: Vector2 = t.position - p
+		var lejos := va.length()
+		if lejos > r + t.radio:
+			continue
+		var cerca := 1.0 - clampf(lejos / r, 0.0, 1.0)
+		var resta: float = maxf(0.0, t.integridad - t.maxima * 0.08) / maxf(0.05, 1.0 - float(t.v.blindaje))
+		op.herir(minf(resta, lerpf(BORDE, CENTRO, cerca)), p, true, t)
+		op.empujar(va.normalized() * lerpf(24.0, 90.0, cerca), t)
+
+func _draw() -> void:
+	for o: Dictionary in op.ondas:
+		var gasto: float = 1.0 - o.r / o.tope
+		_onda(o.p, o.r, float(o.get("fuerza", 0.55)) * sqrt(gasto), 0.62 if o.has("fuerza") else 0.2)
+	for c in cargas:
+		# El borde de lo que va a doler, y otro que se cierra: cuando llega, revienta.
+		var r := alcance(c.o)
+		var k: float = c.o.carga
+		_onda(c.o.p, r, 0.16 + 0.34 * k, 0.05)
+		_onda(c.o.p, r * lerpf(1.0, 0.12, k * k), 0.20 + 0.5 * k, 0.30)
+
+func _onda(p: Vector2, r: float, fuerza: float, estela: float) -> void:
+	# Si el filo y su estela ya pasaron de largo, no se dibuja nada.
+	var esquinas: Rect2 = op.vista
+	var fuera := 0.0
+	for e: Vector2 in [esquinas.position, esquinas.end, Vector2(esquinas.end.x, esquinas.position.y), Vector2(esquinas.position.x, esquinas.end.y)]:
+		fuera = maxf(fuera, e.distance_to(p))
+	if fuerza <= 0.01 or r * (0.9 - estela) > fuera:
+		return
+	var lado := r * 1.12
+	draw_set_transform(p, 0.0, Vector2.ONE)
+	# No se dibuja con "ruido": el sombreador lo repite y la misma textura no admite las dos cosas.
+	draw_texture_rect(Datos.arte("luz"), Rect2(-lado, -lado, lado * 2.0, lado * 2.0), false, Color(1.0 / 1.12, fuerza, fposmod(p.x * 0.013, 1.0), estela))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
