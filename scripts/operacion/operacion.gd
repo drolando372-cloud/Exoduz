@@ -695,6 +695,8 @@ func romper(o: Dictionary) -> void:
 			sonido("rugido", 0.0, 0.5)
 			botin.creditos += 150
 			botin.aleacion += 10
+			# Premio por ir a la fuente: la calma da tiempo a parchear el casco.
+			tanque.integridad = minf(tanque.maxima, tanque.integridad + tanque.maxima * 0.2)
 			if o.grupo == 2:
 				atajo = 25.0
 				botin.aleacion += 20
