@@ -17,5 +17,6 @@ void fragment() {
 	float cono = smoothstep(0.76, 0.93, lado) * smoothstep(alcance, alcance * 0.62, d);
 	float casco = smoothstep(0.66, 0.88, dot(local / max(d, 1.0), frente)) * smoothstep(860.0, 600.0, d);
 	float alrededor = smoothstep(cerca * 1.12, cerca * 0.50, d);
-	COLOR = vec4(1.0, 1.0, 1.0, max(max(cono, casco), alrededor) * COLOR.a);
+	float asoma = smoothstep(alcance * 1.02, alcance * 0.62, d);
+	COLOR = vec4(max(max(cono, casco), alrededor) * COLOR.a, asoma * COLOR.a, 0.0, 1.0);
 }

@@ -22,9 +22,14 @@ func _leer() -> void:
 		losas.append(Rect2(r[0], r[1], r[2], r[3]))
 	for muro: Array in datos.muros:
 		_murar(_v(muro), Vector2(muro[2], muro[3]), str(muro[4]))
+	var azar := RandomNumberGenerator.new()
+	azar.seed = 312
+	for p: Array in datos.rojas:
+		_luz_roja(_v(p))
 	for g: Array in datos.grietas:
 		var grieta := _poner("grieta", _v(g))
 		grieta["grupo"] = int(g[2])
+		_enraizar(grieta.p, azar)
 	_poner("puesto_control", _v(datos.puesto_1))
 	for e: Array in datos.estaciones:
 		var estacion := _poner("estacion", _v(e))
@@ -33,7 +38,7 @@ func _leer() -> void:
 		_poner(c[0], Vector2(c[1], c[2]), float(c[3]))
 	_sembrar()
 	for a: Array in datos.adornos:
-		marcar(a[0], Vector2(a[1], a[2]), float(a[3]), true)
+		marcar(a[0], Vector2(a[1], a[2]), float(a[3]), true, float(a[4]) if a.size() > 4 else INF)
 	for b: Array in datos.bocas:
 		bocas.append(_v(b))
 	for n: Array in datos.nidos:
@@ -72,11 +77,14 @@ func _sembrar() -> void:
 	azar.seed = 77
 	for punto: Array in datos.bosque:
 		var p := _v(punto)
-		_poner("arbol_0" if azar.randf() < 0.55 else "arbol_1", p, azar.randf() * TAU, azar.randf_range(230.0, 320.0))
-		for i in azar.randi_range(1, 4):
-			var cerca := p + Vector2.from_angle(azar.randf() * TAU) * azar.randf_range(110.0, 260.0)
+		_poner("copa_%d" % azar.randi_range(0, 3), p, azar.randf() * TAU, azar.randf_range(230.0, 320.0))
+		for i in azar.randi_range(4, 8):
+			var cerca := p + Vector2.from_angle(azar.randf() * TAU) * azar.randf_range(90.0, 330.0)
 			if zona.grow(-120.0).has_point(cerca) and not en_asfalto(cerca):
-				_poner(["arbusto_0", "arbusto_1", "tocon"][azar.randi() % 3], cerca, azar.randf() * TAU)
+				if azar.randf() < 0.12:
+					_poner("tocon", cerca, azar.randf() * TAU)
+				else:
+					marcar("maleza_%d" % [0, 1, 2, 3, 4, 5, 7][azar.randi() % 7], cerca, azar.randf_range(80.0, 150.0), true, azar.randf_range(-0.5, 0.5))
 
 func luces() -> Array:
 	var lista := [[_v(datos.puesto_1), 820.0, Color(1.0, 0.68, 0.32), 0.46, 1.0, "puesto_1"]]
@@ -152,12 +160,16 @@ func _dibujar_limites(_r: Rect2) -> void:
 	# Sombra en el suelo de lo que pasa por arriba.
 	for m in _marquesinas:
 		if vista.grow(m.t.length() * 0.5).has_point(m.p):
-			_imagen(Datos.arte(m.arte), m.p + Vector2(46, 62), m.g, m.t, Color(0, 0, 0, 0.46))
+			_imagen(Datos.arte(m.arte), m.p + Vector2(46, 62), m.g, m.t, Color(0, 0, 0, 0.46 * lerpf(0.35, 1.0, m.alfa)))
+			if m.arte == "peaje" and m.alfa < 0.98:
+				_imagen(Datos.arte("esqueleto"), m.p + Vector2(46, 62), m.g, m.t, Color(0, 0, 0, 0.55 * (1.0 - m.alfa)))
 	for b in bocas:
 		if vista.grow(300.0).has_point(b):
-			var hacia := (b - zona.get_center()).normalized()
-			_imagen(Datos.arte("luz"), b, 0.0, Vector2(430, 430), Color(0, 0, 0, 0.9))
-			_imagen(Datos.arte("derrumbe"), b + hacia * 30.0, hacia.angle() + PI / 2.0, Vector2(360, 284))
+			# El muro de alrededor corre a 40 unidades del borde.
+			if minf(b.x, largo - b.x) < minf(b.y, y1 - b.y):
+				_boca(Vector2(40.0 if b.x < largo * 0.5 else largo - 40.0, b.y), Vector2(1.0 if b.x < largo * 0.5 else -1.0, 0))
+			else:
+				_boca(Vector2(b.x, 40.0 if b.y < y1 * 0.5 else y1 - 40.0), Vector2(0, 1.0 if b.y < y1 * 0.5 else -1.0))
 
 func dibujar_techos() -> void:
 	super()
@@ -166,7 +178,11 @@ func dibujar_techos() -> void:
 			continue
 		var local: Vector2 = (quien - m.p).rotated(-m.g).abs()
 		var debajo: bool = local.x < m.t.x * 0.5 + 60.0 and local.y < m.t.y * 0.5 + 60.0
-		m.alfa = move_toward(m.alfa, 0.16 if debajo else 1.0, 0.045)
+		# Al pasar por debajo, el techo deja ver su esqueleto de acero.
+		var cercha: bool = m.arte == "peaje"
+		m.alfa = move_toward(m.alfa, (0.0 if cercha else 0.16) if debajo else 1.0, 0.045)
 		techos.draw_set_transform(inclinado(m.p, m.k), m.g, Vector2.ONE * (1.0 + m.k))
 		techos.draw_texture_rect(Datos.arte(m.arte), Rect2(-m.t * 0.5, m.t), false, Color(1, 1, 1, m.alfa))
+		if cercha and m.alfa < 0.98:
+			techos.draw_texture_rect(Datos.arte("esqueleto"), Rect2(-m.t * 0.5, m.t), false, Color(1, 1, 1, 0.85 * (1.0 - m.alfa)))
 	techos.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

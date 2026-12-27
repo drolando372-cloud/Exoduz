@@ -1,12 +1,10 @@
-# Lo que tiene luz propia: las venas de la grieta y el neón de los puestos.
+# Lo que tiene luz propia: las venas de la grieta, los puestos y las luces del camino.
 # Va por encima de criaturas y cadáveres para que nada lo tape.
 extends Node2D
 
 var op: Node
 var _venas: Texture2D
 var _redonda: Texture2D
-# Varas de luz química que alguien fue dejando: [lugar, giro, brillo].
-var _varas := {}
 
 func _ready() -> void:
 	_venas = Datos.arte("grieta_brillo")
@@ -28,17 +26,13 @@ static func energia(reserva: float, t: float) -> float:
 		return 0.25
 	return 0.94 + 0.06 * sin(t * 47.0)
 
-func _process(delta: float) -> void:
-	for clave: Vector2i in _varas.keys():
-		var v: Array = _varas[clave]
-		v[2] = move_toward(v[2], 1.0 if op.guia.varas.has(clave) else 0.0, delta * 1.3)
-		if v[2] <= 0.0:
-			_varas.erase(clave)
-	for clave: Vector2i in op.guia.varas:
-		if not _varas.has(clave):
-			var azar := float((clave.x * 7919 + clave.y * 104729) % 628) / 100.0
-			_varas[clave] = [op.guia.varas[clave] + Vector2.from_angle(azar * 3.0) * 16.0, azar, 0.01]
+func _process(_delta: float) -> void:
 	queue_redraw()
+
+# Las luces rojas se encienden una tras otra, hacia la salida.
+static func destello_rojo(t: float, orden: int) -> float:
+	var f := fposmod(t * 0.55 - orden * 0.17, 1.0)
+	return 0.34 + 0.66 * maxf(0.0, 1.0 - f * 3.4)
 
 func _draw() -> void:
 	var t: float = op.tiempo
@@ -50,26 +44,25 @@ func _draw() -> void:
 			var golpe := latido(t + p.x * 0.01)
 			var lado: Vector2 = Vector2(o.t) * (1.0 + 0.035 * golpe)
 			draw_set_transform(p, o.g, Vector2.ONE)
-			draw_texture_rect(_venas, Rect2(-lado * 0.5, lado), false, Color(1, 1, 1, 0.42 + 0.58 * golpe))
-			var boca: Vector2 = lado * (0.34 + 0.10 * golpe)
-			draw_texture_rect(_redonda, Rect2(-boca * 0.5, boca), false, Color(1.0, 0.05, 0.12, 0.45 + 0.5 * golpe))
+			draw_texture_rect(_venas, Rect2(-lado * 0.5, lado), false, Color(1, 1, 1, 0.34 + 0.60 * golpe))
+			var boca: Vector2 = lado * (0.30 + 0.10 * golpe)
+			draw_texture_rect(_redonda, Rect2(-boca * 0.5, boca), false, Color(0.34, 0.95, 0.06, 0.20 + 0.34 * golpe))
 		elif o.tipo == "estacion":
-			_neon(p, Vector2(o.t) * 0.54, o.g, energia(o.reserva, t), Estilo.TALLER, true)
+			_neon(p, Vector2(o.t) * 0.54, o.g, energia(o.reserva, t), Estilo.SODIO, true)
 		elif o.tipo == "puesto_control":
-			_neon(p, Vector2(o.t) * 0.47, o.g, energia(1.0, t), Estilo.PUESTO, false)
+			_neon(p, Vector2(o.t) * 0.44, o.g, op.energia_puesto(p), Estilo.SODIO, false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var fuerza := 0.55 + 0.45 * minf(1.0, op.pista)
-	for v: Array in _varas.values():
-		var p: Vector2 = v[0]
-		var lejos: float = p.distance_to(op.tanque.position)
-		if lejos > 1000.0:
-			continue
-		var k: float = v[2] * fuerza * clampf((lejos - 120.0) / 90.0, 0.0, 1.0) * (0.92 + 0.08 * sin(t * 2.0 + v[1]))
-		var d := Vector2.from_angle(v[1]) * 15.0
-		Trazo.halo(self, p, 120.0, Color(0.34, 0.78, 0.26, 0.42 * k))
-		Trazo.halo(self, p, 40.0, Color(0.50, 0.95, 0.38, 0.55 * k))
-		draw_line(p - d, p + d, Color(0.55, 0.95, 0.40, 0.95 * k), 9.0)
-		draw_line(p - d * 0.8, p + d * 0.8, Color(0.92, 1.0, 0.80, k), 4.2)
+	# Grietas pequeñas bajo los muros: laten más flojo que las grandes.
+	for i in op.mundo.bocas.size():
+		var b: Vector2 = op.mundo.bocas[i]
+		if op.vista.grow(160.0).has_point(b) and op.manadas.boca_viva(i):
+			Trazo.halo(self, b, 105.0, Color(0.32, 0.90, 0.06, 0.16 + 0.26 * latido(t + b.x * 0.013)))
+	for i in op.mundo.rojas.size():
+		var p: Vector2 = op.mundo.rojas[i]
+		if op.vista.grow(140.0).has_point(p):
+			var k := destello_rojo(t, i)
+			Trazo.halo(self, p, 88.0, Color(1.0, 0.14, 0.05, 0.50 * k))
+			Trazo.halo(self, p, 22.0, Color(1.0, 0.42, 0.26, 0.95 * k))
 
 # Tubos en las esquinas; la cruz dice que ahí se repara.
 func _neon(p: Vector2, medio: Vector2, giro: float, fuerza: float, color: Color, cruz: bool) -> void:

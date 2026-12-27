@@ -35,6 +35,12 @@ var caidos: Array[Vector4] = []
 # Manadas heridas antes de haberte visto.
 var provocadas: Array[int] = []
 var cuerpos: MultiMeshInstance2D
+# Las cuencas y las costillas encendidas: van por encima de la niebla.
+var ascuas: MultiMeshInstance2D
+# Cuánto brilla cada manada: 0 dormida, 0,55 escuchando, 1 al atacar.
+var brasa := PackedFloat32Array()
+# Grieta de la que salió cada manada; -1 si no depende de ninguna.
+var raiz := PackedInt32Array()
 var _cuerpo := 0
 var _tope := 500
 var _vuelos: Array[Dictionary] = []
@@ -59,6 +65,9 @@ func _ready() -> void:
 	vivos.resize(MANADAS)
 	inicial.resize(MANADAS)
 	centro.resize(MANADAS)
+	brasa.resize(MANADAS)
+	raiz.resize(MANADAS)
+	raiz.fill(-1)
 	vaiven.resize(32)
 	for i in 32:
 		vaiven[i] = sin(TAU * i / 32.0)
@@ -71,16 +80,47 @@ func _ready() -> void:
 	cuerpos.material = _pintura()
 	(cuerpos.material as ShaderMaterial).set_shader_parameter("oculta", 0.0)
 	cuerpos.multimesh = _malla(_tope)
-	cuerpos.modulate = Color(0.5, 0.27, 0.27, 0.92)
+	cuerpos.modulate = Color(0.30, 0.31, 0.28, 0.94)
+	ascuas = MultiMeshInstance2D.new()
+	var lumbre := ShaderMaterial.new()
+	lumbre.shader = load("res://scripts/operacion/ascua.gdshader")
+	ascuas.material = lumbre
+	ascuas.texture = Datos.arte("luz")
+	ascuas.multimesh = _malla(MAXIMO, _cuencas())
 
 func _pintura() -> ShaderMaterial:
 	var pintura := ShaderMaterial.new()
 	pintura.shader = load("res://scripts/operacion/criatura.gdshader")
 	return pintura
 
-func _malla(total: int) -> MultiMesh:
-	var forma := QuadMesh.new()
-	forma.size = Vector2(76, 57)
+# Dos cuencas en la cabeza, la boca y el costillar. El color del vértice dice cuál es cuál.
+func _cuencas() -> ArrayMesh:
+	var puntos := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var tintas := PackedColorArray()
+	var indices := PackedInt32Array()
+	for pieza: Array in [[Vector2(21.0, -3.6), Vector2(5.4, 5.4), Color(1, 0, 0)], [Vector2(21.0, 3.6), Vector2(5.4, 5.4), Color(1, 0, 0)], [Vector2(27.0, 0.0), Vector2(8.0, 5.0), Color(0, 1, 0)], [Vector2(2.0, 0.0), Vector2(19.0, 8.0), Color(0, 0, 1)]]:
+		var n := puntos.size()
+		for esquina: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			puntos.append(pieza[0] + esquina * pieza[1])
+			uvs.append(esquina * 0.5 + Vector2(0.5, 0.5))
+			tintas.append(pieza[2])
+		indices.append_array(PackedInt32Array([n, n + 1, n + 2, n, n + 2, n + 3]))
+	var datos := []
+	datos.resize(Mesh.ARRAY_MAX)
+	datos[Mesh.ARRAY_VERTEX] = puntos
+	datos[Mesh.ARRAY_TEX_UV] = uvs
+	datos[Mesh.ARRAY_COLOR] = tintas
+	datos[Mesh.ARRAY_INDEX] = indices
+	var forma := ArrayMesh.new()
+	forma.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, datos)
+	return forma
+
+func _malla(total: int, forma: Mesh = null) -> MultiMesh:
+	if forma == null:
+		var cuadro_base := QuadMesh.new()
+		cuadro_base.size = Vector2(76, 57)
+		forma = cuadro_base
 	var malla := MultiMesh.new()
 	malla.transform_format = MultiMesh.TRANSFORM_2D
 	malla.use_custom_data = true
@@ -100,6 +140,8 @@ func nueva_manada(como: int, hacia: Vector2, rapidez: float) -> int:
 			vivos[g] = 0
 			inicial[g] = 0
 			centro[g] = hacia
+			raiz[g] = -1
+			brasa[g] = 0.0
 			return g
 	return -1
 
@@ -156,6 +198,9 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 	# La animación depende del tiempo, no de los cuadros por segundo.
 	var paso := int(reloj * 14.0)
 	var dibujados := 0
+	for g in MANADAS:
+		var ardor: float = 0.0 if modo[g] == DUERME else (0.55 if modo[g] == VAGA else 1.0)
+		brasa[g] = move_toward(brasa[g], ardor, delta * (2.4 if ardor > brasa[g] else 0.5))
 	for k in cantidad:
 		var p := pos[k]
 		var g := grupo[k]
@@ -256,12 +301,16 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 			memoria[o + 7] = p.y
 			memoria[o + 8] = float(dibujo)
 			memoria[o + 9] = 0.86 + 0.05 * float(k & 7)
+			memoria[o + 10] = brasa[g]
+			memoria[o + 11] = float(k & 63) * 0.1
 			dibujados += 1
 	for g in MANADAS:
 		if vivos[g] > 0:
 			centro[g] /= vivos[g]
 	multimesh.buffer = memoria
 	multimesh.visible_instance_count = dibujados
+	ascuas.multimesh.buffer = memoria
+	ascuas.multimesh.visible_instance_count = dibujados
 	_volar(delta)
 
 # Daña hasta `limite` criaturas junto a un segmento. Devuelve [golpes, bajas].
@@ -298,6 +347,14 @@ func alertar(g: int, minimo: float, maximo: float) -> void:
 		if grupo[k] == g:
 			espera[k] = randf_range(minimo, maximo)
 			visto[k] = 1
+
+# Sin su grieta se apagan: caen todos los de esas manadas dentro del círculo.
+func apagar(centro_onda: Vector2, radio: float, clave: int) -> void:
+	var r2 := radio * radio
+	for k in cantidad:
+		if vida[k] > 0.0 and raiz[grupo[k]] == clave and pos[k].distance_squared_to(centro_onda) < r2:
+			vida[k] = 0.0
+			caidos.append(Vector4(pos[k].x, pos[k].y, cara[k].angle(), talla[k]))
 
 # Desaparece en la niebla sin contar como baja.
 func olvidar(g: int) -> void:

@@ -102,9 +102,9 @@ func _icono(clave: String, p: Vector2, color: Color, k: float) -> void:
 		"grieta":
 			var late: float = Brillos.latido(op.tiempo + 0.2)
 			Trazo.disco(self, p, (10.0 + 5.0 * late) * k, Color(color, 0.28 + 0.25 * late))
-			Trazo.disco(self, p, 8.0 * k, Color(0.14, 0.01, 0.05, 0.95))
+			Trazo.disco(self, p, 8.0 * k, Color(0.04, 0.08, 0.01, 0.95))
 			Trazo.arco(self, p, 8.0 * k, 0.0, TAU, color, 2.2)
-			Trazo.quebrada(self, PackedVector2Array([p + Vector2(-3, -5) * k, p + Vector2(1, -1) * k, p + Vector2(-1, 1) * k, p + Vector2(3, 5) * k]), Color(1.0, 0.85, 0.9), 2.2)
+			Trazo.quebrada(self, PackedVector2Array([p + Vector2(-3, -5) * k, p + Vector2(1, -1) * k, p + Vector2(-1, 1) * k, p + Vector2(3, 5) * k]), Color(0.92, 1.0, 0.80), 2.2)
 		"sellada":
 			draw_line(p - Vector2(5, 5) * k, p + Vector2(5, 5) * k, color, 2.5)
 			draw_line(p - Vector2(5, -5) * k, p + Vector2(5, -5) * k, color, 2.5)
@@ -136,8 +136,8 @@ func _draw() -> void:
 			break
 		senda.append(p)
 	if senda.size() > 1:
-		Trazo.quebrada(self, senda, Color(0.03, 0.05, 0.02, 0.85), 7.0)
-		Trazo.quebrada(self, senda, Estilo.RUTA, 3.2)
+		Trazo.quebrada(self, senda, Color(0.04, 0.03, 0.02, 0.85), 7.0)
+		Trazo.quebrada(self, senda, Estilo.SODIO, 3.2)
 	for hito: Array in op.hitos():
 		var p := _punto(hito[1], r)
 		var es_meta: bool = p.distance_to(meta) < 3.0
@@ -150,11 +150,11 @@ func _draw() -> void:
 			if abierto and hito[3] != "":
 				draw_string_outline(fuente, p + Vector2(-90, 34), hito[3], HORIZONTAL_ALIGNMENT_CENTER, 180, 18, 6, Color(0, 0, 0, 0.8))
 				draw_string(fuente, p + Vector2(-90, 34), hito[3], HORIZONTAL_ALIGNMENT_CENTER, 180, 18, Estilo.HUESO)
-	Trazo.arco(self, meta.clamp(dentro.position, dentro.end), 13.0 * k, 0.0, TAU, Estilo.RUTA, 2.5)
+	Trazo.arco(self, meta.clamp(dentro.position, dentro.end), 13.0 * k, 0.0, TAU, Estilo.SODIO, 2.5)
 	var yo := _punto(op.tanque.position, r)
 	# Hasta dónde te oyen ahora mismo.
 	var oyen: float = op.manadas.oido() / (_tramo.x * op.atmosfera.zona.size.x) * r.size.x
-	Trazo.arco(self, yo, oyen, 0.0, TAU, Color(Estilo.SODIO, 0.55), 1.5)
+	Trazo.arco(self, yo, oyen, 0.0, TAU, Color(Estilo.HUESO, 0.40), 1.5)
 	var d: Vector2 = op.tanque.frente()
 	var mira: Vector2 = op.tanque.mira()
 	var ancho := mira.orthogonal() * 12.0 * k
@@ -170,7 +170,7 @@ func _draw() -> void:
 		draw_string(fuente, Vector2(r.position.x, r.position.y - 28), "Toca para volver", HORIZONTAL_ALIGNMENT_RIGHT, r.size.x, 20, Estilo.SODIO)
 		var x := r.position.x + 12.0
 		var y := r.end.y + 40.0
-		for dato: Array in [["ruta", "Tu camino", Estilo.RUTA], ["grieta", "Grieta", Estilo.BRECHA], ["estacion", "Reparación", Estilo.TALLER], ["puesto", "Puesto", Estilo.PUESTO], ["horda", "Horda vista", Estilo.GOLPE], ["ruido", "Hasta aquí te oyen", Estilo.SODIO]]:
+		for dato: Array in [["ruta", "Tu camino", Estilo.SODIO], ["grieta", "Grieta", Estilo.VENENO], ["estacion", "Taller", Estilo.SODIO], ["puesto", "Puesto", Estilo.HUESO], ["horda", "Horda vista", Estilo.VENENO], ["ruido", "Hasta aquí te oyen", Estilo.HUESO]]:
 			match dato[0]:
 				"ruta":
 					draw_line(Vector2(x - 10, y), Vector2(x + 12, y), dato[2], 4.0)

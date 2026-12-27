@@ -14,7 +14,18 @@ const TROZO := 700.0
 const CLASES := {
 	"muro": {"w": 300.0, "v": 0.0, "s": true, "tapa": true, "h": 62.0, "pared": Color(0.40, 0.39, 0.36)},
 	"muro_roto": {"w": 300.0, "v": 140.0, "s": true, "tapa": true, "h": 62.0, "pared": Color(0.40, 0.38, 0.34)},
-	"pilar": {"w": 74.0, "v": 0.0, "s": true, "tapa": true, "h": 190.0, "pared": Color(0.42, 0.41, 0.38)},
+	"pilar": {"w": 124.0, "v": 0.0, "s": true, "tapa": true, "h": 190.0, "pared": Color(0.40, 0.39, 0.36), "c": 0.56},
+	"columna": {"w": 62.0, "v": 0.0, "s": true, "h": 129.0, "pared": Color(0.30, 0.31, 0.32), "c": 0.46},
+	"cabina": {"w": 106.0, "v": 260.0, "s": true, "tapa": true, "h": 66.0, "pared": Color(0.36, 0.36, 0.35)},
+	"barrera": {"w": 214.0, "v": 10.0, "s": true, "h": 10.0, "a": true},
+	"bolardos": {"w": 70.0, "v": 20.0, "s": true, "h": 8.0, "a": true},
+	"resto_casco": {"w": 214.0, "v": 0.0, "s": true, "tapa": true, "h": 40.0},
+	"resto_apc": {"w": 188.0, "v": 0.0, "s": true, "tapa": true, "h": 46.0},
+	"resto_camion": {"w": 200.0, "v": 0.0, "s": true, "tapa": true, "h": 46.0},
+	"resto_hundido": {"w": 290.0, "v": 0.0, "s": true, "tapa": true, "h": 14.0, "c": 0.78},
+	"antena_0": {"w": 210.0, "v": 0.0, "s": true, "h": 0.0, "c": 0.42},
+	"antena_1": {"w": 210.0, "v": 0.0, "s": true, "h": 0.0, "c": 0.42},
+	"antena_2": {"w": 210.0, "v": 0.0, "s": true, "h": 0.0, "c": 0.42},
 	"contenedor": {"w": 305.0, "v": 420.0, "s": true, "tapa": true, "h": 70.0, "pared": Color(0.30, 0.30, 0.29)},
 	"cisterna": {"w": 235.0, "v": 110.0, "s": true, "tapa": true, "h": 46.0},
 	"camion": {"w": 235.0, "v": 160.0, "s": true, "tapa": true, "h": 46.0},
@@ -25,15 +36,14 @@ const CLASES := {
 	"barriles": {"w": 66.0, "v": 12.0, "s": true, "h": 20.0, "a": true},
 	"sacos": {"w": 128.0, "v": 90.0, "s": true, "h": 14.0, "a": true},
 	"poste": {"w": 200.0, "v": 0.0, "h": 6.0},
-	"caseta": {"w": 112.0, "v": 260.0, "s": true, "tapa": true, "h": 88.0, "pared": Color(0.37, 0.36, 0.33)},
 	"garita": {"w": 150.0, "v": 320.0, "s": true, "tapa": true, "h": 92.0, "pared": Color(0.33, 0.30, 0.27)},
 	"oficina": {"w": 430.0, "v": 0.0, "s": true, "tapa": true, "h": 190.0, "pared": Color(0.38, 0.37, 0.34)},
 	"subestacion": {"w": 290.0, "v": 0.0, "s": true, "tapa": true, "h": 120.0, "pared": Color(0.37, 0.37, 0.35), "c": 0.94},
 	"torre": {"w": 135.0, "v": 240.0, "s": true, "h": 230.0},
-	"arbol_0": {"w": 290.0, "v": 45.0, "s": true, "h": 210.0, "a": true, "c": 0.15, "tronco": true},
-	"arbol_1": {"w": 230.0, "v": 45.0, "s": true, "h": 170.0, "a": true, "c": 0.15, "tronco": true},
-	"arbusto_0": {"w": 95.0, "v": 0.0, "h": 14.0},
-	"arbusto_1": {"w": 80.0, "v": 0.0, "h": 14.0},
+	"copa_0": {"w": 290.0, "v": 45.0, "s": true, "h": 210.0, "a": true, "c": 0.15, "tronco": true},
+	"copa_1": {"w": 230.0, "v": 45.0, "s": true, "h": 170.0, "a": true, "c": 0.15, "tronco": true},
+	"copa_2": {"w": 280.0, "v": 45.0, "s": true, "h": 200.0, "a": true, "c": 0.15, "tronco": true},
+	"copa_3": {"w": 220.0, "v": 45.0, "s": true, "h": 160.0, "a": true, "c": 0.15, "tronco": true},
 	"tocon": {"w": 84.0, "v": 0.0, "h": 8.0},
 	"tronco": {"w": 150.0, "v": 60.0, "s": true, "h": 14.0, "a": true, "c": 0.8},
 	"grieta": {"w": 480.0, "v": 2100.0, "h": 0.0},
@@ -51,6 +61,8 @@ var patios: Array[Dictionary] = []
 var objetos: Array[Dictionary] = []
 var marcas: Array[Dictionary] = []
 var bocas: Array[Vector2] = []
+# Luces de emergencia que dejó el pelotón de Vega, en orden hacia la salida.
+var rojas: Array[Vector2] = []
 var nidos: Array[Dictionary] = []
 var huellas: Array[Vector3] = []
 var puertas: Array[float] = []
@@ -112,6 +124,7 @@ func _poblar() -> void:
 	for g: Array in datos.grietas:
 		var grieta := _poner("grieta", Vector2(g[0], g[1]))
 		grieta["grupo"] = int(g[2])
+		_enraizar(grieta.p, azar)
 		for i in 7:
 			marcar("escombro", grieta.p + Vector2.from_angle(azar.randf() * TAU) * azar.randf_range(150.0, 270.0), azar.randf_range(120.0, 230.0))
 	for clave: String in ["puesto_1", "puesto_2"]:
@@ -156,6 +169,11 @@ func _poblar() -> void:
 			bocas.append(Vector2(bx, by))
 		bx += 430.0
 		arriba_boca = not arriba_boca
+	# El camino de salida: una luz cada treinta metros, a un lado y a otro.
+	var rx := 1000.0
+	while rx < largo - 700.0:
+		_luz_roja(Vector2(rx, centro + (270.0 if rojas.size() % 2 == 0 else -270.0)))
+		rx += 780.0
 	# Manadas dormidas.
 	var nx := 2300.0
 	while nx < largo - 2500.0:
@@ -302,10 +320,7 @@ func _dibujar_limites(r: Rect2) -> void:
 		x += MURO
 	for b in bocas:
 		if r.has_point(b):
-			# Muro reventado desde fuera: oscuridad y cascotes.
-			draw_set_transform(b + Vector2(0, -30.0 if b.y < centro else 30.0), 0.0, Vector2(1.0, 0.42))
-			Trazo.disco(self, Vector2.ZERO, 120.0, Color(0.015, 0.02, 0.02))
-			_imagen(Datos.arte("derrumbe"), b, 0.0 if b.y < centro else PI, Vector2(330, 262))
+			_boca(Vector2(b.x, y0 if b.y < centro else y1), Vector2(0, 1.0 if b.y < centro else -1.0))
 	for patio in patios:
 		for lado: float in [patio.x0, patio.x1]:
 			if absf(lado - r.get_center().x) < r.size.x * 0.5:
@@ -318,11 +333,38 @@ func _dibujar_limites(r: Rect2) -> void:
 			for y: float in [centro - 150.0, centro + 150.0]:
 				_bloque("muro", Vector2(puertas[i], y), PI / 2.0)
 
+# Grieta pequeña que asoma bajo un muro: de aquí sale la horda.
+func _boca(en_muro: Vector2, adentro: Vector2) -> void:
+	var dibujo := Datos.arte("boca_%d" % (absi(int(en_muro.x + en_muro.y)) % 2))
+	var t := Vector2(300.0, 300.0 * dibujo.get_height() / dibujo.get_width())
+	_imagen(dibujo, en_muro + adentro * (GRUESO * 0.5 + t.y * 0.5 - 8.0), adentro.angle() - PI / 2.0, t)
+
+func _luz_roja(p: Vector2) -> void:
+	rojas.append(p)
+	marcar("luz_roja", p, 32.0, true)
+
+# Venas negras que salen de la grieta y se afinan al alejarse.
+func _enraizar(p: Vector2, azar: RandomNumberGenerator) -> void:
+	var brazos := 5
+	var desfase := azar.randf() * TAU
+	for i in brazos:
+		var rumbo := desfase + TAU * i / brazos + azar.randf_range(-0.25, 0.25)
+		var donde := p + Vector2.from_angle(rumbo) * 205.0
+		var ancho := 230.0
+		for n in azar.randi_range(2, 4):
+			# El dibujo corre en diagonal, de abajo a la izquierda hacia arriba a la derecha.
+			marcar("raiz_%d" % azar.randi_range(0, 5), donde, ancho, true, rumbo + PI / 4.0 + (PI if azar.randf() < 0.5 else 0.0))
+			rumbo += azar.randf_range(-0.45, 0.45)
+			ancho *= 0.84
+			donde += Vector2.from_angle(rumbo) * ancho * 1.02
+
 # --- Objetos ---
 
 func _poner(tipo: String, donde: Vector2, giro: float = 0.0, ancho: float = 0.0) -> Dictionary:
 	var clase: Dictionary = CLASES[tipo]
 	var arte := tipo
+	if tipo == "pilar":
+		arte = "pilar_redondo"
 	if tipo == "contenedor":
 		arte = "contenedor_%d" % (absi(int(donde.x * 7.0 + donde.y * 3.0)) % 4)
 	var w: float = ancho if ancho > 0.0 else clase.w
@@ -405,7 +447,7 @@ func _esquinas(p: Vector2, giro: float, medio: Vector2) -> PackedVector2Array:
 const PLANO := 12.5
 const MASA := Color(0.62, 0.64, 0.59)
 const CHICO := Color(0.50, 0.53, 0.50)
-const TINTAS := {"contenedor": MASA, "cisterna": CHICO, "camion": CHICO, "muro": Color(0.90, 0.89, 0.83), "muro_roto": Color(0.86, 0.60, 0.34), "caseta": MASA, "garita": MASA, "oficina": MASA, "subestacion": MASA, "torre": Color(0.74, 0.70, 0.58), "pilar": Color(0.80, 0.80, 0.75)}
+const TINTAS := {"contenedor": MASA, "cisterna": CHICO, "camion": CHICO, "muro": Color(0.90, 0.89, 0.83), "muro_roto": Color(0.86, 0.60, 0.34), "cabina": MASA, "resto_casco": CHICO, "resto_apc": CHICO, "resto_camion": CHICO, "resto_hundido": CHICO, "garita": MASA, "oficina": MASA, "subestacion": MASA, "torre": Color(0.74, 0.70, 0.58), "pilar": Color(0.80, 0.80, 0.75)}
 
 const CAMPO := Color(0.135, 0.175, 0.16)
 const LOSA := Color(0.235, 0.29, 0.285)
@@ -449,8 +491,8 @@ func en_plano(imagen: Image, o: Dictionary, color: Color) -> void:
 
 # --- Marcas del suelo ---
 
-func marcar(tipo: String, donde: Vector2, ancho: float, fija: bool = false) -> void:
-	var m := {"tipo": tipo, "p": donde, "a": ancho, "g": randf() * TAU}
+func marcar(tipo: String, donde: Vector2, ancho: float, fija: bool = false, giro: float = INF) -> void:
+	var m := {"tipo": tipo, "p": donde, "a": ancho, "g": giro if giro != INF else randf() * TAU}
 	if fija:
 		_adornos.append(m)
 		return
@@ -614,10 +656,10 @@ func _objeto(o: Dictionary) -> void:
 	var t: Vector2 = o.t
 	if tipo == "grieta":
 		if o.vivo:
-			# Suelo quemado alrededor: el rojo resalta también sobre concreto claro.
+			# Suelo quemado alrededor: el verde resalta también sobre concreto claro.
 			_imagen(Datos.arte("luz"), o.p, o.g, t * 1.55, Color(0, 0, 0, 0.92))
 		# Respira: es carne; su brillo va aparte, en brillos.gd.
-		_imagen(Datos.arte("grieta" if o.vivo else "grieta_sellada"), o.p, o.g, t * (1.0 + 0.016 * sin(_tiempo * 1.9)) if o.vivo else t, Color(0.62, 0.50, 0.50) if o.vivo else Color.WHITE)
+		_imagen(Datos.arte("grieta" if o.vivo else "grieta_sellada"), o.p, o.g, t * (1.0 + 0.016 * sin(_tiempo * 1.9)) if o.vivo else t, Color(0.52, 0.55, 0.47) if o.vivo else Color.WHITE)
 		return
 	if not o.vivo:
 		_resto(o)
@@ -625,8 +667,20 @@ func _objeto(o: Dictionary) -> void:
 	if tipo.begins_with("muro"):
 		_bloque(tipo, o.p, o.g, o.k)
 		return
+	if tipo == "pilar":
+		_pilar(o)
+		return
+	if tipo == "cabina":
+		var isla := Datos.arte("isla")
+		_imagen(isla, o.p + Vector2(5, 7), o.g, Vector2(330.0, 66.0), Color(0, 0, 0, 0.45))
+		_imagen(isla, o.p, o.g, Vector2(330.0, 66.0))
 	var dibujo := Datos.arte(o.arte)
 	var clase: Dictionary = CLASES[tipo]
+	if tipo == "columna":
+		# La base queda en el suelo; el acero sube hasta la cercha del techo.
+		_imagen(dibujo, o.p, o.g, t)
+		_costados(o.p, o.g, o.m, o.k, clase.pared)
+		return
 	if clase.has("tronco"):
 		# La copa va en la capa de arriba; aquí queda la sombra del ramaje.
 		_imagen(dibujo, o.p + Vector2(26, 34), o.g, t * 0.96, Color(0, 0, 0, 0.42))
@@ -639,17 +693,46 @@ func _objeto(o: Dictionary) -> void:
 	draw_set_transform(inclinado(o.p, o.k), o.g, Vector2.ONE * (1.0 + o.k))
 	draw_texture_rect(dibujo, Rect2(-t * 0.5, t), false)
 
+# Pilar redondo de puente: bordillo en el suelo, fuste con volumen y su corte arriba.
+func _pilar(o: Dictionary) -> void:
+	var dibujo := Datos.arte("pilar_redondo")
+	var t: Vector2 = o.t
+	var r := t.x * 0.302
+	_imagen(dibujo, o.p + Vector2(8, 11), 0.0, t * 1.02, Color(0, 0, 0, 0.45))
+	_imagen(dibujo, o.p, 0.0, t)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var tinte: Color = CLASES.pilar.pared
+	var antes: Vector2 = o.p + Vector2(r, 0)
+	for i in 14:
+		var ahora: Vector2 = o.p + Vector2.from_angle((i + 1) * TAU / 14.0) * r
+		if (antes - ojo).cross(ahora - ojo) < 0.0:
+			var n: Vector2 = ((antes + ahora) * 0.5 - o.p).normalized()
+			var claro := 0.45 + 0.45 * maxf(0.0, n.dot(Vector2(-0.6, -0.8)))
+			var abajo := Color(tinte.r * claro * 0.42, tinte.g * claro * 0.42, tinte.b * claro * 0.44)
+			var arriba := Color(tinte.r * claro, tinte.g * claro, tinte.b * claro)
+			draw_primitive(PackedVector2Array([antes, ahora, inclinado(ahora, o.k), inclinado(antes, o.k)]), PackedColorArray([abajo, abajo, arriba, arriba]), PackedVector2Array())
+		antes = ahora
+	draw_set_transform(inclinado(o.p, o.k), 0.0, Vector2.ONE * (1.0 + o.k))
+	var lado := dibujo.get_width() * 0.43
+	var medio := Vector2(dibujo.get_size()) * 0.5
+	Trazo.disco(self, Vector2.ZERO, r, Color(0.36, 0.355, 0.33))
+	draw_texture_rect_region(dibujo, Rect2(-Vector2(r, r) * 0.712, Vector2(r, r) * 1.424), Rect2(medio - Vector2(lado, lado) * 0.5, Vector2(lado, lado)))
+
 func _resto(o: Dictionary) -> void:
 	var t: Vector2 = o.t
 	match o.tipo:
-		"muro_roto", "caseta", "garita":
+		"cabina":
+			_imagen(Datos.arte("isla_rota"), o.p + Vector2(0, -7).rotated(o.g), o.g, Vector2(330.0, 106.0))
+		"barrera":
+			_imagen(Datos.arte("barrera_rota"), o.p, o.g, Vector2(1.0, 0.257) * t.x)
+		"muro_roto", "garita":
 			_imagen(Datos.arte("derrumbe"), o.p, o.g + (0.0 if o.tipo == "muro_roto" else 0.6), Vector2(1.0, 0.79) * (330.0 if o.tipo == "muro_roto" else t.x * 1.5))
 		"torre":
 			_imagen(Datos.arte("torre"), o.p + Vector2(30, 20), o.g + 0.5, t * Vector2(1.25, 0.7), Color(0.30, 0.29, 0.28))
-		"arbol_0", "arbol_1":
+		"copa_0", "copa_1", "copa_2", "copa_3":
 			_imagen(Datos.arte("tocon"), o.p, o.g, Vector2(84, 73))
 			_imagen(Datos.arte("tronco"), o.p + Vector2(70, 20).rotated(o.g), o.g, Vector2(150, 68))
-		"barriles", "llantas", "sacos", "tronco":
+		"barriles", "llantas", "sacos", "tronco", "bolardos":
 			_imagen(Datos.arte(o.arte), o.p, o.g, t * Vector2(1.12, 0.85), Color(0.26, 0.24, 0.23, 0.85))
 		_:
 			_imagen(Datos.arte(o.arte), o.p, o.g, t * Vector2(1.02, 0.93), Color(0.16, 0.15, 0.15))

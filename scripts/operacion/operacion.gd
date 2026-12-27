@@ -1,4 +1,4 @@
-# Operación en la Autopista Norte: ritmo, combate y botín.
+# Operación en el Corredor: ritmo, combate y botín.
 extends Node2D
 
 const Mundo := preload("res://scripts/operacion/mundo.gd")
@@ -40,11 +40,11 @@ var mandos: Control
 var tablero: Control
 var mapa: Control
 var guia: RefCounted
-# Segundos que quedan de marcas de ruta en el suelo, y el mejor avance logrado.
-var pista := 9.0
-var _cerca := INF
-var _perdido := 0.0
-var _objetivo := Vector2.INF
+# Puestos que tu escuadra ya aseguró, con el momento en que se encendió su luz.
+var seguros := {}
+var _abrir := {}
+# Daño recibido por cada lado del casco: frente, derecha, atrás e izquierda.
+var lados := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _corazon := 0.0
 var _blanco := false
 var _enojo := 0.0
@@ -54,6 +54,7 @@ var panel: PanelContainer
 var herida: ColorRect
 var avisos: Node2D
 var capa_avisos: CanvasLayer
+var _savia: Node2D
 var ojo := Vector2.ZERO
 var temblor := Vector2.ZERO
 var zoom := ZOOM_CERCA
@@ -76,8 +77,8 @@ var tiempo := 0.0
 var ruido := 0.0
 var bajas := 0
 var grandes := 0
-var botin := {"creditos": 0, "aleacion": 0}
-var asegurado := {"creditos": 0, "aleacion": 0}
+var botin := {"chatarra": 0, "aleacion": 0}
+var asegurado := {"chatarra": 0, "aleacion": 0}
 var multiplicador := 1.0
 var proyectiles: Array[Dictionary] = []
 var obuses: Array[Dictionary] = []
@@ -116,6 +117,8 @@ func _ready() -> void:
 	escena.add_child(mundo)
 	for o: Dictionary in mundo.objetos:
 		if o.tipo in ["grieta", "estacion", "puesto_control"]:
+			if o.tipo == "grieta":
+				o["clave"] = especiales.size()
 			especiales.append(o)
 	mundo.mojar(atmosfera.luz.get_texture())
 	marea = Marea.new()
@@ -163,9 +166,9 @@ func _ready() -> void:
 		RenderingServer.viewport_set_measure_render_time(marco.get_viewport_rid(), true)
 	principal.sonido.elegir_motor(tanque.v.motor)
 	if mundo.muestra:
-		tablero.radio("Control a %s: el peaje no responde. Selle las dos grietas y busque el puesto de control." % tanque.v.nombre)
+		tablero.radio("Soy la doctora Kern. Siga las luces rojas: quien las puso sabía el camino.")
 	else:
-		tablero.radio("Control a %s: silencio radial en el Sector Norte. Avance por la autopista y busque la fuente de la niebla." % tanque.v.nombre)
+		tablero.radio("Blindado Uno, la autopista es la única salida. Hay grietas delante: ciérrelas.")
 	sonido("radio")
 
 func _particulas(escena: Node, aditivo: bool, parte: float) -> MultiMeshInstance2D:
@@ -180,6 +183,16 @@ func _capas() -> void:
 	capa_avisos = CanvasLayer.new()
 	capa_avisos.layer = 2
 	add_child(capa_avisos)
+	var mirada: ViewportTexture = atmosfera.vision.get_texture()
+	(marea.ascuas.material as ShaderMaterial).set_shader_parameter("vision", mirada)
+	capa_avisos.add_child(marea.ascuas)
+	var savia := Node2D.new()
+	var lumbre := ShaderMaterial.new()
+	lumbre.shader = load("res://scripts/operacion/savia.gdshader")
+	savia.material = lumbre
+	savia.draw.connect(colosos.savia.bind(savia))
+	capa_avisos.add_child(savia)
+	_savia = savia
 	avisos = Node2D.new()
 	avisos.draw.connect(_dibujar_avisos)
 	capa_avisos.add_child(avisos)
@@ -188,7 +201,7 @@ func _capas() -> void:
 	add_child(capa)
 	herida = ColorRect.new()
 	herida.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	herida.color = Color(0.26, 0.015, 0.06, 0.0)
+	herida.color = Color(0.20, 0.02, 0.015, 0.0)
 	var borde := ShaderMaterial.new()
 	borde.shader = load("res://scripts/operacion/herida.gdshader")
 	herida.material = borde
@@ -235,17 +248,17 @@ func _ver_mapa() -> void:
 func objetivo() -> String:
 	match fase:
 		Fase.AVANCE:
-			return "Destruye las grietas que alimentan la marea · quedan %d" % grietas(1).size()
+			return "SELLA LAS GRIETAS · quedan %d" % grietas(1).size()
 		Fase.SELLADA:
-			return "Zona despejada: llega al puesto de control" if mundo.muestra else "Puerta abierta: llega al puesto de control"
+			return "LLEGA AL PUESTO DE CONTROL"
 		Fase.CARRETERA:
-			return "Enciende el generador" + (" · opcional: sella la grieta del patio norte" if not grietas(2).is_empty() else "")
+			return "ENCIENDE EL GENERADOR" + (" · opcional: grieta del patio norte" if not grietas(2).is_empty() else "")
 		Fase.CALMA:
 			return "…"
 		Fase.ASEDIO:
-			return "RESISTE: la puerta abre en %d s" % ceili(cuenta)
+			return "RESISTE · la puerta abre en %d s" % ceili(cuenta)
 		Fase.ABIERTA:
-			return "Puerta abierta: alcanza el segundo puesto"
+			return "ALCANZA EL SEGUNDO PUESTO"
 	return ""
 
 func meta() -> Vector2:
@@ -270,13 +283,13 @@ func hitos() -> Array:
 	var lista := []
 	for o in especiales:
 		if o.tipo == "grieta":
-			lista.append(["grieta" if o.vivo else "sellada", o.p, Estilo.BRECHA if o.vivo else Estilo.GRIS, "Grieta" if o.vivo else "Sellada"])
+			lista.append(["grieta" if o.vivo else "sellada", o.p, Estilo.VENENO if o.vivo else Estilo.GRIS, "Grieta" if o.vivo else "Sellada"])
 		elif o.tipo == "estacion":
-			lista.append(["estacion", o.p, Estilo.TALLER if o.reserva > 0.0 else Estilo.GRIS, "Reparación" if o.reserva > 0.0 else "Agotada"])
+			lista.append(["estacion", o.p, Estilo.SODIO if o.reserva > 0.0 else Estilo.GRIS, "Taller" if o.reserva > 0.0 else "Agotada"])
 	for clave: String in ["puesto_1", "puesto_2"]:
 		if mundo.datos.has(clave):
 			var p := _punto(clave)
-			lista.append(["puesto", p, Estilo.GRIS if p.x < tanque.position.x - 400.0 else Estilo.PUESTO, "Puesto " + clave.right(1)])
+			lista.append(["puesto", p, Estilo.SODIO if seguros.has(clave) else Estilo.HUESO, "Puesto " + clave.right(1)])
 	if mundo.datos.has("generador"):
 		lista.append(["generador", _punto("generador"), Estilo.GRIS if fase >= Fase.ABIERTA else Estilo.SODIO, "Generador"])
 	return lista
@@ -291,17 +304,41 @@ func grietas(grupo: int) -> Array[Dictionary]:
 			vivas.append(o)
 	return vivas
 
+# La luz de un puesto titubea y prende cuando lo aseguras.
+func energia_puesto(p: Vector2) -> float:
+	for clave: String in seguros:
+		if p.distance_to(_punto(clave)) < 300.0:
+			var hace: float = tiempo - float(seguros[clave])
+			return 0.0 if hace < 0.3 or (hace > 0.45 and hace < 0.7) else minf(1.0, 0.35 + hace * 0.5)
+	return 0.0
+
+func _asegurar(clave: String, final: bool) -> void:
+	if seguros.has(clave):
+		return
+	seguros[clave] = tiempo
+	_abrir = {"t": 2.4, "final": final}
+	principal.sonido.tocar("arranque", 0.0)
+	if fase == Fase.SELLADA:
+		tablero.radio("Aquí Control. ¿Quién autorizó ese tanque?", "control")
+
 func _avanzar_fase(delta: float) -> void:
+	if not _abrir.is_empty():
+		_abrir.t -= delta
+		if _abrir.t <= 0.0:
+			var final: bool = _abrir.final
+			_abrir = {}
+			_puesto(final)
+		return
 	match fase:
 		Fase.SELLADA:
 			if tanque.position.distance_to(_punto("puesto_1")) < mundo.alcance_puesto():
-				_puesto(mundo.muestra)
+				_asegurar("puesto_1", mundo.muestra)
 		Fase.CARRETERA:
 			if tanque.position.distance_to(_punto("generador")) < 260.0:
 				fase = Fase.CALMA
 				cuenta = 4.0
 				principal.sonido.silencio(true)
-				tablero.radio("Generador en marcha… Un momento. ¿Oye eso? Se callaron todos.")
+				tablero.radio("Generador en marcha. Un momento… ¿Oye eso? Se callaron todos.", "control")
 				sonido("arranque", 2.0)
 		Fase.CALMA:
 			cuenta -= delta
@@ -310,7 +347,7 @@ func _avanzar_fase(delta: float) -> void:
 				cuenta = float(mundo.datos.asedio_segundos) - atajo
 				principal.sonido.silencio(false)
 				sonido("sirena", -5.0)
-				tablero.radio("¡La sirena los atrae a todos! ¡Aguante junto al generador hasta que abra la puerta!")
+				tablero.radio("La sirena los trae a todos. Aguante junto al generador hasta que abra la puerta.", "control")
 		Fase.ASEDIO:
 			# La cuenta solo corre si defiendes la zona.
 			if tanque.position.distance_to(_punto("generador")) < 1300.0:
@@ -319,11 +356,11 @@ func _avanzar_fase(delta: float) -> void:
 			if cuenta <= 0.0:
 				fase = Fase.ABIERTA
 				abiertas = 2
-				tablero.radio("Puerta abierta. ¡Salga de ahí!")
+				tablero.radio("Puerta abierta. ¡Salga de ahí!", "control")
 				sonido("radio")
 		Fase.ABIERTA:
 			if tanque.position.distance_to(_punto("puesto_2")) < 640.0:
-				_puesto(true)
+				_asegurar("puesto_2", true)
 
 func _puesto(final: bool) -> void:
 	for clave: String in botin:
@@ -332,17 +369,18 @@ func _puesto(final: bool) -> void:
 	sonido("radio")
 	if final:
 		if mundo.muestra:
-			_terminar("PEAJE DESPEJADO", "El corredor respira. Por ahora.", true)
+			_terminar("PEAJE DESPEJADO", "El Corredor respira. Por ahora.", true)
 			return
-		_terminar("CORREDOR SUPERADO", "La niebla no era un fallo temporal. Es el primer latido de algo nuevo.", true)
+		_terminar("CORREDOR SUPERADO", "La Neblina sigue avanzando. Usted también.", true)
 		return
 	fase = Fase.CARRETERA
 	manadas.calmar()
 	manadas.reloj = 9.0
 	multiplicador = 1.25
+	_parchar(0.6)
 	tanque.integridad = minf(tanque.maxima, tanque.integridad + tanque.maxima * 0.6)
 	artilleria = RECARGA_ARTILLERIA
-	_mostrar("PUESTO DE CONTROL", "Botín asegurado: %d créditos y %d de aleación.\nVehículo reparado y artillería lista.\n\nSi sigues, todo vale un 25 %% más, pero puedes perder la mitad." % [asegurado.creditos, asegurado.aleacion], [
+	_mostrar("PUESTO DE CONTROL", "Botín asegurado: %d de chatarra y %d de aleación.\nVehículo reparado y artillería lista.\n\nSi sigues, todo vale un 25 %% más, pero puedes perder la mitad." % [asegurado.chatarra, asegurado.aleacion], [
 		["SEGUIR AVANZANDO", _cerrar_panel, true],
 		["Salir con lo asegurado", _terminar.bind("RETIRADA ORDENADA", "Volviste con vida. Otros no.", false), false]])
 
@@ -387,6 +425,9 @@ func _process(delta: float) -> void:
 	mundo.quien = tanque.position
 	mundo.dibujar(abiertas, tiempo)
 	avisos.queue_redraw()
+	_savia.queue_redraw()
+	(marea.ascuas.material as ShaderMaterial).set_shader_parameter("tiempo", tiempo)
+	(marea.ascuas.material as ShaderMaterial).set_shader_parameter("tanque", tanque.position)
 	if tanque.integridad <= 0.0:
 		explotar(tanque.position, 200.0, 0.0, false)
 		for clave: String in botin:
@@ -394,24 +435,8 @@ func _process(delta: float) -> void:
 			botin[clave] = 0
 		_terminar("VEHÍCULO DESTRUIDO", "Perdiste la mitad de lo que no habías asegurado.", false)
 
-# Las marcas del suelo salen al cambiar de objetivo o si llevas rato sin acercarte.
 func _guiar(delta: float) -> void:
-	var destino := meta()
-	guia.avanzar(delta, tanque.position, destino)
-	pista = maxf(0.0, pista - delta)
-	if destino.distance_to(_objetivo) > 200.0:
-		_objetivo = destino
-		_cerca = INF
-		pista = 10.0
-	if guia.largo < _cerca - 60.0:
-		_cerca = guia.largo
-		_perdido = 0.0
-	else:
-		_perdido += delta
-	if _perdido > 9.0 and marea.activas() < 120:
-		_perdido = 0.0
-		_cerca = guia.largo
-		pista = 7.0
+	guia.avanzar(delta, tanque.position, meta())
 	# La grieta se oye latir antes de verla.
 	_corazon += delta
 	if _corazon > 0.1:
@@ -525,23 +550,24 @@ func _avisar(clave: String, mensaje: String) -> void:
 func _estaciones(delta: float) -> void:
 	for o: Dictionary in mundo.cercanos(tanque.position, 720.0):
 		if o.tipo == "muro_roto" and o.vivo and tanque.position.distance_to(o.p) < 520.0:
-			_avisar("muros", "Ese muro está agrietado, Blindado Uno. Un disparo y tendrá paso.")
+			_avisar("muros", "Ese muro no aguanta otro golpe.")
 		if o.tipo != "estacion":
 			continue
 		var lejos: float = tanque.position.distance_to(o.p)
 		if lejos < 700.0:
-			_avisar("estacion", "Estación de campaña cerca. Repara el casco, pero su generador hace ruido.")
+			_avisar("estacion", "Una cruz ámbar: ahí pueden repararlo. Hace ruido.")
 		if lejos < 230.0 and o.reserva > 0.0 and tanque.integridad < tanque.maxima:
 			var parte := minf(o.reserva, delta * 0.09)
 			o.reserva -= parte
 			tanque.integridad = minf(tanque.maxima, tanque.integridad + tanque.maxima * parte)
+			_parchar(parte)
 			ruido = minf(100.0, ruido + 26.0 * delta)
 			sonido("taller", -8.0)
 			if randf() < delta * 16.0:
 				var punto: Vector2 = tanque.position + Vector2(randf_range(-60, 60), randf_range(-35, 35))
-				atmosfera.destello(punto, 260.0, Color(0.55, 0.8, 1.0, 0.8), 0.09, 0.0)
+				atmosfera.destello(punto, 260.0, Color(1.0, 0.90, 0.72, 0.8), 0.09, 0.0)
 				for i in tantas(5):
-					fuego.soltar(punto, Vector2.from_angle(randf() * TAU) * randf_range(120, 420), 4.0, 0.0, 0.35, Color(0.7, 0.88, 1.0), fuego.CHISPA)
+					fuego.soltar(punto, Vector2.from_angle(randf() * TAU) * randf_range(120, 420), 4.0, 0.0, 0.35, Color(1.0, 0.92, 0.76), fuego.CHISPA)
 
 # --- Marea ---
 
@@ -560,18 +586,28 @@ func _contacto(delta: float) -> void:
 		var encima: Vector2i = marea.golpear(tanque.position, tanque.position, 74.0, 0.0, 12)
 		if encima.x > 0:
 			mordida = 0.4
-			# Zarpazos: tajos de luz violeta sobre el casco.
+			# Zarpazos: tajos verdes sobre el casco.
 			for i in tantas(3):
 				var a := Vector2.from_angle(randf() * TAU)
-				fuego.trazo(tanque.position + a * 66.0 + a.orthogonal() * 26.0, tanque.position + a * 58.0 - a.orthogonal() * 26.0, 8.0, 0.14, Color(0.66, 0.30, 1.0, 0.8))
-			herir(0.74 * encima.x)
+				fuego.trazo(tanque.position + a * 66.0 + a.orthogonal() * 26.0, tanque.position + a * 58.0 - a.orthogonal() * 26.0, 8.0, 0.16, Color(0.48, 1.0, 0.14, 0.85))
+			herir(0.74 * encima.x, marea.cercana(tanque.position, 110.0))
 
-func herir(dano: float) -> void:
+# Reparar también borra las grietas de la silueta.
+func _parchar(parte: float) -> void:
+	for i in 4:
+		lados[i] = maxf(0.0, lados[i] - parte * 0.7)
+
+func herir(dano: float, desde: Vector2 = Vector2.INF) -> void:
 	var real := dano * (1.0 - float(tanque.v.blindaje))
 	if fase <= Fase.SELLADA:
 		# El primer tramo enseña: un blindado de serie tiene que poder llegar al puesto.
 		real *= 0.6
 	dano_total += real
+	var lado := randi() % 4
+	if desde != Vector2.INF:
+		lado = posmod(roundi(((desde - tanque.position).angle() - tanque.rumbo) / (PI / 2.0)), 4)
+	lados[lado] = minf(1.0, lados[lado] + real / tanque.maxima * 1.6)
+	tablero.golpe(lado, real)
 	if not invulnerable:
 		tanque.integridad -= real
 	_golpe_visto = maxf(_golpe_visto, 0.62 if dano > 20.0 else 0.24)
@@ -589,7 +625,7 @@ func _recoger_caidos() -> void:
 	for c in marea.caidos:
 		bajas += 1
 		if bajas % 20 == 0:
-			botin.creditos += 1
+			botin.chatarra += 1
 		var p := Vector2(c.x, c.y)
 		var lejos: Vector2 = p - tanque.position
 		var empuje := lejos.normalized() * randf_range(4.0, 22.0)
@@ -600,9 +636,9 @@ func _recoger_caidos() -> void:
 			marea.dejar_cuerpo(c, empuje)
 		if sangre < 10:
 			sangre += 1
-			humo.soltar(p, lejos.normalized() * 90.0, 8.0, 40.0, 0.4, Color(0.25, 0.05, 0.06, 0.6))
+			humo.soltar(p, lejos.normalized() * 90.0, 8.0, 40.0, 0.4, Color(0.035, 0.045, 0.025, 0.62))
 			for i in tantas(1.5):
-				restos.soltar(p, (empuje.normalized() + Vector2.from_angle(randf() * TAU) * 0.7) * randf_range(120.0, 420.0), randf_range(2.0, 5.0), 0.0, randf_range(3.0, 9.0), Color(0.34, 0.09, 0.09), restos.TERRON)
+				restos.soltar(p, (empuje.normalized() + Vector2.from_angle(randf() * TAU) * 0.7) * randf_range(120.0, 420.0), randf_range(2.0, 5.0), 0.0, randf_range(3.0, 9.0), Color(0.05, 0.06, 0.035), restos.TERRON)
 	if sangre > 0:
 		sonido("muerte", -9.0)
 	marea.caidos.clear()
@@ -618,13 +654,12 @@ func _tragado(p: Vector2) -> bool:
 func cayo_coloso(donde: Vector2, manada: int) -> void:
 	manadas.descabezar(manada)
 	grandes += 1
-	botin.creditos += 20
-	botin.aleacion += 3
+	botin.chatarra += 20
 	sonido("rugido", 0.0, 0.7)
 	sacudida = maxf(sacudida, 10.0)
 	mundo.marcar("crater", donde, 170.0)
 	for i in 10:
-		humo.soltar(donde, Vector2.from_angle(randf() * TAU) * 180.0, 24.0, 60.0, 0.9, Color(0.2, 0.05, 0.06, 0.7))
+		humo.soltar(donde, Vector2.from_angle(randf() * TAU) * 180.0, 24.0, 60.0, 0.9, Color(0.04, 0.05, 0.03, 0.72))
 
 # --- Armas ---
 
@@ -794,7 +829,7 @@ func romper(o: Dictionary) -> void:
 		"barriles":
 			explotar(o.p, 165.0, 190.0, false)
 			incendiar(o.p, 48.0, 12.0)
-		"caseta", "garita", "muro_roto":
+		"cabina", "garita", "muro_roto":
 			sacudida = maxf(sacudida, 9.0)
 			sonido("golpe", 3.0, 0.55)
 			_desplomar(o.p, 26)
@@ -803,42 +838,41 @@ func romper(o: Dictionary) -> void:
 			sonido("golpe", 3.0, 0.5)
 			sacudida = maxf(sacudida, 9.0)
 			_desplomar(o.p, 14)
-		"auto", "auto_quemado", "llantas", "sacos", "tronco", "arbol_0", "arbol_1", "camion":
+		"auto", "auto_quemado", "llantas", "sacos", "tronco", "copa_0", "copa_1", "copa_2", "copa_3", "camion", "barrera", "bolardos":
 			sonido("golpe", -1.0, 0.85)
 			sacudida = maxf(sacudida, 5.0)
 			ruido = minf(100.0, ruido + 8.0)
 			_desplomar(o.p, 9)
 		"ambulancia":
-			botin.creditos += 15
-			tanque.integridad = minf(tanque.maxima, tanque.integridad + 60.0)
+			botin.chatarra += 25
 			sonido("golpe", 2.0, 0.8)
 			sacudida = maxf(sacudida, 8.0)
 		"contenedor":
-			botin.creditos += 35
-			botin.aleacion += 6
+			botin.chatarra += 35
 			incendiar(o.p, 55.0, 9.0)
 			sonido("golpe", 2.0, 0.6)
 		"grieta":
 			explotar(o.p, 460.0, 400.0, true)
 			# Sin su grieta, lo que salió de ella se desploma.
-			ondas.append({"p": o.p, "r": 60.0, "tope": 1700.0 if o.grupo == 1 and grietas(1).is_empty() else 1050.0})
-			atmosfera.destello(o.p, 1300.0, Color(0.85, 0.16, 0.62, 0.9), 1.3)
+			ondas.append({"p": o.p, "r": 60.0, "tope": 2600.0, "clave": o.clave})
+			atmosfera.destello(o.p, 1300.0, Color(0.42, 1.0, 0.10, 0.85), 1.3)
 			sonido("rugido", 0.0, 0.5)
-			botin.creditos += 150
-			botin.aleacion += 10
+			botin.chatarra += 150
+			botin.aleacion += 18
 			# Premio por ir a la fuente: la calma da tiempo a parchear el casco.
 			tanque.integridad = minf(tanque.maxima, tanque.integridad + tanque.maxima * 0.2)
+			_parchar(0.2)
 			if o.grupo == 2:
 				atajo = 25.0
 				botin.aleacion += 20
-				tablero.radio("Grieta del patio sellada. El próximo asedio durará menos.")
+				tablero.radio("Grieta del patio cerrada. El asedio durará menos.")
 			elif grietas(1).is_empty():
 				fase = Fase.SELLADA
 				manadas.calmar()
 				abiertas = 1
-				tablero.radio("Última grieta sellada. Sin ella se desploman solos. Puerta abierta, continúe.")
+				tablero.radio("Era la última. Sin ella se desploman solos. Busque el puesto.")
 			else:
-				tablero.radio("Una menos. Hay otra lectura cerca, siga la señal.")
+				tablero.radio("Cerrada. Cae todo lo que salió de ella… Queda otra cerca.")
 			sonido("radio")
 
 # Cascotes y polvo de algo que se viene abajo.
@@ -870,7 +904,7 @@ func _pedir_artilleria(desvio: Vector2) -> void:
 		var donde := centro + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * 270.0
 		obuses.append({"p": donde, "t": 1.4 + i * 0.24})
 	ruido = minf(100.0, ruido + 20.0)
-	tablero.radio("Recibido. Salva en camino, agache la cabeza.")
+	tablero.radio("Los cañones lo oyen. Agache la cabeza.")
 	sonido("radio")
 
 # --- Ambiente ---
@@ -933,7 +967,7 @@ func _oir() -> void:
 		return
 	var donde: Vector2 = marea.centro[ocultas.pick_random()]
 	sonido("chasquidos", lerpf(-7.0, -18.0, tanque.position.distance_to(donde) / 1500.0), randf_range(0.7, 1.2))
-	atmosfera.destello(donde, 400.0, Color(0.40, 0.56, 0.85, 0.24), 0.8, 0.5)
+	atmosfera.destello(donde, 400.0, Color(0.30, 0.80, 0.08, 0.20), 0.8, 0.3)
 	atmosfera.contacto(donde, 130)
 
 # Una manada te acaba de descubrir: chillan y les brillan los ojos entre la niebla.
@@ -951,7 +985,8 @@ func _ondear(delta: float) -> void:
 	for i in range(ondas.size() - 1, -1, -1):
 		var o := ondas[i]
 		o.r += 1100.0 * delta
-		marea.golpear(o.p, o.p, o.r, 9999.0, 700)
+		marea.apagar(o.p, o.r, o.clave)
+		colosos.apagar(o.p, o.r, o.clave)
 		if o.r >= o.tope:
 			ondas.remove_at(i)
 
@@ -995,13 +1030,13 @@ func _dibujar_avisos() -> void:
 		avisos.draw_line(o.p - Vector2(0, 9), o.p + Vector2(0, 9), Color(Estilo.SODIO, 0.6), 3.0)
 	for o in ondas:
 		var gasto: float = 1.0 - o.r / o.tope
-		Trazo.arco(avisos, o.p, o.r, 0.0, TAU, Color(1.0, 0.30, 0.55, 0.40 * gasto), 14.0)
-		Trazo.arco(avisos, o.p, o.r * 0.94, 0.0, TAU, Color(0.62, 0.25, 1.0, 0.18 * gasto), 34.0)
+		Trazo.arco(avisos, o.p, o.r, 0.0, TAU, Color(Estilo.VENENO, 0.42 * gasto), 14.0)
+		Trazo.arco(avisos, o.p, o.r * 0.94, 0.0, TAU, Color(Estilo.VENENO_HONDO, 0.34 * gasto), 34.0)
 	for o in ojos:
 		var alfa := minf(1.0, o.t * 2.6) * (0.75 + 0.25 * sin(o.t * 30.0 + o.p.x))
 		for lado: float in [-1.0, 1.0]:
-			Trazo.disco(avisos, o.p + o.d * lado, 5.5, Color(Estilo.ESCUCHA, 0.24 * alfa))
-			Trazo.disco(avisos, o.p + o.d * lado, 2.3, Color(0.80, 0.91, 1.0, alfa))
+			Trazo.disco(avisos, o.p + o.d * lado, 7.0, Color(Estilo.VENENO, 0.30 * alfa))
+			Trazo.disco(avisos, o.p + o.d * lado, 2.3, Color(0.86, 1.0, 0.62, alfa))
 	_dibujar_frente()
 	_dibujar_mira()
 	if mandos.marcando:
@@ -1170,7 +1205,7 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	principal.sonido.motor(-1.0)
 	var xp := int(bajas / 20.0) + grandes * 15 + (300 if victoria else 0)
 	var d: Dictionary = principal.datos
-	d.creditos += asegurado.creditos
+	d.chatarra += asegurado.chatarra
 	d.aleacion += asegurado.aleacion
 	d.xp += xp
 	d.bajas += bajas
@@ -1178,5 +1213,5 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	if victoria:
 		d.completadas += 1
 	Guardado.guardar(d)
-	_mostrar(titulo, "%s\n\n%s\n\nObtienes %d créditos, %d de aleación y %d XP." % [texto, resumen(), asegurado.creditos, asegurado.aleacion, xp],
+	_mostrar(titulo, "%s\n\n%s\n\nObtienes %d de chatarra, %d de aleación y %d XP." % [texto, resumen(), asegurado.chatarra, asegurado.aleacion, xp],
 		[["REPETIR", principal.desplegar.bind(principal.zona), true], ["Volver a la base", principal.menu, false]])

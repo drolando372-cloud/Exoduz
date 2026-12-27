@@ -121,10 +121,14 @@ func preparar() -> void:
 		_foco(l[0], l[1], l[2], l[3], l[4], l[5])
 	for o: Dictionary in op.mundo.objetos:
 		if o.tipo == "estacion":
-			_foco(o.p, 500.0, Color(0.20, 0.78, 0.58), 0.40, 0.8, "estacion", o)
+			_foco(o.p, 500.0, Color(1.0, 0.66, 0.30), 0.40, 0.8, "estacion", o)
 		elif o.tipo == "grieta":
-			_foco(o.p, 980.0, Color(0.30, 0.04, 0.95), 0.34, 0.0, "grieta", o)
-			_foco(o.p, 460.0, Color(1.0, 0.02, 0.05), 0.52, 0.35, "grieta", o)
+			_foco(o.p, 980.0, Color(0.16, 0.62, 0.03), 0.30, 0.0, "grieta", o)
+			_foco(o.p, 460.0, Color(0.34, 1.0, 0.05), 0.32, 0.35, "grieta", o)
+	for i in op.mundo.rojas.size():
+		_foco(op.mundo.rojas[i], 250.0, Color(1.0, 0.13, 0.05), 0.40, 0.0, "roja")
+		focos[-1]["orden"] = i
+		focos[-1].hecha = true
 	_meta = rayos(op.tanque.position, alcance, true)
 	_muro = _meta.duplicate()
 	revelar(op.tanque.position, 700.0)
@@ -144,7 +148,7 @@ func medir() -> void:
 func reajustar() -> void:
 	medir()
 	for f in focos:
-		f.hecha = false
+		f.hecha = f.clave == "roja"
 		if Calidad.v("sombras") < 1.0:
 			f.malla = {}
 
@@ -366,6 +370,13 @@ func _alumbrar(delta: float) -> void:
 					f.ve = 0.0
 			"estacion":
 				f.e = f.base * Brillos.energia(f.o.reserva, t)
+			"roja":
+				f.e = f.base * Brillos.destello_rojo(t, f.orden)
+			"puesto_1", "puesto_2":
+				# Nadie lo encendió por ti: se ilumina cuando tu escuadra lo asegura.
+				var puesto: float = op.energia_puesto(f.p)
+				f.e = f.base * puesto
+				f.ve = puesto
 			"generador":
 				var encendido: bool = op.fase >= op.Fase.CALMA
 				f.e = move_toward(f.e, (0.72 + 0.06 * sin(t * 21.0)) if encendido else 0.0, delta * 1.5)
@@ -422,7 +433,7 @@ func avanzar(delta: float) -> void:
 	_tinta.set_shader_parameter("tanque", t.position)
 	_tinta.set_shader_parameter("espesor", op.espesor)
 	_tinta.set_shader_parameter("brillo", 1.22 if op.principal.datos.luz == 1 else 1.0)
-	_tinta.set_shader_parameter("ambiente", Vector3(0.58, 0.64, 0.66) if op.principal.datos.luz == 1 else Vector3(0.34, 0.385, 0.405))
+	_tinta.set_shader_parameter("ambiente", Vector3(0.50, 0.545, 0.555) if op.principal.datos.luz == 1 else Vector3(0.235, 0.262, 0.270))
 
 # La bruma vuelve a cerrarse poco a poco sobre lo que se apartó.
 func _disipar(desde: Vector2) -> void:

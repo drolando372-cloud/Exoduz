@@ -35,7 +35,7 @@ func _portada() -> void:
 	columna.add_theme_constant_override("separation", 14)
 	_raiz.add_child(columna)
 	columna.add_child(Estilo.texto("NEBLINA", 92))
-	columna.add_child(Estilo.texto("Corredor de Cuarentena · Sector Norte", 24, Estilo.SODIO))
+	columna.add_child(Estilo.texto("El Corredor · Día 9", 24, Estilo.SODIO))
 	var aire := Control.new()
 	aire.custom_minimum_size.y = 70
 	columna.add_child(aire)
@@ -60,7 +60,7 @@ func _elegir() -> void:
 	var titulo := Estilo.texto("Elige tu blindado", 38)
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cabecera.add_child(titulo)
-	cabecera.add_child(Estilo.texto("Créditos %d    Aleación %d    XP %d" % [principal.datos.creditos, principal.datos.aleacion, principal.datos.xp], 22, Estilo.SODIO))
+	cabecera.add_child(Estilo.texto("Chatarra %d    Aleación %d    XP %d" % [principal.datos.chatarra, principal.datos.aleacion, principal.datos.xp], 22, Estilo.SODIO))
 	var fila := HBoxContainer.new()
 	fila.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	fila.add_theme_constant_override("separation", 20)
@@ -68,17 +68,17 @@ func _elegir() -> void:
 	var lista := Datos.vehiculos()
 	for i in lista.size():
 		_ficha(fila, lista[i], i)
-	columna.add_child(Estilo.texto("La campaña empieza en la versión 0.5 con la misión 1. Por ahora, dos mapas de prueba:", 21, Estilo.GRIS))
+	columna.add_child(Estilo.texto("Aspecto nuevo de la 0.5. La misión 1 llega en la próxima entrega; por ahora, dos mapas de prueba:", 21, Estilo.GRIS))
 	var pie := HBoxContainer.new()
 	pie.add_theme_constant_override("separation", 20)
 	columna.add_child(pie)
 	var volver := Estilo.boton("Volver", _volver)
 	volver.custom_minimum_size.x = 220
 	pie.add_child(volver)
-	var salir := Estilo.boton("PRUEBA A · Autopista y asedio", principal.desplegar.bind(""), true)
+	var salir := Estilo.boton("PRUEBA A · Autopista", principal.desplegar.bind(""), true)
 	salir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pie.add_child(salir)
-	var peaje := Estilo.boton("PRUEBA B · Peaje y edificios", principal.desplegar.bind("peaje"), true)
+	var peaje := Estilo.boton("PRUEBA B · Peaje", principal.desplegar.bind("peaje"), true)
 	peaje.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pie.add_child(peaje)
 

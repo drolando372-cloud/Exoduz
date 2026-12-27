@@ -12,7 +12,7 @@ uniform vec2 camara;
 uniform float zoom = 0.7;
 uniform vec2 zona_origen;
 uniform vec2 zona_tamano = vec2(1.0);
-uniform vec3 ambiente = vec3(0.34, 0.385, 0.405);
+uniform vec3 ambiente = vec3(0.235, 0.262, 0.270);
 uniform float agua = 1.0;
 uniform float tiempo;
 uniform vec2 tanque;
@@ -45,15 +45,15 @@ void fragment() {
 	densa = clamp(densa * (1.0 - m.g * 0.88), 0.0, 0.80);
 	// La luz se queda en la niebla: el haz del reflector se ve como un cuerpo.
 	vec3 aire = vec3(0.60, 0.66, 0.67) * (ambiente * 1.42 + min(l, vec3(1.5)) * 0.56);
-	// Cerca de la grieta la niebla se aparta: el rojo no se lava en blanco.
-	float brecha = smoothstep(0.35, 1.1, l.r - l.g * 1.6) * smoothstep(0.55, 0.85, 1.0 - l.g / max(l.r, 0.01));
+	// Cerca de la grieta la niebla se aparta: el verde no se lava en blanco.
+	float brecha = smoothstep(0.25, 0.9, l.g - l.r * 1.4) * smoothstep(0.35, 0.65, 1.0 - l.r / max(l.g, 0.01));
 	densa *= 1.0 - 0.6 * brecha;
 	vivo = mix(vivo, aire, densa);
 
 	// Ya explorado: terreno apagado bajo la niebla. Nunca visto: solo niebla cerrada.
 	float gris = dot(base, vec3(0.3, 0.59, 0.11));
-	vec3 cerrada = vec3(0.165, 0.193, 0.204) * (0.40 + 0.72 * jirones + 0.50 * bancos);
-	vec3 recuerdo = mix(mix(vec3(gris), base, 0.3) * vec3(0.36, 0.42, 0.47), cerrada * 1.25, clamp((0.30 + 0.45 * jirones * bancos) * espesor, 0.0, 0.8));
+	vec3 cerrada = vec3(0.092, 0.107, 0.112) * (0.40 + 0.80 * jirones + 0.55 * bancos);
+	vec3 recuerdo = mix(mix(vec3(gris), base, 0.3) * vec3(0.24, 0.275, 0.30), cerrada * 1.25, clamp((0.30 + 0.45 * jirones * bancos) * espesor, 0.0, 0.8));
 	vec3 nada = cerrada;
 	vec3 color = mix(mix(nada, recuerdo, visto), vivo, ve);
 

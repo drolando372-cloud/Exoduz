@@ -10,8 +10,6 @@ class Ciego:
 
 var senda := PackedVector2Array()
 var largo := 0.0
-# Lugares donde brilla una vara, siempre los mismos para el mismo objetivo.
-var varas := {}
 var _campo := Rutas.new()
 var _ciego := Ciego.new()
 var _destino := Vector2.INF
@@ -59,12 +57,6 @@ func _trazar(desde: Vector2, meta: Vector2) -> void:
 			# Del centro de una celda al centro de la siguiente.
 			p += Vector2(signf(roundf(r.x)), signf(roundf(r.y))) * Rutas.CELDA
 			pasos.append(p)
-	varas.clear()
-	var n := pasos.size()
-	for i in range(3, mini(n - 4, 24)):
-		if (n - i) % 3 == 0:
-			var suave := (pasos[i - 2] + pasos[i - 1] + pasos[i] + pasos[i + 1] + pasos[i + 2]) / 5.0
-			varas[Vector2i(pasos[i])] = suave
 	pasos.append(meta)
 	# Tensa la cuerda: solo quedan las esquinas de verdad.
 	senda = PackedVector2Array([desde])

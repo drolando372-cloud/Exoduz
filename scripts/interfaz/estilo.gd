@@ -1,18 +1,14 @@
 class_name Estilo
 
-# Lo nuestro: ámbar para el mando, menta para reparar y fósforo verde para el camino.
+# Lo nuestro: ámbar para todo lo que funciona y rojo de emergencia para el camino.
 const SODIO := Color("d99c46")
 const HUESO := Color("d3cfbf")
 const GRIS := Color("8d9694")
 const ROJO := Color("a8483c")
-const RUTA := Color("a8c070")
-const TALLER := Color("52c9a4")
-const PUESTO := Color("dba04c")
-# Lo de Umbral: azul cuando escucha, violeta cuando carga y carmín cuando golpea.
-const ESCUCHA := Color("6fb2ff")
-const CARGA := Color("a04cf0")
-const GOLPE := Color("d8335f")
-const BRECHA := GOLPE
+const EMERGENCIA := Color("ff4a2a")
+# Lo de la Herida: un solo verde veneno. Nada nuestro usa este color.
+const VENENO := Color("84e222")
+const VENENO_HONDO := Color("224e04")
 
 static func caja(fondo: Color, borde: Color, ancho: int = 2) -> StyleBoxFlat:
 	var estilo := StyleBoxFlat.new()
