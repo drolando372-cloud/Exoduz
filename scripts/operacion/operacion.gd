@@ -474,7 +474,8 @@ func _contacto(delta: float) -> void:
 		var encima: Vector2i = marea.golpear(tanque.position, tanque.position, 74.0, 0.0, 12)
 		if encima.x > 0:
 			mordida = 0.4
-			herir(0.74 * encima.x)
+			# El primer tramo enseña: un blindado de serie tiene que poder llegar al puesto.
+			herir((0.46 if fase <= Fase.SELLADA else 0.74) * encima.x)
 
 func herir(dano: float) -> void:
 	var real := dano * (1.0 - float(tanque.v.blindaje))
