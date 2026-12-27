@@ -7,6 +7,14 @@ const LADO := 112
 const MANADAS := 64
 const DATO := 12
 enum { DUERME, RODEA, ATACA, VAGA }
+# La hoja: cuadros del paso, y dónde empiezan ataque, sueño y muerte.
+const PASOS := 8
+const ZARPA := 8
+const SUENO := 12
+const CUERPO := 14
+const FILAS := 4.0
+# Lo que avanza el cuerpo en un ciclo entero: así la mano apoyada no patina.
+const ZANCADA := 70.0
 
 var cantidad := 0
 var pos := PackedVector2Array()
@@ -15,6 +23,8 @@ var cara := PackedVector2Array()
 var vida := PackedFloat32Array()
 var espera := PackedFloat32Array()
 var talla := PackedFloat32Array()
+# Por dónde va cada una en su paso, de 0 a 1. Avanza con lo que recorre, no con el reloj.
+var andar := PackedFloat32Array()
 var visto := PackedByteArray()
 # Quién salió en pantalla en el último cuadro.
 var a_la_vista := PackedByteArray()
@@ -38,6 +48,10 @@ var caidos: Array[Vector4] = []
 # Manadas heridas antes de haberte visto.
 var provocadas: Array[int] = []
 var cuerpos: MultiMeshInstance2D
+# La mancha oscura que las pega al suelo. Comparte los datos de la horda: no cuesta cálculo.
+var sombras: MultiMeshInstance2D
+# Manos que acaban de caer cerca de la cámara: levantan polvo o agua.
+var pisadas := PackedVector2Array()
 # Las cuencas y las costillas encendidas: van por encima de la niebla.
 var ascuas: MultiMeshInstance2D
 # Cuánto brilla cada manada: 0 dormida, 0,55 escuchando, 1 al atacar.
@@ -56,6 +70,7 @@ func _ready() -> void:
 	vida.resize(MAXIMO)
 	espera.resize(MAXIMO)
 	talla.resize(MAXIMO)
+	andar.resize(MAXIMO)
 	visto.resize(MAXIMO)
 	a_la_vista.resize(MAXIMO)
 	grupo.resize(MAXIMO)
@@ -76,9 +91,17 @@ func _ready() -> void:
 	for i in 32:
 		vaiven[i] = sin(TAU * i / 32.0)
 	texture = Datos.arte("rastrero_hoja")
-	self_modulate = Color(0.92, 0.9, 0.88)
+	# Algo más oscuras que su dibujo: a plena luz parecían recortes sobre el suelo.
+	self_modulate = Color(0.80, 0.79, 0.76)
 	material = _pintura()
 	multimesh = _malla(MAXIMO)
+	sombras = MultiMeshInstance2D.new()
+	sombras.multimesh = multimesh
+	sombras.texture = texture
+	var mancha := ShaderMaterial.new()
+	mancha.shader = load("res://scripts/operacion/sombra.gdshader")
+	mancha.set_shader_parameter("filas", FILAS)
+	sombras.material = mancha
 	cuerpos = MultiMeshInstance2D.new()
 	cuerpos.texture = texture
 	cuerpos.material = _pintura()
@@ -95,6 +118,7 @@ func _ready() -> void:
 func _pintura() -> ShaderMaterial:
 	var pintura := ShaderMaterial.new()
 	pintura.shader = load("res://scripts/operacion/criatura.gdshader")
+	pintura.set_shader_parameter("filas", FILAS)
 	return pintura
 
 # Dos cuencas en la cabeza, la boca y el costillar. El color del vértice dice cuál es cuál.
@@ -160,6 +184,7 @@ func nacer(donde: Vector2, aguante: float, g: int) -> void:
 	visto[cantidad] = 0
 	a_la_vista[cantidad] = 0
 	talla[cantidad] = randf_range(0.85, 1.2)
+	andar[cantidad] = randf()
 	grupo[cantidad] = g
 	vivos[g] += 1
 	inicial[g] += 1
@@ -175,6 +200,7 @@ func _quitar(i: int) -> void:
 	visto[i] = visto[cantidad]
 	a_la_vista[i] = a_la_vista[cantidad]
 	talla[i] = talla[cantidad]
+	andar[i] = andar[cantidad]
 	grupo[i] = grupo[cantidad]
 
 # Criaturas que siguen buscando pelea.
@@ -236,7 +262,9 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 			elif espera[k] > 0.0:
 				espera[k] -= delta * 3.0
 				vel[k] = Vector2.ZERO
-				cara[k] = dir
+				# Se vuelve hacia ti, no aparece ya mirándote.
+				var vuelta := cara[k].lerp(dir, 0.3)
+				cara[k] = vuelta.normalized() if vuelta.length_squared() > 0.01 else dir
 			elif m == VAGA:
 				# Merodean por su zona o van despacio hacia un ruido.
 				var ruta := meta[g] + Vector2(float((k * 37) % 23 - 11) * 17.0, float((k * 53) % 19 - 9) * 17.0) - p
@@ -254,7 +282,8 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 			else:
 				if lejos > 90.0:
 					dir = rutas.rumbo(p, dir)
-				var tiron := 0.8 + 0.4 * vaiven[(paso + k * 7) & 31]
+				# Dos empujones por ciclo, uno con cada par de patas.
+				var tiron := 0.94 + 0.20 * vaiven[int(andar[k] * 64.0) & 31]
 				if m == RODEA and lejos > 230.0:
 					var ruta := meta[g] - p
 					if ruta.length_squared() > 8100.0:
@@ -278,10 +307,12 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 							rumbo += aparte / sqrt(hueco) * 0.8
 						otro = sigue[otro]
 						vistos += 1
-				vel[k] = rumbo.limit_length(1.25) * rapidez * brio[g] * tiron
-				# El cuerpo gira poco a poco: así se ven las curvas.
-				var mira := cara[k].lerp(dir, 0.3)
+				rumbo = rumbo.limit_length(1.25)
+				# Primero gira el cuerpo y luego corre hacia donde mira: de lado casi no avanza.
+				var mira := cara[k].lerp(dir if rumbo == Vector2.ZERO else rumbo.normalized(), 0.26)
 				cara[k] = mira.normalized() if mira.length_squared() > 0.01 else dir
+				var de_frente := cara[k] * maxf(0.0, cara[k].dot(rumbo))
+				vel[k] = de_frente.lerp(rumbo, 0.22) * rapidez * brio[g] * tiron
 		var sigue_en: Vector2 = p + vel[k] * tramo
 		var antes_x := int((p.x - ro.x) / 50.0)
 		var antes_y := int((p.y - ro.y) / 50.0)
@@ -302,15 +333,17 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 			a_la_vista[k] = 1
 			nuevos.append(k)
 			var f := cara[k] * talla[k]
-			var dibujo := (paso + k * 3) & 7
+			var antes := andar[k]
+			var va := fposmod(antes + vel[k].length() * tramo / (ZANCADA * talla[k]), 1.0)
+			andar[k] = va
+			# Medio ciclo: acaba de caer una mano.
+			if (va < antes or antes < 0.5 and va >= 0.5) and pisadas.size() < 24 and k % 5 == 0:
+				pisadas.append(p + cara[k] * 24.0 + cara[k].orthogonal() * (12.0 if va < 0.5 else -12.0))
+			var dibujo := int(va * PASOS)
 			if m == DUERME:
-				dibujo = 12 + (((paso >> 4) + k) & 1)
-			elif espera[k] > 0.0 or vel[k] == Vector2.ZERO and m == VAGA:
-				dibujo = 0
-			elif m == VAGA:
-				dibujo = ((paso >> 1) + k * 3) & 7
-			elif p.distance_squared_to(objetivo) < 7800.0:
-				dibujo = 8 + (((paso >> 1) + k) & 3)
+				dibujo = SUENO + (((paso >> 4) + k) & 1)
+			elif p.distance_squared_to(objetivo) < 7800.0 and (m == ATACA or m == RODEA) and espera[k] <= 0.0:
+				dibujo = ZARPA + (((paso >> 1) + k) & 3)
 			var o := dibujados * DATO
 			memoria[o] = f.x
 			memoria[o + 1] = -f.y
@@ -466,7 +499,7 @@ func dejar_cuerpo(c: Vector4, empuje: Vector2) -> void:
 	_cuerpo += 1
 	cuerpos.multimesh.visible_instance_count = maxi(cuerpos.multimesh.visible_instance_count, _cuerpo)
 	_cuerpo %= _tope
-	cuerpos.multimesh.set_instance_custom_data(indice, Color(14.0 + float(randi() & 1), randf_range(0.8, 1.05), 0, 0))
+	cuerpos.multimesh.set_instance_custom_data(indice, Color(CUERPO + float(randi() & 1), randf_range(0.8, 1.05), 0, 0))
 	var donde := Vector2(c.x, c.y)
 	_posar(indice, donde, c.z, c.w)
 	if empuje.length() > 40.0 and _vuelos.size() < 90:

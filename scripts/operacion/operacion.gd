@@ -155,6 +155,8 @@ func _ready() -> void:
 	lienzo.add_child(marea)
 	lienzo.add_child(marea.cuerpos)
 	lienzo.move_child(marea.cuerpos, marea.get_index())
+	lienzo.add_child(marea.sombras)
+	lienzo.move_child(marea.sombras, marea.get_index())
 	restos = _particulas(lienzo, false, 0.6)
 	lienzo.move_child(restos, marea.cuerpos.get_index())
 	colosos = Colosos.new()
@@ -182,6 +184,7 @@ func _ready() -> void:
 	atmosfera.luz.add_child(fuego.gemela())
 	var mirada: ViewportTexture = atmosfera.vision.get_texture()
 	(marea.material as ShaderMaterial).set_shader_parameter("vision", mirada)
+	(marea.sombras.material as ShaderMaterial).set_shader_parameter("vision", mirada)
 	(colosos.material as ShaderMaterial).set_shader_parameter("vision", mirada)
 	ojo = tanque.position
 	_medir_vista()
@@ -478,6 +481,7 @@ func _process(delta: float) -> void:
 		mundo.rutas_anchas.avanzar(tanque.position, atmosfera)
 	marea.avanzar(delta, tanque.position, 172.0, tanque.mira(), float(tanque.v.vision), vista, mundo.rutas)
 	logica += (Time.get_ticks_usec() - antes) / 1000.0
+	_polvareda()
 	pico_marea = maxi(pico_marea, marea.cantidad)
 	_contacto(delta)
 	colosos.avanzar(delta)
@@ -687,6 +691,31 @@ func herir(dano: float, desde: Vector2 = Vector2.INF, seco: bool = false) -> voi
 		sonido("golpe", 3.0, 0.7)
 	else:
 		sonido("golpe", -10.0, 1.4)
+
+# Donde cae la zarpa de un Coloso el suelo salta y, de cerca, se nota en el casco.
+func pisoton(donde: Vector2, giro: float, fuerza: float) -> void:
+	mundo.hundir(donde, giro)
+	var cerca := clampf(1.0 - donde.distance_to(tanque.position) / 900.0, 0.0, 1.0)
+	sacudida = maxf(sacudida, 3.2 * cerca * fuerza)
+	if cerca > 0.0:
+		sonido("golpe", lerpf(-24.0, -11.0, cerca), 0.5)
+	if not vista.has_point(donde):
+		return
+	for i in tantas(5.0 * fuerza):
+		var a := Vector2.from_angle(randf() * TAU)
+		restos.soltar(donde + a * 14.0, a * randf_range(50.0, 170.0) * fuerza, randf_range(2.0, 5.0), 0.0, randf_range(2.0, 8.0), Color(0.22, 0.19, 0.15), restos.TERRON)
+	humo.soltar(donde, Vector2.ZERO, 20.0, 60.0 * fuerza, 0.7, Color(0.32, 0.30, 0.26, 0.28))
+
+# La horda levanta polvo en la tierra y agua en el asfalto, solo donde se ve.
+func _polvareda() -> void:
+	for p: Vector2 in marea.pisadas:
+		if tantas(0.55) == 0:
+			continue
+		if mundo.en_asfalto(p):
+			humo.soltar(p, Vector2.ZERO, 5.0, 26.0, 0.35, Color(0.60, 0.66, 0.68, 0.16))
+		else:
+			humo.soltar(p, Vector2.ZERO, 7.0, 24.0, 0.55, Color(0.30, 0.26, 0.21, 0.24))
+	marea.pisadas.clear()
 
 func empujar(fuerza: Vector2) -> void:
 	tanque.position = mundo.ajustar(tanque.position + fuerza, tanque.radio)
