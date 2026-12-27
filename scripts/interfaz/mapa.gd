@@ -102,6 +102,10 @@ func _draw() -> void:
 	var sujeta := meta.clamp(dentro.position, dentro.end)
 	draw_arc(sujeta, 9.0 * k, 0.0, TAU, 20, Estilo.SODIO, 2.5)
 	var yo := _punto(op.tanque.position, r)
+	# Hasta dónde te oyen ahora mismo.
+	var oyen: float = op.manadas.oido() / (_tramo.x * op.atmosfera.zona.size.x) * r.size.x
+	draw_circle(yo, oyen, Color(Estilo.SODIO, 0.07))
+	draw_arc(yo, oyen, 0.0, TAU, 48, Color(Estilo.SODIO, 0.42), 1.5)
 	var d: Vector2 = op.tanque.frente()
 	var mira: Vector2 = op.tanque.mira()
 	draw_line(yo, yo + mira * 22.0 * k, Color(1.0, 0.86, 0.6, 0.55), 2.0)
@@ -109,5 +113,5 @@ func _draw() -> void:
 	draw_rect(r, Color(Estilo.GRIS, 0.75), false, 2.0)
 	if abierto:
 		draw_string(fuente, Vector2(r.position.x, r.position.y - 26), "AUTOPISTA NORTE", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Estilo.SODIO)
-		draw_string(fuente, Vector2(r.position.x, r.end.y + 44), "En rojo, dónde viste a la horda. Lo negro está sin explorar.", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Estilo.HUESO)
+		draw_string(fuente, Vector2(r.position.x, r.end.y + 44), "Rojo: dónde viste a la horda. Círculo: hasta dónde te oyen.", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Estilo.HUESO)
 		draw_string(fuente, Vector2(r.position.x, r.end.y + 44), "Toca para volver", HORIZONTAL_ALIGNMENT_RIGHT, r.size.x, 20, Estilo.SODIO)

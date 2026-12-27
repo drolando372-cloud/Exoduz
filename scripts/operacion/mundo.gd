@@ -19,6 +19,8 @@ var huellas: Array[Vector3] = []
 var puertas: Array[float] = []
 var vista := Rect2()
 var suelo: Node2D
+# Encima del terreno: losas, borde de la carretera, líneas y huellas.
+var pisos: Node2D
 var zona := Rect2()
 var _bordes := PackedVector2Array()
 var _tex := {}
@@ -32,7 +34,7 @@ func _ready() -> void:
 	puertas = [float(datos.puerta_1), float(datos.puerta_2)]
 	for p: Dictionary in datos.patios:
 		patios.append(p)
-	for nombre: String in ["asfalto", "tierra", "borde", "muro", "cisterna", "ambulancia", "contenedor", "generador", "grieta", "puesto_control", "crater", "muro_roto", "escombro"]:
+	for nombre: String in ["asfalto", "tierra", "borde", "patio", "muro", "cisterna", "ambulancia", "contenedor", "generador", "grieta", "puesto_control", "crater", "muro_roto", "escombro"]:
 		_tex[nombre] = Datos.arte(nombre)
 	_tex["estacion"] = _tex.generador
 	suelo = Node2D.new()
@@ -40,6 +42,11 @@ func _ready() -> void:
 	suelo.show_behind_parent = true
 	suelo.draw.connect(_dibujar_suelo)
 	add_child(suelo)
+	pisos = Node2D.new()
+	pisos.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	pisos.show_behind_parent = true
+	pisos.draw.connect(_dibujar_pisos)
+	add_child(pisos)
 	zona = Rect2(0.0, 700.0, largo, 4300.0)
 	_poblar()
 	_levantar()
@@ -53,6 +60,8 @@ func mojar(luz: Texture2D) -> void:
 	pintura.set_shader_parameter("ruido", Datos.arte("ruido"))
 	pintura.set_shader_parameter("luz", luz)
 	suelo.material = pintura
+	pisos.material = pintura.duplicate()
+	(pisos.material as ShaderMaterial).set_shader_parameter("mezcla", 0.0)
 
 func _poner(tipo: String, donde: Vector2, giro: float, ancho: float, vida: float, solido: bool = true) -> Dictionary:
 	var textura: Texture2D = _tex[tipo]
@@ -67,6 +76,8 @@ func _poblar() -> void:
 	for g: Array in datos.grietas:
 		var grieta := _poner("grieta", Vector2(g[0], g[1]), 0.0, 460.0, 2100.0, false)
 		grieta["grupo"] = int(g[2])
+		for i in 7:
+			marcar("escombro", grieta.p + Vector2.from_angle(azar.randf() * TAU) * azar.randf_range(150.0, 270.0), azar.randf_range(120.0, 230.0))
 	for clave: String in ["puesto_1", "puesto_2"]:
 		_poner("puesto_control", Vector2(datos[clave][0], datos[clave][1]), 0.0, 560.0, INF, false)
 	_poner("generador", Vector2(datos.generador[0], datos.generador[1]), 0.3, 150.0, INF)
@@ -223,7 +234,7 @@ func en_asfalto(p: Vector2) -> bool:
 	return absf(p.y - centro) < VIA or p.y < y0 or p.y > y1
 
 func marcar(tipo: String, donde: Vector2, ancho: float) -> void:
-	if marcas.size() > 140:
+	if marcas.size() > 220:
 		marcas.pop_front()
 	marcas.append({"tipo": tipo, "p": donde, "a": ancho, "g": randf() * TAU})
 
@@ -284,32 +295,35 @@ func toca(o: Dictionary, p: Vector2, radio: float) -> bool:
 	var medio: Vector2 = o.m
 	return local.distance_to(local.clamp(-medio, medio)) < radio
 
+# Una textura de suelo cubre 640 unidades: 25 metros, como pide la hoja de estilo.
+const TEJA := 640.0
+
 func _dibujar_suelo() -> void:
 	var r := vista.grow(40.0)
-	var tierra: Texture2D = _tex.tierra
-	suelo.draw_texture_rect_region(tierra, r, Rect2(r.position * 0.8, r.size * 0.8), Color(0.95, 0.95, 0.95))
-	# Fuera del corredor solo hay negrura.
-	var fuera := Color(0.03, 0.035, 0.035, 0.88)
-	if r.position.y < y0:
-		suelo.draw_rect(Rect2(r.position, Vector2(r.size.x, y0 - r.position.y)), fuera)
-	if r.end.y > y1:
-		suelo.draw_rect(Rect2(r.position.x, y1, r.size.x, r.end.y - y1), fuera)
-	for patio in patios:
-		var zona := Rect2(patio.x0, patio.y0, patio.x1 - patio.x0, patio.y1 - patio.y0).intersection(r)
-		if zona.has_area():
-			suelo.draw_texture_rect_region(_tex.asfalto, zona, Rect2(zona.position * 0.9, zona.size * 0.9), Color(0.8, 0.78, 0.74))
+	var k := 1024.0 / TEJA
+	suelo.draw_texture_rect_region(_tex.tierra, r, Rect2(r.position * k, r.size * k))
 	var via := Rect2(r.position.x, centro - VIA, r.size.x, VIA * 2.0)
-	suelo.draw_texture_rect_region(_tex.asfalto, via, Rect2(via.position * 0.9, via.size * 0.9))
-	for lado in 2:
-		var alto := 96.0
-		var y := centro - VIA - 20.0 if lado == 0 else centro + VIA + 20.0 - alto
-		var origen := Rect2(via.position.x, 0, via.size.x, 96.0)
-		if lado == 1:
-			origen = Rect2(via.position.x, 96.0, via.size.x, -96.0)
-		suelo.draw_texture_rect_region(_tex.borde, Rect2(via.position.x, y, via.size.x, alto), origen, Color(0.95, 0.95, 0.95))
-	var x := floorf(r.position.x / 190.0) * 190.0
+	suelo.draw_texture_rect_region(_tex.asfalto, via, Rect2(via.position * k, via.size * k))
+
+func _dibujar_pisos() -> void:
+	var r := vista.grow(40.0)
+	var k := 1024.0 / 625.0
+	for patio in patios:
+		var zona_patio := Rect2(patio.x0, patio.y0, patio.x1 - patio.x0, patio.y1 - patio.y0).intersection(r)
+		if zona_patio.has_area():
+			pisos.draw_texture_rect_region(_tex.patio, zona_patio, Rect2(zona_patio.position * k, zona_patio.size * k))
+	# Borde roto del asfalto; una pieza sí y otra no va en espejo.
+	var borde: Texture2D = _tex.borde
+	var ancho := float(borde.get_width())
+	var alto := float(borde.get_height())
+	var alto_mundo := TEJA * alto / ancho
+	for i in range(floori(r.position.x / TEJA), floori(r.end.x / TEJA) + 1):
+		var lado := -1.0 if i & 1 else 1.0
+		pisos.draw_texture_rect_region(borde, Rect2(i * TEJA, centro + VIA - alto_mundo * 0.47, TEJA, alto_mundo), Rect2(0, 0, ancho * lado, alto))
+		pisos.draw_texture_rect_region(borde, Rect2((i + 0.5) * TEJA, centro - VIA - alto_mundo * 0.53, TEJA, alto_mundo), Rect2(0, 0, ancho * lado, -alto))
+	var x := floorf(r.position.x / 190.0) * 190.0 - 320.0
 	while x < r.end.x:
-		suelo.draw_rect(Rect2(x, centro - 4.0, 92.0, 7.0), Color(0.62, 0.52, 0.27, 0.55))
+		pisos.draw_rect(Rect2(x, centro - 4.0, 92.0, 7.0), Color(0.62, 0.52, 0.27, 0.42))
 		x += 190.0
 	_dibujar_huellas()
 
@@ -319,12 +333,12 @@ func _dibujar_huellas() -> void:
 		var h := huellas[i]
 		if not r.has_point(Vector2(h.x, h.y)):
 			continue
-		suelo.draw_set_transform(Vector2(h.x, h.y), h.z, Vector2.ONE)
+		pisos.draw_set_transform(Vector2(h.x, h.y), h.z, Vector2.ONE)
 		var tinta := Color(0.03, 0.03, 0.03, 0.34 * minf(1.0, i / 90.0))
 		for lado: float in [-31.0, 31.0]:
-			suelo.draw_rect(Rect2(-13.0, lado - 7.0, 9.0, 14.0), tinta)
-			suelo.draw_rect(Rect2(2.0, lado - 7.0, 9.0, 14.0), tinta)
-	suelo.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			pisos.draw_rect(Rect2(-13.0, lado - 7.0, 9.0, 14.0), tinta)
+			pisos.draw_rect(Rect2(2.0, lado - 7.0, 9.0, 14.0), tinta)
+	pisos.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _imagen(textura: Texture2D, donde: Vector2, giro: float, tamano: Vector2, color: Color = Color.WHITE) -> void:
 	draw_set_transform(donde, giro, Vector2.ONE)
@@ -339,7 +353,9 @@ func dibujar(abiertas: int, tiempo: float) -> void:
 	_abiertas = abiertas
 	_tiempo = tiempo
 	if suelo.material != null:
-		(suelo.material as ShaderMaterial).set_shader_parameter("tiempo", tiempo)
+		for piso: Node2D in [suelo, pisos]:
+			(piso.material as ShaderMaterial).set_shader_parameter("tiempo", tiempo)
+	pisos.queue_redraw()
 	suelo.queue_redraw()
 	queue_redraw()
 
@@ -387,9 +403,12 @@ func _draw() -> void:
 		var tamano: Vector2 = o.m * 2.0
 		if o.tipo == "grieta":
 			if o.vivo:
-				var pulso := 1.0 + 0.05 * sin(_tiempo * 2.3)
-				_imagen(_tex.grieta, o.p, 0.0, tamano * pulso)
-				_imagen(_tex.grieta, o.p, PI, tamano * (1.1 - 0.05 * sin(_tiempo * 1.7)), Color(1, 1, 1, 0.35))
+				# Respira: es carne, no luz.
+				_imagen(_tex.grieta, o.p, 0.0, tamano * (1.0 + 0.018 * sin(_tiempo * 1.9)))
+			else:
+				_imagen(_tex.grieta, o.p, 0.0, tamano * 0.94, Color(0.22, 0.19, 0.18, 0.9))
+				_imagen(_tex.escombro, o.p + Vector2(-60, 5), 0.7, Vector2(270, 180))
+				_imagen(_tex.escombro, o.p + Vector2(75, -10), 2.4, Vector2(290, 190))
 			continue
 		if o.vivo:
 			_imagen(_tex[o.tipo], o.p + Vector2(7, 10), o.g, tamano, Color(0, 0, 0, 0.5))

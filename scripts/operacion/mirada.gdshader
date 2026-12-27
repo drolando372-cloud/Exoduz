@@ -2,6 +2,7 @@ shader_type canvas_item;
 render_mode blend_add, unshaded;
 // Lo que alcanza a ver el tanque: alrededor siempre y más lejos donde apunta la torreta.
 uniform vec2 rumbo = vec2(1.0, 0.0);
+uniform vec2 frente = vec2(1.0, 0.0);
 uniform float alcance = 1000.0;
 uniform float cerca = 600.0;
 varying vec2 local;
@@ -14,6 +15,7 @@ void fragment() {
 	float d = length(local);
 	float lado = dot(local / max(d, 1.0), rumbo);
 	float cono = smoothstep(0.76, 0.93, lado) * smoothstep(alcance, alcance * 0.62, d);
+	float casco = smoothstep(0.66, 0.88, dot(local / max(d, 1.0), frente)) * smoothstep(860.0, 600.0, d);
 	float alrededor = smoothstep(cerca * 1.12, cerca * 0.50, d);
-	COLOR = vec4(1.0, 1.0, 1.0, max(cono, alrededor) * COLOR.a);
+	COLOR = vec4(1.0, 1.0, 1.0, max(max(cono, casco), alrededor) * COLOR.a);
 }

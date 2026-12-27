@@ -41,8 +41,21 @@ func _llevar(op: Node, donde: Vector2, mira: float) -> void:
 	op.tanque.rumbo = mira
 	op.tanque.torre = mira
 	op.ojo = donde
-	op.mandos.apuntar = Vector2.ZERO
+	op.punteria = Vector2.from_angle(mira) * 420.0
+	_soltar(op)
 	op.mandos.mover = Vector2.ZERO
+
+func _soltar(op: Node) -> void:
+	op.mandos.apuntando = false
+	op.mandos.fuego = false
+	op.mandos.apuntar = Vector2.ZERO
+
+# Apunta a un lugar relativo al tanque y dispara.
+func _tirar(op: Node, hacia: Vector2) -> void:
+	var maximo := float(op.tanque.v.alcance)
+	op.mandos.apuntando = true
+	op.mandos.fuego = true
+	op.mandos.apuntar = hacia.normalized() * clampf((hacia.length() - op.MIRA_MINIMA) / (maximo - op.MIRA_MINIMA), 0.05, 1.0)
 
 func _soltar_horda(op: Node, centro: Vector2, cuantas: int, ancho: float) -> void:
 	var g: int = op.marea.nueva_manada(op.marea.ATACA, op.tanque.position, 1.0)
@@ -60,11 +73,24 @@ func _vistazo(op: Node) -> void:
 	op.mandos.mover = Vector2(0.7, 0.7)
 	await _espera(2.2)
 	await _capturar("patio_grieta")
+	_llevar(op, Vector2(2300, 2900), 0.0)
+	var quieta: int = op.marea.nueva_manada(op.marea.VAGA, Vector2(3150, 2950), 1.0)
+	for i in 120:
+		op.marea.nacer(Vector2(3150, 2950) + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * 170.0, 20.0, quieta)
+	for i in 40:
+		await _espera(0.1)
+		if op.marea.modo[quieta] == op.marea.ATACA:
+			print("DETECTA a los ", i / 10.0, " s")
+			break
+	await _espera(0.25)
+	await _capturar("descubierto")
+	await _espera(1.2)
+	await _capturar("embiste")
 	_llevar(op, Vector2(7900, 2900), PI)
 	_soltar_horda(op, Vector2(7000, 2950), 700, 330.0)
 	await _espera(1.6)
-	op.mandos.apuntar = Vector2(-1, 0.05)
-	await _espera(0.12)
+	_tirar(op, Vector2(-480, 20))
+	await _espera(0.10)
 	await _capturar("canon")
 	await _espera(1.3)
 	await _capturar("horda")
@@ -92,10 +118,10 @@ func _vistazo(op: Node) -> void:
 		_soltar_horda(op, Vector2(17000, 3000) + Vector2.from_angle(lado * 2.1) * 1100.0, 600, 300.0)
 	await _espera(2.6)
 	op._pedir_artilleria(Vector2(450, 150))
-	op.mandos.apuntar = Vector2(1, 0.3)
+	_tirar(op, Vector2(420, 120))
 	await _espera(2.2)
 	await _capturar("asedio")
-	op.mandos.apuntar = Vector2.ZERO
+	_soltar(op)
 	_dedo(Vector2(110, 110))
 	await _espera(0.3)
 	print("MAPA abierto=", op.mapa.abierto, " detenido=", op.detenido())
@@ -167,7 +193,10 @@ func _process(delta: float) -> void:
 		blanco = op.meta()
 	elif not op.colosos.lista.is_empty():
 		blanco = op.colosos.lista[0].p
-	op.mandos.apuntar = (blanco - t.position).normalized() if blanco != Vector2.INF else mando
+	if blanco != Vector2.INF:
+		_tirar(op, blanco - t.position)
+	else:
+		_soltar(op)
 	if op.artilleria >= 38.0 and op.marea.cantidad > 500 and blanco != Vector2.INF:
 		op._pedir_artilleria((blanco - t.position).limit_length(700.0) + t.mira() * 200.0)
 	if op.tiempo > _proxima:

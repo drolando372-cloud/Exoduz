@@ -26,7 +26,7 @@ jobs:
       - name: Escenas de revisión
         run: |
           mkdir -p pruebas /tmp/c
-          for q in 2 3; do
+          for q in 2; do
             timeout 420 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x720 --fixed-fps 30 -- --prueba --vistazo --calidad=$q $([ $q = 3 ] && echo --medir) 2>&1 | tee /tmp/c/registro$q.txt || true
             for f in pruebas/*.jpg; do mv $f /tmp/c/q${q}_$(basename $f); done
           done

@@ -6,7 +6,7 @@ const CELDA := 32.0
 const LADO := 112
 const MANADAS := 64
 const DATO := 12
-enum { DUERME, RODEA, ATACA, HUYE }
+enum { DUERME, RODEA, ATACA, VAGA }
 
 var cantidad := 0
 var pos := PackedVector2Array()
@@ -32,6 +32,8 @@ var origen := Vector2.ZERO
 var cuadro := 0
 var reloj := 0.0
 var caidos: Array[Vector4] = []
+# Manadas heridas antes de haberte visto.
+var provocadas: Array[int] = []
 var cuerpos: MultiMeshInstance2D
 var _cuerpo := 0
 var _tope := 500
@@ -162,7 +164,7 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 		if k % 3 == fase:
 			var hacia := objetivo - p
 			var lejos := hacia.length()
-			if lejos > 2500.0 or (m == HUYE and lejos > 1350.0):
+			if lejos > 2500.0:
 				# Se pierde en la niebla sin contar como baja.
 				vida[k] = 0.0
 				vivos[g] -= 1
@@ -174,6 +176,15 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 				espera[k] -= delta * 3.0
 				vel[k] = Vector2.ZERO
 				cara[k] = dir
+			elif m == VAGA:
+				# Merodean por su zona o van despacio hacia un ruido.
+				var ruta := meta[g] + Vector2(float((k * 37) % 23 - 11) * 17.0, float((k * 53) % 19 - 9) * 17.0) - p
+				if ruta.length_squared() < 3000.0:
+					vel[k] = Vector2.ZERO
+				else:
+					var giro := cara[k].lerp(ruta.normalized(), 0.14)
+					cara[k] = giro.normalized() if giro.length_squared() > 0.01 else dir
+					vel[k] = cara[k] * rapidez * 0.34 * brio[g]
 			elif m == ATACA and visto[k] == 0 and lejos < alcance and lejos > 260.0 and -dir.dot(faros) > 0.93:
 				# La luz las paraliza un instante antes de lanzarse.
 				visto[k] = 1
@@ -186,13 +197,10 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 					if ruta.length_squared() > 8100.0:
 						dir = ruta.normalized()
 						tiron *= 1.2
-				elif m == HUYE:
-					dir = -dir
-					tiron *= 1.35
 				elif visto[k] == 1:
 					tiron *= 1.2
 				var rumbo := dir + dir.orthogonal() * vaiven[((paso >> 2) + k * 5) & 31] * 0.45
-				if lejos < 60.0 and m != HUYE:
+				if lejos < 60.0:
 					rumbo = Vector2.ZERO
 				var c := p - origen
 				var cx := int(c.x / CELDA)
@@ -225,9 +233,11 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 			var dibujo := (paso + k * 3) & 7
 			if m == DUERME:
 				dibujo = 12 + (((paso >> 4) + k) & 1)
-			elif espera[k] > 0.0:
+			elif espera[k] > 0.0 or vel[k] == Vector2.ZERO and m == VAGA:
 				dibujo = 0
-			elif m != HUYE and p.distance_squared_to(objetivo) < 7800.0:
+			elif m == VAGA:
+				dibujo = ((paso >> 1) + k * 3) & 7
+			elif p.distance_squared_to(objetivo) < 7800.0:
 				dibujo = 8 + (((paso >> 1) + k) & 3)
 			var o := dibujados * DATO
 			memoria[o] = f.x
@@ -263,8 +273,9 @@ func golpear(a: Vector2, b: Vector2, radio: float, dano: float, limite: int) -> 
 					golpes += 1
 					if dano > 0.0:
 						vida[k] -= dano
-						if modo[grupo[k]] == DUERME:
-							modo[grupo[k]] = ATACA
+						var suya := grupo[k]
+						if (modo[suya] == DUERME or modo[suya] == VAGA) and not provocadas.has(suya):
+							provocadas.append(suya)
 						if vida[k] <= 0.0:
 							bajas += 1
 							caidos.append(Vector4(pos[k].x, pos[k].y, cara[k].angle(), talla[k]))
@@ -272,6 +283,29 @@ func golpear(a: Vector2, b: Vector2, radio: float, dano: float, limite: int) -> 
 						return Vector2i(golpes, bajas)
 				k = sigue[k]
 	return Vector2i(golpes, bajas)
+
+# Se giran todas hacia ti, cada una a su tiempo, y después se lanzan.
+func alertar(g: int, minimo: float, maximo: float) -> void:
+	for k in cantidad:
+		if grupo[k] == g:
+			espera[k] = randf_range(minimo, maximo)
+			visto[k] = 1
+
+# Desaparece en la niebla sin contar como baja.
+func olvidar(g: int) -> void:
+	for k in cantidad:
+		if grupo[k] == g:
+			vida[k] = 0.0
+
+func miembros(g: int, cuantos: int) -> PackedVector2Array:
+	var lista := PackedVector2Array()
+	for k in cantidad:
+		if grupo[k] == g and vida[k] > 0.0:
+			lista.append(pos[k])
+			lista.append(cara[k])
+			if lista.size() >= cuantos * 2:
+				break
+	return lista
 
 func cercana(donde: Vector2, radio: float) -> Vector2:
 	var mejor := Vector2.INF

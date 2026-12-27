@@ -31,18 +31,34 @@ func _portada() -> void:
 	_limpiar()
 	var columna := VBoxContainer.new()
 	columna.position = Vector2(64, 70)
-	columna.custom_minimum_size.x = 420
+	columna.custom_minimum_size.x = 600
 	columna.add_theme_constant_override("separation", 14)
 	_raiz.add_child(columna)
 	columna.add_child(Estilo.texto("NEBLINA", 92))
 	columna.add_child(Estilo.texto("Corredor de Cuarentena · Sector Norte", 24, Estilo.SODIO))
 	var aire := Control.new()
-	aire.custom_minimum_size.y = 24
+	aire.custom_minimum_size.y = 70
 	columna.add_child(aire)
 	columna.add_child(Estilo.boton("ENTRAR AL CORREDOR", _elegir, true))
-	columna.add_child(Estilo.boton("Sonido: %s" % ("sí" if principal.datos.sonido == 1 else "no"), _sonido))
-	columna.add_child(Estilo.boton("Calidad: %s" % Calidad.nombre(principal.datos), _calidad))
-	columna.add_child(Estilo.boton("Brillo: %s" % ("alto" if principal.datos.luz == 1 else "normal"), _luz))
+	var ajustes := GridContainer.new()
+	ajustes.columns = 2
+	ajustes.add_theme_constant_override("h_separation", 14)
+	ajustes.add_theme_constant_override("v_separation", 14)
+	columna.add_child(ajustes)
+	for ajuste: Array in [
+			["Sonido: %s" % ("sí" if principal.datos.sonido == 1 else "no"), _sonido],
+			["Calidad: %s" % Calidad.nombre(principal.datos), _calidad],
+			["Brillo: %s" % ("alto" if principal.datos.luz == 1 else "normal"), _luz],
+			["Disparo: %s" % ("al soltar la mira" if principal.datos.disparo == 1 else "con botón"), _disparo]]:
+		var boton := Estilo.boton(ajuste[0], ajuste[1])
+		boton.custom_minimum_size.x = 293
+		boton.add_theme_font_size_override("font_size", 22)
+		ajustes.add_child(boton)
+
+func _disparo() -> void:
+	principal.datos.disparo = 1 - int(principal.datos.disparo)
+	Guardado.guardar(principal.datos)
+	_portada()
 
 func _sonido() -> void:
 	principal.datos.sonido = 1 - int(principal.datos.sonido)

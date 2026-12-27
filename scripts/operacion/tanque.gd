@@ -10,7 +10,10 @@ var rumbo := 0.0
 var torre := 0.0
 var recarga := 0.0
 var culatazo := 0.0
-var fogonazo := 0.0
+var giro_torre := 0.0
+var impulso := Vector2.ZERO
+var cabeceo := 0.0
+var _balanceo := 0.0
 var radio := 50.0
 var reversa := false
 var rodado := 0.0
@@ -40,50 +43,64 @@ func anillo() -> Vector2:
 func boca() -> Vector2:
 	return anillo() + mira() * float(v.boca) * LARGO * 0.9
 
-# Conducción directa: el casco busca hacia donde empujas y retrocede si empujas atrás.
-func conducir(delta: float, mando: Vector2, apunta: Vector2) -> Vector2:
+# Conducción con masa: el motor tarda en empujar, el giro toma impulso y el casco
+# frena antes de una curva cerrada. Empujar hacia atrás engrana la reversa.
+func conducir(delta: float, mando: Vector2, punteria: Vector2) -> Vector2:
 	recarga = maxf(0.0, recarga - delta)
-	culatazo = lerpf(culatazo, 0.0, minf(1.0, 9.0 * delta))
-	fogonazo -= delta
+	culatazo = lerpf(culatazo, 0.0, minf(1.0, 7.0 * delta))
+	var tope := float(v.velocidad)
+	var rapidez := clampf(absf(marcha) / tope, 0.0, 1.0)
+	var antes := marcha
 	var deseada := 0.0
+	var viraje := 0.0
 	if mando != Vector2.ZERO:
 		var desvio := angle_difference(rumbo, mando.angle())
-		# Margen distinto para entrar y salir de la marcha atrás: así no titubea.
-		reversa = absf(desvio) > (1.65 if reversa else 2.0)
+		# Margen distinto para entrar y salir de la reversa: así no titubea.
+		reversa = absf(desvio) > (1.8 if reversa else 2.25)
 		if reversa:
 			desvio = angle_difference(rumbo, mando.angle() + PI)
-		var ligereza := lerpf(1.25, 0.9, clampf(absf(marcha) / float(v.velocidad), 0.0, 1.0))
-		var paso := float(v.giro) * ligereza * delta
-		var antes := rumbo
-		rumbo += clampf(desvio, -paso, paso)
-		giro_oruga = angle_difference(antes, rumbo) / maxf(delta, 0.001)
-		deseada = float(v.velocidad) * pow(mando.length(), 1.2) * clampf(cos(desvio) * 1.25, 0.3, 1.0)
+		var tope_giro := float(v.giro) * lerpf(1.0, 0.74, rapidez)
+		viraje = clampf(desvio * 3.4, -tope_giro, tope_giro)
+		# Con el rumbo muy cruzado primero pivota y después arranca.
+		deseada = tope * mando.length() * smoothstep(1.35, 0.30, absf(desvio))
 		if reversa:
-			deseada *= -0.8
+			deseada *= -0.5
+	giro_oruga = move_toward(giro_oruga, viraje, float(v.inercia_giro) * delta)
+	rumbo = wrapf(rumbo + giro_oruga * delta, -PI, PI)
+	if deseada != 0.0 and (marcha == 0.0 or signf(deseada) == signf(marcha)) and absf(deseada) > absf(marcha):
+		marcha = move_toward(marcha, deseada, float(v.aceleracion) * (1.3 - 0.85 * rapidez) * delta)
 	else:
-		giro_oruga = 0.0
-	var fuerza := 1.0
-	if deseada == 0.0 or signf(deseada) != signf(marcha):
-		fuerza = 2.2
-	marcha = move_toward(marcha, deseada, float(v.aceleracion) * fuerza * delta)
+		marcha = move_toward(marcha, deseada, float(v.freno) * (1.0 if deseada != 0.0 else 0.62) * delta)
 	rodado += marcha * delta
-	var destino := torre
-	if apunta != Vector2.ZERO:
-		destino = apunta.angle()
-	elif mando != Vector2.ZERO:
-		destino = rumbo
-	torre = rotate_toward(torre, destino, float(v.giro_torreta) * delta)
+	# El casco cabecea con los cambios de velocidad.
+	var tiron := clampf((marcha - antes) / maxf(delta, 0.001) / 260.0, -1.0, 1.0)
+	_balanceo += (-tiron * 55.0 - cabeceo * 90.0 - _balanceo * 9.0) * delta
+	cabeceo = clampf(cabeceo + _balanceo * delta, -1.0, 1.0)
+	# Las orugas agarran, pero 30 toneladas derrapan un poco al girar.
+	impulso = impulso.lerp(frente() * marcha, 1.0 - exp(-6.5 * delta))
+	var falta := angle_difference(torre, punteria.angle())
+	var tope_torre := float(v.giro_torreta)
+	giro_torre = move_toward(giro_torre, clampf(falta * 7.0, -tope_torre, tope_torre), tope_torre * 5.0 * delta)
+	torre = wrapf(torre + giro_torre * delta, -PI, PI)
 	queue_redraw()
-	return position + frente() * marcha * delta
+	return position + impulso * delta
 
-func alineada(apunta: Vector2) -> bool:
-	return absf(angle_difference(torre, apunta.angle())) < 0.14
+func revoluciones() -> float:
+	var r := clampf(absf(marcha) / float(v.velocidad), 0.0, 1.0)
+	if r < 0.03:
+		return clampf(absf(giro_oruga) / float(v.giro) * 0.45, 0.0, 0.45)
+	# Cuatro marchas: el tono sube y cae en cada cambio.
+	var marchas := minf(r * 4.0, 3.99)
+	return clampf(0.22 + 0.42 * (marchas - floorf(marchas)) + 0.11 * floorf(marchas), 0.0, 1.0)
+
+func alineada(punteria: Vector2) -> bool:
+	return absf(angle_difference(torre, punteria.angle())) < 0.09
 
 func disparado() -> void:
 	recarga = float(v.recarga)
 	culatazo = 1.0
-	fogonazo = 0.08
-	marcha -= mira().dot(frente()) * float(v.retroceso) * 3.5
+	_balanceo -= mira().dot(frente()) * float(v.retroceso) * 0.45
+	marcha -= mira().dot(frente()) * float(v.retroceso) * 2.4
 
 func _pieza(textura: Texture2D, donde: Vector2, giro: float, pivote: Vector2, escala: float, color: Color) -> void:
 	draw_set_transform(donde, giro, Vector2.ONE * escala)
@@ -94,8 +111,9 @@ func _draw() -> void:
 	var eje := (Vector2(v.anillo[0], v.anillo[1]) * LARGO).rotated(rumbo)
 	var pivote := Vector2(v.pivote[0], v.pivote[1])
 	var retroceso := -mira() * culatazo * float(v.retroceso) * 0.55
-	_pieza(_casco, Vector2(5, 7), rumbo, Vector2.ZERO, LARGO, sombra)
-	_pieza(_casco, retroceso * 0.25, rumbo, Vector2.ZERO, LARGO, Color.WHITE)
+	var mece := frente() * cabeceo * 5.0
+	_pieza(_casco, Vector2(5, 7) - mece * 0.7, rumbo, Vector2.ZERO, LARGO, sombra)
+	_pieza(_casco, retroceso * 0.25 + mece * 0.4, rumbo, Vector2.ZERO, LARGO, Color.WHITE)
 	# Eslabones que corren con la marcha y con el giro de cada oruga.
 	draw_set_transform(Vector2.ZERO, rumbo, Vector2.ONE)
 	for lado: float in [-1.0, 1.0]:
@@ -103,6 +121,12 @@ func _draw() -> void:
 		for i in 16:
 			var x := -72.0 + i * 9.0 + corrida
 			draw_line(Vector2(x, lado * 37.0), Vector2(x, lado * 41.0), Color(0.05, 0.05, 0.05, 0.9), 4.0)
+	# Faros delante, pilotos rojos detrás: el frente se reconoce de un vistazo.
+	draw_set_transform(mece * 0.4, rumbo, Vector2.ONE)
+	for lado: float in [-1.0, 1.0]:
+		draw_circle(Vector2(72.0, lado * 27.0), 4.6, Color(1.0, 0.93, 0.74))
+		draw_rect(Rect2(-78.0, lado * 27.0 - 3.5, 4.0, 7.0), Color(1.0, 0.16, 0.10) if not reversa else Color(1.0, 0.95, 0.85))
+	eje += mece
 	_pieza(_torreta, eje + retroceso + Vector2(5, 6), torre, pivote, LARGO * 0.9, sombra)
 	_pieza(_torreta, eje + retroceso, torre, pivote, LARGO * 0.9, Color.WHITE)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -11,9 +11,12 @@ var numero := 0
 var tamano := 0
 var _cola: Array[Dictionary] = []
 var _rodeos := {}
-var _nidos := {}
 var _goteo := 0.0
 var _coloso := 8.0
+var _turno := 0
+# Cuánto falta para que cada manada tranquila te descubra.
+var _alarma := {}
+var _casa := {}
 
 func _bocas(minimo: float, maximo: float) -> Array[Vector2]:
 	var lista: Array[Vector2] = []
@@ -34,6 +37,7 @@ func _encolar(boca: Vector2, cuantas: int, retraso: float, flanco: float, coloso
 
 func avanzar(delta: float) -> void:
 	_despertar()
+	_sentir(delta)
 	_emitir(delta)
 	_guiar(delta)
 	match op.fase:
@@ -59,8 +63,14 @@ func _continuo(delta: float, cada: float, cuantas: int, tope: int) -> void:
 		if _coloso <= 0.0:
 			_coloso = 13.0
 
+# El ruido acorta la calma: a tope, la siguiente oleada llega más del triple de rápido.
+func prisa() -> float:
+	return 1.0 + maxf(0.0, op.ruido - 25.0) / 30.0
+
 func _llevar_ritmo(delta: float) -> void:
-	reloj -= delta
+	reloj -= delta * (prisa() if ritmo == Ritmo.CALMA else 1.0)
+	if ritmo == Ritmo.CALMA and op.ruido > 80.0 and reloj > 0.0:
+		op._avisar("ruido", "Demasiado ruido, Blindado Uno. Los está llamando a todos.")
 	match ritmo:
 		Ritmo.CALMA:
 			if reloj > 0.0:
@@ -73,7 +83,7 @@ func _llevar_ritmo(delta: float) -> void:
 			ritmo = Ritmo.AVISO
 			reloj = 4.0
 			var avance := clampf(op.tanque.position.x / op.mundo.largo, 0.0, 1.0)
-			tamano = int(lerpf(620.0, 1900.0, avance) * (0.8 + op.ruido / 250.0) * (1.0 + 0.05 * numero))
+			tamano = int(lerpf(620.0, 1900.0, avance) * (0.7 + op.ruido / 150.0) * (1.0 + 0.05 * numero))
 			_cola.clear()
 			var ultimo := bocas.size() - 1
 			_encolar(bocas[0], int(tamano * 0.34), 4.0, 0.0, numero >= 2 or avance > 0.3)
@@ -92,15 +102,81 @@ func _llevar_ritmo(delta: float) -> void:
 
 func calmar() -> void:
 	ritmo = Ritmo.CALMA
-	reloj = randf_range(22.0, 34.0)
+	reloj = randf_range(24.0, 36.0)
 	_cola.clear()
+	# Las que ya te vieron no se rinden; las que nadie ve se pierden en la niebla.
 	for g in op.marea.MANADAS:
-		if op.marea.vivos[g] > 0 and op.marea.modo[g] != op.marea.DUERME:
-			op.marea.modo[g] = op.marea.HUYE
+		var activa: bool = op.marea.modo[g] == op.marea.ATACA or op.marea.modo[g] == op.marea.RODEA
+		if op.marea.vivos[g] > 0 and activa and op.tanque.position.distance_to(op.marea.centro[g]) > 1300.0 and not op.atmosfera.ve(op.marea.centro[g]):
+			op.marea.olvidar(g)
 	for grieta: Dictionary in op.grietas(0):
 		if op.tanque.position.distance_to(grieta.p) < 1600.0:
 			# Junto a una grieta viva no hay descanso de verdad.
 			reloj = 10.0
+
+# --- Sentidos ---
+
+# Hasta dónde te oyen, en unidades del mundo.
+func oido() -> float:
+	return 160.0 + op.ruido * 13.0
+
+func _tranquila(g: int) -> bool:
+	return op.marea.vivos[g] > 0 and (op.marea.modo[g] == op.marea.DUERME or op.marea.modo[g] == op.marea.VAGA)
+
+func _sentir(delta: float) -> void:
+	for g: int in op.marea.provocadas:
+		if _tranquila(g):
+			detectar(g)
+	op.marea.provocadas.clear()
+	_turno = (_turno + 1) % 6
+	var tanque: Vector2 = op.tanque.position
+	var paso := delta * 6.0
+	for g in range(_turno, op.marea.MANADAS, 6):
+		if not _tranquila(g):
+			_alarma.erase(g)
+			continue
+		var donde: Vector2 = op.marea.centro[g]
+		var lejos := tanque.distance_to(donde)
+		var dormida: bool = op.marea.modo[g] == op.marea.DUERME
+		var luz: int = op.atmosfera.alumbra(donde)
+		var sube := 0.0
+		if luz == 2:
+			# Apuntarles con el faro es avisarles.
+			sube = 2.4
+		elif luz == 1 and lejos < 560.0:
+			sube = 1.3 if not dormida else 0.7
+		if lejos < 230.0:
+			sube = 4.0
+		var alarma: float = clampf(float(_alarma.get(g, 0.0)) + (sube if sube > 0.0 else -0.4) * paso, 0.0, 1.0)
+		_alarma[g] = alarma
+		if alarma >= 1.0:
+			detectar(g)
+			continue
+		if lejos < oido() * (0.6 if dormida else 1.0):
+			# Oyen algo y se acercan a mirar.
+			if dormida:
+				op.marea.modo[g] = op.marea.VAGA
+				op.marea.alertar(g, 0.0, 1.2)
+				op.sonido("chasquidos", lerpf(-4.0, -16.0, lejos / 1500.0), 0.8)
+			op.marea.meta[g] = tanque
+			op.marea.brio[g] = 1.9
+			_casa[g] = {"p": tanque, "t": 6.0}
+		elif not dormida:
+			var casa: Dictionary = _casa.get(g, {"p": donde, "t": 0.0})
+			casa.t -= paso
+			if casa.t <= 0.0:
+				casa.t = randf_range(5.0, 11.0)
+				op.marea.meta[g] = casa.p + Vector2.from_angle(randf() * TAU) * randf_range(120.0, 330.0)
+				op.marea.brio[g] = 1.0
+			_casa[g] = casa
+
+func detectar(g: int) -> void:
+	_alarma.erase(g)
+	_casa.erase(g)
+	op.marea.modo[g] = op.marea.ATACA
+	op.marea.brio[g] = randf_range(0.95, 1.15)
+	op.marea.alertar(g, 0.15, 0.95)
+	op.descubierto(g)
 
 func _emitir(delta: float) -> void:
 	for i in range(_cola.size() - 1, -1, -1):
@@ -125,12 +201,6 @@ func _emitir(delta: float) -> void:
 		if c.n <= 0:
 			_cola.remove_at(i)
 
-func _saliendo(g: int) -> bool:
-	for c in _cola:
-		if c.g == g:
-			return true
-	return false
-
 func _guiar(delta: float) -> void:
 	var marea: Node = op.marea
 	var tanque: Vector2 = op.tanque.position
@@ -146,13 +216,8 @@ func _guiar(delta: float) -> void:
 		if r.t <= 0.0 or hacia.length() < 430.0 or marea.centro[g].distance_to(marea.meta[g]) < 220.0:
 			marea.modo[g] = marea.ATACA
 			_rodeos.erase(g)
-	if op.fase == op.Fase.ASEDIO or op.fase == op.Fase.ABIERTA:
-		return
-	for g in marea.MANADAS:
-		if marea.modo[g] == marea.ATACA and marea.inicial[g] >= 30 and marea.vivos[g] > 0 and marea.vivos[g] < marea.inicial[g] * 0.18 and not _saliendo(g):
-			marea.modo[g] = marea.HUYE
 
-# Manadas dormidas en el camino: el ruido las despierta.
+# Manadas del camino: unas duermen y otras merodean.
 func _despertar() -> void:
 	var tanque: Vector2 = op.tanque.position
 	# Cada grieta tiene su guardia: sale en cuanto te acercas.
@@ -168,18 +233,12 @@ func _despertar() -> void:
 		var lejos := tanque.distance_to(nido.p)
 		if not nido.hecho and lejos < 1900.0:
 			nido.hecho = true
-			var g: int = op.marea.nueva_manada(op.marea.DUERME, nido.p, 1.0)
-			_nidos[g] = nido.p
+			var g: int = op.marea.nueva_manada(op.marea.DUERME if i % 5 < 2 else op.marea.VAGA, nido.p, 1.0)
+			_casa[g] = {"p": nido.p, "t": randf_range(1.0, 6.0)}
 			for k in int(nido.n):
 				op.marea.nacer(nido.p + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * 190.0, VIDA, g)
-	for g: int in _nidos.keys():
-		if op.marea.modo[g] != op.marea.DUERME:
-			_nidos.erase(g)
-		elif tanque.distance_to(_nidos[g]) < 210.0 + op.ruido * 7.0:
-			op.marea.modo[g] = op.marea.ATACA
-			op.sonido("chasquidos", -4.0, 0.8)
-			_nidos.erase(g)
 
+# Al caer su Coloso, la manada se queda aturdida un momento.
 func descabezar(g: int) -> void:
-	if g >= 0 and op.fase != op.Fase.ASEDIO and op.marea.vivos[g] > 0:
-		op.marea.modo[g] = op.marea.HUYE
+	if g >= 0 and op.marea.vivos[g] > 0:
+		op.marea.alertar(g, 0.7, 2.2)

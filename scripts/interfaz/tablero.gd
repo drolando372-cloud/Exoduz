@@ -9,6 +9,7 @@ var _objetivo: Label
 var _resto := 0.0
 var _alerta := 0.0
 var _peligro := Vector2.ZERO
+var _garras := {}
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -47,6 +48,7 @@ func _process(delta: float) -> void:
 	_radio.visible_ratio = minf(1.0, _radio.visible_ratio + delta * 1.4)
 	_radio.modulate.a = clampf(_resto, 0.0, 1.0)
 	_objetivo.text = op.objetivo()
+	_seguir_amenazas(delta)
 	queue_redraw()
 
 func _barra(donde: Vector2, ancho: float, valor: float, color: Color, nombre: String) -> void:
@@ -57,34 +59,109 @@ func _barra(donde: Vector2, ancho: float, valor: float, color: Color, nombre: St
 func _draw() -> void:
 	var t: Node2D = op.tanque
 	var vida: float = t.integridad / t.maxima
-	_barra(Vector2(_x, 40), 260, vida, Estilo.ROJO if vida < 0.3 else Color("8fa36a"), "INTEGRIDAD %d" % ceili(t.integridad))
-	_barra(Vector2(_x + 282.0, 40), 150, op.ruido / 100.0, Estilo.SODIO, "RUIDO")
 	var fuente := ThemeDB.fallback_font
+	draw_rect(Rect2(_x - 10.0, 18.0, 640.0, 80.0), Color(0.03, 0.04, 0.04, 0.42))
+	_barra(Vector2(_x, 40), 260, vida, Estilo.ROJO if vida < 0.3 else Color("8fa36a"), "INTEGRIDAD %d" % maxi(0, ceili(t.integridad)))
+	_barra(Vector2(_x + 282.0, 40), 150, op.ruido / 100.0, Estilo.SODIO, "RUIDO · te oyen a %d m" % roundi(op.manadas.oido() / 25.0))
 	if op.fase != op.Fase.CALMA:
 		var estado: Array = [["CALMA", Color("8fb7a6")], ["ALGO SE ACERCA", Estilo.SODIO], ["OLEADA", Estilo.ROJO]][op.manadas.ritmo if op.fase < op.Fase.ASEDIO else 2]
 		draw_string(fuente, Vector2(_x + 454.0, 55), estado[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, estado[1])
 	var ajuste := "%s%s" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else ""]
 	var datos := "Marea %d   Abatidos %d   Sin asegurar: %d cr, %d al   %s   FPS %d" % [op.marea.cantidad, op.bajas, op.botin.creditos, op.botin.aleacion, ajuste, Engine.get_frames_per_second()]
 	draw_string(fuente, Vector2(48, size.y - 8), datos, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Estilo.GRIS)
-	# Recarga del cañón alrededor del vehículo.
-	if t.recarga > 0.0:
-		var centro: Vector2 = op.en_pantalla(t.position)
-		draw_arc(centro, 112.0 * op.zoom, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - t.recarga / t.v.recarga), 40, Color(Estilo.SODIO, 0.55), 4.0)
 	# Cinta de la ametralladora.
 	var bajo: Vector2 = op.en_pantalla(t.position) + Vector2(-46, 128.0 * op.zoom)
 	var llena: float = t.cinta / float(t.v.mg_cinta) if t.recarga_mg <= 0.0 else 1.0 - t.recarga_mg / t.v.mg_recarga
 	draw_rect(Rect2(bajo, Vector2(92, 5)), Color(0, 0, 0, 0.5))
 	draw_rect(Rect2(bajo, Vector2(92.0 * llena, 5)), Color(Estilo.HUESO if t.recarga_mg <= 0.0 else Estilo.ROJO, 0.75))
-	# Aviso del lado por donde llega la oleada.
-	if _alerta > 0.0:
-		var hacia: float = (_peligro - t.position).angle()
-		var pulso := 0.45 + 0.4 * sin(_alerta * 9.0)
-		for i in 3:
-			draw_arc(op.en_pantalla(t.position), 250.0 * op.zoom + i * 16.0, hacia - 0.3, hacia + 0.3, 18, Color(Estilo.ROJO, pulso * (1.0 - i * 0.25)), 6.0)
+	_dibujar_amenazas()
 	# Flecha hacia el objetivo cuando queda fuera de la vista.
 	var meta: Vector2 = op.meta()
 	var lejos: Vector2 = meta - t.position
 	if lejos.length() > 500.0:
-		var base: Vector2 = op.en_pantalla(t.position) + lejos.normalized() * 200.0 * op.zoom
+		var base: Vector2 = op.en_pantalla(t.position) + lejos.normalized() * 225.0 * op.zoom
 		var d := lejos.normalized()
 		draw_colored_polygon(PackedVector2Array([base + d * 18.0, base + d.orthogonal() * 10.0, base - d.orthogonal() * 10.0]), Color(Estilo.SODIO, 0.8))
+		draw_string(fuente, base - Vector2(40, -34), "%d m" % roundi(lejos.length() / 25.0), HORIZONTAL_ALIGNMENT_CENTER, 80, 15, Color(Estilo.SODIO, 0.8))
+
+# --- Amenazas fuera de la vista ---
+
+func _seguir_amenazas(delta: float) -> void:
+	var tanque: Vector2 = op.tanque.position
+	var ahora := {}
+	var marea: Node = op.marea
+	for g in marea.MANADAS:
+		if marea.vivos[g] < 14 or (marea.modo[g] != marea.ATACA and marea.modo[g] != marea.RODEA):
+			continue
+		var donde: Vector2 = marea.centro[g]
+		var lejos := tanque.distance_to(donde)
+		if lejos < 330.0 or lejos > 2300.0 or (op.vista.grow(-90.0).has_point(donde) and op.atmosfera.ve(donde)):
+			continue
+		ahora[g] = [donde, lejos, marea.vivos[g], false]
+	if _alerta > 0.0:
+		ahora[-1] = [_peligro, tanque.distance_to(_peligro), 260, true]
+	for clave: int in ahora:
+		var dato: Array = ahora[clave]
+		var rumbo: float = (dato[0] - tanque).angle()
+		if not _garras.has(clave):
+			_garras[clave] = {"a": rumbo, "f": 0.0, "t": 0.0}
+		var garra: Dictionary = _garras[clave]
+		garra.a = lerp_angle(garra.a, rumbo, minf(1.0, 7.0 * delta))
+		garra.f = move_toward(garra.f, 1.0, delta * 2.6)
+		garra.t += delta
+		garra.d = dato[1]
+		garra.n = dato[2]
+		garra.aviso = dato[3]
+	for clave: int in _garras.keys():
+		if not ahora.has(clave):
+			_garras[clave].f -= delta * 2.0
+			if _garras[clave].f <= 0.0:
+				_garras.erase(clave)
+
+func _dibujar_amenazas() -> void:
+	var centro: Vector2 = op.en_pantalla(op.tanque.position)
+	var orden := _garras.values()
+	orden.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.n) / float(a.d) > float(b.n) / float(b.d))
+	var puestas: Array[float] = []
+	for garra: Dictionary in orden:
+		var tapada := false
+		for otra in puestas:
+			if absf(angle_difference(otra, garra.a)) < 0.42:
+				tapada = true
+		if tapada or puestas.size() >= 5:
+			continue
+		puestas.append(garra.a)
+		var cerca := clampf(1.0 - (float(garra.d) - 350.0) / 1500.0, 0.0, 1.0)
+		var ancho := lerpf(0.17, 0.42, clampf(float(garra.n) / 420.0, 0.0, 1.0))
+		var color: Color = Estilo.SODIO if garra.aviso else Color("cbb9a6").lerp(Color("d8301f"), 0.35 + 0.65 * cerca)
+		# Entra desde cerca del tanque y se asienta en el borde, latiendo.
+		var entra := ease(float(garra.f), 0.35)
+		var radio := lerpf(size.y * 0.20, size.y * 0.375, entra)
+		var latido := pow(absf(sin(float(garra.t) * lerpf(2.6, 5.2, cerca))), 4.0)
+		var alfa := float(garra.f) * (0.55 + 0.45 * latido)
+		_garra(centro, radio, garra.a, ancho, 13.0 + 20.0 * cerca + 7.0 * latido, Color(color, alfa))
+		var eco := fposmod(float(garra.t) * 0.75, 1.0)
+		_garra(centro, radio + 12.0 + eco * 46.0, garra.a, ancho * (0.92 - eco * 0.3), 7.0, Color(color, float(garra.f) * 0.45 * (1.0 - eco)))
+		var punta := centro + Vector2.from_angle(garra.a) * (radio - 20.0)
+		draw_string(ThemeDB.fallback_font, punta + Vector2(-40, 6), "%d m" % roundi(float(garra.d) / 25.0), HORIZONTAL_ALIGNMENT_CENTER, 80, 16, Color(Estilo.HUESO, float(garra.f) * 0.9))
+
+# Media luna afilada con el borde interior encendido.
+func _garra(centro: Vector2, radio: float, rumbo: float, ancho: float, grosor: float, color: Color) -> void:
+	var puntos := PackedVector2Array()
+	var colores := PackedColorArray()
+	var indices := PackedInt32Array()
+	for i in 17:
+		var u := i / 8.0 - 1.0
+		var perfil := pow(1.0 - u * u, 1.4)
+		var d := Vector2.from_angle(rumbo + u * ancho)
+		puntos.append(centro + d * (radio - 2.0 * perfil))
+		puntos.append(centro + d * (radio + grosor * 0.35 * perfil))
+		puntos.append(centro + d * (radio + grosor * perfil + 0.5))
+		colores.append(Color(color, color.a * 0.25 * perfil))
+		colores.append(Color(color, color.a * perfil))
+		colores.append(Color(color, 0.0))
+		if i > 0:
+			for j in 2:
+				var a := (i - 1) * 3 + j
+				indices.append_array(PackedInt32Array([a, a + 1, a + 3, a + 1, a + 4, a + 3]))
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, puntos, colores)

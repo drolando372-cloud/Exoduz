@@ -183,7 +183,7 @@ func ve(p: Vector2) -> bool:
 	var h: Vector2 = p - op.tanque.position
 	var d := h.length()
 	if d <= _meta[posmod(roundi(h.angle() / PASO), RAYOS)]:
-		if d < CERCA * 0.82 or (d < alcance * 0.88 and h.dot(op.tanque.mira()) > d * 0.86):
+		if d < CERCA * 0.82 or (d < alcance * 0.88 and h.dot(op.tanque.mira()) > d * 0.86) or (d < 740.0 and h.dot(op.tanque.frente()) > d * 0.76):
 			return true
 	for f in focos:
 		if f.ve > 0.0 and f.e > 0.0 and p.distance_squared_to(f.p) < f.r * f.r * 0.45:
@@ -192,6 +192,14 @@ func ve(p: Vector2) -> bool:
 		if f.ve > 0.4 and p.distance_squared_to(f.p) < f.r * f.r * 0.3:
 			return true
 	return false
+
+# 0: no hay línea de vista. 1: podría verte. 2: tu faro le da de lleno.
+func alumbra(p: Vector2) -> int:
+	var h: Vector2 = p - op.tanque.position
+	var d := h.length()
+	if d > _meta[posmod(roundi(h.angle() / PASO), RAYOS)] + 60.0:
+		return 0
+	return 2 if d < alcance and h.dot(op.tanque.mira()) > d * 0.94 else 1
 
 func revelar(donde: Vector2, radio: float) -> void:
 	_circulo(donde, radio, func(o: int, k: float) -> void:
@@ -217,6 +225,7 @@ func _circulo(donde: Vector2, radio: float, hacer: Callable) -> void:
 
 func _recordar(desde: Vector2) -> void:
 	var mira: Vector2 = op.tanque.mira()
+	var frente: Vector2 = op.tanque.frente()
 	var x0 := maxi(0, int((desde.x - alcance - zona.position.x) / CELDA))
 	var x1 := mini(columnas, int((desde.x + alcance - zona.position.x) / CELDA) + 1)
 	var y0 := maxi(0, int((desde.y - alcance - zona.position.y) / CELDA))
@@ -230,7 +239,7 @@ func _recordar(desde: Vector2) -> void:
 				continue
 			var h := esquina + Vector2(x, y) * CELDA
 			var d := h.length()
-			if d > CERCA * 0.86 and (d > alcance * 0.9 or h.dot(mira) < d * 0.87):
+			if d > CERCA * 0.86 and (d > alcance * 0.9 or h.dot(mira) < d * 0.87) and (d > 740.0 or h.dot(frente) < d * 0.76):
 				continue
 			if d < _meta[posmod(roundi(h.angle() / PASO), RAYOS)] + 40.0:
 				bytes[o] = mini(255, bytes[o] + 110)
@@ -377,12 +386,15 @@ func avanzar(delta: float) -> void:
 		nodo.position = t.position
 		var tinte: ShaderMaterial = nodo.material
 		tinte.set_shader_parameter("rumbo", mira)
+		tinte.set_shader_parameter("frente", t.frente())
 		tinte.set_shader_parameter("alcance", alcance)
 		nodo.queue_redraw()
 	(_ojos.material as ShaderMaterial).set_shader_parameter("cerca", CERCA)
 	_lienzo.queue_redraw()
 	_manchas.queue_redraw()
 	_tinta.set_shader_parameter("tiempo", op.tiempo)
+	_tinta.set_shader_parameter("tanque", t.position)
+	_tinta.set_shader_parameter("espesor", op.espesor)
 	_tinta.set_shader_parameter("ambiente", Vector3(0.58, 0.64, 0.66) if op.principal.datos.luz == 1 else Vector3(0.34, 0.385, 0.405))
 
 # La bruma vuelve a cerrarse poco a poco sobre lo que se apartó.
