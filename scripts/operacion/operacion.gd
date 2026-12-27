@@ -119,7 +119,11 @@ var terminado := false
 var pico_marea := 0
 var cuadros := 0
 var suma_delta := 0.0
-var peor_delta := 0.0
+# El peor cuadro ya jugando y cuándo pasó. El motor recorta delta a unos 150 ms, así que
+# se mide con el reloj, y el primer segundo no cuenta: arrastra la carga de la misión.
+var peor_ms := 0.0
+var peor_en := 0.0
+var _reloj_cuadro := 0
 var logica := 0.0
 var luces_ms := 0.0
 # Lo que tarda el teléfono en preparar el cuadro y cuántas órdenes de dibujo recibe.
@@ -296,7 +300,7 @@ func hitos() -> Array:
 		if o.tipo == "grieta":
 			lista.append(["grieta" if o.vivo else "sellada", o.p, Estilo.VENENO if o.vivo else Estilo.GRIS, "Grieta" if o.vivo else "Sellada"])
 		elif o.tipo == "estacion":
-			lista.append(["estacion", o.p, Estilo.SODIO if o.reserva > 0.0 else Estilo.GRIS, "Taller" if o.reserva > 0.0 else "Agotado"])
+			lista.append(["estacion", o.p, Estilo.ROJO if o.reserva > 0.0 else Estilo.GRIS, "Taller" if o.reserva > 0.0 else "Agotado"])
 	if mundo.puesto != Vector2.INF:
 		lista.append(["puesto", mundo.puesto, Estilo.SODIO if encendido >= 0.0 else Estilo.HUESO, "Puesto"])
 	return lista
@@ -430,12 +434,22 @@ func abrir_grieta(o: Dictionary, dura: float) -> void:
 
 # --- Bucle ---
 
+func _notification(que: int) -> void:
+	# Volver de otra aplicación no es un tirón.
+	if que == NOTIFICATION_APPLICATION_RESUMED:
+		_reloj_cuadro = Time.get_ticks_usec()
+
 func _process(delta: float) -> void:
+	var ahora := Time.get_ticks_usec()
+	var real := (ahora - _reloj_cuadro) / 1000.0
+	_reloj_cuadro = ahora
 	if terminado or detenido():
 		return
 	cuadros += 1
 	suma_delta += delta
-	peor_delta = maxf(peor_delta, delta)
+	if suma_delta > 1.0 and real > peor_ms:
+		peor_ms = real
+		peor_en = tiempo
 	proceso_ms += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 	ordenes += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	envio_ms += RenderingServer.get_frame_setup_time_cpu()
@@ -608,7 +622,7 @@ func _estaciones(delta: float) -> void:
 		if o.tipo != "estacion":
 			continue
 		var lejos: float = tanque.position.distance_to(o.p)
-		if lejos < 230.0 and o.reserva > 0.0 and tanque.integridad < tanque.maxima:
+		if lejos < Brillos.CURA and o.reserva > 0.0 and tanque.integridad < tanque.maxima:
 			var parte := minf(o.reserva, delta * 0.09)
 			o.reserva -= parte
 			tanque.integridad = minf(tanque.maxima, tanque.integridad + tanque.maxima * parte)
@@ -1299,7 +1313,7 @@ func _mostrar(titulo: String, texto: String, opciones: Array, extra: Control = n
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 
 func resumen() -> String:
-	return "Calidad %s%s · Tiempo %d:%02d · Abatidos %d · Colosos %d\nMarea máxima %d · FPS medio %d · peor cuadro %d ms · lógica %.1f ms · visión %.1f ms\nProceso %.1f ms · envío %.1f ms · órdenes %d" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else "", int(tiempo) / 60, int(tiempo) % 60, muertes.rastrero, muertes.coloso, pico_marea, roundi(cuadros / maxf(suma_delta, 0.01)), roundi(peor_delta * 1000.0), logica / maxi(cuadros, 1), luces_ms / maxi(cuadros, 1), proceso_ms / maxi(cuadros, 1), envio_ms / maxi(cuadros, 1), int(ordenes / maxi(cuadros, 1))]
+	return "Calidad %s%s · Tiempo %d:%02d · Abatidos %d · Colosos %d\nMarea máxima %d · FPS medio %d · peor cuadro %d ms (a los %d:%02d) · lógica %.1f ms · visión %.1f ms\nProceso %.1f ms · envío %.1f ms · órdenes %d" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else "", int(tiempo) / 60, int(tiempo) % 60, muertes.rastrero, muertes.coloso, pico_marea, roundi(cuadros / maxf(suma_delta, 0.01)), roundi(peor_ms), int(peor_en) / 60, int(peor_en) % 60, logica / maxi(cuadros, 1), luces_ms / maxi(cuadros, 1), proceso_ms / maxi(cuadros, 1), envio_ms / maxi(cuadros, 1), int(ordenes / maxi(cuadros, 1))]
 
 func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	terminado = true

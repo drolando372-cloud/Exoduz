@@ -69,7 +69,7 @@ func _guion() -> void:
 func _medir_escala(op: Node) -> void:
 	op.invulnerable = true
 	op.mision.set_process(false)
-	var sitios := [["base", Vector2(800, 1800), 0.0], ["recta", Vector2(9000, 1860), 0.0], ["deposito", Vector2(4250, 860), 0.0], ["puesto", Vector2(12060, 1965), 0.0]]
+	var sitios := [["base", Vector2(800, 1800), 0.0], ["recta", Vector2(9000, 1860), 0.0], ["deposito", Vector2(4250, 860), 0.0], ["puesto", Vector2(12060, 1965), 0.0], ["cura", Vector2(12050, 1650), 0.0]]
 	if principal.mision == "prologo":
 		sitios = [["base", Vector2(800, 1800), 0.0], ["columna", Vector2(4500, 1880), 0.0], ["gasolinera", Vector2(6760, 1130), -PI / 2.0], ["taller", Vector2(9300, 1330), -PI / 2.0]]
 	for sitio: Array in sitios:

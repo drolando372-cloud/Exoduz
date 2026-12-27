@@ -166,7 +166,7 @@ func _guion() -> void:
 	await habla("¿Lo vio? Cayeron todos a la vez.")
 	orden = "ENTRA EN EL TALLER"
 	destino = _p("taller")
-	dice("Entonces hay una salida. Esa cruz ámbar es un taller de campaña: entre, ahí podrá respirar.")
+	dice("Entonces hay una salida. Ese círculo rojo es un taller de campaña: entre, ahí podrá respirar.")
 	await hasta_cerca(_p("taller"), 250.0)
 	op.escena = true
 	op.mandos.soltar()
