@@ -65,10 +65,11 @@ func _draw() -> void:
 		if lejos > 1000.0:
 			continue
 		var k: float = v[2] * fuerza * clampf((lejos - 120.0) / 90.0, 0.0, 1.0) * (0.92 + 0.08 * sin(t * 2.0 + v[1]))
-		var d := Vector2.from_angle(v[1]) * 9.0
-		Trazo.halo(self, p, 52.0, Color(0.42, 0.85, 0.30, 0.34 * k))
-		draw_line(p - d, p + d, Color(0.55, 0.95, 0.40, 0.75 * k), 6.0)
-		draw_line(p - d * 0.8, p + d * 0.8, Color(0.92, 1.0, 0.80, 0.9 * k), 2.4)
+		var d := Vector2.from_angle(v[1]) * 15.0
+		Trazo.halo(self, p, 120.0, Color(0.34, 0.78, 0.26, 0.42 * k))
+		Trazo.halo(self, p, 40.0, Color(0.50, 0.95, 0.38, 0.55 * k))
+		draw_line(p - d, p + d, Color(0.55, 0.95, 0.40, 0.95 * k), 9.0)
+		draw_line(p - d * 0.8, p + d * 0.8, Color(0.92, 1.0, 0.80, k), 4.2)
 
 # Tubos en las esquinas; la cruz dice que ahí se repara.
 func _neon(p: Vector2, medio: Vector2, giro: float, fuerza: float, color: Color, cruz: bool) -> void:

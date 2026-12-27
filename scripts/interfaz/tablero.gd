@@ -105,7 +105,7 @@ func _dibujar_flecha() -> void:
 	_rumbo = _rumbo.slerp(hacia, 0.16).normalized() if _rumbo.dot(hacia) > -0.98 else hacia
 	var d := _rumbo
 	var centro: Vector2 = op.en_pantalla(t.position)
-	var r: float = 212.0 * op.zoom
+	var r: float = 262.0 * op.zoom
 	# Si la mira pasa por ahí, la marca se aparta a un segundo plano.
 	var junto: float = (centro + d * r).distance_to(op.en_pantalla(t.position + op.punteria))
 	var alfa := 0.3 if op.sin_apuntar < 1.0 and junto < 90.0 else 0.85
@@ -113,19 +113,19 @@ func _dibujar_flecha() -> void:
 	var a := d.angle()
 	var tinta := Color(Estilo.RUTA, alfa)
 	var filo := Color(0.02, 0.03, 0.02, alfa * 0.75)
-	Trazo.arco(self, centro, r, a - 0.20, a + 0.20, filo, 5.0)
-	Trazo.arco(self, centro, r, a - 0.20, a + 0.20, tinta, 2.0)
+	Trazo.arco(self, centro, r, a - 0.20, a + 0.20, filo, 7.0)
+	Trazo.arco(self, centro, r, a - 0.20, a + 0.20, tinta, 3.0)
 	for lado: float in [-0.20, 0.20]:
 		var e := Vector2.from_angle(a + lado)
-		draw_line(centro + e * (r - 6.0), centro + e * (r + 1.0), tinta, 2.0)
-	var punta := centro + d * (r + 17.0)
+		draw_line(centro + e * (r - 9.0), centro + e * (r + 1.0), tinta, 3.0)
+	var punta := centro + d * (r + 24.0)
 	var n := d.orthogonal()
-	Trazo.lamina(self, PackedVector2Array([punta + d * 4.0, punta - d * 15.0 + n * 11.0, punta - d * 15.0 - n * 11.0]), filo)
-	Trazo.lamina(self, PackedVector2Array([punta, punta - d * 12.0 + n * 8.0, punta - d * 12.0 - n * 8.0]), tinta)
+	Trazo.lamina(self, PackedVector2Array([punta + d * 5.0, punta - d * 21.0 + n * 16.0, punta - d * 21.0 - n * 16.0]), filo)
+	Trazo.lamina(self, PackedVector2Array([punta, punta - d * 18.0 + n * 12.0, punta - d * 18.0 - n * 12.0]), tinta)
 	var letra := "%d m" % roundi(op.guia.largo / 25.0)
-	var sitio := centro + d * (r - 24.0) + Vector2(-50, 6)
-	draw_string_outline(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 15, 5, filo)
-	draw_string(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 15, tinta)
+	var sitio := centro + d * (r + 46.0) + Vector2(-50, 7)
+	draw_string_outline(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 19, 6, filo)
+	draw_string(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 19, tinta)
 
 # --- Amenazas fuera de la vista ---
 

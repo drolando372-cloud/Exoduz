@@ -40,14 +40,14 @@ func avanzar(delta: float) -> void:
 					c.t = 1.2
 					op.sonido("rugido", -2.0)
 					# La embestida siempre se ve venir, incluso a oscuras.
-					op.atmosfera.destello(c.p, 330.0, Color(0.62, 0.16, 1.0, 0.60), 1.2, 0.95)
+					op.atmosfera.destello(c.p, 330.0, Color(0.55, 0.20, 1.0, 0.42), 1.2, 0.95)
 			"anuncia":
 				c.g = lerp_angle(c.g, hacia.angle(), minf(1.0, 5.0 * delta))
 				if c.t <= 0.0:
 					c.fase = "embiste"
 					c.t = 0.95
 					c.d = Vector2.from_angle(c.g)
-					op.atmosfera.destello(c.p, 420.0, Color(1.0, 0.10, 0.34, 0.62), 0.7, 0.95)
+					op.atmosfera.destello(c.p, 420.0, Color(1.0, 0.12, 0.34, 0.38), 0.7, 0.95)
 			"embiste":
 				c.p += c.d * 640.0 * delta
 				if op.arrollar(c.p, 78.0):
@@ -120,8 +120,8 @@ func _draw() -> void:
 		draw_set_transform(c.p, c.g, Vector2.ONE)
 		var tinte := Color.WHITE.lerp(Color(1.3, 0.85, 1.1), c.luz)
 		if c.fase == "anuncia":
-			tinte = tinte.lerp(Color(1.05, 0.62, 1.55), 0.45 + 0.35 * sin(c.t * 22.0))
+			tinte = tinte.lerp(Color(0.92, 0.70, 1.28), 0.5 + 0.3 * sin(c.t * 22.0))
 		elif c.fase == "embiste":
-			tinte = Color(1.5, 0.62, 0.92)
+			tinte = Color(1.18, 0.76, 0.86)
 		draw_texture_rect_region(_tex, Rect2(-lado * 0.5, lado), trozo, tinte)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
