@@ -97,6 +97,11 @@ var peor_delta := 0.0
 var atajo := 0.0
 var logica := 0.0
 var luces_ms := 0.0
+# Lo que tarda el teléfono en preparar el cuadro y cuántas órdenes de dibujo recibe.
+var medidos: Array[Viewport] = []
+var proceso_ms := 0.0
+var envio_ms := 0.0
+var ordenes := 0.0
 var dano_total := 0.0
 var invulnerable := false
 
@@ -151,6 +156,9 @@ func _ready() -> void:
 	rendimiento.op = self
 	rendimiento.activo = not OS.get_cmdline_user_args().has("--prueba") or OS.get_cmdline_user_args().has("--medir")
 	add_child(rendimiento)
+	medidos = [get_tree().root, atmosfera.escena, atmosfera.luz, atmosfera.vision]
+	for marco in medidos:
+		RenderingServer.viewport_set_measure_render_time(marco.get_viewport_rid(), true)
 	principal.sonido.elegir_motor(tanque.v.motor)
 	if mundo.muestra:
 		tablero.radio("Control a %s: el peaje no responde. Selle las dos grietas y busque el puesto de control." % tanque.v.nombre)
@@ -344,6 +352,11 @@ func _process(delta: float) -> void:
 	cuadros += 1
 	suma_delta += delta
 	peor_delta = maxf(peor_delta, delta)
+	proceso_ms += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	ordenes += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	envio_ms += RenderingServer.get_frame_setup_time_cpu()
+	for marco: Viewport in medidos:
+		envio_ms += RenderingServer.viewport_get_measured_render_time_cpu(marco.get_viewport_rid())
 	delta = minf(delta, 0.05)
 	tiempo += delta
 	for grupo: Node in [humo, fuego, restos]:
@@ -1161,7 +1174,7 @@ func _mostrar(titulo: String, texto: String, opciones: Array, extra: Control = n
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 
 func resumen() -> String:
-	return "Calidad %s%s · Tiempo %d:%02d · Abatidos %d · Colosos %d\nMarea máxima %d · FPS medio %d · peor cuadro %d ms · lógica %.1f ms · visión %.1f ms" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else "", int(tiempo) / 60, int(tiempo) % 60, bajas, grandes, pico_marea, roundi(cuadros / maxf(suma_delta, 0.01)), roundi(peor_delta * 1000.0), logica / maxi(cuadros, 1), luces_ms / maxi(cuadros, 1)]
+	return "Calidad %s%s · Tiempo %d:%02d · Abatidos %d · Colosos %d\nMarea máxima %d · FPS medio %d · peor cuadro %d ms · lógica %.1f ms · visión %.1f ms\nProceso %.1f ms · envío %.1f ms · órdenes %d" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else "", int(tiempo) / 60, int(tiempo) % 60, bajas, grandes, pico_marea, roundi(cuadros / maxf(suma_delta, 0.01)), roundi(peor_delta * 1000.0), logica / maxi(cuadros, 1), luces_ms / maxi(cuadros, 1), proceso_ms / maxi(cuadros, 1), envio_ms / maxi(cuadros, 1), int(ordenes / maxi(cuadros, 1))]
 
 func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	terminado = true
