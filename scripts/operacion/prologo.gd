@@ -73,9 +73,11 @@ func _guion() -> void:
 
 	# La columna destruida y el silencio.
 	await hasta_x(4450.0)
+	await mirar(Vector2(4660.0, 1650.0), Color(0.56, 0.60, 0.58, 0.26), 1500.0, 0.66)
+	await habla("Esta era la columna. Lo mejor que tenía el ejército, y no duró una mañana.")
+	await volver()
 	op.escena = true
 	op.mandos.soltar()
-	await habla("Esta era la columna. Lo mejor que tenía el ejército, y no duró una mañana.")
 	await habla("Pare aquí y apague el motor un momento. Necesito que los oiga.")
 	op.apagar_motor(true)
 	var norte := Vector2(op.tanque.position.x + 260.0, 760.0)

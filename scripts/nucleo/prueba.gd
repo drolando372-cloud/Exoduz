@@ -3,6 +3,7 @@
 # --rapido solo dibuja las capturas: una misión entera en un par de minutos.
 # --guardado comprueba que las partidas viejas se conviertan bien.
 # --escuadra repite la misión con el BRDM-1 al lado, le da órdenes y cambia de vehículo.
+# --saltar toca dos veces cada diálogo ya oído; pide una partida que ya haya jugado la misión.
 # --vistazo repasa los menús; --mision=nombre juega esa misión de principio a fin.
 extends Node
 
@@ -286,6 +287,9 @@ func _process(delta: float) -> void:
 	if dicho != _dicho and op.tablero._radio.visible_ratio >= 1.0:
 		_dicho = dicho
 		_capturar("dice")
+	if _hay("--saltar") and op.tablero._oido and op.tablero._resto > 0.35:
+		for i in 2:
+			_dedo(op.tablero._placa.get_global_rect().get_center())
 	if op.tiempo > _proxima:
 		_proxima = op.tiempo + 12.0
 		var jefe: Dictionary = m.jefe()

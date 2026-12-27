@@ -73,8 +73,10 @@ void fragment() {
 	vec3 vivo = base * (ambiente + l);
 	float cerca = min(distance(mundo, vehiculos[0]), min(distance(mundo, vehiculos[1]), distance(mundo, vehiculos[2])));
 	float lejos = smoothstep(300.0, 1300.0, cerca);
-	float densa = espesor * (0.14 + 0.50 * jirones + 0.58 * bancos * (0.40 + 0.60 * jirones)) * mix(0.42, 1.14, lejos);
-	densa = clamp(densa * (1.0 - m.g * 0.80), 0.0, 0.88);
+	float densa = espesor * (0.20 + 0.58 * jirones + 0.62 * bancos * (0.40 + 0.60 * jirones)) * mix(0.48, 1.22, lejos);
+	densa = clamp(densa * (1.0 - m.g * 0.80), 0.0, 0.92);
+	// Donde llega una lámpara la niebla se abre: la luz manda sobre lo que se distingue.
+	densa *= 1.0 - 0.42 * smoothstep(0.35, 1.05, dot(l, vec3(0.33)));
 	// La luz se queda en la niebla: el haz del reflector se ve como un cuerpo.
 	vec3 aire = vec3(0.56, 0.62, 0.64) * (ambiente * 1.35 + min(l, vec3(1.1)) * 0.56);
 	// Cerca de la grieta la niebla se aparta: el verde no se lava en blanco.
