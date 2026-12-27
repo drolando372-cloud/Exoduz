@@ -123,8 +123,8 @@ func preparar() -> void:
 		if o.tipo == "estacion":
 			_foco(o.p, 560.0, Color(0.14, 0.72, 1.0), 0.85, 0.8, "estacion", o)
 		elif o.tipo == "grieta":
-			_foco(o.p, 980.0, Color(0.30, 0.05, 0.90), 0.52, 0.0, "grieta", o)
-			_foco(o.p, 460.0, Color(1.0, 0.03, 0.09), 0.62, 0.35, "grieta", o)
+			_foco(o.p, 980.0, Color(0.30, 0.04, 0.95), 0.34, 0.0, "grieta", o)
+			_foco(o.p, 460.0, Color(1.0, 0.02, 0.05), 0.52, 0.35, "grieta", o)
 	_meta = rayos(op.tanque.position, alcance, true)
 	_muro = _meta.duplicate()
 	revelar(op.tanque.position, 700.0)
@@ -421,6 +421,7 @@ func avanzar(delta: float) -> void:
 	_tinta.set_shader_parameter("tiempo", op.tiempo)
 	_tinta.set_shader_parameter("tanque", t.position)
 	_tinta.set_shader_parameter("espesor", op.espesor)
+	_tinta.set_shader_parameter("brillo", 1.22 if op.principal.datos.luz == 1 else 1.0)
 	_tinta.set_shader_parameter("ambiente", Vector3(0.58, 0.64, 0.66) if op.principal.datos.luz == 1 else Vector3(0.34, 0.385, 0.405))
 
 # La bruma vuelve a cerrarse poco a poco sobre lo que se apartó.

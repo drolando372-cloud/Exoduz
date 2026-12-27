@@ -18,6 +18,7 @@ uniform float tiempo;
 uniform vec2 tanque;
 // Cuánta niebla hay ahora: sube antes de cada oleada.
 uniform float espesor = 1.0;
+uniform float brillo = 1.0;
 
 void fragment() {
 	vec2 mundo = camara + (UV - 0.5) * pantalla / zoom;
@@ -68,7 +69,7 @@ void fragment() {
 	}
 	// Corrección común: menos color, algo de contraste, bordes caídos y grano contra las bandas.
 	float luma = dot(color, vec3(0.3, 0.59, 0.11));
-	color = mix(vec3(luma), color, 0.90);
+	color = mix(vec3(luma), color, 0.90) * brillo;
 	// Hombro suave: el fuego conserva su color en vez de quemarse en blanco.
 	float tope = max(max(color.r, color.g), max(color.b, 0.001));
 	float nuevo = min(tope, 0.55) + 0.45 * (1.0 - exp(-max(tope - 0.55, 0.0) / 0.70));

@@ -30,7 +30,6 @@ jobs:
           correr z 1600x720 "--zona --vistazo --calidad=2"
           correr n1 960x432 "--zona --calidad=0"
           correr n2 960x432 "--zona --m4 --calidad=0"
-          correr n3 960x432 "--zona --calidad=0"
       - name: Publicar capturas
         if: always()
         run: |

@@ -613,8 +613,11 @@ func _objeto(o: Dictionary) -> void:
 	var tipo: String = o.tipo
 	var t: Vector2 = o.t
 	if tipo == "grieta":
-		# Respira: es carne, no luz.
-		_imagen(Datos.arte("grieta" if o.vivo else "grieta_sellada"), o.p, o.g, t * (1.0 + 0.016 * sin(_tiempo * 1.9)) if o.vivo else t)
+		if o.vivo:
+			# Suelo quemado alrededor: el rojo resalta también sobre concreto claro.
+			_imagen(Datos.arte("luz"), o.p, o.g, t * 1.55, Color(0, 0, 0, 0.92))
+		# Respira: es carne; su brillo va aparte, en brillos.gd.
+		_imagen(Datos.arte("grieta" if o.vivo else "grieta_sellada"), o.p, o.g, t * (1.0 + 0.016 * sin(_tiempo * 1.9)) if o.vivo else t, Color(0.62, 0.50, 0.50) if o.vivo else Color.WHITE)
 		return
 	if not o.vivo:
 		_resto(o)

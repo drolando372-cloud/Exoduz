@@ -987,14 +987,14 @@ func _dibujar_avisos() -> void:
 	if mandos.marcando:
 		_mira_artilleria(tanque.position + mandos.marca)
 
-func _raya(a: Vector2, b: Vector2, color: Color, ancho: float = 3.6) -> void:
+func _raya(a: Vector2, b: Vector2, color: Color, ancho: float = 5.0) -> void:
 	# Filo oscuro debajo: se lee igual sobre barro, luz o sangre.
-	avisos.draw_line(a, b, Color(0.02, 0.03, 0.03, color.a * 0.7), ancho + 3.6)
+	avisos.draw_line(a, b, Color(0.02, 0.03, 0.03, color.a * 0.7), ancho + 5.0)
 	avisos.draw_line(a, b, color, ancho)
 
-func _arco(p: Vector2, r: float, a: float, b: float, color: Color, ancho: float = 3.6) -> void:
+func _arco(p: Vector2, r: float, a: float, b: float, color: Color, ancho: float = 5.0) -> void:
 	var pasos := maxi(4, int(absf(b - a) * 9.0))
-	avisos.draw_arc(p, r, a, b, pasos, Color(0.02, 0.03, 0.03, color.a * 0.7), ancho + 3.6)
+	avisos.draw_arc(p, r, a, b, pasos, Color(0.02, 0.03, 0.03, color.a * 0.7), ancho + 5.0)
 	avisos.draw_arc(p, r, a, b, pasos, color, ancho)
 
 # Zona de la salva: aro partido, puntas que giran hacia dentro y la distancia.
@@ -1081,28 +1081,28 @@ func _dibujar_mira() -> void:
 				avisos.draw_arc(donde, radio + 13.0, -PI / 2.0 + i * TAU / 20.0 + 0.04, -PI / 2.0 + (i + 1) * TAU / 20.0 - 0.04, 4, Color(Estilo.SODIO, alfa), 6.0)
 	if tanque.v.nacion == "Rusia":
 		# Visor soviético: galón central y marcas de deriva a los lados.
-		_raya(donde + Vector2(-17, 20), donde, color, 4.4)
-		_raya(donde + Vector2(17, 20), donde, color, 4.4)
+		_raya(donde + Vector2(-24, 28), donde, color, 6.0)
+		_raya(donde + Vector2(24, 28), donde, color, 6.0)
 		for lado: float in [-1.0, 1.0]:
 			for i in 3:
-				var x := lado * (30.0 + i * 15.0)
-				_raya(donde + Vector2(x, 0), donde + Vector2(x, 13.0 if i == 1 else 8.0), tenue, 3.0)
+				var x := lado * (40.0 + i * 17.0)
+				_raya(donde + Vector2(x, 0), donde + Vector2(x, 20.0 if i == 1 else 11.0), tenue, 4.0)
 	else:
 		# Visor estadounidense: cruz abierta con escala de caída.
 		for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP]:
-			_raya(donde + d * 14.0, donde + d * 42.0, color, 3.8)
-		_raya(donde + Vector2(0, 14), donde + Vector2(0, 58), color, 3.8)
+			_raya(donde + d * 18.0, donde + d * 54.0, color, 5.0)
+		_raya(donde + Vector2(0, 18), donde + Vector2(0, 74), color, 5.0)
 		for i in 3:
-			var y := 24.0 + i * 14.0
-			_raya(donde + Vector2(-11.0 + i * 3.0, y), donde + Vector2(11.0 - i * 3.0, y), tenue, 3.0)
-		avisos.draw_circle(donde, 3.4, color)
-	var k := 8.0
+			var y := 32.0 + i * 18.0
+			_raya(donde + Vector2(-15.0 + i * 4.0, y), donde + Vector2(15.0 - i * 4.0, y), tenue, 4.0)
+		avisos.draw_circle(donde, 5.0, color)
+	var k := 12.0
 	if not alineada:
 		var rombo := PackedVector2Array([real + Vector2(0, -k), real + Vector2(k, 0), real + Vector2(0, k), real + Vector2(-k, 0), real + Vector2(0, -k)])
-		avisos.draw_polyline(rombo, Color(0.02, 0.03, 0.03, alfa * 0.7), 7.0)
-		avisos.draw_polyline(rombo, Color(Estilo.SODIO, alfa), 3.4)
+		avisos.draw_polyline(rombo, Color(0.02, 0.03, 0.03, alfa * 0.7), 9.5)
+		avisos.draw_polyline(rombo, Color(Estilo.SODIO, alfa), 4.6)
 	elif lista and activa:
-		avisos.draw_circle(donde, 5.0, Color(Estilo.SODIO, alfa))
+		avisos.draw_circle(donde, 7.0, Color(Estilo.SODIO, alfa))
 	if activa:
 		_letrero(donde + Vector2(0, radio + 40.0), "%d m" % roundi(lejos / 25.0), tenue)
 
