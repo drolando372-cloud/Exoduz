@@ -224,8 +224,8 @@ func _despertar() -> void:
 	for grieta: Dictionary in op.grietas(0):
 		if not grieta.has("guardia") and tanque.distance_to(grieta.p) < 1000.0:
 			grieta["guardia"] = true
-			_encolar(grieta.p, 260 if grieta.grupo == 1 else 420, 0.0, 0.0, grieta.p.x > 5000.0)
-			_encolar(grieta.p, 160, 9.0, 1.0)
+			_encolar(grieta.p, 200 if grieta.grupo == 1 else 420, 0.0, 0.0, grieta.p.x > 5000.0)
+			_encolar(grieta.p, 120 if grieta.grupo == 1 else 200, 9.0, 1.0)
 			op.sonido("aullido", -2.0, 1.15)
 			op.tablero.alertar(grieta.p)
 	for i in op.mundo.nidos.size():

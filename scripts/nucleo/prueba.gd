@@ -189,7 +189,10 @@ func _process(delta: float) -> void:
 		mando = meta.orthogonal().normalized() * 0.8
 	op.mandos.mover = mando
 	var blanco: Vector2 = op.marea.cercana(t.position + t.mira() * 260.0, 420.0)
-	if op.fase == 0 and meta.length() < 900.0:
+	if _rodeo > 0.0:
+		# Trabado: abre paso a cañonazos hacia el objetivo.
+		blanco = t.position + meta.normalized() * 260.0
+	elif op.fase == 0 and meta.length() < 620.0 and (blanco == Vector2.INF or blanco.distance_to(t.position) > 210.0):
 		blanco = op.meta()
 	elif not op.colosos.lista.is_empty():
 		blanco = op.colosos.lista[0].p

@@ -400,7 +400,7 @@ func _mover_tanque(delta: float) -> void:
 		if choque > 95.0:
 			sacudida = maxf(sacudida, 7.0)
 			sonido("golpe")
-		tanque.marcha *= exp(-9.0 * frontal * frontal * delta)
+		tanque.marcha *= exp(-2.4 * frontal * frontal * frontal * delta)
 	var esfuerzo: float = absf(tanque.marcha) / float(tanque.v.velocidad)
 	principal.sonido.motor(tanque.revoluciones())
 	# El motor marca un mínimo; lo que suena por encima se va apagando.
