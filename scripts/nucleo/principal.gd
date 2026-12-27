@@ -9,6 +9,8 @@ const Prueba := preload("res://scripts/nucleo/prueba.gd")
 var datos: Dictionary
 var sonido: Node
 var actual: Node
+# Vacío: Autopista Norte. Con nombre: zona de muestra.
+var zona := ""
 
 func _ready() -> void:
 	datos = Guardado.cargar()
@@ -33,6 +35,7 @@ func menu() -> void:
 	sonido.motor(-1.0)
 	_cambiar(Menu.new())
 
-func desplegar() -> void:
+func desplegar(cual: String = "") -> void:
+	zona = cual
 	Calidad.aplicar(datos)
 	_cambiar(Operacion.new())

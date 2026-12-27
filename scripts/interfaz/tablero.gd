@@ -5,6 +5,8 @@ const Mapa := preload("res://scripts/interfaz/mapa.gd")
 var op: Node
 var _x := 240.0
 var _radio: Label
+var _placa: PanelContainer
+var _retrato: TextureRect
 var _objetivo: Label
 var _resto := 0.0
 var _alerta := 0.0
@@ -18,22 +20,35 @@ func _ready() -> void:
 	_x = Mapa.margen(self) + Mapa.LADO + 20.0
 	_objetivo.position = Vector2(_x, 66)
 	add_child(_objetivo)
-	_radio = Estilo.texto("", 24, Color("b9d3c4"))
-	_radio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_placa = PanelContainer.new()
+	var caja := Estilo.caja(Color(0.03, 0.04, 0.04, 0.78), Color(Estilo.GRIS, 0.35), 1)
+	caja.set_content_margin_all(7)
+	_placa.add_theme_stylebox_override("panel", caja)
+	_placa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_placa)
+	_placa.anchor_left = 0.25
+	_placa.anchor_right = 0.73
+	_placa.anchor_top = 1.0
+	_placa.anchor_bottom = 1.0
+	_placa.offset_top = -122.0
+	_placa.offset_bottom = -32.0
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 14)
+	_placa.add_child(fila)
+	_retrato = TextureRect.new()
+	_retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_retrato.custom_minimum_size = Vector2(76, 76)
+	fila.add_child(_retrato)
+	_radio = Estilo.texto("", 22, Color("b9d3c4"))
 	_radio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var placa := Estilo.caja(Color(0.03, 0.04, 0.04, 0.72), Color(Estilo.GRIS, 0.35), 1)
-	placa.set_content_margin_all(10)
-	_radio.add_theme_stylebox_override("normal", placa)
+	_radio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_radio.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_radio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	add_child(_radio)
-	_radio.anchor_left = 0.24
-	_radio.anchor_right = 0.76
-	_radio.anchor_top = 1.0
-	_radio.anchor_bottom = 1.0
-	_radio.offset_top = -112.0
-	_radio.offset_bottom = -34.0
+	fila.add_child(_radio)
 
-func radio(mensaje: String) -> void:
+func radio(mensaje: String, quien: String = "control") -> void:
+	_retrato.texture = Datos.arte("retrato_" + quien)
 	_radio.text = mensaje
 	_radio.visible_ratio = 0.0
 	_resto = 3.0 + mensaje.length() * 0.055
@@ -46,7 +61,7 @@ func _process(delta: float) -> void:
 	_alerta -= delta
 	_resto -= delta
 	_radio.visible_ratio = minf(1.0, _radio.visible_ratio + delta * 1.4)
-	_radio.modulate.a = clampf(_resto, 0.0, 1.0)
+	_placa.modulate.a = clampf(_resto, 0.0, 1.0)
 	_objetivo.text = op.objetivo()
 	_seguir_amenazas(delta)
 	queue_redraw()

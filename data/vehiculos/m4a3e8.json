@@ -39,5 +39,6 @@
  "mg_cinta": 140,
  "mg_recarga": 3.4,
  "freno": 270,
- "inercia_giro": 4.2
+ "inercia_giro": 4.2,
+ "tarjeta": "tarjeta_m4"
 }

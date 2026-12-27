@@ -39,5 +39,6 @@
  "mg_cinta": 110,
  "mg_recarga": 3.6,
  "freno": 250,
- "inercia_giro": 3.6
+ "inercia_giro": 3.6,
+ "tarjeta": "tarjeta_t34"
 }

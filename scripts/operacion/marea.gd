@@ -137,7 +137,7 @@ func activas() -> int:
 			total += vivos[g]
 	return total
 
-func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, alcance: float, vista: Rect2) -> void:
+func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, alcance: float, vista: Rect2, rutas: RefCounted) -> void:
 	cuadro += 1
 	reloj += delta
 	var i := 0
@@ -152,6 +152,7 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 	origen = objetivo - Vector2.ONE * CELDA * LADO * 0.5
 	var cerca := vista.grow(60.0)
 	var fase := cuadro % 3
+	var ro: Vector2 = rutas.origen
 	# La animación depende del tiempo, no de los cuadros por segundo.
 	var paso := int(reloj * 14.0)
 	var dibujados := 0
@@ -191,6 +192,8 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 				espera[k] = randf_range(0.2, 0.65)
 				vel[k] = Vector2.ZERO
 			else:
+				if lejos > 90.0:
+					dir = rutas.rumbo(p, dir)
 				var tiron := 0.8 + 0.4 * vaiven[(paso + k * 7) & 31]
 				if m == RODEA and lejos > 230.0:
 					var ruta := meta[g] - p
@@ -219,7 +222,12 @@ func avanzar(delta: float, objetivo: Vector2, rapidez: float, faros: Vector2, al
 				# El cuerpo gira poco a poco: así se ven las curvas.
 				var mira := cara[k].lerp(dir, 0.3)
 				cara[k] = mira.normalized() if mira.length_squared() > 0.01 else dir
-		p += vel[k] * delta
+		var sigue_en: Vector2 = p + vel[k] * delta
+		var antes_x := int((p.x - ro.x) / 50.0)
+		var antes_y := int((p.y - ro.y) / 50.0)
+		if int((sigue_en.x - ro.x) / 50.0) != antes_x or int((sigue_en.y - ro.y) / 50.0) != antes_y:
+			sigue_en = rutas.deslizar(p, sigue_en)
+		p = sigue_en
 		pos[k] = p
 		var q := p - origen
 		var gx := int(q.x / CELDA)
@@ -324,6 +332,35 @@ func cercana(donde: Vector2, radio: float) -> Vector2:
 					mejor = pos[k]
 				k = sigue[k]
 	return mejor
+
+# Dirección donde se amontonan más criaturas, con preferencia por la que ya mira el cañón.
+func sector(donde: Vector2, radio: float, mira: Vector2) -> Vector2:
+	var peso := PackedFloat32Array()
+	var lejos := PackedFloat32Array()
+	peso.resize(16)
+	lejos.resize(16)
+	var salto := maxi(1, cantidad / 700)
+	for k in range(0, cantidad, salto):
+		if vida[k] <= 0.0:
+			continue
+		var h := pos[k] - donde
+		var d := h.length()
+		if d < radio:
+			var i := posmod(roundi(h.angle() / TAU * 16.0), 16)
+			var w := 2.0 if d < 240.0 else 1.0
+			peso[i] += w
+			lejos[i] += d * w
+	var mejor := -1
+	var nota := 0.0
+	for i in 16:
+		var suma := peso[i] + 0.5 * (peso[(i + 1) % 16] + peso[(i + 15) % 16])
+		suma *= 0.62 + 0.38 * mira.dot(Vector2.from_angle(i * TAU / 16.0))
+		if peso[i] > 0.0 and suma > nota:
+			nota = suma
+			mejor = i
+	if mejor < 0:
+		return Vector2.INF
+	return donde + Vector2.from_angle(mejor * TAU / 16.0) * lejos[mejor] / peso[mejor]
 
 # Deja un cadáver; con empuje sale volando antes de quedar en el suelo.
 func dejar_cuerpo(c: Vector4, empuje: Vector2) -> void:

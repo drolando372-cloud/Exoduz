@@ -116,15 +116,14 @@ func preparar() -> void:
 	_tinta.set_shader_parameter("memoria", memoria)
 	_tinta.set_shader_parameter("zona_origen", zona.position)
 	_tinta.set_shader_parameter("zona_tamano", Vector2(columnas, filas) * CELDA)
-	for clave: String in ["puesto_1", "puesto_2"]:
-		_foco(op._punto(clave), 900.0, Color(1.0, 0.70, 0.36), 0.62, 1.0, clave)
-	_foco(op._punto("generador"), 1050.0, Color(1.0, 0.66, 0.34), 0.0, 0.0, "generador")
+	for l: Array in op.mundo.luces():
+		_foco(l[0], l[1], l[2], l[3], l[4], l[5])
 	for o: Dictionary in op.mundo.objetos:
 		if o.tipo == "estacion":
 			_foco(o.p, 520.0, Color(0.55, 0.80, 1.0), 0.55, 0.8, "estacion", o)
 		elif o.tipo == "grieta":
 			_foco(o.p, 700.0, Color(0.36, 0.86, 0.62), 0.6, 0.0, "grieta", o)
-	_meta = rayos(op.tanque.position, alcance)
+	_meta = rayos(op.tanque.position, alcance, true)
 	_muro = _meta.duplicate()
 	revelar(op.tanque.position, 700.0)
 
@@ -153,11 +152,11 @@ func encuadrar(centro: Vector2, zoom: float) -> void:
 
 # Distancia libre en cada dirección. Solo tapan las caras traseras de los objetos,
 # así se ve entero el contenedor y la sombra empieza detrás.
-func rayos(desde: Vector2, lejos: float) -> PackedFloat32Array:
+func rayos(desde: Vector2, lejos: float, inclina: bool = false) -> PackedFloat32Array:
 	var libre := PackedFloat32Array()
 	libre.resize(RAYOS)
 	libre.fill(lejos)
-	var tramos: PackedVector2Array = op.mundo.tapias(desde, lejos)
+	var tramos: PackedVector2Array = op.mundo.tapias(desde, lejos, inclina)
 	for i in range(0, tramos.size(), 2):
 		var a := tramos[i] - desde
 		var b := tramos[i + 1] - desde
@@ -192,6 +191,11 @@ func ve(p: Vector2) -> bool:
 		if f.ve > 0.4 and p.distance_squared_to(f.p) < f.r * f.r * 0.3:
 			return true
 	return false
+
+# Línea recta despejada desde el tanque, sin importar la luz.
+func sin_muros(p: Vector2) -> bool:
+	var h: Vector2 = p - op.tanque.position
+	return h.length() < _meta[posmod(roundi(h.angle() / PASO), RAYOS)] - 20.0
 
 # 0: no hay línea de vista. 1: podría verte. 2: tu faro le da de lleno.
 func alumbra(p: Vector2) -> int:
@@ -294,6 +298,13 @@ func _recortar(p: Vector2, r: float) -> Dictionary:
 		indices.append_array(PackedInt32Array([0, n + 1, (n + 1) % (RAYOS / 2) + 1]))
 	return {"p": puntos, "u": uvs, "i": indices}
 
+# Cae una torre: su reflector se apaga para siempre.
+func apagar(donde: Vector2) -> void:
+	for f in focos:
+		if f.clave == "farola" and f.p.distance_to(donde) < 160.0:
+			f.base = 0.0
+			f.ve = 0.0
+
 # Algo se rompió: las luces cercanas vuelven a calcular sus sombras.
 func cambio(donde: Vector2) -> void:
 	for f in focos:
@@ -347,7 +358,9 @@ func _alumbrar(delta: float) -> void:
 				f.e = move_toward(f.e, (0.72 + 0.06 * sin(t * 21.0)) if encendido else 0.0, delta * 1.5)
 				f.ve = 1.0 if encendido else 0.0
 			_:
-				f.e = f.base * (0.96 + 0.04 * sin(t * 17.0 + f.p.x))
+				# Algún reflector falla de vez en cuando.
+				var falla := 0.35 if f.clave == "farola" and sin(t * 1.7 + f.p.x) > 0.93 and fmod(t * 13.0, 1.0) > 0.5 else 1.0
+				f.e = f.base * falla * (0.96 + 0.04 * sin(t * 17.0 + f.p.x))
 		if not f.hecha and Calidad.v("sombras") >= 1.0 and _visible(f):
 			f.hecha = true
 			f.malla = _recortar(f.p, f.r)
@@ -367,7 +380,7 @@ func avanzar(delta: float) -> void:
 	if _reloj <= 0.0:
 		_reloj = Calidad.v("tic")
 		_turno += 1
-		_meta = rayos(t.position, alcance)
+		_meta = rayos(t.position, alcance, true)
 		_recordar(t.position)
 		_disipar(t.position)
 		if _turno % 2 == 0:

@@ -112,9 +112,12 @@ func _elegir() -> void:
 	var volver := Estilo.boton("Volver", _volver)
 	volver.custom_minimum_size.x = 220
 	pie.add_child(volver)
-	var salir := Estilo.boton("DESPLEGAR EN LA AUTOPISTA NORTE", principal.desplegar, true)
+	var salir := Estilo.boton("AUTOPISTA NORTE", principal.desplegar.bind(""), true)
 	salir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pie.add_child(salir)
+	var peaje := Estilo.boton("ZONA DE MUESTRA: EL PEAJE", principal.desplegar.bind("peaje"), true)
+	peaje.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pie.add_child(peaje)
 
 func _volver() -> void:
 	_fondo.self_modulate = Color.WHITE
@@ -141,27 +144,18 @@ func _ficha(fila: Container, v: Dictionary, indice: int) -> void:
 	ficha.add_child(columna)
 	columna.add_child(Estilo.texto("%s · %s · Tier I" % [v.nacion, v.clase], 20, Estilo.GRIS))
 	columna.add_child(Estilo.texto(v.nombre, 32, Estilo.SODIO if elegido else Estilo.HUESO))
-	var vista := Control.new()
+	var vista := TextureRect.new()
+	vista.texture = load("res://arte/%s.jpg" % v.tarjeta)
+	vista.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vista.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	vista.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vista.custom_minimum_size.y = 170
-	vista.clip_contents = true
+	vista.custom_minimum_size.y = 210
 	vista.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vista.draw.connect(_dibujar_tanque.bind(vista, v))
+	if not elegido:
+		vista.modulate = Color(0.55, 0.55, 0.55)
 	columna.add_child(vista)
 	columna.add_child(Estilo.texto("Cañón %s · recarga %.1f s" % [v.calibre, v.recarga], 21))
 	columna.add_child(Estilo.texto("Integridad %d · velocidad %d · visión %d" % [int(v.integridad), int(v.velocidad), int(v.vision)], 21))
 	var detalle := Estilo.texto(v.texto, 19, Estilo.GRIS)
 	detalle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	columna.add_child(detalle)
-
-func _dibujar_tanque(vista: Control, v: Dictionary) -> void:
-	var casco := Datos.arte(v.casco)
-	var torreta := Datos.arte(v.torreta)
-	var escala := minf(vista.size.y / 270.0, vista.size.x / 640.0)
-	var centro := vista.size * 0.5 - Vector2(40, 0) * escala
-	vista.draw_set_transform(centro, 0.0, Vector2.ONE * escala)
-	vista.draw_texture(casco, -casco.get_size() * 0.5)
-	var anillo := Vector2(v.anillo[0], v.anillo[1])
-	var pivote := Vector2(v.pivote[0], v.pivote[1])
-	vista.draw_set_transform(centro + anillo * escala, 0.0, Vector2.ONE * escala * 0.9)
-	vista.draw_texture(torreta, -torreta.get_size() * 0.5 - pivote)

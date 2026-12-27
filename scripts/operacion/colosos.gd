@@ -32,9 +32,10 @@ func avanzar(delta: float) -> void:
 		c.paso += delta * (13.0 if c.fase == "embiste" else 6.5)
 		match c.fase:
 			"acecha":
-				c.p += hacia.normalized() * 88.0 * delta * (0.6 + 0.6 * absf(sin(c.paso * 0.5)))
-				c.g = lerp_angle(c.g, hacia.angle(), minf(1.0, 3.0 * delta))
-				if c.t <= 0.0 and lejos < 620.0:
+				var por: Vector2 = op.mundo.rutas.rumbo(c.p, hacia.normalized())
+				c.p = op.mundo.rutas.deslizar(c.p, c.p + por * 88.0 * delta * (0.6 + 0.6 * absf(sin(c.paso * 0.5))))
+				c.g = lerp_angle(c.g, por.angle(), minf(1.0, 3.0 * delta))
+				if c.t <= 0.0 and lejos < 620.0 and op.atmosfera.sin_muros(c.p):
 					c.fase = "anuncia"
 					c.t = 1.2
 					op.sonido("rugido", -2.0)
@@ -48,6 +49,11 @@ func avanzar(delta: float) -> void:
 					c.d = Vector2.from_angle(c.g)
 			"embiste":
 				c.p += c.d * 640.0 * delta
+				if op.arrollar(c.p, 78.0):
+					# Se estrella contra algo que no cede: queda aturdido.
+					c.p -= c.d * 26.0
+					c.fase = "acecha"
+					c.t = 4.5
 				if c.t <= 0.0:
 					c.fase = "acecha"
 					c.t = randf_range(3.0, 4.5)

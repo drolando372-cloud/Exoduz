@@ -1,7 +1,16 @@
 # Piloto automático para comprobar el juego sin manos: godot -- --prueba
 extends Node
 
+const Rutas := preload("res://scripts/operacion/rutas.gd")
+
+class Ciego:
+	extends Node
+	func sin_muros(_p: Vector2) -> bool:
+		return false
+
 var principal: Node
+var _camino: RefCounted
+var _ciego := Ciego.new()
 var _t := 0.0
 var _foto := 0
 var _proxima := 0.0
@@ -25,13 +34,16 @@ func _guion() -> void:
 		if dato.begins_with("--calidad="):
 			principal.datos.calidad = int(dato.trim_prefix("--calidad="))
 	principal.datos.vehiculo = 1 if OS.get_cmdline_user_args().has("--m4") else 0
-	principal.desplegar()
+	principal.desplegar("peaje" if OS.get_cmdline_user_args().has("--zona") else "")
 	Engine.max_fps = 0
 	principal.actual.invulnerable = OS.get_cmdline_user_args().has("--recorrido")
 	if OS.get_cmdline_user_args().has("--vistazo"):
 		set_process(false)
 		principal.actual.invulnerable = true
-		_vistazo(principal.actual)
+		if principal.zona != "":
+			_vistazo_zona(principal.actual)
+		else:
+			_vistazo(principal.actual)
 
 func _espera(segundos: float) -> void:
 	await get_tree().create_timer(segundos).timeout
@@ -61,6 +73,44 @@ func _soltar_horda(op: Node, centro: Vector2, cuantas: int, ancho: float) -> voi
 	var g: int = op.marea.nueva_manada(op.marea.ATACA, op.tanque.position, 1.0)
 	for i in cuantas:
 		op.marea.nacer(centro + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * ancho, 20.0, g)
+
+# Vistas de la zona del peaje.
+func _vistazo_zona(op: Node) -> void:
+	await _espera(1.5)
+	var tomas := [["salida", Vector2(700, 1900), 0.0, Vector2(1, 0)], ["puente", Vector2(1330, 1850), 0.0, Vector2(1, 0.1)], ["peaje", Vector2(2200, 2010), 0.0, Vector2(1, 0)], ["bajo_techo", Vector2(2560, 2017), 0.0, Vector2(0.3, 0)],
+		["cruce", Vector2(3150, 1600), -PI / 2.0, Vector2(0, -1)], ["patio", Vector2(3560, 560), 0.1, Vector2(1, 0.05)], ["servicio", Vector2(1250, 640), PI, Vector2(-1, 0)], ["campo", Vector2(950, 2950), 0.3, Vector2(1, 0.3)], ["subestacion", Vector2(2720, 2760), 0.0, Vector2(1, 0.1)]]
+	for toma: Array in tomas:
+		_llevar(op, toma[1], toma[2])
+		op.mandos.mover = toma[3]
+		await _espera(1.6)
+		await _capturar(toma[0])
+	# La horda tiene que rodear el patio para llegar.
+	_llevar(op, Vector2(3150, 1750), -PI / 2.0)
+	op.mandos.mover = Vector2.ZERO
+	_soltar_horda(op, Vector2(4000, 900), 600, 260.0)
+	_soltar_horda(op, Vector2(2100, 2500), 300, 200.0)
+	await _espera(4.5)
+	await _capturar("horda_puerta")
+	await _espera(2.5)
+	await _capturar("horda_encima")
+	# FUEGO sin apuntar con la horda pegada al casco.
+	var tiros := 0
+	var antes: float = op.tanque.recarga
+	op.mandos.fuego = true
+	for i in 300:
+		await get_tree().process_frame
+		if op.tanque.recarga > antes + 0.5:
+			tiros += 1
+		antes = op.tanque.recarga
+	op.mandos.fuego = false
+	print("QUEMARROPA ", tiros, " disparos en 10 s, recarga ", op.tanque.v.recarga)
+	await _capturar("quemarropa")
+	op.colosos.nacer(op.tanque.position + Vector2(420, -60), 620.0)
+	_dedo(Vector2(110, 110))
+	await _espera(0.3)
+	await _capturar("mapa")
+	print("RESULTADO zona ", op.resumen().replace("\n", " · "))
+	get_tree().quit()
 
 # Recorre escenas concretas para revisar luz, niebla y partículas.
 func _vistazo(op: Node) -> void:
@@ -210,6 +260,15 @@ func _process(delta: float) -> void:
 	var freno := 520.0 if op.fase == 0 else 200.0
 	if meta.length() > freno:
 		mando = meta.normalized()
+		if _camino == null:
+			_camino = Rutas.new()
+			_camino.alcance = 400
+			_camino.por_cuadro = 4000
+			_camino.preparar(op.mundo)
+		_camino.solido = op.mundo.rutas.solido
+		_camino.avanzar(op.meta(), _ciego)
+		if op.mundo.muestra:
+			mando = _camino.rumbo(t.position, mando)
 		# Zigzag suave para no quedarse trabado con los restos.
 		_reloj += delta
 		_rodeo -= delta

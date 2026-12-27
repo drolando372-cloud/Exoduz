@@ -43,8 +43,10 @@ static func margen(nodo: Control) -> float:
 
 func recuadro() -> Rect2:
 	if abierto:
-		var ancho := size.x * 0.92
-		var alto: float = ancho * op.atmosfera.zona.size.y / op.atmosfera.zona.size.x
+		var forma: Vector2 = op.atmosfera.zona.size
+		var ajuste := minf(size.x * 0.92 / forma.x, (size.y - 190.0) / forma.y)
+		var ancho := forma.x * ajuste
+		var alto := forma.y * ajuste
 		return Rect2((size - Vector2(ancho, alto)) * 0.5, Vector2(ancho, alto))
 	return Rect2(margen(self), 20.0, LADO, LADO)
 
@@ -112,6 +114,6 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([yo + d * 9.0 * k, yo - d * 6.0 * k + d.orthogonal() * 6.0 * k, yo - d * 6.0 * k - d.orthogonal() * 6.0 * k]), Color.WHITE)
 	draw_rect(r, Color(Estilo.GRIS, 0.75), false, 2.0)
 	if abierto:
-		draw_string(fuente, Vector2(r.position.x, r.position.y - 26), "AUTOPISTA NORTE", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Estilo.SODIO)
+		draw_string(fuente, Vector2(r.position.x, r.position.y - 26), str(op.mundo.datos.nombre).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Estilo.SODIO)
 		draw_string(fuente, Vector2(r.position.x, r.end.y + 44), "Rojo: dónde viste a la horda. Círculo: hasta dónde te oyen.", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Estilo.HUESO)
 		draw_string(fuente, Vector2(r.position.x, r.end.y + 44), "Toca para volver", HORIZONTAL_ALIGNMENT_RIGHT, r.size.x, 20, Estilo.SODIO)

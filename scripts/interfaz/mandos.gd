@@ -78,9 +78,10 @@ func _arrastrar(dedo: int, donde: Vector2) -> void:
 	if dedo == _dedo_fuego and _dedos[1] == -1:
 		# Sin levantar el dedo de FUEGO también se corrige la puntería.
 		var corre := donde - _origen_fuego
-		if corre.length() > 16.0:
-			apuntando = true
-			apuntar = _limpio(corre / RADIO_MIRA)
+		# Margen amplio: rodar el pulgar al pulsar no debe mover la mira.
+		if corre.length() > 46.0 or apuntando:
+			apuntando = corre.length() > 30.0
+			apuntar = _limpio((corre - corre.normalized() * 26.0) / RADIO_MIRA) if apuntando else Vector2.ZERO
 	for lado in 2:
 		if _dedos[lado] == dedo:
 			var tope := RADIO if lado == 0 else RADIO_MIRA

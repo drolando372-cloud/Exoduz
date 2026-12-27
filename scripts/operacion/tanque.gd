@@ -93,8 +93,8 @@ func revoluciones() -> float:
 	var marchas := minf(r * 4.0, 3.99)
 	return clampf(0.22 + 0.42 * (marchas - floorf(marchas)) + 0.11 * floorf(marchas), 0.0, 1.0)
 
-func alineada(punteria: Vector2) -> bool:
-	return absf(angle_difference(torre, punteria.angle())) < 0.09
+func alineada(punteria: Vector2, margen: float) -> bool:
+	return absf(angle_difference(torre, punteria.angle())) < margen
 
 func disparado() -> void:
 	recarga = float(v.recarga)
