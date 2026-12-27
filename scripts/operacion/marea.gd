@@ -383,6 +383,26 @@ func olvidar(g: int) -> void:
 		if grupo[k] == g:
 			vida[k] = 0.0
 
+# Separa una partida de la manada y la manda a mirar a otro sitio.
+func apartar(g: int, cuantos: int, hacia: Vector2) -> int:
+	var nueva := nueva_manada(VAGA, hacia, 1.9)
+	if nueva < 0:
+		return -1
+	raiz[nueva] = raiz[g]
+	centro[nueva] = centro[g]
+	for k in cantidad:
+		if cuantos <= 0:
+			break
+		if grupo[k] == g and vida[k] > 0.0:
+			grupo[k] = nueva
+			vivos[g] -= 1
+			vivos[nueva] += 1
+			cuantos -= 1
+	inicial[nueva] = vivos[nueva]
+	# Los que se fueron no cuentan como bajas.
+	inicial[g] -= vivos[nueva]
+	return nueva
+
 func miembros(g: int, cuantos: int) -> PackedVector2Array:
 	var lista := PackedVector2Array()
 	for k in cantidad:

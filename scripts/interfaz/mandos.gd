@@ -4,6 +4,7 @@ extends Control
 
 signal pausa
 signal mapa
+signal motor
 signal artilleria(desplazamiento: Vector2)
 
 const Mapa := preload("res://scripts/interfaz/mapa.gd")
@@ -13,6 +14,7 @@ const PLENO := 0.62
 const RADIO_MIRA := 100.0
 const BOTON := 58.0
 const FUEGO := 84.0
+const LLAVE := 48.0
 const ESCALA_APUNTADO := 4.5
 var mover := Vector2.ZERO
 var apuntar := Vector2.ZERO
@@ -25,10 +27,12 @@ var recarga := 1.0
 var marcando := false
 var viendo_mapa := false
 # Los botones aparecen cuando ya te enseñaron a usarlos.
-var permite := {"canon": true, "artilleria": true}
+var permite := {"canon": true, "artilleria": true, "motor": true}
 var marca := Vector2.ZERO
 var carga := 1.0
 var reversa := false
+var apagado := false
+var arranque := 1.0
 var _dibujado := []
 var _dedos := [-1, -1]
 var _origen := [Vector2.ZERO, Vector2.ZERO]
@@ -54,7 +58,7 @@ func soltar() -> void:
 	queue_redraw()
 
 func _process(_delta: float) -> void:
-	var ahora := [_dedos[0], _dedos[1], _punto[0], _punto[1], mover, reversa, fuego, marcando, viendo_mapa, permite.canon, permite.artilleria, al_soltar, int(recarga * 24.0), int(carga * 24.0), recarga >= 1.0, carga >= 1.0, get_viewport_rect().size]
+	var ahora := [_dedos[0], _dedos[1], _punto[0], _punto[1], mover, reversa, fuego, marcando, viendo_mapa, permite.canon, permite.artilleria, permite.motor, apagado, int(arranque * 24.0), al_soltar, int(recarga * 24.0), int(carga * 24.0), recarga >= 1.0, carga >= 1.0, get_viewport_rect().size]
 	if ahora != _dibujado:
 		_dibujado = ahora
 		queue_redraw()
@@ -72,6 +76,9 @@ func _conducir(donde: Vector2) -> void:
 func _centro_artilleria() -> Vector2:
 	var vista := get_viewport_rect().size
 	return Vector2(vista.x - 118.0, vista.y * 0.36)
+
+func _centro_motor() -> Vector2:
+	return _centro_mover() + Vector2(202.0, 70.0)
 
 func _centro_fuego() -> Vector2:
 	var vista := get_viewport_rect().size
@@ -138,6 +145,9 @@ func _tocar(dedo: int, donde: Vector2) -> void:
 		fuego = true
 		tiro = 1.3
 		return
+	if permite.motor and donde.distance_to(_centro_motor()) < LLAVE * 1.1:
+		motor.emit()
+		return
 	var lado := 0 if donde.x < get_viewport_rect().size.x * 0.5 else 1
 	if _dedos[lado] == -1:
 		_dedos[lado] = dedo
@@ -200,6 +210,11 @@ func _salva(p: Vector2, k: float, color: Color) -> void:
 		Trazo.lamina(self, PackedVector2Array([c + Vector2(-0.24, -0.7) * k, c + Vector2(0.24, -0.7) * k, c + Vector2(0.24, 0.25) * k, c + Vector2(-0.24, 0.25) * k]), color)
 		Trazo.lamina(self, PackedVector2Array([c + Vector2(0.24, 0.25) * k, c + Vector2(0.0, 0.8) * k, c + Vector2(-0.24, 0.25) * k]), color)
 
+# Llave de contacto: el aro abierto y la raya de encender.
+func _contacto(p: Vector2, k: float, color: Color) -> void:
+	Trazo.arco(self, p, k * 0.9, -PI / 2.0 + 0.6, TAU - PI / 2.0 - 0.6, color, 4.0)
+	draw_line(p + Vector2(0.0, -k * 1.15), p + Vector2(0.0, -k * 0.1), color, 4.0)
+
 func _palanca() -> void:
 	var c := _centro_mover()
 	var usada: bool = _dedos[0] != -1
@@ -230,6 +245,8 @@ func _draw() -> void:
 		Trazo.disco(self, _punto[1], 32.0, Color(1, 1, 1, 0.22))
 	if permite.artilleria:
 		_boton(_centro_artilleria(), BOTON, "ARTILLERÍA", carga, marcando, 15, _salva)
+	if permite.motor:
+		_boton(_centro_motor(), LLAVE, "ARRANCAR" if apagado else "MOTOR", arranque if apagado and arranque < 1.0 else (0.0 if apagado else 1.0), false, 15, _contacto)
 	if permite.canon and not al_soltar:
 		_boton(_centro_fuego(), FUEGO, "FUEGO", recarga, fuego, 24, _proyectil)
 	var p := _centro_pausa()

@@ -10,6 +10,7 @@ func empezar(_desde_puesto: bool) -> void:
 	piso = 0.3
 	op.permite.canon = false
 	op.permite.artilleria = false
+	op.permite.motor = false
 	op.manadas.sordas = true
 	# Su guardia no sale hasta que Kern termina de explicarla.
 	_grieta = op.especiales.filter(func(o: Dictionary) -> bool: return o.tipo == "grieta")[0]
@@ -97,7 +98,9 @@ func _guion() -> void:
 	await habla("Con el motor apagado no lo encuentran. Se van.")
 	await volver()
 	op.apagar_motor(false)
+	op.permite.motor = true
 	dice("Arranque despacio. Delante hay una gasolinera.")
+	dice("Y recuerde el botón del motor, junto a la palanca. Apáguelo cuando necesite que lo pierdan.")
 	orden = "LLEGA A LA GASOLINERA"
 	destino = _p("gasolinera")
 	await espera(4.0)

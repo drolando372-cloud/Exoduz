@@ -91,6 +91,8 @@ var pisos: Node2D
 var techos: Node2D
 var zona := Rect2()
 var rutas: RefCounted
+# Lo mismo con holgura para un cuerpo de Coloso; solo se calcula cuando hay alguno.
+var rutas_anchas: RefCounted
 # Dónde está el tanque: los techos se abren si pasa por debajo.
 var quien := Vector2.ZERO
 # El otro tanque del monumento, el que no elegiste.
@@ -118,6 +120,11 @@ func _ready() -> void:
 			_hoyos.append(o)
 	rutas = Rutas.new()
 	rutas.preparar(self)
+	rutas_anchas = Rutas.new()
+	rutas_anchas.margen = 70.0
+	rutas_anchas.alcance = 26
+	rutas_anchas.por_cuadro = 90
+	rutas_anchas.preparar(self)
 
 func _capa(dibujo: Callable) -> Node2D:
 	var nodo := Node2D.new()
@@ -446,6 +453,7 @@ func frena(o: Dictionary) -> bool:
 func derribar(o: Dictionary) -> void:
 	if corta_paso(o):
 		rutas.pintar(self, o, -1)
+		rutas_anchas.pintar(self, o, -1)
 	o.vivo = false
 	o.solido = false
 
