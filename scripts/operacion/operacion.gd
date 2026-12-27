@@ -114,7 +114,7 @@ func _ready() -> void:
 	add_child(manadas)
 	rendimiento = Rendimiento.new()
 	rendimiento.op = self
-	rendimiento.activo = not OS.get_cmdline_user_args().has("--prueba")
+	rendimiento.activo = not OS.get_cmdline_user_args().has("--prueba") or OS.get_cmdline_user_args().has("--medir")
 	add_child(rendimiento)
 	principal.sonido.elegir_motor(tanque.v.motor)
 	tablero.radio("Control a %s: silencio radial en el Sector Norte. Avance por la autopista y busque la fuente de la niebla." % tanque.v.nombre)
@@ -566,7 +566,7 @@ func _canon() -> void:
 	golpe_camara = -d * fuerza * 2.4
 	ruido = minf(100.0, ruido + 5.0)
 	sonido(v.sonido, 3.0)
-	atmosfera.destello(boca + d * 60.0, 1050.0, Color(LUZ_FUEGO, 0.95), 0.20, 0.9)
+	atmosfera.destello(boca + d * 60.0, 1050.0, Color(LUZ_FUEGO, 0.70), 0.20, 0.9)
 	atmosfera.apartar(boca + d * 80.0, 230.0)
 	fuego.soltar(boca + d * 20.0, Vector2.ZERO, 30.0, 420.0, 0.14, Color(1.0, 0.75, 0.5, 0.14), fuego.ONDA)
 	for i in tantas(9):
@@ -593,7 +593,7 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool) -> void:
 	for i in 8:
 		var a := Vector2.from_angle(randf() * TAU)
 		var calor := randf()
-		fuego.soltar(donde + a * radio * randf_range(0.1, 0.4), a * radio * randf_range(1.0, 2.6), radio * randf_range(0.24, 0.42), radio * 0.7, randf_range(0.16, 0.46), Color(1.0, lerpf(0.24, 0.55, calor), lerpf(0.04, 0.20, calor), 0.5))
+		fuego.soltar(donde + a * radio * randf_range(0.1, 0.4), a * radio * randf_range(1.0, 2.6), radio * randf_range(0.24, 0.42), radio * 0.7, randf_range(0.16, 0.46), Color(1.0, lerpf(0.30, 0.66, calor), lerpf(0.05, 0.22, calor), 0.5))
 	for i in tantas(12):
 		var a := Vector2.from_angle(randf() * TAU)
 		humo.soltar(donde + a * radio * 0.35, a * radio * randf_range(0.7, 1.6), radio * 0.34, radio * 0.42, randf_range(1.0, 2.8), Color(0.16, 0.15, 0.14, 0.62))
@@ -734,7 +734,7 @@ func _arder(delta: float) -> void:
 			continue
 		for n in tantas(delta * 26.0):
 			var a: Vector2 = f.p + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * r * 0.7
-			fuego.soltar(a, Vector2(randf_range(-20, 20), -randf_range(20, 70)), r * 0.30, -r * 0.18, randf_range(0.35, 0.8), Color(1.0, randf_range(0.42, 0.62), 0.18, 0.6))
+			fuego.soltar(a, Vector2(randf_range(-20, 20), -randf_range(20, 70)), r * randf_range(0.30, 0.52), -r * 0.22, randf_range(0.4, 0.9), Color(1.0, randf_range(0.38, 0.62), 0.14, 0.36), [fuego.HUMO, fuego.HUMO_DENSO, fuego.LLAMA].pick_random())
 		for n in tantas(delta * 7.0):
 			humo.soltar(f.p + Vector2(randf_range(-r, r), randf_range(-r, r)) * 0.4, Vector2(randf_range(10, 60), -90), r * 0.35, r * 0.40, randf_range(1.8, 3.2), Color(0.10, 0.095, 0.09, 0.42))
 		for n in tantas(delta * 9.0):

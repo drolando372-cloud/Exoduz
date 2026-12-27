@@ -96,11 +96,31 @@ func _vistazo(op: Node) -> void:
 	await _espera(2.2)
 	await _capturar("asedio")
 	op.mandos.apuntar = Vector2.ZERO
-	op._ver_mapa()
+	_dedo(Vector2(110, 110))
 	await _espera(0.3)
+	print("MAPA abierto=", op.mapa.abierto, " detenido=", op.detenido())
 	await _capturar("mapa")
-	print("RESULTADO vistazo ", op.resumen().replace("\n", " · "))
+	_dedo(Vector2(800, 400))
+	await _espera(0.3)
+	print("MAPA abierto=", op.mapa.abierto)
+	print("RESULTADO vistazo ", op.resumen().replace("\n", " · "), " medida=", principal.datos.medida)
+	op.invulnerable = false
+	op.tanque.integridad = 0.0
+	await _espera(0.5)
+	await _capturar("derrota")
+	principal.desplegar()
+	await _espera(1.5)
+	print("REPETIR terminado=", principal.actual.terminado, " nodos=", get_tree().get_node_count())
+	await _capturar("repetir")
 	get_tree().quit()
+
+func _dedo(donde: Vector2) -> void:
+	for baja: bool in [true, false]:
+		var toque := InputEventScreenTouch.new()
+		toque.index = 3
+		toque.position = donde
+		toque.pressed = baja
+		Input.parse_input_event(toque)
 
 func _capturar(nombre: String) -> void:
 	await RenderingServer.frame_post_draw
