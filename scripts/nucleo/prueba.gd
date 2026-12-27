@@ -180,7 +180,7 @@ func _process(delta: float) -> void:
 		_rodeo -= delta
 		if _reloj > 2.0:
 			_reloj = 0.0
-			if t.position.distance_to(_ancla) < 70.0:
+			if t.position.distance_to(_ancla) < 45.0:
 				_rodeo = 1.6
 			_ancla = t.position
 		if _rodeo > 0.0:
