@@ -329,9 +329,9 @@ func _detalle(niveles: Array, mio: bool, p: Vector2, ancho: float) -> void:
 		var precio: Array = Piezas.PRECIO[n]
 		var puede := _alcanza(n)
 		var boton := Estilo.boton("INVESTIGAR" if puede else "FALTA CHATARRA" if int(principal.datos.chatarra) < int(precio[0]) else "FALTA ALEACIÓN", _comprar.bind(i, n), true)
-		boton.size = Vector2(250, 60)
 		boton.custom_minimum_size = Vector2(250, 60)
 		boton.add_theme_font_size_override("font_size", 23)
+		boton.size = Vector2(250, 60)
 		if not puede:
 			_apagar(boton)
 		boton.position = Vector2(ancho - 260.0, 8)

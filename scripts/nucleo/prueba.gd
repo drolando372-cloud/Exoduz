@@ -44,6 +44,11 @@ func _guion() -> void:
 	datos.tutorial = 1
 	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto"))
 	principal.actual.invulnerable = _hay("--recorrido")
+	if principal.mision == "mision_1":
+		# El puente caído tiene que cerrar el paso de punta a punta.
+		for y in [1290, 1500, 1900, 2600, 3000]:
+			var sale: Vector2 = principal.actual.mundo.ajustar(Vector2(4260.0 + 60.0, y), 60.0)
+			print("PUENTE y=%d %s" % [y, "cierra" if absf(sale.x - 4260.0) > 200.0 or sale.y < 1200.0 else "SE ATRAVIESA"])
 	set_process(true)
 
 # Portada, elección, introducción, taller, árbol y misiones.
@@ -200,6 +205,9 @@ func _process(delta: float) -> void:
 	if ahora.begins_with("CIERRA"):
 		fijo = op.meta()
 		freno = 540.0
+	elif ahora.begins_with("DERRIBA") and not op.colosos.lista.is_empty():
+		meta = op.colosos.lista[0].p - t.position
+		freno = 430.0
 	elif ahora.begins_with("ROMPE"):
 		freno = 400.0
 	elif ahora.begins_with("DISPARA"):

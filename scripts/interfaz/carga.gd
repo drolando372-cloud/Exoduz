@@ -78,6 +78,10 @@ func _calentar() -> void:
 		varios.multimesh = malla
 		varios.material = pintura
 		add_child(varios)
+	var tapa := ColorRect.new()
+	tapa.color = Color(0.025, 0.032, 0.035)
+	tapa.size = Vector2(60.0, 20.0)
+	add_child(tapa)
 
 func _process(_delta: float) -> void:
 	if _fin:
