@@ -481,7 +481,7 @@ func _vehiculo(v: Dictionary, i: int, medida: Vector2) -> Button:
 	_dentro(boton, _renglones(v.nombre, 21, Estilo.HUESO, Vector2(w, 52)), Vector2(12, 6))
 	_dentro(boton, _imagen(v.plano, Vector2(w, 96), Estilo.SODIO if mio else Color(Estilo.HUESO, 0.8)), Vector2(12, 62))
 	_dentro(boton, Estilo.texto("PODER %d" % Piezas.poder(Guardado.piezas(datos, i)), 21, Estilo.HUESO), Vector2(12, 172))
-	var letra := "En uso" if uso else ("En tu taller" if mio else ["Tras la misión 1", "%d exp + %d" % COSTE[i], "Gratis: elígelo"][acceso])
+	var letra: String = "En uso" if uso else ("En tu taller" if mio else ["Tras la misión 1", "%d exp + %d" % COSTE[i], "Gratis: elígelo"][acceso])
 	var tinte := Estilo.SODIO if mio or acceso == 2 else Estilo.GRIS
 	var marca := "c_hecho" if mio else ("c_candado" if acceso == 0 else "")
 	if marca != "":
