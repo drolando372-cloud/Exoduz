@@ -51,7 +51,7 @@ func bancos(delta: float) -> PackedVector4Array:
 	for f in _fuentes:
 		var viva: bool = late(f.o) if f.k < 1.0 else f.o.vivo
 		f.f = move_toward(f.f, (1.0 if f.k == 1.0 else 0.88) if viva else 0.0, delta * 0.35)
-		if f.f > 0.0 and absf(f.p.x - ojo.x) < 1400.0 + f.r:
+		if f.f > 0.0 and absf(f.p.x - ojo.x) < 2000.0 + f.r:
 			cerca.append(f)
 	cerca.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return ojo.distance_squared_to(a.p) < ojo.distance_squared_to(b.p))
 	_vaho -= delta

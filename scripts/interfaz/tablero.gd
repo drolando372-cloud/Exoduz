@@ -270,7 +270,7 @@ func _dibujar_flecha() -> void:
 	_rumbo = _rumbo.slerp(hacia, 0.16).normalized() if _rumbo.dot(hacia) > -0.98 else hacia
 	var d := _rumbo
 	var centro: Vector2 = op.en_pantalla(t.position)
-	var r: float = 262.0 * op.zoom
+	var r: float = maxf(262.0 * op.zoom, 140.0)
 	# Si la mira pasa por ahí, la marca se aparta a un segundo plano.
 	var junto: float = (centro + d * r).distance_to(op.en_pantalla(t.position + op.punteria))
 	var alfa := 0.3 if op.sin_apuntar < 1.0 and junto < 90.0 else 0.85

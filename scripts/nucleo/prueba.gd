@@ -1,4 +1,6 @@
 # Piloto automático para comprobar el juego sin manos: godot -- --prueba
+# --escala fotografía lugares fijos para comparar cámara y tamaños; con --claro, sin oscuridad.
+# --rapido solo dibuja las capturas: una misión entera en un par de minutos.
 # --vistazo repasa los menús; --mision=nombre juega esa misión de principio a fin.
 extends Node
 
@@ -41,9 +43,13 @@ func _guion() -> void:
 		return
 	var piezas := int(_dato("piezas", "0"))
 	datos["piezas_%d" % int(datos.vehiculo)] = piezas
-	datos.tutorial = 1
+	datos.tutorial = 0 if _hay("--escala") else 1
 	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto"))
 	principal.actual.invulnerable = _hay("--recorrido")
+	if _hay("--escala"):
+		await _medir_escala(principal.actual)
+		get_tree().quit()
+		return
 	if _hay("--obra"):
 		for sitio: Array in [["puente_oeste", Vector2(4000, 900), 0.0], ["puente_norte", Vector2(4260, 1130), -PI / 2.0], ["puente_este", Vector2(4560, 1330), PI]]:
 			_llevar(principal.actual, sitio[1], sitio[2])
@@ -55,7 +61,48 @@ func _guion() -> void:
 		for y in [1290, 1500, 1900, 2600, 3000]:
 			var sale: Vector2 = principal.actual.mundo.ajustar(Vector2(4460.0, y), 60.0)
 			print("PUENTE y=%d %s" % [y, "cierra" if sale.x > 4484.0 else "SE ATRAVIESA"])
+	if _hay("--rapido"):
+		RenderingServer.render_loop_enabled = false
 	set_process(true)
+
+# Los mismos sitios siempre: el tanque quieto junto a edificios y, al final, tres vehículos.
+func _medir_escala(op: Node) -> void:
+	op.invulnerable = true
+	op.mision.set_process(false)
+	var sitios := [["base", Vector2(800, 1800), 0.0], ["recta", Vector2(9000, 1860), 0.0], ["deposito", Vector2(4250, 860), 0.0], ["puesto", Vector2(12060, 1965), 0.0]]
+	if principal.mision == "prologo":
+		sitios = [["base", Vector2(800, 1800), 0.0], ["columna", Vector2(4500, 1880), 0.0], ["gasolinera", Vector2(6760, 1130), -PI / 2.0], ["taller", Vector2(9300, 1330), -PI / 2.0]]
+	for sitio: Array in sitios:
+		for fila in 2:
+			var otros := []
+			if fila == 1:
+				# Tres vehículos en formación, como jugará la escuadra.
+				for i in 2:
+					var otro: Node2D = op.Tanque.new()
+					otro.preparar(Datos.vehiculos()[[2, 3][i]])
+					otro.position = sitio[1] + Vector2(-230.0, 190.0 * (i * 2 - 1)).rotated(sitio[2])
+					otro.rumbo = sitio[2]
+					otro.torre = sitio[2]
+					op.tanque.get_parent().add_child(otro)
+					otros.append(otro)
+			_llevar(op, sitio[1], sitio[2])
+			if _hay("--claro"):
+				op.alumbrado = {"p": sitio[1], "r": 2600.0, "c": Color(0.95, 0.97, 1.0, 0.75)}
+			op.escena = false
+			# Mientras la vista se asienta no hace falta dibujar (pide --fixed-fps).
+			RenderingServer.render_loop_enabled = false
+			await _espera(4.0)
+			RenderingServer.render_loop_enabled = true
+			# El guion de la misión pudo mover la cámara a otra parte.
+			op.camara = Vector2.INF
+			op.escena = false
+			op.zoom = op.ZOOM_CERCA
+			_llevar(op, sitio[1], sitio[2])
+			await _espera(0.5)
+			await _capturar(sitio[0] + ("_escuadra" if fila == 1 else ""))
+			print("ESCALA %s zoom=%.2f ordenes=%d proceso=%.1f ms" % [sitio[0], op.zoom, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
+			for otro: Node2D in otros:
+				otro.queue_free()
 
 # Portada, elección, introducción, taller, árbol y misiones.
 func _interfaz() -> void:
@@ -165,9 +212,16 @@ func _dedo(donde: Vector2) -> void:
 		Input.parse_input_event(toque)
 
 func _capturar(nombre: String) -> void:
+	if _hay("--rapido"):
+		# Solo se dibuja lo que se fotografía; la partida corre igual (pide --fixed-fps).
+		RenderingServer.render_loop_enabled = true
+		for i in 4:
+			await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("res://pruebas/%02d_%s.jpg" % [_foto, nombre], 0.85)
 	_foto += 1
+	if _hay("--rapido"):
+		RenderingServer.render_loop_enabled = false
 
 func _process(delta: float) -> void:
 	_t += delta

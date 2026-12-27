@@ -15,9 +15,11 @@ const Tablero := preload("res://scripts/interfaz/tablero.gd")
 const Mapa := preload("res://scripts/interfaz/mapa.gd")
 const Guia := preload("res://scripts/operacion/guia.gd")
 const Brillos := preload("res://scripts/operacion/brillos.gd")
-# Cerca al explorar, lejos cuando llega la horda.
-const ZOOM_CERCA := 0.75
-const ZOOM_LEJOS := 0.55
+# Cámara alta: caben tres vehículos y los edificios enteros. Se aleja más con la horda.
+const ZOOM_CERCA := 0.50
+const ZOOM_LEJOS := 0.42
+# Las escenas guiadas sí se acercan a lo que cuentan.
+const ZOOM_ESCENA := 0.75
 const LATON := Color(0.80, 0.62, 0.30)
 const MIRA_MINIMA := 170.0
 const LUZ_FUEGO := Color(1.0, 0.60, 0.30, 0.85)
@@ -62,6 +64,8 @@ var _savia: Node2D
 var ojo := Vector2.ZERO
 var temblor := Vector2.ZERO
 var zoom := ZOOM_CERCA
+# Cuánto se agrandan miras y letreros para medir lo mismo en pantalla con la cámara lejos.
+var trazo := 1.0
 var vista := Rect2()
 var incendios: Array[Dictionary] = []
 # Del tanque al punto donde caerá el proyectil.
@@ -947,14 +951,15 @@ func _encuadrar(delta: float) -> void:
 		amenaza = maxf(amenaza, 0.5)
 	if mision.cerco or not colosos.lista.is_empty():
 		amenaza = maxf(amenaza, 0.85)
-	var deseado: float = lerpf(ZOOM_CERCA, ZOOM_LEJOS, amenaza) if camara == Vector2.INF else ZOOM_CERCA * acerca
+	var deseado: float = lerpf(ZOOM_CERCA, ZOOM_LEJOS, amenaza) if camara == Vector2.INF else ZOOM_ESCENA * acerca
 	zoom = lerpf(zoom, deseado, 1.0 - exp((-0.9 if camara == Vector2.INF and not escena else -2.4) * delta))
 	# Mira hacia donde apuntas para que siempre se vea el impacto.
-	var delante: Vector2 = punteria * (0.46 if sin_apuntar < 2.5 else 0.30)
+	var delante: Vector2 = punteria * (0.36 if sin_apuntar < 2.5 else 0.24)
 	if camara != Vector2.INF:
 		ojo = ojo.lerp(camara, 1.0 - exp(-2.6 * delta))
 	else:
-		ojo = ojo.lerp(tanque.position + delante, 1.0 - exp(-3.2 * delta))
+		ojo = ojo.lerp(_encajar(tanque.position + delante), 1.0 - exp(-3.2 * delta))
+	trazo = maxf(1.0, 0.70 / zoom)
 	_alumbra -= delta
 	if not alumbrado.is_empty() and _alumbra <= 0.0:
 		# Una claridad sin dueño: deja ver lo que se está contando.
@@ -963,6 +968,16 @@ func _encuadrar(delta: float) -> void:
 	temblor = golpe_camara + Vector2(randf_range(-sacudida, sacudida), randf_range(-sacudida, sacudida))
 	atmosfera.encuadrar(ojo + temblor, zoom)
 	capa_avisos.transform = Transform2D(0.0, Vector2.ONE * zoom, 0.0, get_viewport_rect().size * 0.5 - (ojo + temblor) * zoom)
+
+# La vista no se sale del mapa: más allá del bosque no hay nada que enseñar.
+func _encajar(p: Vector2) -> Vector2:
+	var medio := get_viewport_rect().size * 0.5 / zoom
+	var marco: Rect2 = mundo.zona.grow_individual(300.0, 120.0, 300.0, 120.0)
+	for eje in 2:
+		var a := marco.position[eje] + medio[eje]
+		var b := marco.end[eje] - medio[eje]
+		p[eje] = clampf(p[eje], a, b) if a < b else marco.get_center()[eje]
+	return p
 
 # La horda se oye antes de verse: una manada escondida asoma un instante.
 func _oir() -> void:
@@ -1041,9 +1056,9 @@ func _dibujar_avisos() -> void:
 	for o in obuses:
 		# El aro se cierra: cuando llega al centro, cae.
 		var falta: float = clampf(o.t / 1.6, 0.0, 1.0)
-		Trazo.arco(avisos, o.p, 16.0 + 90.0 * falta, 0.0, TAU, Color(Estilo.SODIO, 0.65 - 0.4 * falta), 3.5)
-		avisos.draw_line(o.p - Vector2(9, 0), o.p + Vector2(9, 0), Color(Estilo.SODIO, 0.6), 3.0)
-		avisos.draw_line(o.p - Vector2(0, 9), o.p + Vector2(0, 9), Color(Estilo.SODIO, 0.6), 3.0)
+		Trazo.arco(avisos, o.p, 16.0 + 90.0 * falta, 0.0, TAU, Color(Estilo.SODIO, 0.65 - 0.4 * falta), 3.5 * trazo)
+		avisos.draw_line(o.p - Vector2(9, 0), o.p + Vector2(9, 0), Color(Estilo.SODIO, 0.6), 3.0 * trazo)
+		avisos.draw_line(o.p - Vector2(0, 9), o.p + Vector2(0, 9), Color(Estilo.SODIO, 0.6), 3.0 * trazo)
 	for o in ondas:
 		var gasto: float = 1.0 - o.r / o.tope
 		Trazo.arco(avisos, o.p, o.r, 0.0, TAU, Color(Estilo.VENENO, 0.42 * gasto), 14.0)
@@ -1051,8 +1066,8 @@ func _dibujar_avisos() -> void:
 	for o in ojos:
 		var alfa := minf(1.0, o.t * 2.6) * (0.75 + 0.25 * sin(o.t * 30.0 + o.p.x))
 		for lado: float in [-1.0, 1.0]:
-			Trazo.disco(avisos, o.p + o.d * lado, 7.0, Color(Estilo.VENENO, 0.30 * alfa))
-			Trazo.disco(avisos, o.p + o.d * lado, 2.3, Color(0.86, 1.0, 0.62, alfa))
+			Trazo.disco(avisos, o.p + o.d * lado, 7.0 * trazo, Color(Estilo.VENENO, 0.30 * alfa))
+			Trazo.disco(avisos, o.p + o.d * lado, 2.3 * trazo, Color(0.86, 1.0, 0.62, alfa))
 	_dibujar_frente()
 	_dibujar_mira()
 	if mandos.marcando:
@@ -1060,13 +1075,13 @@ func _dibujar_avisos() -> void:
 
 func _raya(a: Vector2, b: Vector2, color: Color, ancho: float = 5.0) -> void:
 	# Filo oscuro debajo: se lee igual sobre barro, luz o sangre.
-	avisos.draw_line(a, b, Color(0.02, 0.03, 0.03, color.a * 0.7), ancho + 5.0)
-	avisos.draw_line(a, b, color, ancho)
+	avisos.draw_line(a, b, Color(0.02, 0.03, 0.03, color.a * 0.7), (ancho + 5.0) * trazo)
+	avisos.draw_line(a, b, color, ancho * trazo)
 
 func _arco(p: Vector2, r: float, a: float, b: float, color: Color, ancho: float = 5.0) -> void:
 	var pasos := maxi(4, int(absf(b - a) * 9.0))
-	Trazo.arco(avisos, p, r, a, b, Color(0.02, 0.03, 0.03, color.a * 0.7), ancho + 5.0)
-	Trazo.arco(avisos, p, r, a, b, color, ancho)
+	Trazo.arco(avisos, p, r, a, b, Color(0.02, 0.03, 0.03, color.a * 0.7), (ancho + 5.0) * trazo)
+	Trazo.arco(avisos, p, r, a, b, color, ancho * trazo)
 
 # Zona de la salva: aro partido, puntas que giran hacia dentro y la distancia.
 func _mira_artilleria(donde: Vector2) -> void:
@@ -1082,14 +1097,16 @@ func _mira_artilleria(donde: Vector2) -> void:
 	for i in 4:
 		var d := Vector2.from_angle(i * PI / 2.0)
 		_raya(donde + d * 20.0, donde + d * 58.0, color)
-	Trazo.disco(avisos, donde, 6.0, color)
-	Trazo.guiones(avisos, tanque.position, donde, Color(Estilo.SODIO, 0.35), 3.0, 18.0)
+	Trazo.disco(avisos, donde, 6.0 * trazo, color)
+	Trazo.guiones(avisos, tanque.position, donde, Color(Estilo.SODIO, 0.35), 3.0 * trazo, 18.0)
 	_letrero(donde + Vector2(0, 345), "SUELTA PARA PEDIR" if valida else "ARRASTRA AL OBJETIVO", color)
 
 func _letrero(p: Vector2, letra: String, color: Color) -> void:
 	var fuente := ThemeDB.fallback_font
-	avisos.draw_string_outline(fuente, p + Vector2(-200, 0), letra, HORIZONTAL_ALIGNMENT_CENTER, 400, 26, 8, Color(0.02, 0.03, 0.03, color.a * 0.8))
-	avisos.draw_string(fuente, p + Vector2(-200, 0), letra, HORIZONTAL_ALIGNMENT_CENTER, 400, 26, color)
+	avisos.draw_set_transform(p, 0.0, Vector2.ONE * trazo)
+	avisos.draw_string_outline(fuente, Vector2(-200, 0), letra, HORIZONTAL_ALIGNMENT_CENTER, 400, 26, 8, Color(0.02, 0.03, 0.03, color.a * 0.8))
+	avisos.draw_string(fuente, Vector2(-200, 0), letra, HORIZONTAL_ALIGNMENT_CENTER, 400, 26, color)
+	avisos.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 # Galón delante del casco: hacia dónde avanzas, aunque la torreta mire a otro lado.
 func _dibujar_frente() -> void:
@@ -1099,8 +1116,8 @@ func _dibujar_frente() -> void:
 	var rapidez := clampf(absf(tanque.marcha) / float(tanque.v.velocidad), 0.0, 1.0)
 	var color := Color("c9705a") if reversa else Estilo.HUESO
 	for i in 1 + int(rapidez * 2.4):
-		var punta: Vector2 = tanque.position + d * (112.0 + i * 15.0)
-		Trazo.quebrada(avisos, PackedVector2Array([punta - d * 13.0 + lado * 19.0, punta, punta - d * 13.0 - lado * 19.0]), Color(color, 0.80 - i * 0.24), 5.0)
+		var punta: Vector2 = tanque.position + d * (112.0 + i * 15.0 * trazo)
+		Trazo.quebrada(avisos, PackedVector2Array([punta - (d * 13.0 - lado * 19.0) * trazo, punta, punta - (d * 13.0 + lado * 19.0) * trazo]), Color(color, 0.80 - i * 0.24), 5.0 * trazo)
 
 # Retícula de visor militar. Los soportes marcan hasta dónde llega la explosión, el
 # rombo es adonde apunta el cañón de verdad y todo encaja cuando está alineado.
@@ -1121,7 +1138,7 @@ func _dibujar_mira() -> void:
 	var tenue := Color(color, alfa * 0.8)
 	var radio := float(tanque.v.radio) * 0.62
 	if activa:
-		Trazo.guiones(avisos, tanque.boca() + tanque.mira() * 14.0, real - tanque.mira() * 30.0, Color(1, 1, 1, 0.22), 2.5, 16.0)
+		Trazo.guiones(avisos, tanque.boca() + tanque.mira() * 14.0, real - tanque.mira() * 30.0, Color(1, 1, 1, 0.22), 2.5 * trazo, 16.0)
 	# Soportes de la explosión; al terminar la recarga dan un golpe hacia fuera.
 	_lista_desde = _lista_desde + get_process_delta_time() if lista else 0.0
 	var golpe := 12.0 * maxf(0.0, 1.0 - _lista_desde * 5.0) if lista else 0.0
@@ -1132,33 +1149,33 @@ func _dibujar_mira() -> void:
 		var parte: float = 1.0 - tanque.recarga / float(tanque.v.recarga)
 		for i in 20:
 			if i / 20.0 < parte:
-				Trazo.arco(avisos, donde, radio + 13.0, -PI / 2.0 + i * TAU / 20.0 + 0.04, -PI / 2.0 + (i + 1) * TAU / 20.0 - 0.04, Color(Estilo.SODIO, alfa), 6.0)
+				Trazo.arco(avisos, donde, radio + 13.0 * trazo, -PI / 2.0 + i * TAU / 20.0 + 0.04, -PI / 2.0 + (i + 1) * TAU / 20.0 - 0.04, Color(Estilo.SODIO, alfa), 6.0 * trazo)
 	if tanque.v.nacion == "Rusia":
 		# Visor soviético: galón central y marcas de deriva a los lados.
-		_raya(donde + Vector2(-24, 28), donde, color, 6.0)
-		_raya(donde + Vector2(24, 28), donde, color, 6.0)
+		_raya(donde + Vector2(-24, 28) * trazo, donde, color, 6.0)
+		_raya(donde + Vector2(24, 28) * trazo, donde, color, 6.0)
 		for lado: float in [-1.0, 1.0]:
 			for i in 3:
 				var x := lado * (40.0 + i * 17.0)
-				_raya(donde + Vector2(x, 0), donde + Vector2(x, 20.0 if i == 1 else 11.0), tenue, 4.0)
+				_raya(donde + Vector2(x, 0) * trazo, donde + Vector2(x, 20.0 if i == 1 else 11.0) * trazo, tenue, 4.0)
 	else:
 		# Visor estadounidense: cruz abierta con escala de caída.
 		for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP]:
-			_raya(donde + d * 18.0, donde + d * 54.0, color, 5.0)
-		_raya(donde + Vector2(0, 18), donde + Vector2(0, 74), color, 5.0)
+			_raya(donde + d * 18.0 * trazo, donde + d * 54.0 * trazo, color, 5.0)
+		_raya(donde + Vector2(0, 18) * trazo, donde + Vector2(0, 74) * trazo, color, 5.0)
 		for i in 3:
 			var y := 32.0 + i * 18.0
-			_raya(donde + Vector2(-15.0 + i * 4.0, y), donde + Vector2(15.0 - i * 4.0, y), tenue, 4.0)
-		Trazo.disco(avisos, donde, 5.0, color)
-	var k := 12.0
+			_raya(donde + Vector2(-15.0 + i * 4.0, y) * trazo, donde + Vector2(15.0 - i * 4.0, y) * trazo, tenue, 4.0)
+		Trazo.disco(avisos, donde, 5.0 * trazo, color)
+	var k := 12.0 * trazo
 	if not alineada:
 		var rombo := PackedVector2Array([real + Vector2(0, -k), real + Vector2(k, 0), real + Vector2(0, k), real + Vector2(-k, 0), real + Vector2(0, -k)])
-		Trazo.quebrada(avisos, rombo, Color(0.02, 0.03, 0.03, alfa * 0.7), 9.5)
-		Trazo.quebrada(avisos, rombo, Color(Estilo.SODIO, alfa), 4.6)
+		Trazo.quebrada(avisos, rombo, Color(0.02, 0.03, 0.03, alfa * 0.7), 9.5 * trazo)
+		Trazo.quebrada(avisos, rombo, Color(Estilo.SODIO, alfa), 4.6 * trazo)
 	elif lista and activa:
-		Trazo.disco(avisos, donde, 7.0, Color(Estilo.SODIO, alfa))
+		Trazo.disco(avisos, donde, 7.0 * trazo, Color(Estilo.SODIO, alfa))
 	if activa:
-		_letrero(donde + Vector2(0, radio + 40.0), "%d m" % roundi(lejos / 25.0), tenue)
+		_letrero(donde + Vector2(0, radio + 40.0 * trazo), "%d m" % roundi(lejos / 25.0), tenue)
 
 # --- Paneles ---
 
