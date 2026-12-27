@@ -57,13 +57,14 @@ func _guion() -> void:
 	# El Coloso.
 	await hasta_x(9280.0)
 	var donde := _p("coloso")
-	var suyos := soltar(donde + Vector2(260.0, -120.0), 60, op.marea.VAGA)
-	op.marea.meta[suyos] = donde + Vector2(260.0, -120.0)
+	var detras := donde + Vector2(300.0, 60.0)
+	var suyos := soltar(detras, 60, op.marea.VAGA)
+	op.marea.meta[suyos] = detras
 	op.marea.raiz[suyos] = int(_boca.clave)
 	op.colosos.nacer(donde, 900.0, suyos)
 	op.colosos.lista[-1].g = PI
 	op.manadas.sordas = true
-	await mirar(donde, Color(0.46, 0.60, 0.34, 0.34), 640.0, 1.5)
+	await mirar(donde, Color(0.44, 0.52, 0.40, 0.30), 620.0, 1.5)
 	op.sonido("rugido", 1.0, 0.75)
 	await habla("No se mueva. Ese no es un Rastrero.")
 	await habla("Es un Coloso, el pastor de la manada. Los demás van donde él va.")
@@ -136,10 +137,7 @@ func _salida() -> void:
 	op.colosos.lista.clear()
 	await espera(4.5)
 	await habla("Se cerró. No puedo creerlo, se cerró.")
-	var altavoz: Vector2 = _boca.p + Vector2(0.0, -640.0)
-	await mirar(altavoz, Color(0.70, 0.66, 0.54, 0.46), 420.0, 1.9)
-	await habla("Espere. Entre los cuerpos hay algo que todavía suena.")
-	await habla("Es un altavoz. Alguien los trajo hasta aquí.")
+	await habla("La salida está libre, Blindado Uno. Sáquelos de ahí.")
 	op.ganar()
 
 # El Cerco se resiste por tercios: en cada uno se encoge, da un respiro y vuelve con más.

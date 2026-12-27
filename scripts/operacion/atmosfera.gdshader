@@ -52,8 +52,10 @@ void fragment() {
 	vec2 uv = clamp(UV + dobla * zoom / pantalla, vec2(0.001), vec2(0.999));
 	vec3 base = texture(escena, uv).rgb;
 	vec3 l = texture(luz, uv).rgb * 3.4;
+	// Dos luces juntas no hacen de día: la suma se aplana y conserva su color.
+	l /= 1.0 + 0.40 * max(l.r, max(l.g, l.b));
 	// Donde se juntan muchas luces el rojo llega antes al tope: se evita que vire a verde.
-	float lleno = smoothstep(2.5, 3.35, l.r);
+	float lleno = smoothstep(1.2, 1.44, l.r);
 	l.gb = mix(l.gb, min(l.gb, l.r * vec2(0.78, 0.56)), lleno);
 	float ve = smoothstep(0.0, 0.95, texture(vision, UV).r);
 	vec3 m = texture(memoria, (mundo - zona_origen) / zona_tamano).rgb;
@@ -69,10 +71,10 @@ void fragment() {
 	// A la vista: el mundo con su luz y la bruma por delante.
 	vec3 vivo = base * (ambiente + l);
 	float lejos = smoothstep(190.0, 820.0, distance(mundo, tanque));
-	float densa = espesor * (0.10 + 0.46 * jirones + 0.56 * bancos * (0.40 + 0.60 * jirones)) * mix(0.40, 1.0, lejos);
-	densa = clamp(densa * (1.0 - m.g * 0.88), 0.0, 0.80);
+	float densa = espesor * (0.14 + 0.50 * jirones + 0.58 * bancos * (0.40 + 0.60 * jirones)) * mix(0.42, 1.14, lejos);
+	densa = clamp(densa * (1.0 - m.g * 0.80), 0.0, 0.88);
 	// La luz se queda en la niebla: el haz del reflector se ve como un cuerpo.
-	vec3 aire = vec3(0.60, 0.66, 0.67) * (ambiente * 1.55 + min(l, vec3(1.7)) * 0.86);
+	vec3 aire = vec3(0.56, 0.62, 0.64) * (ambiente * 1.35 + min(l, vec3(1.1)) * 0.56);
 	// Cerca de la grieta la niebla se aparta: el verde no se lava en blanco.
 	float brecha = smoothstep(0.25, 0.9, l.g - l.r * 1.4) * smoothstep(0.35, 0.65, 1.0 - l.r / max(l.g, 0.01));
 	densa *= 1.0 - 0.6 * brecha;

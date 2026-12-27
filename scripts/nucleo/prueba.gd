@@ -42,7 +42,7 @@ func _guion() -> void:
 	var piezas := int(_dato("piezas", "0"))
 	datos["piezas_%d" % int(datos.vehiculo)] = piezas
 	datos.tutorial = 1
-	principal.desplegar(_dato("mision", "prologo"), _hay("--puesto"))
+	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto"))
 	principal.actual.invulnerable = _hay("--recorrido")
 	set_process(true)
 
@@ -68,6 +68,9 @@ func _interfaz() -> void:
 	principal.hangar()
 	await _espera(0.6)
 	await _capturar("taller_primera")
+	principal.actual._senalar(0, 1)
+	await _espera(0.4)
+	await _capturar("taller_senala")
 	principal.actual._comprar(0, 1)
 	await _espera(0.4)
 	await _capturar("taller_montada")
@@ -83,7 +86,12 @@ func _interfaz() -> void:
 	datos.chatarra = 1300
 	principal.hangar()
 	await _espera(0.5)
+	principal.actual._izar("Estados Unidos")
+	await _espera(0.4)
 	await _capturar("arbol_regalo")
+	principal.actual._abrir(3)
+	await _espera(0.4)
+	await _capturar("taller_ajeno")
 	for i in [2, 3, 4]:
 		principal.actual._elegir_rama(i)
 		await _espera(0.5)
@@ -91,6 +99,10 @@ func _interfaz() -> void:
 	principal.actual._ir("arbol")
 	await _espera(0.4)
 	await _capturar("arbol_despues")
+	principal.desplegar("prologo")
+	await _espera(0.05)
+	await _capturar("carga")
+	await _espera(3.0)
 	principal.menu()
 	await _espera(0.4)
 	await _capturar("portada_2")

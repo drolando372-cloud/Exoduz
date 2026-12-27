@@ -5,6 +5,7 @@ const Sonido := preload("res://scripts/nucleo/sonido.gd")
 const Menu := preload("res://scripts/interfaz/menu.gd")
 const Intro := preload("res://scripts/interfaz/intro.gd")
 const Hangar := preload("res://scripts/interfaz/hangar.gd")
+const Carga := preload("res://scripts/interfaz/carga.gd")
 const Operacion := preload("res://scripts/operacion/operacion.gd")
 const Prueba := preload("res://scripts/nucleo/prueba.gd")
 
@@ -54,4 +55,8 @@ func desplegar(cual: String, puesto: bool = false) -> void:
 	if not puesto:
 		datos.control = 0
 	Calidad.aplicar(datos)
-	_cambiar(Operacion.new())
+	var carga := Carga.new()
+	_cambiar(carga)
+	await carga.lista
+	if actual == carga:
+		_cambiar(Operacion.new())

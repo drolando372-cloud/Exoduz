@@ -1,13 +1,22 @@
-# El taller de la escuadra en tres hojas: tu vehículo y sus piezas, el árbol de ramas y las misiones.
+# El taller de la escuadra en tres hojas: el vehículo con sus piezas ramificadas, el árbol
+# de cada nación y las misiones.
 extends CanvasLayer
 
 const Tanque := preload("res://scripts/operacion/tanque.gd")
-const RAMAS := ["Ligero", "Medio", "Pesado", "Artillería"]
+const CLASES := [["Ligero", "c_ligero"], ["Medio", "c_medio"], ["Pesado", "c_pesado"], ["Cazacarros", "c_cazacarros"], ["Artillería", "c_artilleria"]]
+const BANDERAS := [["Rusia", "b_rusia"], ["Estados Unidos", "b_eeuu"], ["China", "b_china"]]
 # Lo que cuesta levantar un vehículo: [experiencia, chatarra]. El otro monumento ya está en la base.
 const COSTE := [[250, 600], [250, 600], [500, 1200], [500, 1200], [500, 1200]]
-const DESPUES := {"Ligero": "PT-76 · M41 Walker Bulldog", "Medio": "T-54 · M48 Patton", "Pesado": "IS-3 · M103", "Artillería": "ISU-152 · M44"}
+# Tier II ya elegido. Lo que no aparece aquí todavía no tiene vehículo.
+const DESPUES := {"Rusia": {"Ligero": "PT-76", "Medio": "T-54", "Pesado": "IS-3", "Artillería": "ISU-152"},
+	"Estados Unidos": {"Ligero": "M41 Walker Bulldog", "Medio": "M48 Patton", "Pesado": "M103", "Artillería": "M44"}}
+const MUDO := Control.MOUSE_FILTER_IGNORE
 var principal: Node
 var hoja := "taller"
+# Vehículo abierto en el taller, pieza señalada [sistema, nivel] y bandera del árbol.
+var visto := 0
+var pieza := []
+var bandera := "Rusia"
 var _raiz: Control
 var _tanque: Node2D
 var _t := 0.0
@@ -17,9 +26,11 @@ func _ready() -> void:
 	fondo.texture = load("res://arte/hangar.jpg")
 	fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	fondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	fondo.modulate = Color(0.42, 0.41, 0.40)
+	fondo.modulate = Color(0.34, 0.33, 0.32)
 	add_child(fondo)
 	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	visto = int(principal.datos.vehiculo)
+	bandera = str(Datos.vehiculos()[visto].nacion)
 	if int(principal.datos.regalo) == 1:
 		hoja = "arbol"
 	_armar()
@@ -32,6 +43,7 @@ func _process(delta: float) -> void:
 
 func _ir(cual: String) -> void:
 	hoja = cual
+	pieza = []
 	_armar.call_deferred()
 
 func _armar() -> void:
@@ -50,9 +62,72 @@ func _armar() -> void:
 		_:
 			_taller(medida)
 
+# --- Piezas sueltas de dibujo ---
+
 func _poner(nodo: Control, p: Vector2) -> void:
 	nodo.position = p
 	_raiz.add_child(nodo)
+
+func _imagen(nombre: String, medida: Vector2, tinte: Color = Color.WHITE) -> TextureRect:
+	var nodo := TextureRect.new()
+	nodo.texture = Datos.arte(nombre)
+	nodo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	nodo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	nodo.custom_minimum_size = medida
+	nodo.size = medida
+	nodo.modulate = tinte
+	nodo.mouse_filter = MUDO
+	return nodo
+
+func _dentro(padre: Control, nodo: Control, p: Vector2) -> void:
+	nodo.position = p
+	nodo.mouse_filter = MUDO
+	padre.add_child(nodo)
+
+# Botón con forma de tarjeta: el contenido se coloca encima con `_dentro`.
+func _tarjeta(medida: Vector2, fondo: Color, borde: Color, ancho: int, accion: Callable) -> Button:
+	var nodo := Button.new()
+	nodo.custom_minimum_size = medida
+	nodo.size = medida
+	nodo.focus_mode = Control.FOCUS_NONE
+	nodo.add_theme_stylebox_override("normal", Estilo.caja(fondo, borde, ancho))
+	nodo.add_theme_stylebox_override("hover", Estilo.caja(fondo, borde, ancho))
+	nodo.add_theme_stylebox_override("pressed", Estilo.caja(fondo.lightened(0.08), Estilo.HUESO, ancho))
+	nodo.add_theme_stylebox_override("disabled", Estilo.caja(fondo, borde, ancho))
+	if accion.is_valid():
+		nodo.pressed.connect(func() -> void: principal.sonido.tocar("toque"))
+		nodo.pressed.connect(accion)
+	else:
+		nodo.disabled = true
+	return nodo
+
+func _renglones(contenido: String, tamano: int, color: Color, medida: Vector2, centro: bool = false) -> Label:
+	var letra := Estilo.texto(contenido, tamano, color)
+	letra.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	letra.custom_minimum_size = medida
+	letra.size = medida
+	letra.clip_text = true
+	letra.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if centro:
+		letra.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return letra
+
+func _icono_clase(rama: String) -> String:
+	for dato: Array in CLASES:
+		if dato[0] == rama:
+			return dato[1]
+	return "c_medio"
+
+func _icono_bandera(nacion: String) -> String:
+	for dato: Array in BANDERAS:
+		if dato[0] == nacion:
+			return dato[1]
+	return "b_rusia"
+
+func _apagar(boton: Button) -> void:
+	boton.disabled = true
+	boton.add_theme_color_override("font_disabled_color", Estilo.GRIS)
+	boton.add_theme_stylebox_override("disabled", Estilo.caja(Color(0.05, 0.06, 0.06, 0.6), Color(Estilo.GRIS, 0.25)))
 
 # --- Arriba: las tres hojas y lo que tienes ---
 
@@ -60,7 +135,7 @@ func _cabecera(medida: Vector2) -> void:
 	var datos: Dictionary = principal.datos
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 12)
-	_poner(fila, Vector2(40, 20))
+	_poner(fila, Vector2(40, 16))
 	for dato: Array in [["TALLER", "taller"], ["ÁRBOL", "arbol"], ["MISIONES", "misiones"]]:
 		var boton := Estilo.boton(dato[0], _ir.bind(dato[1]))
 		boton.custom_minimum_size = Vector2(180, 60)
@@ -72,42 +147,22 @@ func _cabecera(medida: Vector2) -> void:
 	var x := medida.x - 560.0
 	for dato: Array in [["i_chatarra", datos.chatarra], ["i_aleacion", datos.aleacion], ["", datos.xp]]:
 		if dato[0] != "":
-			var icono := TextureRect.new()
-			icono.texture = Datos.arte(dato[0])
-			icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			icono.size = Vector2(52, 44)
-			_poner(icono, Vector2(x, 28))
-			_poner(Estilo.texto(str(int(dato[1])), 28), Vector2(x + 60.0, 31))
+			_poner(_imagen(dato[0], Vector2(52, 44)), Vector2(x, 24))
+			_poner(Estilo.texto(str(int(dato[1])), 28), Vector2(x + 60.0, 27))
 		else:
-			_poner(Estilo.texto("EXP %d" % int(dato[1]), 28), Vector2(x, 31))
+			_poner(Estilo.texto("EXP %d" % int(dato[1]), 28), Vector2(x, 27))
 		x += 178.0
 
 # Una frase de Kern que dice qué conviene hacer ahora.
-func _consejo(texto: String, medida: Vector2) -> void:
-	var placa := PanelContainer.new()
-	var caja := Estilo.caja(Color(0.05, 0.05, 0.045, 0.92), Color(Estilo.SODIO, 0.7), 2)
-	caja.set_content_margin_all(8)
-	placa.add_theme_stylebox_override("panel", caja)
-	placa.custom_minimum_size.x = medida.x - 80.0
-	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 14)
-	placa.add_child(fila)
-	var cara := TextureRect.new()
-	cara.texture = Datos.arte("retrato_kern")
-	cara.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	cara.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	cara.custom_minimum_size = Vector2(56, 56)
-	fila.add_child(cara)
-	var letra := Estilo.texto(texto, 22)
-	letra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	letra.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	letra.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	letra.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	fila.add_child(letra)
-	_poner(placa, Vector2(40, 92))
+func _consejo(texto: String, p: Vector2, ancho: float) -> void:
+	var placa := Panel.new()
+	placa.add_theme_stylebox_override("panel", Estilo.caja(Color(0.05, 0.05, 0.045, 0.92), Color(Estilo.SODIO, 0.7), 2))
+	placa.size = Vector2(ancho, 76)
+	_poner(placa, p)
+	_dentro(placa, _imagen("retrato_kern", Vector2(64, 64)), Vector2(6, 6))
+	_dentro(placa, _renglones(texto, 21, Estilo.HUESO, Vector2(ancho - 100.0, 68)), Vector2(84, 4))
 
-# --- Taller ---
+# --- Taller: un vehículo y sus cuatro líneas de piezas ---
 
 func _mejorado() -> bool:
 	for i in 5:
@@ -115,49 +170,209 @@ func _mejorado() -> bool:
 			return true
 	return false
 
+func _es_primera() -> bool:
+	var datos: Dictionary = principal.datos
+	return int(datos.avance) == 1 and not _mejorado() and int(datos.chatarra) >= int(Piezas.PRECIO[1][0])
+
+func _abrir(i: int) -> void:
+	visto = i
+	pieza = []
+	hoja = "taller"
+	if Guardado.tiene(principal.datos, i):
+		principal.datos.vehiculo = i
+		Guardado.guardar(principal.datos)
+		principal.sonido.tocar("elegir")
+	_armar.call_deferred()
+
 func _taller(medida: Vector2) -> void:
 	var datos: Dictionary = principal.datos
-	var cual := int(datos.vehiculo)
-	var niveles := Guardado.piezas(datos, cual)
-	var v := Piezas.montar(Datos.vehiculos()[cual], niveles)
-	var primera := int(datos.avance) == 1 and not _mejorado() and int(datos.chatarra) >= int(Piezas.PRECIO[1][0])
-	var alto := 92.0
-	if primera:
-		_consejo("Con lo que trajo alcanza para investigar una pieza. Elija qué reforzar primero: se la montan ahora mismo.", medida)
-		alto = 176.0
+	var v := Datos.vehiculos()[visto]
+	var mio := Guardado.tiene(datos, visto)
+	var niveles := Guardado.piezas(datos, visto)
+	var listo := Piezas.montar(v, niveles)
+	var corte := medida.x * 0.34
+
+	# Quién es: bandera, clase, tier y poder.
+	_poner(_imagen(_icono_bandera(v.nacion), Vector2(84, 56)), Vector2(40, 94))
+	_poner(Estilo.texto(str(v.nombre), 31 if str(v.nombre).length() < 14 else 26), Vector2(138, 86))
+	_poner(_imagen(_icono_clase(v.rama), Vector2(28, 28), Estilo.SODIO), Vector2(138, 126))
+	_poner(Estilo.texto("%s · Tier I" % v.rama, 21, Estilo.GRIS), Vector2(174, 125))
+	_poner(Estilo.texto("PODER %d" % Piezas.poder(niveles), 30, Estilo.SODIO), Vector2(40, 158))
 	_tanque = Tanque.new()
-	_tanque.preparar(v)
+	_tanque.preparar(listo)
 	_tanque.faros = false
-	_tanque.position = Vector2(medida.x * 0.25, medida.y * 0.53)
-	_tanque.scale = Vector2.ONE * 2.45
+	_tanque.position = Vector2(corte * 0.52, 322.0)
+	_tanque.scale = Vector2.ONE * minf(2.2, corte / 245.0)
+	if not mio:
+		_tanque.modulate = Color(0.42, 0.44, 0.45)
 	_raiz.add_child(_tanque)
-	_poner(Estilo.texto(str(v.nombre), 36), Vector2(56, alto + 4.0))
-	_poner(Estilo.texto("%s · %s · Tier I" % [v.nacion, v.clase], 21, Estilo.GRIS), Vector2(58, alto + 50.0))
-	_poner(Estilo.texto("PODER %d" % Piezas.poder(niveles), 28, Estilo.SODIO), Vector2(56, medida.y - 152.0))
-	var lista := VBoxContainer.new()
-	lista.custom_minimum_size.x = medida.x * 0.50 - 40.0
-	lista.add_theme_constant_override("separation", 8)
-	_poner(lista, Vector2(medida.x * 0.50, alto))
+	var prueba := niveles.duplicate()
+	if not pieza.is_empty():
+		prueba[pieza[0]] = maxi(int(niveles[pieza[0]]), int(pieza[1]))
+	_barras(listo, Piezas.montar(v, prueba), Vector2(40, 452), corte - 60.0)
+
+	_ramas(v, niveles, mio, Vector2(corte + 20.0, 92.0), medida.x - corte - 60.0)
+	_detalle(niveles, mio, Vector2(corte + 20.0, 540.0), medida.x - corte - 60.0)
+	_pie(medida, mio)
+
+# Lo que vale un vehículo en cada cosa, de 0 a 1 frente al mejor de todos.
+func _valores(v: Dictionary) -> Array:
+	return [float(v.dano) * float(v.radio) / float(v.recarga), float(v.velocidad), float(v.integridad) / (1.0 - float(v.blindaje)), float(v.vision) + float(v.alcance)]
+
+func _barras(ahora: Dictionary, luego: Dictionary, p: Vector2, ancho: float) -> void:
+	var tope := [0.0, 0.0, 0.0, 0.0]
+	for otro in Datos.vehiculos():
+		var suyo := _valores(Piezas.montar(otro, [2, 2, 2, 2]))
+		for i in 4:
+			tope[i] = maxf(tope[i], suyo[i])
+	var a := _valores(ahora)
+	var b := _valores(luego)
 	for i in 4:
-		lista.add_child(_ficha(i, int(niveles[i]), primera))
+		var y := p.y + i * 42.0
+		_poner(Estilo.texto(["Fuego", "Movilidad", "Aguante", "Visión"][i], 20, Estilo.GRIS), Vector2(p.x, y))
+		var x := p.x + 122.0
+		var largo := ancho - 122.0
+		for dato: Array in [[1.0, Color(Estilo.GRIS, 0.22)], [b[i] / tope[i], Estilo.HUESO], [a[i] / tope[i], Estilo.SODIO]]:
+			var tira := ColorRect.new()
+			tira.color = dato[1]
+			tira.size = Vector2(largo * float(dato[0]), 12.0)
+			_poner(tira, Vector2(x, y + 9.0))
+
+# Las cuatro líneas salen del vehículo y avanzan de izquierda a derecha.
+func _ramas(v: Dictionary, niveles: Array, mio: bool, p: Vector2, ancho: float) -> void:
+	var tronco := 34.0
+	var hueco := 30.0
+	var w := (ancho - tronco - hueco * 2.0) / 3.0
+	var alto := 94.0
+	var paso := 104.0
+	var y0 := p.y + 30.0
+	var lineas := Control.new()
+	lineas.mouse_filter = MUDO
+	lineas.draw.connect(func() -> void:
+		var x := p.x + 6.0
+		lineas.draw_line(Vector2(x, y0 + alto * 0.5), Vector2(x, y0 + paso * 3.0 + alto * 0.5), Color(Estilo.SODIO, 0.8), 4.0)
+		lineas.draw_line(Vector2(x - 22.0, y0 + paso * 1.5 + alto * 0.5), Vector2(x, y0 + paso * 1.5 + alto * 0.5), Color(Estilo.SODIO, 0.8), 4.0)
+		for i in 4:
+			var y := y0 + paso * i + alto * 0.5
+			lineas.draw_line(Vector2(x, y), Vector2(p.x + tronco, y), Color(Estilo.SODIO, 0.8), 4.0)
+			for n in 2:
+				var desde := p.x + tronco + w * (n + 1) + hueco * n
+				var hecha: bool = int(niveles[i]) > n
+				lineas.draw_line(Vector2(desde, y), Vector2(desde + hueco, y), Color(Estilo.SODIO, 0.8) if hecha else Color(Estilo.GRIS, 0.4), 4.0))
+	_poner(lineas, Vector2.ZERO)
+	for n in 3:
+		_poner(_renglones(["DE SERIE", "REFORZADA", "ÚLTIMA GENERACIÓN"][n], 18, Estilo.GRIS, Vector2(w, 26), true), Vector2(p.x + tronco + (w + hueco) * n, p.y))
+	for i in 4:
+		for n in 3:
+			_poner(_nodo(v, i, n, int(niveles[i]), mio, Vector2(w, alto)), Vector2(p.x + tronco + (w + hueco) * n, y0 + paso * i))
+
+func _nodo(v: Dictionary, i: int, n: int, nivel: int, mio: bool, medida: Vector2) -> Button:
+	var puesta := mio and n == nivel or not mio and n == 0
+	var pasada := n < nivel
+	var sigue := mio and n == nivel + 1
+	var elegida: bool = pieza == [i, n]
+	var fondo := Color(0.23, 0.165, 0.075, 0.95) if puesta else (Color(0.075, 0.085, 0.085, 0.95) if sigue or pasada else Color(0.035, 0.042, 0.043, 0.88))
+	var borde := Estilo.HUESO if elegida else (Estilo.SODIO if puesta else (Color(Estilo.HUESO, 0.55) if sigue else Color(Estilo.GRIS, 0.28)))
+	var boton := _tarjeta(medida, fondo, borde, 3 if puesta or elegida else 2, _senalar.bind(i, n))
+	var viva := puesta or sigue
+	# La pieza de verdad si ya tiene dibujo; si no, el icono del sistema.
+	var propia := "%s_%s_%d" % [v.sello, ["canon", "escape", "placa", "foco"][i], n]
+	var dibujo: String = propia if n > 0 and ResourceLoader.exists("res://arte/%s.png" % propia) else str(Piezas.ICONOS[i])
+	_dentro(boton, _imagen(dibujo, Vector2(68, 58), Color(1, 1, 1, 1.0 if viva else 0.42)), Vector2(8, 18))
+	var ancho := medida.x - 88.0
+	_dentro(boton, _renglones(Piezas.TITULOS[i][n], 19, Estilo.HUESO if viva else Estilo.GRIS, Vector2(ancho, 52)), Vector2(84, 6))
+	var letra := "Instalada" if puesta else ("Superada" if pasada else "")
+	var tinte := Estilo.SODIO if puesta else Estilo.GRIS
+	if letra != "":
+		_dentro(boton, _imagen("c_hecho", Vector2(20, 20), tinte), Vector2(84, 62))
+		_dentro(boton, Estilo.texto(letra, 18, tinte), Vector2(110, 58))
+	else:
+		var precio: Array = Piezas.PRECIO[n]
+		if not sigue:
+			_dentro(boton, _imagen("c_candado", Vector2(20, 20), Estilo.GRIS), Vector2(84, 62))
+		var costo := str(precio[0]) + (" + %d al." % precio[1] if int(precio[1]) > 0 else "")
+		_dentro(boton, Estilo.texto(costo, 18, Estilo.HUESO if sigue and _alcanza(n) else Estilo.GRIS), Vector2(84 if sigue else 110, 58))
+	return boton
+
+func _alcanza(nivel: int) -> bool:
+	return int(principal.datos.chatarra) >= int(Piezas.PRECIO[nivel][0]) and int(principal.datos.aleacion) >= int(Piezas.PRECIO[nivel][1])
+
+func _senalar(i: int, n: int) -> void:
+	pieza = [i, n]
+	_armar.call_deferred()
+
+# Qué hace la pieza señalada y el botón para montarla.
+func _detalle(niveles: Array, mio: bool, p: Vector2, ancho: float) -> void:
+	if pieza.is_empty():
+		if _es_primera():
+			_consejo("Con lo que trajo alcanza para una pieza. Toque una de la columna REFORZADA y se la montan ahora mismo.", p, ancho)
+		elif not mio:
+			_consejo("Todavía no es suyo. Estas son las piezas que podrá investigar cuando lo levante.", p, ancho)
+		else:
+			_consejo("Toque una pieza para ver qué cambia. Cada línea se investiga de izquierda a derecha.", p, ancho)
+		return
+	var i: int = pieza[0]
+	var n: int = pieza[1]
+	var nivel := int(niveles[i])
+	var placa := Panel.new()
+	placa.add_theme_stylebox_override("panel", Estilo.caja(Color(0.05, 0.055, 0.05, 0.94), Color(Estilo.HUESO, 0.5), 2))
+	placa.size = Vector2(ancho, 76)
+	_poner(placa, p)
+	var compra := mio and n == nivel + 1
+	var libre := ancho - (290.0 if compra else 30.0)
+	_dentro(placa, Estilo.texto("%s: %s" % [Piezas.NOMBRES[i], str(Piezas.TITULOS[i][n]).to_lower()], 21, Estilo.SODIO), Vector2(14, 6))
+	var efecto := Piezas.efecto(i, n) + ("." if n == 0 else " que de serie.")
+	if n > nivel + 1:
+		efecto += " Antes hace falta la reforzada."
+	_dentro(placa, _renglones(efecto, 19, Estilo.HUESO, Vector2(libre, 36)), Vector2(14, 36))
+	if compra:
+		var precio: Array = Piezas.PRECIO[n]
+		var puede := _alcanza(n)
+		var boton := Estilo.boton("INVESTIGAR" if puede else "FALTA CHATARRA" if int(principal.datos.chatarra) < int(precio[0]) else "FALTA ALEACIÓN", _comprar.bind(i, n), true)
+		boton.size = Vector2(250, 60)
+		boton.custom_minimum_size = Vector2(250, 60)
+		boton.add_theme_font_size_override("font_size", 23)
+		if not puede:
+			_apagar(boton)
+		boton.position = Vector2(ancho - 260.0, 8)
+		placa.add_child(boton)
+
+func _comprar(i: int, nivel: int) -> void:
+	var datos: Dictionary = principal.datos
+	var precio: Array = Piezas.PRECIO[nivel]
+	if not _alcanza(nivel) or not Guardado.tiene(datos, visto):
+		return
+	datos.chatarra -= int(precio[0])
+	datos.aleacion -= int(precio[1])
+	Guardado.poner_pieza(datos, visto, i, nivel)
+	Guardado.guardar(datos)
+	principal.sonido.tocar("montar")
+	pieza = [i, nivel]
+	_armar.call_deferred()
+
+# Abajo: tus vehículos y la salida.
+func _pie(medida: Vector2, mio: bool) -> void:
+	var datos: Dictionary = principal.datos
 	var pie := HBoxContainer.new()
-	pie.add_theme_constant_override("separation", 14)
+	pie.add_theme_constant_override("separation", 12)
 	pie.custom_minimum_size.x = medida.x - 80.0
-	_poner(pie, Vector2(40, medida.y - 94.0))
+	_poner(pie, Vector2(40, medida.y - 88.0))
 	var volver := Estilo.boton("Portada", principal.menu)
-	volver.custom_minimum_size.x = 170
+	volver.custom_minimum_size = Vector2(150, 72)
 	pie.add_child(volver)
-	var otro := _siguiente(cual)
-	if otro != cual:
-		var cambio := Estilo.boton("Usar el " + str(Datos.vehiculos()[otro].nombre).split(" ")[0], _usar.bind(otro))
-		cambio.custom_minimum_size.x = 300
-		pie.add_child(cambio)
+	var lista := Datos.vehiculos()
+	for i in lista.size():
+		if Guardado.tiene(datos, i):
+			var suya := i == visto
+			var boton := _tarjeta(Vector2(132, 72), Color(0.17, 0.13, 0.07, 0.94) if suya else Color(0.05, 0.06, 0.06, 0.9), Estilo.SODIO if suya else Color(Estilo.GRIS, 0.4), 3 if suya else 2, _abrir.bind(i))
+			_dentro(boton, _imagen(lista[i].plano, Vector2(108, 50), Estilo.SODIO if suya else Estilo.HUESO), Vector2(12, 11))
+			pie.add_child(boton)
 	var salir: Button
-	if primera:
+	if not mio:
+		salir = _boton_levantar(visto)
+	elif _es_primera():
 		salir = Estilo.boton("Primero monta una pieza", _ir.bind("taller"))
-		salir.disabled = true
-		salir.add_theme_color_override("font_disabled_color", Estilo.GRIS)
-		salir.add_theme_stylebox_override("disabled", Estilo.caja(Color(0.05, 0.06, 0.06, 0.7), Color(Estilo.GRIS, 0.3)))
+		_apagar(salir)
 	elif int(datos.avance) == 0:
 		salir = Estilo.boton("PRÓLOGO: SALIR DE LA BASE", principal.desplegar.bind("prologo"), true)
 	elif int(datos.control) == 1:
@@ -166,153 +381,32 @@ func _taller(medida: Vector2) -> void:
 		salir = Estilo.boton("MISIÓN 1: EL CORREDOR", principal.desplegar.bind("mision_1"), true)
 	else:
 		salir = Estilo.boton("ELEGIR MISIÓN", _ir.bind("misiones"), true)
+	salir.custom_minimum_size.y = 72
 	salir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pie.add_child(salir)
 
-func _siguiente(cual: int) -> int:
-	for paso in range(1, 6):
-		var otro := (cual + paso) % 5
-		if Guardado.tiene(principal.datos, otro):
-			return otro
-	return cual
+# --- Conseguir un vehículo ---
 
-func _apagar(boton: Button) -> void:
-	boton.disabled = true
-	boton.add_theme_color_override("font_disabled_color", Estilo.GRIS)
-	boton.add_theme_stylebox_override("disabled", Estilo.caja(Color(0.05, 0.06, 0.06, 0.6), Color(Estilo.GRIS, 0.25)))
+# 0 no se puede todavía, 1 se compra, 2 es el que toca gratis.
+func _acceso(i: int) -> int:
+	if int(principal.datos.avance) < 2:
+		return 0
+	return 2 if int(principal.datos.regalo) == 1 and Datos.vehiculos()[i].rama != "Medio" else 1
 
-func _ficha(i: int, nivel: int, primera: bool) -> PanelContainer:
+func _boton_levantar(i: int) -> Button:
 	var datos: Dictionary = principal.datos
-	var ficha := PanelContainer.new()
-	var caja := Estilo.caja(Color(0.045, 0.055, 0.055, 0.90), Color(Estilo.GRIS, 0.35), 2)
-	caja.set_content_margin_all(6 if primera else 9)
-	ficha.add_theme_stylebox_override("panel", caja)
-	var fila := HBoxContainer.new()
-	fila.add_theme_constant_override("separation", 16)
-	ficha.add_child(fila)
-	var icono := TextureRect.new()
-	icono.texture = Datos.arte(Piezas.ICONOS[i])
-	icono.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icono.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icono.custom_minimum_size = Vector2(80, 76)
-	fila.add_child(icono)
-	var textos := VBoxContainer.new()
-	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	textos.add_theme_constant_override("separation", 0)
-	fila.add_child(textos)
-	textos.add_child(Estilo.texto("%s · %s" % [Piezas.NOMBRES[i], Piezas.NIVELES[nivel]], 24, Estilo.HUESO if nivel == 0 else Estilo.SODIO))
-	var detalle := Estilo.texto(("Siguiente: " + Piezas.efecto(i, nivel + 1)) if nivel < 2 else Piezas.efecto(i, 2), 19, Estilo.GRIS)
-	detalle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	textos.add_child(detalle)
-	if nivel < 2:
-		var precio: Array = Piezas.PRECIO[nivel + 1]
-		var alcanza: bool = int(datos.chatarra) >= int(precio[0]) and int(datos.aleacion) >= int(precio[1])
-		var letra := "INVESTIGAR" if primera else "%d" % precio[0] + (" + %d al." % precio[1] if precio[1] > 0 else "")
-		var boton := Estilo.boton(letra, _comprar.bind(i, nivel + 1), alcanza)
-		boton.custom_minimum_size = Vector2(210, 76)
-		if not alcanza:
-			_apagar(boton)
-		fila.add_child(boton)
-	return ficha
-
-func _comprar(i: int, nivel: int) -> void:
-	var datos: Dictionary = principal.datos
-	var precio: Array = Piezas.PRECIO[nivel]
-	if int(datos.chatarra) < int(precio[0]) or int(datos.aleacion) < int(precio[1]):
-		return
-	datos.chatarra -= int(precio[0])
-	datos.aleacion -= int(precio[1])
-	Guardado.poner_pieza(datos, int(datos.vehiculo), i, nivel)
-	Guardado.guardar(datos)
-	principal.sonido.tocar("montar")
-	_armar.call_deferred()
-
-func _usar(cual: int) -> void:
-	principal.datos.vehiculo = cual
-	Guardado.guardar(principal.datos)
-	principal.sonido.tocar("elegir")
-	_ir("taller")
-
-# --- Árbol: cuatro ramas, un vehículo tras otro ---
-
-func _arbol(medida: Vector2) -> void:
-	var datos: Dictionary = principal.datos
-	var regalo := int(datos.regalo) == 1
-	if regalo:
-		_consejo("Con los restos de la columna podemos levantar un vehículo entero. Elija la rama: ese no le cuesta nada.", medida)
-	elif int(datos.avance) < 2:
-		_consejo("Al abrir la salida, en la misión 1, su escuadra podrá levantar un segundo vehículo y usted elegirá la rama.", medida)
-	else:
-		_consejo("Cada rama pelea distinto. Para levantar otro vehículo hacen falta experiencia y chatarra.", medida)
-	var tabla := HBoxContainer.new()
-	tabla.add_theme_constant_override("separation", 14)
-	_poner(tabla, Vector2(40, 180))
-	var ancho := (medida.x - 80.0 - 14.0 * 4.0) / 5.0
-	var lista := Datos.vehiculos()
-	for rama: String in RAMAS:
-		var columna := VBoxContainer.new()
-		columna.add_theme_constant_override("separation", 10)
-		tabla.add_child(columna)
-		columna.add_child(Estilo.texto(rama.to_upper(), 24, Estilo.SODIO))
-		var fila := HBoxContainer.new()
-		fila.add_theme_constant_override("separation", 14)
-		columna.add_child(fila)
-		var cuantos := 0
-		for i in lista.size():
-			if lista[i].rama == rama:
-				cuantos += 1
-				fila.add_child(_tarjeta(lista[i], i, ancho, medida.y - 400.0, regalo))
-		var luego := PanelContainer.new()
-		var caja := Estilo.caja(Color(0.04, 0.05, 0.05, 0.72), Color(Estilo.GRIS, 0.22), 2)
-		caja.set_content_margin_all(10)
-		luego.add_theme_stylebox_override("panel", caja)
-		luego.custom_minimum_size = Vector2(ancho * cuantos + 14.0 * (cuantos - 1), 92)
-		var letra := Estilo.texto("Tier II, más adelante\n" + DESPUES[rama], 18, Estilo.GRIS)
-		letra.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		luego.add_child(letra)
-		columna.add_child(luego)
-
-func _tarjeta(v: Dictionary, i: int, ancho: float, alto: float, regalo: bool) -> PanelContainer:
-	var datos: Dictionary = principal.datos
-	var mio := Guardado.tiene(datos, i)
-	var ficha := PanelContainer.new()
-	var caja := Estilo.caja(Color(0.045, 0.055, 0.055, 0.92), Estilo.SODIO if mio else Color(Estilo.GRIS, 0.4), 3 if mio else 2)
-	caja.set_content_margin_all(12)
-	ficha.add_theme_stylebox_override("panel", caja)
-	ficha.custom_minimum_size = Vector2(ancho, alto)
-	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 6)
-	ficha.add_child(columna)
-	columna.add_child(Estilo.texto(v.nombre, 22 if str(v.nombre).length() < 13 else 19, Estilo.HUESO))
-	var plano := TextureRect.new()
-	plano.texture = Datos.arte(v.plano)
-	plano.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	plano.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	plano.custom_minimum_size = Vector2(ancho - 30.0, 96)
-	plano.modulate = Estilo.SODIO if mio else Color(Estilo.HUESO, 0.75)
-	columna.add_child(plano)
-	var texto := Estilo.texto(v.texto, 17, Estilo.GRIS)
-	texto.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	texto.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	texto.clip_text = true
-	columna.add_child(texto)
 	var boton: Button
-	if mio:
-		boton = Estilo.boton("EN USO" if int(datos.vehiculo) == i else "USAR", _usar.bind(i))
-	elif regalo and v.rama != "Medio":
-		boton = Estilo.boton("ELEGIR", _elegir_rama.bind(i), true)
-	elif int(datos.avance) < 2:
-		boton = Estilo.boton("Bloqueado", _ir.bind("arbol"))
-		_apagar(boton)
-	else:
-		var alcanza: bool = not regalo and int(datos.xp) >= COSTE[i][0] and int(datos.chatarra) >= COSTE[i][1]
-		boton = Estilo.boton("%d exp + %d" % COSTE[i], _levantar.bind(i), alcanza)
-		if not alcanza:
+	match _acceso(i):
+		0:
+			boton = Estilo.boton("Se levanta después de la misión 1", _ir.bind("arbol"))
 			_apagar(boton)
-	boton.custom_minimum_size.y = 62
-	boton.add_theme_font_size_override("font_size", 21)
-	columna.add_child(boton)
-	return ficha
+		2:
+			boton = Estilo.boton("ELEGIR ESTE: NO CUESTA NADA", _elegir_rama.bind(i), true)
+		_:
+			boton = Estilo.boton("LEVANTAR: %d exp + %d chatarra" % COSTE[i], _levantar.bind(i), true)
+			if int(datos.xp) < COSTE[i][0] or int(datos.chatarra) < COSTE[i][1]:
+				_apagar(boton)
+	return boton
 
 func _elegir_rama(i: int) -> void:
 	principal.datos.regalo = 0
@@ -325,10 +419,84 @@ func _levantar(i: int) -> void:
 
 func _recibir(i: int) -> void:
 	Guardado.agregar(principal.datos, i)
-	principal.datos.vehiculo = i
-	Guardado.guardar(principal.datos)
 	principal.sonido.tocar("montar")
-	_ir("taller")
+	_abrir(i)
+
+# --- Árbol: una bandera, cinco clases y los tiers hacia abajo ---
+
+func _izar(nacion: String) -> void:
+	bandera = nacion
+	_armar.call_deferred()
+
+func _arbol(medida: Vector2) -> void:
+	var y := 96.0
+	for dato: Array in BANDERAS:
+		var activa: bool = dato[0] == bandera
+		var hay: bool = dato[0] != "China"
+		var boton := _tarjeta(Vector2(176, 150), Color(0.17, 0.13, 0.07, 0.94) if activa else Color(0.05, 0.06, 0.06, 0.9), Estilo.SODIO if activa else Color(Estilo.GRIS, 0.35), 3 if activa else 2, _izar.bind(dato[0]) if hay else Callable())
+		_dentro(boton, _imagen(dato[1], Vector2(138, 92), Color.WHITE if hay else Color(0.42, 0.42, 0.42)), Vector2(19, 12))
+		_dentro(boton, _renglones(dato[0] if hay else "Próximamente", 18, Estilo.SODIO if activa else (Estilo.HUESO if hay else Estilo.GRIS), Vector2(168, 34), true), Vector2(4, 109))
+		_poner(boton, Vector2(40, y))
+		y += 162.0
+	var x0 := 278.0
+	var hueco := 14.0
+	var ancho := (medida.x - x0 - 40.0 - hueco * 4.0) / 5.0
+	var alto := 262.0
+	var y1 := 142.0
+	var y2 := y1 + alto + 34.0
+	var alto2 := 128.0
+	for dato: Array in [["I", y1 + alto * 0.5], ["II", y2 + alto2 * 0.5]]:
+		_poner(_renglones(dato[0], 32, Estilo.GRIS, Vector2(44, 44), true), Vector2(226, float(dato[1]) - 22.0))
+	var lista := Datos.vehiculos()
+	for c in CLASES.size():
+		var rama: String = CLASES[c][0]
+		var x := x0 + (ancho + hueco) * c
+		_poner(_imagen(CLASES[c][1], Vector2(30, 30), Estilo.SODIO), Vector2(x + 2.0, 100))
+		_poner(Estilo.texto(rama, 22, Estilo.SODIO), Vector2(x + 42.0, 99))
+		var union := ColorRect.new()
+		union.color = Color(Estilo.GRIS, 0.4)
+		union.size = Vector2(4, 34)
+		_poner(union, Vector2(x + ancho * 0.5 - 2.0, y1 + alto))
+		var cual := -1
+		for i in lista.size():
+			if lista[i].rama == rama and lista[i].nacion == bandera:
+				cual = i
+		_poner(_vehiculo(lista[cual], cual, Vector2(ancho, alto)) if cual >= 0 else _vacio("", CLASES[c][1], Vector2(ancho, alto)), Vector2(x, y1))
+		_poner(_vacio(str((DESPUES[bandera] as Dictionary).get(rama, "")), CLASES[c][1], Vector2(ancho, alto2)), Vector2(x, y2))
+	var consejo := "Cada clase pelea distinto. Toque un vehículo para ver sus piezas."
+	if int(principal.datos.regalo) == 1:
+		consejo = "Con los restos de la columna podemos levantar un vehículo entero, de la bandera que quiera. Toque uno: ese no le cuesta nada."
+	elif int(principal.datos.avance) < 2:
+		consejo = "Al abrir la salida, en la misión 1, su escuadra podrá levantar un segundo vehículo. Toque cualquiera para conocerlo."
+	_consejo(consejo, Vector2(x0, medida.y - 88.0), medida.x - x0 - 40.0)
+
+func _vehiculo(v: Dictionary, i: int, medida: Vector2) -> Button:
+	var datos: Dictionary = principal.datos
+	var mio := Guardado.tiene(datos, i)
+	var uso := mio and int(datos.vehiculo) == i
+	var acceso := _acceso(i)
+	var borde := Estilo.SODIO if mio or acceso == 2 else Color(Estilo.HUESO, 0.4)
+	var boton := _tarjeta(medida, Color(0.17, 0.13, 0.07, 0.95) if uso else Color(0.05, 0.06, 0.06, 0.94), borde, 3 if mio or acceso == 2 else 2, _abrir.bind(i))
+	var w := medida.x - 24.0
+	_dentro(boton, _renglones(v.nombre, 21, Estilo.HUESO, Vector2(w, 52)), Vector2(12, 6))
+	_dentro(boton, _imagen(v.plano, Vector2(w, 96), Estilo.SODIO if mio else Color(Estilo.HUESO, 0.8)), Vector2(12, 62))
+	_dentro(boton, Estilo.texto("PODER %d" % Piezas.poder(Guardado.piezas(datos, i)), 21, Estilo.HUESO), Vector2(12, 172))
+	var letra := "En uso" if uso else ("En tu taller" if mio else ["Tras la misión 1", "%d exp + %d" % COSTE[i], "Gratis: elígelo"][acceso])
+	var tinte := Estilo.SODIO if mio or acceso == 2 else Estilo.GRIS
+	var marca := "c_hecho" if mio else ("c_candado" if acceso == 0 else "")
+	if marca != "":
+		_dentro(boton, _imagen(marca, Vector2(22, 22), tinte), Vector2(12, 218))
+	_dentro(boton, _renglones(letra, 18, tinte, Vector2(w - (28.0 if marca != "" else 0.0), 46)), Vector2(40 if marca != "" else 12, 206))
+	return boton
+
+# Un puesto del árbol que todavía no tiene vehículo jugable.
+func _vacio(nombre: String, icono: String, medida: Vector2) -> Button:
+	var boton := _tarjeta(medida, Color(0.03, 0.036, 0.037, 0.80), Color(Estilo.GRIS, 0.20), 2, Callable())
+	var lado := minf(84.0, medida.y * 0.42)
+	_dentro(boton, _imagen(icono, Vector2(lado, lado), Color(Estilo.GRIS, 0.20)), Vector2((medida.x - lado) * 0.5, medida.y * 0.36 - lado * 0.5))
+	var letra := "Próximamente" if nombre == "" else nombre + "\nPróximamente"
+	_dentro(boton, _renglones(letra, 18, Color(Estilo.GRIS, 0.85), Vector2(medida.x - 12.0, 54), true), Vector2(6, medida.y - 60.0))
+	return boton
 
 # --- Misiones ---
 

@@ -17,6 +17,9 @@ var escena: SubViewport
 var vision: SubViewport
 var luz: SubViewport
 var velo: ColorRect
+# La mezcla se hace al tamaño del mundo y se amplía al final: el tablero sigue nítido.
+var mezcla: SubViewport
+var _salida: TextureRect
 var alcance := 1000.0
 var zona := Rect2()
 var columnas := 0
@@ -46,6 +49,11 @@ var _turno := 0
 
 func _ready() -> void:
 	_redonda = Datos.arte("luz")
+	mezcla = SubViewport.new()
+	mezcla.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	mezcla.gui_disable_input = true
+	add_child(mezcla)
+	# Cuelgan de la mezcla para que siempre se dibujen antes que ella.
 	vision = _marco(true)
 	luz = _marco(true)
 	escena = _marco(false)
@@ -59,6 +67,7 @@ func _ready() -> void:
 	_tinta.set_shader_parameter("luz", luz.get_texture())
 	_tinta.set_shader_parameter("vision", vision.get_texture())
 	_tinta.set_shader_parameter("ruido", Datos.arte("ruido"))
+	(_faros.material as ShaderMaterial).set_shader_parameter("ruido", Datos.arte("ruido"))
 	_tinta.set_shader_parameter("lluvia", Datos.arte("lluvia"))
 	var capa := CanvasLayer.new()
 	capa.layer = 1
@@ -66,8 +75,15 @@ func _ready() -> void:
 	velo = ColorRect.new()
 	velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	velo.material = _tinta
-	capa.add_child(velo)
-	velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mezcla.add_child(velo)
+	_salida = TextureRect.new()
+	_salida.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_salida.texture = mezcla.get_texture()
+	_salida.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_salida.stretch_mode = TextureRect.STRETCH_SCALE
+	_salida.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	capa.add_child(_salida)
+	_salida.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dirs.resize(RAYOS)
 	_muro.resize(RAYOS)
 	_puntos.resize(RAYOS * 2 + 1)
@@ -88,7 +104,7 @@ func _marco(limpio: bool) -> SubViewport:
 	marco.gui_disable_input = true
 	marco.transparent_bg = limpio
 	marco.world_2d = World2D.new()
-	add_child(marco)
+	mezcla.add_child(marco)
 	return marco
 
 func _nodo(marco: SubViewport, dibujo: Callable, sombreado: String = "") -> Node2D:
@@ -136,6 +152,8 @@ func _foco(p: Vector2, r: float, color: Color, fuerza: float, ve: float, clave: 
 func medir() -> void:
 	var ventana := Vector2(get_tree().root.size)
 	escena.size = Vector2i((ventana * Calidad.mundo()).max(Vector2(64, 64)))
+	mezcla.size = escena.size
+	velo.size = Vector2(escena.size)
 	luz.size = Vector2i((ventana * Calidad.v("luz")).max(Vector2(64, 64)))
 	vision.size = Vector2i((ventana * 0.22).max(Vector2(64, 64)))
 	_tinta.set_shader_parameter("agua", Calidad.v("agua"))
@@ -149,7 +167,7 @@ func reajustar() -> void:
 			f.malla = {}
 
 func encuadrar(centro: Vector2, zoom: float) -> void:
-	var pantalla := velo.get_viewport_rect().size
+	var pantalla := _salida.get_viewport_rect().size
 	for marco: SubViewport in [escena, luz, vision]:
 		var medio := Vector2(marco.size) * 0.5
 		var escala := Vector2(marco.size) / pantalla * zoom
@@ -162,11 +180,11 @@ func encuadrar(centro: Vector2, zoom: float) -> void:
 
 # Distancia libre en cada dirección. Solo tapan las caras traseras de los objetos,
 # así se ve entero el contenedor y la sombra empieza detrás.
-func rayos(desde: Vector2, lejos: float, inclina: bool = false) -> PackedFloat32Array:
+func rayos(desde: Vector2, lejos: float, inclina: bool = false, alto: float = 0.0) -> PackedFloat32Array:
 	var libre := PackedFloat32Array()
 	libre.resize(RAYOS)
 	libre.fill(lejos)
-	var tramos: PackedVector2Array = op.mundo.tapias(desde, lejos, inclina)
+	var tramos: PackedVector2Array = op.mundo.tapias(desde, lejos, inclina, alto)
 	for i in range(0, tramos.size(), 2):
 		var a := tramos[i] - desde
 		var b := tramos[i + 1] - desde
@@ -295,8 +313,8 @@ func destello(donde: Vector2, radio: float, color: Color, dura: float, descubre:
 		revelar(donde, radio * 0.6)
 
 # Silueta de la luz recortada por los muros.
-func _recortar(p: Vector2, r: float) -> Dictionary:
-	var libre := rayos(p, r)
+func _recortar(p: Vector2, r: float, alto: float = 0.0) -> Dictionary:
+	var libre := rayos(p, r, false, alto)
 	var puntos := PackedVector2Array([p])
 	var uvs := PackedVector2Array([Vector2(0.5, 0.5)])
 	var indices := PackedInt32Array()
@@ -365,11 +383,11 @@ func _alumbrar(delta: float) -> void:
 				f.ve = puesto
 			_:
 				# Algún reflector falla de vez en cuando.
-				var falla := 0.35 if f.clave == "farola" and sin(t * 1.7 + f.p.x) > 0.93 and fmod(t * 13.0, 1.0) > 0.5 else 1.0
+				var falla := 0.30 if f.clave == "farola" and sin(t * 1.7 + f.p.x) > 0.88 and fmod(t * 13.0, 1.0) > 0.5 else 1.0
 				f.e = f.base * falla * (0.96 + 0.04 * sin(t * 17.0 + f.p.x))
 		if not f.hecha and Calidad.v("sombras") >= 1.0 and _visible(f):
 			f.hecha = true
-			f.malla = _recortar(f.p, f.r)
+			f.malla = _recortar(f.p, f.r, 60.0 if f.clave == "farola" else 0.0)
 	for i in range(destellos.size() - 1, -1, -1):
 		var f := destellos[i]
 		f.t -= delta
@@ -400,6 +418,7 @@ func avanzar(delta: float) -> void:
 		_puntos[i + 1] = _dirs[i] * libre
 		_puntos[i + 1 + RAYOS] = _dirs[i] * (libre + BORDE)
 	_alumbrar(delta)
+	_titilar(delta)
 	var mira: Vector2 = t.mira()
 	for nodo: Node2D in [_ojos, _faros]:
 		nodo.position = t.position
@@ -408,6 +427,10 @@ func avanzar(delta: float) -> void:
 		tinte.set_shader_parameter("frente", t.frente())
 		tinte.set_shader_parameter("alcance", alcance)
 		nodo.queue_redraw()
+	var haz: ShaderMaterial = _faros.material
+	haz.set_shader_parameter("lugar", t.position)
+	haz.set_shader_parameter("tiempo", op.tiempo)
+	haz.set_shader_parameter("pulso", _pulso)
 	(_ojos.material as ShaderMaterial).set_shader_parameter("cerca", CERCA)
 	_lienzo.queue_redraw()
 	_manchas.queue_redraw()
@@ -416,7 +439,30 @@ func avanzar(delta: float) -> void:
 	_tinta.set_shader_parameter("tanque", t.position)
 	_tinta.set_shader_parameter("espesor", op.espesor)
 	_tinta.set_shader_parameter("brillo", 1.22 if op.principal.datos.luz == 1 else 1.0)
-	_tinta.set_shader_parameter("ambiente", Vector3(0.50, 0.545, 0.555) if op.principal.datos.luz == 1 else Vector3(0.235, 0.262, 0.270))
+	_tinta.set_shader_parameter("ambiente", Vector3(0.50, 0.545, 0.555) if op.principal.datos.luz == 1 else Vector3(0.200, 0.228, 0.240))
+
+# La Neblina ahoga la corriente: los faros tiemblan siempre un poco y, cerca de una
+# grieta, se quedan casi apagados por un instante.
+var _pulso := 1.0
+var _bajon := 0.0
+var _calma := 2.0
+
+func _titilar(delta: float) -> void:
+	var cerca := 0.0
+	for g: Dictionary in op.grietas(0):
+		if float(g.abre) > 0.0:
+			cerca = maxf(cerca, 1.0 - op.tanque.position.distance_to(g.p) / 1500.0)
+	_calma -= delta
+	_bajon -= delta
+	if _calma <= 0.0:
+		_bajon = randf_range(0.05, 0.13)
+		# A veces falla dos o tres veces seguidas y luego aguanta un buen rato.
+		_calma = randf_range(0.18, 0.30) if randf() < 0.45 else randf_range(3.5, 8.0) * (1.0 - 0.65 * cerca)
+	var t: float = op.tiempo
+	var meta := 0.93 + 0.07 * sin(t * 2.3) * sin(t * 5.1 + 1.0)
+	if _bajon > 0.0:
+		meta = lerpf(0.55, 0.28, cerca)
+	_pulso = lerpf(_pulso, meta, 1.0 - exp(-32.0 * delta))
 
 # La bruma vuelve a cerrarse poco a poco sobre lo que se apartó.
 func _disipar(desde: Vector2) -> void:
