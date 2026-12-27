@@ -165,7 +165,7 @@ func _draw() -> void:
 		draw_string(fuente, Vector2(r.position.x, r.position.y - 28), "Toca para volver", HORIZONTAL_ALIGNMENT_RIGHT, r.size.x, 20, Estilo.SODIO)
 		var x := r.position.x + 12.0
 		var y := r.end.y + 40.0
-		for dato: Array in [["ruta", "Tu camino", Estilo.SODIO], ["grieta", "Grieta", Estilo.VENENO], ["estacion", "Taller", Estilo.SODIO], ["puesto", "Puesto", Estilo.HUESO], ["horda", "Horda vista", Estilo.VENENO]]:
+		for dato: Array in [["ruta", "Tu camino", Estilo.SODIO], ["grieta", "Grieta", Estilo.VENENO], ["estacion", "Taller", Estilo.ROJO], ["puesto", "Puesto", Estilo.HUESO], ["horda", "Horda vista", Estilo.VENENO]]:
 			match dato[0]:
 				"ruta":
 					draw_line(Vector2(x - 10, y), Vector2(x + 12, y), dato[2], 4.0)

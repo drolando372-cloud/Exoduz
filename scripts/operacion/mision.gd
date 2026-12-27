@@ -34,9 +34,6 @@ func tras_puesto() -> void:
 func jefe() -> Dictionary:
 	return {}
 
-func premio(_primera: bool) -> Dictionary:
-	return {}
-
 # --- Herramientas del guion ---
 
 func _p(clave: String) -> Vector2:

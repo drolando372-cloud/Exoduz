@@ -102,7 +102,9 @@ var _ronroneo := 0.0
 # El motor lo apagó el jugador, no el guion: al mover la palanca vuelve a arrancar.
 var _a_oscuras := false
 var _arranca := 0.0
-var botin := {"chatarra": 0, "aleacion": 0}
+# Con decimales: en una misión repetida la chatarra rinde menos.
+var botin := {"chatarra": 0.0, "aleacion": 0}
+var rinde := 1.0
 var asegurado := {"chatarra": 0, "aleacion": 0}
 var proyectiles: Array[Dictionary] = []
 var obuses: Array[Dictionary] = []
@@ -119,7 +121,11 @@ var terminado := false
 var pico_marea := 0
 var cuadros := 0
 var suma_delta := 0.0
-var peor_delta := 0.0
+# El peor cuadro ya jugando y cuándo pasó. El motor recorta delta a unos 150 ms, así que
+# se mide con el reloj, y el primer segundo no cuenta: arrastra la carga de la misión.
+var peor_ms := 0.0
+var peor_en := 0.0
+var _reloj_cuadro := 0
 var logica := 0.0
 var luces_ms := 0.0
 # Lo que tarda el teléfono en preparar el cuadro y cuántas órdenes de dibujo recibe.
@@ -161,9 +167,10 @@ func _ready() -> void:
 	guia.preparar(mundo)
 	tree_exiting.connect(guia.soltar)
 	tanque = Tanque.new()
-	var elegido := int(principal.datos.vehiculo)
-	tanque.preparar(Piezas.montar(Datos.vehiculos()[elegido], Guardado.piezas(principal.datos, elegido)))
-	mundo.vecino = Datos.vehiculos()[1 if elegido == 0 else 0]
+	var elegido: String = principal.datos.vehiculo
+	tanque.preparar(Piezas.montar(Datos.vehiculo(elegido), Guardado.piezas(principal.datos, elegido)))
+	mundo.vecino = Datos.vehiculo("m4a3e8" if elegido == "t34_85m" else "t34_85m")
+	rinde = Misiones.RINDE_REPETIDA if Misiones.superada(principal.datos, principal.mision) else 1.0
 	tanque.position = mundo.inicio
 	lienzo.add_child(tanque)
 	mundo.techos = Node2D.new()
@@ -296,7 +303,7 @@ func hitos() -> Array:
 		if o.tipo == "grieta":
 			lista.append(["grieta" if o.vivo else "sellada", o.p, Estilo.VENENO if o.vivo else Estilo.GRIS, "Grieta" if o.vivo else "Sellada"])
 		elif o.tipo == "estacion":
-			lista.append(["estacion", o.p, Estilo.SODIO if o.reserva > 0.0 else Estilo.GRIS, "Taller" if o.reserva > 0.0 else "Agotado"])
+			lista.append(["estacion", o.p, Estilo.ROJO if o.reserva > 0.0 else Estilo.GRIS, "Taller" if o.reserva > 0.0 else "Agotado"])
 	if mundo.puesto != Vector2.INF:
 		lista.append(["puesto", mundo.puesto, Estilo.SODIO if encendido >= 0.0 else Estilo.HUESO, "Puesto"])
 	return lista
@@ -320,6 +327,9 @@ func _guardar_botin(parte: float) -> void:
 		asegurado[clave] += int(botin[clave] * parte)
 		botin[clave] = 0
 
+func _recoger(chatarra: int) -> void:
+	botin.chatarra += chatarra * rinde
+
 func asegurar() -> void:
 	encendido = tiempo
 	_abrir = 2.6
@@ -329,7 +339,7 @@ func asegurar() -> void:
 # Punto de control: el botín queda a salvo y desde aquí se reintenta.
 func _puesto() -> void:
 	_guardar_botin(1.0)
-	principal.datos.control = 1
+	principal.datos.puestos[principal.mision] = true
 	Guardado.guardar(principal.datos)
 	tanque.integridad = tanque.maxima
 	_parchar(2.0)
@@ -340,21 +350,20 @@ func _puesto() -> void:
 func ganar() -> void:
 	_guardar_botin(1.0)
 	var d: Dictionary = principal.datos
-	var numero := 1 if principal.mision == "prologo" else 2
-	var primera := int(d.avance) < numero
-	var extra: Dictionary = mision.premio(primera)
-	for clave: String in extra:
-		asegurado[clave] += int(extra[clave])
-	d.control = 0
+	var ficha := Misiones.ficha(principal.mision)
+	var primera := not Misiones.superada(d, principal.mision)
+	var extra: Array = ficha.premio if primera else ficha.repetir
+	asegurado.chatarra += int(extra[0])
+	asegurado.aleacion += int(extra[1])
+	d.puestos.erase(principal.mision)
 	if primera:
-		d.avance = numero
-		if numero == 2:
-			d.regalo = 1
-	if numero == 1:
+		d.avance = Misiones.lugar(principal.mision) + 1
+		if ficha.has("entrega") and not Guardado.tiene(d, ficha.entrega):
+			Guardado.agregar(d, ficha.entrega)
+			d.estrena = ficha.entrega
+	if principal.mision == "prologo":
 		d.tutorial = 0
-		_terminar("A SALVO", "Su escuadra ya tiene un taller. Con lo que recogió alcanza para la primera mejora." if primera else "De vuelta en el taller.", true)
-	else:
-		_terminar("CERCO ROTO", "La salida está abierta. Con lo que quedó de la columna, su escuadra puede levantar un segundo vehículo." if primera else "La salida sigue abierta.", true)
+	_terminar(ficha.final[0], ficha.final[1 if primera else 2], true)
 
 # --- Lo que pide el guion ---
 
@@ -430,12 +439,22 @@ func abrir_grieta(o: Dictionary, dura: float) -> void:
 
 # --- Bucle ---
 
+func _notification(que: int) -> void:
+	# Volver de otra aplicación no es un tirón.
+	if que == NOTIFICATION_APPLICATION_RESUMED:
+		_reloj_cuadro = Time.get_ticks_usec()
+
 func _process(delta: float) -> void:
+	var ahora := Time.get_ticks_usec()
+	var real := (ahora - _reloj_cuadro) / 1000.0
+	_reloj_cuadro = ahora
 	if terminado or detenido():
 		return
 	cuadros += 1
 	suma_delta += delta
-	peor_delta = maxf(peor_delta, delta)
+	if suma_delta > 1.0 and real > peor_ms:
+		peor_ms = real
+		peor_en = tiempo
 	proceso_ms += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 	ordenes += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	envio_ms += RenderingServer.get_frame_setup_time_cpu()
@@ -608,7 +627,7 @@ func _estaciones(delta: float) -> void:
 		if o.tipo != "estacion":
 			continue
 		var lejos: float = tanque.position.distance_to(o.p)
-		if lejos < 230.0 and o.reserva > 0.0 and tanque.integridad < tanque.maxima:
+		if lejos < Brillos.CURA and o.reserva > 0.0 and tanque.integridad < tanque.maxima:
 			var parte := minf(o.reserva, delta * 0.09)
 			o.reserva -= parte
 			tanque.integridad = minf(tanque.maxima, tanque.integridad + tanque.maxima * parte)
@@ -677,7 +696,7 @@ func _recoger_caidos() -> void:
 	for c in marea.caidos:
 		muertes.rastrero += 1
 		if muertes.rastrero % 20 == 0:
-			botin.chatarra += 1
+			_recoger(1)
 		var p := Vector2(c.x, c.y)
 		var lejos: Vector2 = p - tanque.position
 		var empuje := lejos.normalized() * randf_range(4.0, 22.0)
@@ -706,7 +725,7 @@ func _tragado(p: Vector2) -> bool:
 func cayo_coloso(donde: Vector2, manada: int) -> void:
 	manadas.descabezar(manada)
 	muertes.coloso += 1
-	botin.chatarra += 20
+	_recoger(20)
 	sonido("rugido", 0.0, 0.7)
 	sacudida = maxf(sacudida, 10.0)
 	mundo.marcar("crater", donde, 170.0)
@@ -910,11 +929,11 @@ func romper(o: Dictionary) -> void:
 			ruido = minf(100.0, ruido + 8.0)
 			_desplomar(o.p, 9)
 		"ambulancia":
-			botin.chatarra += 25
+			_recoger(25)
 			sonido("golpe", 2.0, 0.8)
 			sacudida = maxf(sacudida, 8.0)
 		"contenedor":
-			botin.chatarra += 35
+			_recoger(35)
 			incendiar(o.p, 55.0, 9.0)
 			sonido("golpe", 2.0, 0.6)
 		"grieta":
@@ -923,7 +942,7 @@ func romper(o: Dictionary) -> void:
 			ondas.append({"p": o.p, "r": 60.0, "tope": 2600.0, "clave": o.clave})
 			atmosfera.destello(o.p, 1300.0, Color(0.42, 1.0, 0.10, 0.85), 1.3)
 			sonido("rugido", 0.0, 0.5)
-			botin.chatarra += 150
+			_recoger(150)
 			botin.aleacion += 18
 			# Premio por ir a la fuente: la calma da tiempo a parchear el casco.
 			tanque.integridad = minf(tanque.maxima, tanque.integridad + tanque.maxima * 0.2)
@@ -1299,7 +1318,7 @@ func _mostrar(titulo: String, texto: String, opciones: Array, extra: Control = n
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 
 func resumen() -> String:
-	return "Calidad %s%s · Tiempo %d:%02d · Abatidos %d · Colosos %d\nMarea máxima %d · FPS medio %d · peor cuadro %d ms · lógica %.1f ms · visión %.1f ms\nProceso %.1f ms · envío %.1f ms · órdenes %d" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else "", int(tiempo) / 60, int(tiempo) % 60, muertes.rastrero, muertes.coloso, pico_marea, roundi(cuadros / maxf(suma_delta, 0.01)), roundi(peor_delta * 1000.0), logica / maxi(cuadros, 1), luces_ms / maxi(cuadros, 1), proceso_ms / maxi(cuadros, 1), envio_ms / maxi(cuadros, 1), int(ordenes / maxi(cuadros, 1))]
+	return "Calidad %s%s · Tiempo %d:%02d · Abatidos %d · Colosos %d\nMarea máxima %d · FPS medio %d · peor cuadro %d ms (a los %d:%02d) · lógica %.1f ms · visión %.1f ms\nProceso %.1f ms · envío %.1f ms · órdenes %d" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else "", int(tiempo) / 60, int(tiempo) % 60, muertes.rastrero, muertes.coloso, pico_marea, roundi(cuadros / maxf(suma_delta, 0.01)), roundi(peor_ms), int(peor_en) / 60, int(peor_en) % 60, logica / maxi(cuadros, 1), luces_ms / maxi(cuadros, 1), proceso_ms / maxi(cuadros, 1), envio_ms / maxi(cuadros, 1), int(ordenes / maxi(cuadros, 1))]
 
 func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	terminado = true
@@ -1320,8 +1339,8 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	Guardado.guardar(d)
 	var opciones := [["IR AL TALLER", principal.hangar, true]]
 	if not victoria:
-		if int(d.control) == 1 and principal.mision == "mision_1":
-			opciones = [["REINTENTAR DESDE EL PUESTO", principal.desplegar.bind("mision_1", true), true], ["Ir al taller a mejorar", principal.hangar, false]]
+		if d.puestos.has(principal.mision):
+			opciones = [["REINTENTAR DESDE EL PUESTO", principal.desplegar.bind(principal.mision, true), true], ["Ir al taller a mejorar", principal.hangar, false]]
 		else:
 			opciones.append(["Repetir", principal.desplegar.bind(principal.mision, false), false])
 	_mostrar(titulo, "%s\n\nObtiene %d de chatarra, %d de aleación y %d de experiencia.\n\n%s" % [texto, asegurado.chatarra, asegurado.aleacion, xp, resumen()], opciones)

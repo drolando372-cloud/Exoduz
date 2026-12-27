@@ -245,7 +245,7 @@ func _draw() -> void:
 		Trazo.arco(self, _origen[1], RADIO_MIRA, 0.0, TAU, Color(1, 1, 1, 0.22), 3.0)
 		Trazo.disco(self, _punto[1], 32.0, Color(1, 1, 1, 0.22))
 	if permite.artilleria:
-		_boton(_centro_artilleria(), BOTON, "ARTILLERÍA", carga, marcando, 15, _salva)
+		_boton(_centro_artilleria(), BOTON, "SALVA", carga, marcando, 15, _salva)
 	if permite.motor:
 		_boton(_centro_motor(), LLAVE, "ARRANCAR" if apagado else "MOTOR", arranque if apagado and arranque < 1.0 else (0.0 if apagado else 1.0), false, 15, _contacto)
 	if permite.canon and not al_soltar:

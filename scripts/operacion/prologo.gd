@@ -18,9 +18,6 @@ func empezar(_desde_puesto: bool) -> void:
 	destino = _p("salida")
 	_guion()
 
-func premio(primera: bool) -> Dictionary:
-	return {"chatarra": 320 if primera else 60, "aleacion": 0}
-
 func _guion() -> void:
 	op.escena = true
 	await espera(1.4)
@@ -157,7 +154,7 @@ func _guion() -> void:
 		op.permite.artilleria = true
 		orden = "CIERRA LA GRIETA"
 		destino = grieta.p
-		await leccion("artilleria", "MANTÉN ARTILLERÍA Y ARRASTRA\nSuelta cuando el círculo esté sobre la grieta")
+		await leccion("artilleria", "MANTÉN SALVA Y ARRASTRA\nSuelta cuando el círculo esté sobre la grieta")
 		op.manadas.sordas = false
 		grieta.erase("guardia")
 		dice("Va en camino. Remátela con el cañón y no deje que lo rodeen.")
@@ -166,7 +163,7 @@ func _guion() -> void:
 	await habla("¿Lo vio? Cayeron todos a la vez.")
 	orden = "ENTRA EN EL TALLER"
 	destino = _p("taller")
-	dice("Entonces hay una salida. Esa cruz ámbar es un taller de campaña: entre, ahí podrá respirar.")
+	dice("Entonces hay una salida. Ese círculo rojo es un taller de campaña: entre, ahí podrá respirar.")
 	await hasta_cerca(_p("taller"), 250.0)
 	op.escena = true
 	op.mandos.soltar()

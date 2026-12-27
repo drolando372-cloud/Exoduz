@@ -14,7 +14,7 @@ var sonido: Node
 var actual: Node
 # Nombre de la misión: su guion y su mapa se llaman igual.
 var mision := "prologo"
-# En la misión 1, asegurado el puesto, se retoma desde él.
+# Asegurado su puesto de control, una misión se retoma desde él.
 var desde_puesto := false
 
 func _ready() -> void:
@@ -53,7 +53,7 @@ func desplegar(cual: String, puesto: bool = false) -> void:
 	mision = cual
 	desde_puesto = puesto
 	if not puesto:
-		datos.control = 0
+		datos.puestos.erase(cual)
 	Calidad.aplicar(datos)
 	var carga := Carga.new()
 	_cambiar(carga)

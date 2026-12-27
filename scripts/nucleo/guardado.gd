@@ -3,45 +3,76 @@ class_name Guardado
 
 const RUTA := "user://neblina.json"
 const RESPALDO := "user://neblina.bak"
-
-static func nuevo() -> Dictionary:
-	return {"version": 3, "chatarra": 0, "aleacion": 0, "xp": 0, "vehiculo": 0, "sonido": 1, "luz": 0, "calidad": 3, "medida": -1, "disparo": 0, "operaciones": 0, "completadas": 0, "bajas": 0,
-		"empezada": 0, "tutorial": 1, "avance": 0, "control": 0, "regalo": 0, "tengo": 0,
-		"piezas_0": 0, "piezas_1": 0, "piezas_2": 0, "piezas_3": 0, "piezas_4": 0}
-# avance: 0 nada, 1 prólogo superado, 2 misión 1 superada.
-# control: 1 si la misión 1 se retoma desde el puesto. regalo: queda un vehículo por elegir.
-# tengo: un bit por cada vehículo del garaje.
+const VERSION := 4
+# Hasta la versión 3 los vehículos se guardaban por su número en esta lista. No cambiar.
+const ANTES := ["t34_85m", "m4a3e8", "brdm1", "m26", "m7"]
 const AJUSTES := ["sonido", "luz", "calidad", "medida", "disparo"]
 
-static func tiene(datos: Dictionary, vehiculo: int) -> bool:
-	return int(datos.tengo) & (1 << vehiculo) != 0
+# avance: cuántas misiones de la campaña están superadas, contando el prólogo.
+# garaje: las cuatro piezas de cada vehículo que tienes, por nombre.
+# puestos: misiones que se retoman desde su puesto de control.
+# estrena: vehículo recién recibido que el taller todavía no te presentó.
+static func nuevo() -> Dictionary:
+	return {"version": VERSION, "chatarra": 0, "aleacion": 0, "xp": 0, "vehiculo": "t34_85m", "sonido": 1, "luz": 0, "calidad": 3, "medida": -1, "disparo": 0, "operaciones": 0, "completadas": 0, "bajas": 0,
+		"empezada": 0, "tutorial": 1, "avance": 0, "estrena": "", "garaje": {}, "puestos": {}}
 
-static func agregar(datos: Dictionary, vehiculo: int) -> void:
-	datos.tengo = int(datos.tengo) | (1 << vehiculo)
+static func tiene(datos: Dictionary, vehiculo: String) -> bool:
+	return datos.garaje.has(vehiculo)
 
-# Las cuatro piezas caben en un número: dos bits por pieza.
-static func piezas(datos: Dictionary, vehiculo: int) -> Array:
-	var junto := int(datos["piezas_%d" % vehiculo])
-	return [junto & 3, (junto >> 2) & 3, (junto >> 4) & 3, (junto >> 6) & 3]
+static func agregar(datos: Dictionary, vehiculo: String) -> void:
+	if not tiene(datos, vehiculo):
+		datos.garaje[vehiculo] = [0, 0, 0, 0]
 
-static func poner_pieza(datos: Dictionary, vehiculo: int, cual: int, nivel: int) -> void:
-	var clave := "piezas_%d" % vehiculo
-	datos[clave] = (int(datos[clave]) & ~(3 << (cual * 2))) | (nivel << (cual * 2))
+static func piezas(datos: Dictionary, vehiculo: String) -> Array:
+	return (datos.garaje.get(vehiculo, [0, 0, 0, 0]) as Array).duplicate()
+
+static func poner_pieza(datos: Dictionary, vehiculo: String, cual: int, nivel: int) -> void:
+	datos.garaje[vehiculo][cual] = nivel
 
 static func cargar() -> Dictionary:
-	var datos := nuevo()
 	for ruta: String in [RUTA, RESPALDO]:
 		if not FileAccess.file_exists(ruta):
 			continue
 		var leido: Variant = JSON.parse_string(FileAccess.get_file_as_string(ruta))
 		if leido is Dictionary:
-			# La campaña cambió de estructura en la 0.5.2: de antes solo se conservan los ajustes.
-			var claves: Array = datos.keys() if int(leido.get("version", 1)) >= 3 else AJUSTES
-			for clave: String in claves:
-				datos[clave] = int(leido.get(clave, datos[clave]))
-			datos.version = 3
-			break
+			return convertir(leido)
+	return nuevo()
+
+# Acepta partidas de cualquier versión y devuelve una de la actual.
+static func convertir(leido: Dictionary) -> Dictionary:
+	var datos := nuevo()
+	var version := int(leido.get("version", 1))
+	for clave: String in datos:
+		# La campaña cambió de estructura en la 0.5.2: de antes solo se conservan los ajustes.
+		if datos[clave] is int and (version >= 3 or AJUSTES.has(clave)):
+			datos[clave] = int(leido.get(clave, datos[clave]))
+	datos.version = VERSION
+	if version == 3:
+		_de_numeros(datos, leido)
+	elif version >= 4:
+		for clave: String in ["vehiculo", "estrena"]:
+			datos[clave] = str(leido.get(clave, datos[clave]))
+		# JSON solo conoce decimales: los niveles vuelven a ser enteros.
+		var garaje: Dictionary = leido.get("garaje", {})
+		for vehiculo: String in garaje:
+			datos.garaje[vehiculo] = (garaje[vehiculo] as Array).map(func(n: Variant) -> int: return int(n))
+		datos.puestos = leido.get("puestos", {})
 	return datos
+
+static func _de_numeros(datos: Dictionary, leido: Dictionary) -> void:
+	var tengo := int(leido.get("tengo", 0))
+	for i in ANTES.size():
+		if tengo & (1 << i) != 0:
+			# Dos bits por pieza.
+			var junto := int(leido.get("piezas_%d" % i, 0))
+			datos.garaje[ANTES[i]] = [junto & 3, (junto >> 2) & 3, (junto >> 4) & 3, (junto >> 6) & 3]
+	datos.vehiculo = ANTES[clampi(int(leido.get("vehiculo", 0)), 0, ANTES.size() - 1)]
+	if int(leido.get("control", 0)) == 1:
+		datos.puestos["mision_1"] = true
+	# El ligero ahora lo da la misión 1; quien ya la superó no se queda sin él.
+	if datos.avance >= 2 and not tiene(datos, "brdm1"):
+		agregar(datos, "brdm1")
+		datos.estrena = "brdm1"
 
 static func guardar(datos: Dictionary) -> void:
 	var temporal := RUTA + ".tmp"

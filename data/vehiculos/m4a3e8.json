@@ -2,8 +2,8 @@
  "id": "m4a3e8",
  "nombre": "M4A3E8 Easy Eight",
  "nacion": "Estados Unidos",
- "clase": "Medio",
  "tier": 1,
+ "coste": 600,
  "casco": "m4_casco",
  "torreta": "m4_torreta",
  "anillo": [
