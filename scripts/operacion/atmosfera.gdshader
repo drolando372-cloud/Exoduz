@@ -43,12 +43,12 @@ void fragment() {
 	float densa = espesor * (0.10 + 0.34 * jirones + 0.46 * bancos * (0.45 + 0.55 * jirones)) * mix(0.40, 1.0, lejos);
 	densa = clamp(densa * (1.0 - m.g * 0.88), 0.0, 0.80);
 	// La luz se queda en la niebla: el haz del reflector se ve como un cuerpo.
-	vec3 aire = vec3(0.60, 0.66, 0.67) * (ambiente * 0.92 + min(l, vec3(1.5)) * 0.58);
+	vec3 aire = vec3(0.60, 0.66, 0.67) * (ambiente * 1.42 + min(l, vec3(1.5)) * 0.56);
 	vivo = mix(vivo, aire, densa);
 
 	// Ya explorado: terreno apagado bajo la niebla. Nunca visto: solo niebla cerrada.
 	float gris = dot(base, vec3(0.3, 0.59, 0.11));
-	vec3 cerrada = vec3(0.070, 0.087, 0.096) * (0.50 + 0.80 * jirones + 0.55 * bancos);
+	vec3 cerrada = vec3(0.165, 0.193, 0.204) * (0.40 + 0.72 * jirones + 0.50 * bancos);
 	vec3 recuerdo = mix(mix(vec3(gris), base, 0.3) * vec3(0.36, 0.42, 0.47), cerrada * 1.25, clamp((0.30 + 0.45 * jirones * bancos) * espesor, 0.0, 0.8));
 	vec3 nada = cerrada;
 	vec3 color = mix(mix(nada, recuerdo, visto), vivo, ve);

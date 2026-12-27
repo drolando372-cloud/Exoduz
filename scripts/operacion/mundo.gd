@@ -312,15 +312,14 @@ func _dibujar_pisos() -> void:
 		var zona_patio := Rect2(patio.x0, patio.y0, patio.x1 - patio.x0, patio.y1 - patio.y0).intersection(r)
 		if zona_patio.has_area():
 			pisos.draw_texture_rect_region(_tex.patio, zona_patio, Rect2(zona_patio.position * k, zona_patio.size * k))
-	# Borde roto del asfalto; una pieza sí y otra no va en espejo.
+	# Borde roto del asfalto; el de arriba es el mismo, dado la vuelta.
 	var borde: Texture2D = _tex.borde
 	var ancho := float(borde.get_width())
 	var alto := float(borde.get_height())
 	var alto_mundo := TEJA * alto / ancho
 	for i in range(floori(r.position.x / TEJA), floori(r.end.x / TEJA) + 1):
-		var lado := -1.0 if i & 1 else 1.0
-		pisos.draw_texture_rect_region(borde, Rect2(i * TEJA, centro + VIA - alto_mundo * 0.47, TEJA, alto_mundo), Rect2(0, 0, ancho * lado, alto))
-		pisos.draw_texture_rect_region(borde, Rect2((i + 0.5) * TEJA, centro - VIA - alto_mundo * 0.53, TEJA, alto_mundo), Rect2(0, 0, ancho * lado, -alto))
+		pisos.draw_texture_rect_region(borde, Rect2(i * TEJA, centro + VIA - alto_mundo * 0.47, TEJA, alto_mundo), Rect2(0, 0, ancho, alto))
+		pisos.draw_texture_rect_region(borde, Rect2((i + 0.5) * TEJA, centro - VIA - alto_mundo * 0.53, TEJA, alto_mundo), Rect2(0, 0, ancho, -alto))
 	var x := floorf(r.position.x / 190.0) * 190.0 - 320.0
 	while x < r.end.x:
 		pisos.draw_rect(Rect2(x, centro - 4.0, 92.0, 7.0), Color(0.62, 0.52, 0.27, 0.42))
