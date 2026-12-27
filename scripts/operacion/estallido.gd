@@ -31,6 +31,13 @@ func iniciar(o: Dictionary) -> void:
 	var dura := CARGA_JEFE if o.grupo == 2 else CARGA
 	cargas.append({"o": o, "t": 0.0, "dura": dura, "toque": 0.0})
 	op.sonido("desgarro", 0.0, 0.8)
+	# Los que viven de ella lo notan: se quedan clavados. Nadie pierde con la grieta ya vencida.
+	for g in op.marea.MANADAS:
+		if op.marea.vivos[g] > 0 and (o.grupo == 2 or op.marea.raiz[g] == o.clave):
+			op.marea.alertar(g, dura, dura + 0.3)
+	for c: Dictionary in op.colosos.lista:
+		if o.grupo == 2 or c.manada >= 0 and op.marea.raiz[c.manada] == o.clave:
+			c.descansa = maxf(c.descansa, dura + 0.5)
 
 func avanzar(delta: float) -> void:
 	for i in range(cargas.size() - 1, -1, -1):
