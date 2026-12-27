@@ -391,12 +391,16 @@ func _mover_tanque(delta: float) -> void:
 			romper(o)
 			tanque.marcha *= 0.6
 	tanque.position = mundo.ajustar(antes, deseo, tope, abiertas)
-	if tanque.position.distance_to(deseo) > 1.5:
-		if absf(tanque.marcha) > 120.0:
+	if tanque.position.distance_to(deseo) > 0.4:
+		# Solo se pierde lo que empuja contra la pared: de refilón, el casco resbala.
+		var pared: Vector2 = (tanque.position - deseo).normalized()
+		var choque: float = maxf(0.0, -tanque.impulso.dot(pared))
+		tanque.impulso += pared * choque
+		var frontal: float = absf(tanque.frente().dot(pared))
+		if choque > 95.0:
 			sacudida = maxf(sacudida, 7.0)
 			sonido("golpe")
-		tanque.marcha *= 0.8
-		tanque.impulso *= 0.8
+		tanque.marcha *= exp(-9.0 * frontal * frontal * delta)
 	var esfuerzo: float = absf(tanque.marcha) / float(tanque.v.velocidad)
 	principal.sonido.motor(tanque.revoluciones())
 	# El motor marca un mínimo; lo que suena por encima se va apagando.
@@ -470,7 +474,7 @@ func _contacto(delta: float) -> void:
 		var encima: Vector2i = marea.golpear(tanque.position, tanque.position, 74.0, 0.0, 12)
 		if encima.x > 0:
 			mordida = 0.4
-			herir(0.95 * encima.x)
+			herir(0.74 * encima.x)
 
 func herir(dano: float) -> void:
 	var real := dano * (1.0 - float(tanque.v.blindaje))
