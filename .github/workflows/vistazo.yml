@@ -29,7 +29,7 @@ jobs:
           # Cada partida corre en su propia copia para no mezclar guardados ni capturas.
           correr() { cp -r . /tmp/j_$1 && cd /tmp/j_$1 && XDG_DATA_HOME=/tmp/j_$1/datos timeout 960 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution $2 --fixed-fps 24 -- --prueba $3 > /tmp/c/registro_$1.txt 2>&1 || true; for f in pruebas/*.jpg; do mv $f /tmp/c/$1_$(basename $f); done; }
           (correr z 1600x720 "--vistazo") &
-          (correr m 960x432 "--mision=mision_1 --piezas=1 --calidad=1") &
+          (correr m 960x432 "--mision=mision_1 --obra --vehiculo=1 --piezas=1 --calidad=1") &
           (correr c2 960x432 "--mision=mision_1 --puesto --vehiculo=2 --piezas=1 --calidad=0") &
           (correr c3 960x432 "--mision=mision_1 --puesto --vehiculo=3 --piezas=1 --calidad=0") &
           (correr c4 960x432 "--mision=mision_1 --puesto --vehiculo=4 --piezas=1 --calidad=0") &

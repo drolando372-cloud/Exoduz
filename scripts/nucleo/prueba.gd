@@ -44,11 +44,17 @@ func _guion() -> void:
 	datos.tutorial = 1
 	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto"))
 	principal.actual.invulnerable = _hay("--recorrido")
+	if _hay("--obra"):
+		for sitio: Array in [["puente_oeste", Vector2(4000, 900), 0.0], ["puente_norte", Vector2(4260, 1130), -PI / 2.0], ["puente_este", Vector2(4560, 1330), PI]]:
+			_llevar(principal.actual, sitio[1], sitio[2])
+			await _espera(2.5)
+			await _capturar(sitio[0])
+		_llevar(principal.actual, Vector2(700, 1800), 0.0)
 	if principal.mision == "mision_1":
 		# El puente caído tiene que cerrar el paso de punta a punta.
 		for y in [1290, 1500, 1900, 2600, 3000]:
-			var sale: Vector2 = principal.actual.mundo.ajustar(Vector2(4260.0 + 60.0, y), 60.0)
-			print("PUENTE y=%d %s" % [y, "cierra" if absf(sale.x - 4260.0) > 200.0 or sale.y < 1200.0 else "SE ATRAVIESA"])
+			var sale: Vector2 = principal.actual.mundo.ajustar(Vector2(4460.0, y), 60.0)
+			print("PUENTE y=%d %s" % [y, "cierra" if sale.x > 4484.0 else "SE ATRAVIESA"])
 	set_process(true)
 
 # Portada, elección, introducción, taller, árbol y misiones.
