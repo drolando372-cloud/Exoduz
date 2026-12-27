@@ -19,6 +19,10 @@ const DANO := 90.0
 const ROCE := 26.0
 # Como mucho dos encima a la vez: los demás esperan su turno.
 const TURNOS := 2
+const PASOS := 16
+# Lo que avanza en un ciclo del paso. Cargando galopa: cada zancada cubre más.
+const ZANCADA := 82.4
+const GALOPE := 190.0
 const SAVIA := Color(0.16, 0.30, 0.06)
 var op: Node
 var lista: Array[Dictionary] = []
@@ -37,7 +41,7 @@ func _ready() -> void:
 
 func nacer(donde: Vector2, vida: float, manada: int = -1) -> void:
 	var c := _cerebro.nuevo("buscar", OIDO, donde)
-	c.merge({"p": donde, "manada": manada, "g": 0.0, "vida": vida, "total": vida, "fase": "acecha", "t": 0.0, "d": Vector2.ZERO, "golpe": 0.0, "paso": randf() * TAU, "luz": 0.0,
+	c.merge({"p": donde, "manada": manada, "g": 0.0, "vida": vida, "total": vida, "fase": "acecha", "t": 0.0, "d": Vector2.ZERO, "golpe": 0.0, "paso": randf() * TAU, "aire": randf() * TAU, "luz": 0.0,
 		"descansa": randf_range(2.0, 4.0), "ansia": 0.0, "fallos": 0, "amagos": 1, "ojeo": -1, "envio": 0.0, "curado": false, "sanando": false, "jadeo": 0.0, "brillo": 1.0})
 	lista.append(c)
 
@@ -124,7 +128,7 @@ func avanzar(delta: float) -> void:
 	if op.escena:
 		# Mientras te lo presentan, respira en su sitio.
 		for c in lista:
-			c.paso += delta * 1.4
+			c.aire += delta * 1.4
 		queue_redraw()
 		return
 	for i in range(peligros.size() - 1, -1, -1):
@@ -141,6 +145,7 @@ func avanzar(delta: float) -> void:
 		for reloj: String in ["golpe", "descansa", "envio"]:
 			c[reloj] -= delta
 		c.luz = maxf(0.0, c.luz - delta * 6.0)
+		c.aire += delta * (0.8 if c.hace == "dormir" else 5.0 if _herido(c) > 0.65 else 2.6)
 		_sentir(c, lejos, delta)
 		_sangrar(c, delta)
 		if c.fase == "acecha":
@@ -157,7 +162,6 @@ func _actuar(c: Dictionary, delta: float) -> void:
 	c.ansia = c.ansia + delta if c.hace == "pastorear" and c.descansa <= 0.0 else 0.0
 	match c.hace:
 		"dormir":
-			c.paso += delta * 0.8
 			_ir(c, op.marea.centro[c.manada], 50.0, 90.0, delta)
 		"buscar":
 			# Camina hasta donde le pareció oírte y allí se queda escuchando.
@@ -220,7 +224,6 @@ func _curarse(c: Dictionary, delta: float) -> void:
 		_ir(c, nido, 110.0, 150.0, delta)
 		return
 	c.sanando = true
-	c.paso += delta * 1.4
 	c.vida += float(c.total) * 0.05 * delta
 	if c.vida >= float(c.total) * 0.5:
 		c.curado = true
@@ -238,16 +241,27 @@ func _ir(c: Dictionary, sitio: Vector2, rapidez: float, basta: float, delta: flo
 		# Malherido cojea: una zancada sí y otra no.
 		var cojea := 0.62 + 0.30 * sin(c.paso * 0.5) if _herido(c) > 0.65 else 1.0
 		var antes: Vector2 = c.p
-		c.p = op.mundo.rutas.deslizar(c.p, c.p + por * rapidez * delta * cojea * (0.6 + 0.6 * absf(sin(c.paso * 0.5))))
-		if c.p != antes:
-			c.paso += delta * 6.5 * lerpf(0.7, 1.0, cojea)
-			mira = por
-		if c.hace == "retirarse":
-			mira = por
-	else:
-		c.paso += delta * 1.6
+		mira = por
+		# Pesa demasiado para andar de lado: primero gira, y avanza hacia donde mira.
+		var frente := Vector2.from_angle(c.g)
+		c.p = op.mundo.rutas.deslizar(c.p, c.p + frente * maxf(0.0, frente.dot(por)) * rapidez * delta * cojea * (0.75 + 0.35 * absf(sin(c.paso))))
+		_pisar(c, antes, ZANCADA)
 	if mira.length_squared() > 1.0:
 		c.g = lerp_angle(c.g, mira.angle(), minf(1.0, 3.0 * delta))
+
+# El paso avanza con lo que recorre. Cada medio ciclo cae una mano: huella, polvo y golpe sordo.
+func _pisar(c: Dictionary, antes: Vector2, zancada: float) -> void:
+	var va: float = c.paso + TAU * antes.distance_to(c.p) / zancada
+	if int(va / PI) != int(c.paso / PI):
+		var lado := 1.0 if int(va / PI) % 2 == 0 else -1.0
+		var d := Vector2.from_angle(c.g)
+		op.pisoton(c.p + d * 78.0 + d.orthogonal() * 58.0 * lado, c.g, 1.0 if zancada == ZANCADA else 1.7)
+		op.mundo.hundir(c.p - d * 62.0 - d.orthogonal() * 48.0 * lado, c.g)
+	c.paso = va
+
+func _cuadro(c: Dictionary) -> Rect2:
+	var n := int(fposmod(c.paso / TAU, 1.0) * PASOS) % PASOS
+	return Rect2((n % 4) * 256.0, int(n / 4) * 224.0, 256.0, 224.0)
 
 func _encender(c: Dictionary, fase: String, dura: float, brilla: float) -> void:
 	c.fase = fase
@@ -259,7 +273,7 @@ func _encender(c: Dictionary, fase: String, dura: float, brilla: float) -> void:
 
 func _atacar(c: Dictionary, hacia: Vector2, delta: float) -> void:
 	c.t -= delta
-	c.paso += delta * (13.0 if c.fase == "embiste" or c.fase == "finta" else 6.5)
+	var antes: Vector2 = c.p
 	match c.fase:
 		"anuncia", "amaga":
 			var rumbo := hacia.angle()
@@ -291,6 +305,7 @@ func _atacar(c: Dictionary, hacia: Vector2, delta: float) -> void:
 				_fallar(c, 4.5)
 			elif c.t <= 0.0:
 				_fallar(c, randf_range(3.0, 4.5))
+	_pisar(c, antes, GALOPE)
 
 func _fallar(c: Dictionary, descansa: float) -> void:
 	c.fallos += 1
@@ -384,7 +399,7 @@ func _marcar_golpe(c: Dictionary, viene: Vector2, entra: bool, grande: bool) -> 
 
 # Al borde de la muerte la luz le falla.
 func _parpadeo(c: Dictionary) -> float:
-	return 1.0 if _herido(c) <= 0.65 else 0.35 + 0.65 * absf(sin(c.paso * 2.3) * sin(c.paso * 0.9))
+	return 1.0 if _herido(c) <= 0.65 else 0.35 + 0.65 * absf(sin(c.aire * 2.3) * sin(c.aire * 0.9))
 
 # La savia: un hilo en el espinazo al acechar; al cargar llena el cuerpo de la cola a la
 # cabeza, y embiste cuando llega. Se dibuja sobre la niebla.
@@ -396,7 +411,7 @@ func savia(l: Node2D) -> void:
 		if lejos > 1250.0 or not op.atmosfera.sin_muros(c.p):
 			continue
 		var lleno := 0.0
-		var fuerza: float = (0.32 + 0.10 * sin(c.paso)) * c.brillo * _parpadeo(c)
+		var fuerza: float = (0.32 + 0.10 * sin(c.aire)) * c.brillo * _parpadeo(c)
 		if c.fase == "anuncia":
 			lleno = 1.0 - clampf(c.t / AVISO, 0.0, 1.0)
 			fuerza = 0.44
@@ -407,9 +422,8 @@ func savia(l: Node2D) -> void:
 		elif c.fase == "embiste":
 			lleno = 1.0
 			fuerza = 0.52
-		var cuadro := int(c.paso / TAU * 8.0) % 8
 		l.draw_set_transform(c.p, c.g, Vector2.ONE)
-		l.draw_texture_rect_region(luz, Rect2(-lado * 0.5, lado), Rect2((cuadro % 4) * 256.0, int(cuadro / 4) * 224.0, 256.0, 224.0), Color(lleno, 0.0, 0.0, fuerza * smoothstep(1250.0, 800.0, lejos)))
+		l.draw_texture_rect_region(luz, Rect2(-lado * 0.5, lado), _cuadro(c), Color(lleno, 0.0, 0.0, fuerza * smoothstep(1250.0, 800.0, lejos)))
 	l.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 # Cuencas y, al cargar, el suelo encendido por donde va a pasar.
@@ -420,7 +434,7 @@ func ojos(l: Node2D) -> void:
 			continue
 		var d := Vector2.from_angle(c.g)
 		var color: Color = Estilo.VENENO
-		var fuerza: float = (0.6 + 0.15 * sin(c.paso)) * c.brillo * _parpadeo(c)
+		var fuerza: float = (0.6 + 0.15 * sin(c.aire)) * c.brillo * _parpadeo(c)
 		if c.fase == "anuncia":
 			var sube: float = 1.0 - clampf(c.t / AVISO, 0.0, 1.0)
 			fuerza = 0.8 + 0.2 * sin(c.t * 30.0)
@@ -436,14 +450,18 @@ func ojos(l: Node2D) -> void:
 			Trazo.disco(l, p, 3.8 * op.trazo, Color(color.lerp(Color.WHITE, 0.45), fuerza))
 
 func _draw() -> void:
+	var mancha := Datos.arte("luz")
 	var lado := Vector2(230.0, 201.0)
 	for c in lista:
-		var cuadro := int(c.paso / TAU * 8.0) % 8
-		var trozo := Rect2((cuadro % 4) * 256.0, int(cuadro / 4) * 224.0, 256.0, 224.0)
-		draw_set_transform(c.p + Vector2(8, 12), c.g, Vector2.ONE)
-		draw_texture_rect_region(_tex, Rect2(-lado * 0.5, lado), trozo, Color(0, 0, 0, 0.5))
+		var trozo := _cuadro(c)
+		# Va a ras de suelo: mancha ancha debajo y la silueta apenas corrida. Lejos, flotaría.
 		draw_set_transform(c.p, c.g, Vector2.ONE)
-		var tinte := Color.WHITE.lerp(Color(1.05, 1.3, 0.85), c.luz)
+		draw_texture_rect(mancha, Rect2(-lado * 0.74, lado * 1.48), false, Color(0, 0, 0, 0.75))
+		draw_set_transform(c.p + Vector2(3, 5), c.g, Vector2.ONE * 1.02)
+		draw_texture_rect_region(_tex, Rect2(-lado * 0.5, lado), trozo, Color(0, 0, 0, 0.5))
+		# Respira aunque no camine.
+		draw_set_transform(c.p, c.g, Vector2(1.0, 1.0 + 0.018 * sin(c.aire)))
+		var tinte := Color(0.88, 0.87, 0.85).lerp(Color(1.05, 1.3, 0.85), c.luz)
 		if c.fase == "anuncia":
 			tinte = tinte.lerp(Color(0.86, 1.08, 0.74), 0.5 + 0.3 * sin(c.t * 22.0))
 		elif c.fase == "embiste":
