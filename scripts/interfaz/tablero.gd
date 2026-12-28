@@ -5,6 +5,7 @@ const Mapa := preload("res://scripts/interfaz/mapa.gd")
 var op: Node
 var _x := 240.0
 var _radio: Label
+var _pista: Label
 var _placa: PanelContainer
 var _retrato: TextureRect
 var _objetivo: Label
@@ -47,6 +48,10 @@ func _ready() -> void:
 	_radio.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_radio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	fila.add_child(_radio)
+	_pista = Estilo.texto("2 toques:\nsaltar", 15, Estilo.GRIS)
+	_pista.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_pista.size_flags_vertical = Control.SIZE_SHRINK_END
+	fila.add_child(_pista)
 
 # Los mensajes hacen cola: cada uno se queda lo que se tarda en leerlo.
 var _cola: Array[Array] = []
@@ -57,10 +62,62 @@ func radio(mensaje: String, quien: String = "kern") -> void:
 func hablando() -> bool:
 	return not _cola.is_empty() or _resto > 0.35
 
+# Doble toque sobre un diálogo que ya escuchaste: lo salta. En una escena salta también lo
+# que quede de ella, hasta la primera frase nueva.
+const DOBLE := 0.45
+var saltando := false
+var _actual := ""
+var _oido := false
+var _toque := -INF
+
+func _marca(mensaje: String) -> String:
+	return str(mensaje.hash())
+
+func _input(evento: InputEvent) -> void:
+	if not (evento is InputEventScreenTouch and evento.pressed) or _resto <= 0.0 or op.terminado or op.detenido():
+		return
+	if not _placa.get_global_rect().grow(12.0).has_point(evento.position):
+		return
+	get_viewport().set_input_as_handled()
+	var ahora := Time.get_ticks_msec() / 1000.0
+	if ahora - _toque > DOBLE:
+		_toque = ahora
+		return
+	_toque = -INF
+	if _oido:
+		_saltar()
+
+func _saltar() -> void:
+	op.sonido("toque")
+	_resto = 0.0
+	saltando = op.escena
+	while not _cola.is_empty() and _escuchado(_cola[0][0]):
+		_cola.pop_front()
+
+func _escuchado(mensaje: String) -> bool:
+	return op.principal.datos.oidos.has(_marca(mensaje))
+
+# La frase se da por escuchada cuando terminó de sonar entera.
+func _anotar() -> void:
+	if _actual != "" and _resto <= 0.35:
+		if not _oido:
+			op.principal.datos.oidos[_marca(_actual)] = 1
+			Guardado.guardar(op.principal.datos)
+		_actual = ""
+
 func _atender() -> void:
+	_anotar()
+	if not op.escena:
+		saltando = false
 	if _resto > 0.0 or _cola.is_empty():
 		return
 	var dato: Array = _cola.pop_front()
+	_oido = _escuchado(dato[0])
+	if saltando and _oido:
+		return
+	saltando = false
+	_actual = dato[0]
+	_pista.visible = _oido
 	_retrato.texture = Datos.arte("retrato_" + str(dato[1]))
 	_radio.text = dato[0]
 	_radio.visible_ratio = 0.0

@@ -448,7 +448,7 @@ func avanzar(delta: float) -> void:
 	_tinta.set_shader_parameter("vehiculos", op.lugares)
 	_tinta.set_shader_parameter("espesor", op.espesor)
 	_tinta.set_shader_parameter("brillo", 1.22 if op.principal.datos.luz == 1 else 1.0)
-	_tinta.set_shader_parameter("ambiente", Vector3(0.50, 0.545, 0.555) if op.principal.datos.luz == 1 else Vector3(0.235, 0.265, 0.277))
+	_tinta.set_shader_parameter("ambiente", Vector3(0.40, 0.44, 0.45) if op.principal.datos.luz == 1 else Vector3(0.165, 0.190, 0.202))
 
 func _abrir_ojos(m: Dictionary, k: float) -> void:
 	var t: Node2D = m.t

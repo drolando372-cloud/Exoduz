@@ -11,25 +11,26 @@ const TROZO := 700.0
 # Escala: 25,6 unidades son un metro, para el largo, el ancho y también la altura.
 # para: detiene un proyectil aunque se vea por encima
 # w ancho dibujado · v vida (0 = indestructible) · s sólido · tapa la vista · h altura
+# rueda: vehículo parado, se dibuja con costados y sombra propia
 # a se aplasta al pasar · c parte del dibujo que choca · pared color del costado
 const CLASES := {
 	"muro": {"w": 300.0, "v": 0.0, "s": true, "tapa": true, "h": 70.0, "pared": Color(0.40, 0.39, 0.36)},
 	"pilar": {"w": 124.0, "v": 0.0, "s": true, "tapa": true, "h": 205.0, "pared": Color(0.40, 0.39, 0.36), "c": 0.56},
 	"cabina": {"w": 106.0, "v": 260.0, "s": true, "tapa": true, "h": 76.0, "pared": Color(0.36, 0.36, 0.35)},
 	"barrera": {"w": 214.0, "v": 10.0, "s": true, "h": 10.0, "a": true},
-	"resto_casco": {"w": 192.0, "v": 0.0, "s": true, "tapa": true, "h": 50.0},
-	"resto_apc": {"w": 188.0, "v": 0.0, "s": true, "tapa": true, "h": 56.0},
-	"resto_camion": {"w": 200.0, "v": 0.0, "s": true, "tapa": true, "h": 56.0},
-	"resto_hundido": {"w": 290.0, "v": 0.0, "s": true, "tapa": true, "h": 14.0, "c": 0.78},
+	"resto_casco": {"rueda": true, "w": 192.0, "v": 0.0, "s": true, "para": true, "h": 50.0},
+	"resto_apc": {"rueda": true, "w": 188.0, "v": 0.0, "s": true, "para": true, "h": 56.0},
+	"resto_camion": {"rueda": true, "w": 200.0, "v": 0.0, "s": true, "tapa": true, "h": 56.0},
+	"resto_tanque": {"w": 240.0, "v": 0.0, "s": true, "para": true, "h": 60.0, "c": 0.90, "rueda": true},
 	"antena_0": {"w": 210.0, "v": 0.0, "s": true, "h": 0.0, "c": 0.42},
 	"antena_1": {"w": 210.0, "v": 0.0, "s": true, "h": 0.0, "c": 0.42},
 	"antena_2": {"w": 210.0, "v": 0.0, "s": true, "h": 0.0, "c": 0.42},
 	"contenedor": {"w": 305.0, "v": 420.0, "s": true, "tapa": true, "h": 66.0, "pared": Color(0.30, 0.30, 0.29)},
-	"cisterna": {"w": 235.0, "v": 110.0, "s": true, "tapa": true, "h": 58.0},
-	"camion": {"w": 200.0, "v": 160.0, "s": true, "tapa": true, "h": 58.0},
-	"ambulancia": {"w": 175.0, "v": 60.0, "s": true, "h": 56.0, "a": true},
-	"auto": {"w": 118.0, "v": 50.0, "s": true, "h": 36.0, "a": true},
-	"auto_quemado": {"w": 118.0, "v": 50.0, "s": true, "h": 36.0, "a": true},
+	"cisterna": {"rueda": true, "w": 235.0, "v": 110.0, "s": true, "tapa": true, "h": 58.0},
+	"camion": {"rueda": true, "w": 200.0, "v": 160.0, "s": true, "tapa": true, "h": 58.0},
+	"ambulancia": {"rueda": true, "w": 175.0, "v": 60.0, "s": true, "h": 56.0, "a": true},
+	"auto": {"rueda": true, "w": 118.0, "v": 50.0, "s": true, "h": 36.0, "a": true},
+	"auto_quemado": {"rueda": true, "w": 118.0, "v": 50.0, "s": true, "h": 36.0, "a": true},
 	"barriles": {"w": 66.0, "v": 12.0, "s": true, "h": 20.0, "a": true},
 	"sacos": {"w": 128.0, "v": 90.0, "s": true, "h": 14.0, "a": true},
 	"bunker": {"w": 340.0, "v": 0.0, "s": true, "tapa": true, "h": 100.0, "pared": Color(0.34, 0.34, 0.32), "c": 0.94},
@@ -502,7 +503,7 @@ func _esquinas(p: Vector2, giro: float, medio: Vector2) -> PackedVector2Array:
 const PLANO := 12.5
 const MASA := Color(0.62, 0.64, 0.59)
 const CHICO := Color(0.50, 0.53, 0.50)
-const TINTAS := {"contenedor": MASA, "cisterna": CHICO, "camion": CHICO, "muro": Color(0.90, 0.89, 0.83), "bloque": Color(0.90, 0.89, 0.83), "bloque_roto": Color(0.86, 0.60, 0.34), "cabina": MASA, "bunker": MASA, "tienda": MASA, "nave": MASA, "resto_casco": CHICO, "resto_apc": CHICO, "resto_camion": CHICO, "resto_hundido": CHICO, "pilar": Color(0.80, 0.80, 0.75), "t_carpa": CHICO}
+const TINTAS := {"contenedor": MASA, "cisterna": CHICO, "camion": CHICO, "muro": Color(0.90, 0.89, 0.83), "bloque": Color(0.90, 0.89, 0.83), "bloque_roto": Color(0.86, 0.60, 0.34), "cabina": MASA, "bunker": MASA, "tienda": MASA, "nave": MASA, "resto_casco": CHICO, "resto_apc": CHICO, "resto_camion": CHICO, "resto_tanque": CHICO, "pilar": Color(0.80, 0.80, 0.75), "t_carpa": CHICO}
 
 const CAMPO := Color(0.135, 0.175, 0.16)
 const LOSA := Color(0.235, 0.29, 0.285)
@@ -783,6 +784,9 @@ func _objeto(o: Dictionary) -> void:
 		# La copa va en la capa de arriba; aquí queda la sombra del ramaje.
 		_imagen(dibujo, o.p + Vector2(26, 34), o.g, t * 0.96, Color(0, 0, 0, 0.42))
 		return
+	if clase.has("rueda"):
+		_vehiculo(dibujo, o, clase.h)
+		return
 	if o.k > 0.0:
 		var cae: float = 5.0 + clase.h * 0.13
 		_imagen(dibujo, o.p + Vector2(cae * 0.8, cae), o.g, t * 1.02, Color(0, 0, 0, 0.48))
@@ -790,6 +794,17 @@ func _objeto(o: Dictionary) -> void:
 		_costados(o.p, o.g, o.m, o.k, clase.pared)
 	draw_set_transform(inclinado(o.p, o.k), o.g, Vector2.ONE * (1.0 + o.k))
 	draw_texture_rect(dibujo, Rect2(-t * 0.5, t), false)
+
+# Un vehículo parado: apoya en el suelo, proyecta sombra y enseña el costado que da a la
+# cámara. Con una sola capa y sombra corta parecía hundido en la vía.
+func _vehiculo(dibujo: Texture2D, o: Dictionary, altura: float) -> void:
+	var t: Vector2 = o.t
+	_imagen(dibujo, o.p, o.g, t * Vector2(1.05, 1.13), Color(0, 0, 0, 0.55))
+	_imagen(dibujo, o.p + Vector2(0.20, 0.30) * altura, o.g, t, Color(0, 0, 0, 0.55))
+	for i in 3:
+		var k: float = o.k * i / 3.0
+		_imagen(dibujo, inclinado(o.p, k) + Vector2(0.0, (3 - i) * 2.0), o.g, t * (1.0 + k), Color(0.30, 0.30, 0.29))
+	_imagen(dibujo, inclinado(o.p, o.k), o.g, t * (1.0 + o.k), Color(1.22, 1.20, 1.14))
 
 # Pilar redondo de puente: bordillo en el suelo, fuste con volumen y su corte arriba.
 func _pilar(o: Dictionary) -> void:

@@ -39,9 +39,10 @@ func jefe() -> Dictionary:
 func _p(clave: String) -> Vector2:
 	return op.mundo._v(op.mundo.datos.pasos[clave])
 
+# En una escena que se está saltando no se detiene.
 func espera(segundos: float) -> void:
 	var queda := segundos
-	while queda > 0.0:
+	while queda > 0.0 and not (op.escena and op.tablero.saltando):
 		queda -= await op.cuadro
 
 # Espera a que se cumpla algo; con `tope` no se queda esperando para siempre.
