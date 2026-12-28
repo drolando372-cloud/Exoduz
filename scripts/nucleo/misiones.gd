@@ -12,7 +12,7 @@ const CAMPANA := [
 		"final": ["A SALVO", "Su escuadra ya tiene un taller. Con lo que recogió alcanza para la primera mejora.", "De vuelta en el taller."]},
 	{"id": "mision_1", "lista": true, "rotulo": "MISIÓN 1", "nombre": "El Corredor",
 		"texto": "Llega al puesto de control y abre la salida.",
-		"premio": [600, 20], "repetir": [100, 8], "entrega": "brdm1", "escuadra": 3, "escolta": true,
+		"premio": [600, 20], "repetir": [20, 8], "entrega": "brdm1", "escuadra": 3, "escolta": true,
 		"final": ["CERCO ROTO", "La salida está abierta. Con lo que quedó de la columna, su taller levantó un vehículo ligero: el BRDM-1.", "La salida sigue abierta."]},
 	{"id": "mision_2", "lista": false, "rotulo": "MISIÓN 2", "nombre": "El peaje",
 		"texto": "Alguien sigue vivo en una garita. Sales con dos vehículos y vuelves con tres."},
