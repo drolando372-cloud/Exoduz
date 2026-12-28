@@ -371,10 +371,10 @@ func _sangrar(c: Dictionary, delta: float) -> void:
 			op.humo.soltar(c.p + Vector2.from_angle(c.g) * 78.0, Vector2.from_angle(c.g + randf_range(-0.4, 0.4)) * randf_range(40.0, 120.0), 12.0, 34.0, 1.1, Color(0.42, 0.50, 0.38, 0.30))
 
 # Cayó la grieta de su manada: el Coloso se apaga con ella.
-func apagar(donde: Vector2, radio: float, clave: int) -> void:
+func apagar(donde: Vector2, radio: float, clave: int, todos: bool = false) -> void:
 	for i in range(lista.size() - 1, -1, -1):
 		var c := lista[i]
-		if c.manada >= 0 and op.marea.raiz[c.manada] == clave and c.p.distance_to(donde) < radio:
+		if (todos or c.manada >= 0 and op.marea.raiz[c.manada] == clave) and c.p.distance_to(donde) < radio:
 			op.cayo_coloso(c.p, c.manada)
 			lista.remove_at(i)
 

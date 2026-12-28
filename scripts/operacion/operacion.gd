@@ -6,6 +6,7 @@ const Leccion := preload("res://scripts/interfaz/leccion.gd")
 const Marea := preload("res://scripts/operacion/marea.gd")
 const Tanque := preload("res://scripts/operacion/tanque.gd")
 const Colosos := preload("res://scripts/operacion/colosos.gd")
+const Estallido := preload("res://scripts/operacion/estallido.gd")
 const Particulas := preload("res://scripts/operacion/particulas.gd")
 const Atmosfera := preload("res://scripts/operacion/atmosfera.gd")
 const Rendimiento := preload("res://scripts/nucleo/rendimiento.gd")
@@ -91,6 +92,9 @@ var sin_apuntar := 9.0
 var espesor := 1.0
 var ojos: Array[Dictionary] = []
 var ondas: Array[Dictionary] = []
+# Lo que recorre por segundo la onda de una grieta.
+const ONDA := 1100.0
+var estallido: Node2D
 
 # Avanza el guion: solo suena mientras el juego corre, así las pausas no lo adelantan.
 signal cuadro(delta: float)
@@ -170,6 +174,8 @@ func _ready() -> void:
 	lienzo.move_child(marea.cuerpos, marea.get_index())
 	lienzo.add_child(marea.sombras)
 	lienzo.move_child(marea.sombras, marea.get_index())
+	estallido = Estallido.new()
+	estallido.op = self
 	restos = _particulas(lienzo, false, 0.6)
 	lienzo.move_child(restos, marea.cuerpos.get_index())
 	colosos = Colosos.new()
@@ -293,6 +299,7 @@ func _capas() -> void:
 	var mirada: ViewportTexture = atmosfera.vision.get_texture()
 	(marea.ascuas.material as ShaderMaterial).set_shader_parameter("vision", mirada)
 	capa_avisos.add_child(marea.ascuas)
+	capa_avisos.add_child(estallido)
 	var savia := Node2D.new()
 	var lumbre := ShaderMaterial.new()
 	lumbre.shader = load("res://scripts/operacion/savia.gdshader")
@@ -1132,14 +1139,31 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 		if donde.distance_to(t.position) < radio + 30.0:
 			herir(48.0, Vector2.INF, false, t)
 
-func romper(o: Dictionary) -> void:
-	if not o.vivo or terminado:
-		return
+func _derribar(o: Dictionary) -> void:
 	if mundo.corta_paso(o):
 		guia.abrir(o)
 	mundo.derribar(o)
 	mapa.roto(o)
 	atmosfera.cambio(o.p)
+
+# La grieta ya reventó. Sin ella, lo que salió de su boca se desploma al pasar la onda.
+func sellar(o: Dictionary) -> void:
+	_derribar(o)
+	_recoger(150)
+	botin.aleacion += 18
+	manadas.calmar()
+	# Premio por ir a la fuente: la calma da tiempo a parchear el casco.
+	await mision.espera(2.5)
+	if not terminado:
+		aliviar(0.2)
+
+func romper(o: Dictionary) -> void:
+	if not o.vivo or terminado:
+		return
+	if o.tipo == "grieta":
+		estallido.iniciar(o)
+		return
+	_derribar(o)
 	match o.tipo:
 		"cisterna":
 			explotar(o.p, 340.0, 320.0, false)
@@ -1165,17 +1189,6 @@ func romper(o: Dictionary) -> void:
 			_recoger(35)
 			incendiar(o.p, 55.0, 9.0)
 			sonido("golpe", 2.0, 0.6)
-		"grieta":
-			explotar(o.p, 460.0, 400.0, true)
-			# Sin su grieta, lo que salió de ella se desploma.
-			ondas.append({"p": o.p, "r": 60.0, "tope": 2600.0, "clave": o.clave})
-			atmosfera.destello(o.p, 1300.0, Color(0.42, 1.0, 0.10, 0.85), 1.3)
-			sonido("rugido", 0.0, 0.5)
-			_recoger(150)
-			botin.aleacion += 18
-			# Premio por ir a la fuente: la calma da tiempo a parchear el casco.
-			aliviar(0.2)
-			manadas.calmar()
 
 # Cascotes y polvo de algo que se viene abajo.
 func _desplomar(donde: Vector2, cuantos: int) -> void:
@@ -1220,6 +1233,7 @@ func _ambientar(delta: float) -> void:
 	_encuadrar(delta)
 	_arder(delta)
 	_ondear(delta)
+	estallido.avanzar(delta)
 	for i in range(ojos.size() - 1, -1, -1):
 		ojos[i].t -= delta
 		if ojos[i].t <= 0.0:
@@ -1321,9 +1335,11 @@ func descubierto(g: int) -> void:
 func _ondear(delta: float) -> void:
 	for i in range(ondas.size() - 1, -1, -1):
 		var o := ondas[i]
-		o.r += 1100.0 * delta
+		o.r += ONDA * delta
 		marea.apagar(o.p, o.r, o.clave)
-		colosos.apagar(o.p, o.r, o.clave)
+		colosos.apagar(o.p, o.r, o.clave, o.get("todos", false))
+		if o.get("todos", false):
+			marea.apagar(o.p, o.r, -1)
 		if o.r >= o.tope:
 			ondas.remove_at(i)
 
@@ -1373,10 +1389,6 @@ func _dibujar_avisos() -> void:
 		Trazo.arco(avisos, o.p, 16.0 + 90.0 * falta, 0.0, TAU, Color(Estilo.SODIO, 0.65 - 0.4 * falta), 3.5 * trazo)
 		avisos.draw_line(o.p - Vector2(9, 0), o.p + Vector2(9, 0), Color(Estilo.SODIO, 0.6), 3.0 * trazo)
 		avisos.draw_line(o.p - Vector2(0, 9), o.p + Vector2(0, 9), Color(Estilo.SODIO, 0.6), 3.0 * trazo)
-	for o in ondas:
-		var gasto: float = 1.0 - o.r / o.tope
-		Trazo.arco(avisos, o.p, o.r, 0.0, TAU, Color(Estilo.VENENO, 0.42 * gasto), 14.0)
-		Trazo.arco(avisos, o.p, o.r * 0.94, 0.0, TAU, Color(Estilo.VENENO_HONDO, 0.34 * gasto), 34.0)
 	for o in ojos:
 		var alfa := minf(1.0, o.t * 2.6) * (0.75 + 0.25 * sin(o.t * 30.0 + o.p.x))
 		for lado: float in [-1.0, 1.0]:

@@ -726,7 +726,11 @@ func _draw() -> void:
 
 # Una grieta herida se encoge: así se ve cuánto le falta sin ponerle barra.
 func entereza(o: Dictionary) -> float:
-	return lerpf(0.74, 1.0, clampf(float(o.vida) / float(o.total), 0.0, 1.0)) if o.vivo else 1.0
+	if not o.vivo:
+		return 1.0
+	# Al tragar aire se encoge un poco más, a tirones.
+	var traga := float(o.get("carga", 0.0))
+	return lerpf(0.74, 1.0, clampf(float(o.vida) / float(o.total), 0.0, 1.0)) - 0.10 * traga * traga + 0.02 * traga * sin(_tiempo * 40.0)
 
 func _objeto(o: Dictionary) -> void:
 	var tipo: String = o.tipo
@@ -740,6 +744,10 @@ func _objeto(o: Dictionary) -> void:
 			_imagen(Datos.arte("luz"), o.p, o.g, t * 1.35, Color(0, 0, 0, 0.75))
 		# Respira: es carne; su brillo va aparte, en brillos.gd.
 		_imagen(Datos.arte("grieta" if o.vivo else "grieta_sellada"), o.p, o.g, t * (1.0 + 0.016 * sin(_tiempo * 1.9)) if o.vivo else t, Color(0.80, 0.82, 0.76) if o.vivo else Color.WHITE)
+		var hace: float = _tiempo - float(o.get("sello", -9.0))
+		if hace < 0.8:
+			# La boca se ciega poco a poco: antes cambiaba de dibujo de golpe.
+			_imagen(Datos.arte("grieta"), o.p, o.g, t * lerpf(1.10, 1.0, ease(hace / 0.8, 0.3)), Color(0.80, 0.82, 0.76, 1.0 - hace / 0.8))
 		return
 	if tipo == "bulto":
 		return

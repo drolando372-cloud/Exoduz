@@ -128,11 +128,10 @@ func _salida() -> void:
 	cerco = false
 	con_colosos = false
 	orden = ""
-	op.marea.apagar(op.tanque.position, 9000.0, -1)
-	for c: Dictionary in op.colosos.lista:
-		op.cayo_coloso(c.p, -1)
-	op.colosos.lista.clear()
+	# La onda los va tumbando según pasa; lo que quede fuera cae al final.
 	await espera(4.5)
+	op.marea.apagar(op.tanque.position, 9000.0, -1)
+	op.colosos.apagar(op.tanque.position, 9000.0, -1, true)
 	await habla("Se cerró. No puedo creerlo, se cerró.")
 	await habla("La salida está libre, Blindado Uno. Sáquelos de ahí.")
 	op.ganar()
