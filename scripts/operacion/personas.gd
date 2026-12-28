@@ -132,6 +132,6 @@ func _linternas(lienzo: Node2D, alumbra: bool) -> void:
 			continue
 		var tiembla: float = 0.85 + 0.15 * sin(op.tiempo * 9.0 + u.casa.x)
 		var delante: Vector2 = u.p + Vector2.from_angle(u.g + 0.05 * sin(op.tiempo * 3.0 + u.casa.y)) * 62.0
-		for m: Array in [[u.p, 75.0, 0.30], [delante, 105.0, 0.55]]:
+		for m: Array in [[u.p, 95.0, 0.55], [delante, 150.0, 0.95]]:
 			var r: float = m[1]
 			lienzo.draw_texture_rect(mancha, Rect2(m[0] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(AMBAR, m[2] * tiembla) if alumbra else Color(1, 1, 1, m[2] * 1.4))
