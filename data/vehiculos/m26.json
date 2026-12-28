@@ -6,10 +6,7 @@
  "coste": 1200,
  "casco": "m26_casco",
  "torreta": "m26_torreta",
- "anillo": [
-  20,
-  0
- ],
+ "anillo": [43.5, 0],
  "pivote": [
   -98,
   3
@@ -48,7 +45,8 @@
  "motor_tono": 0.84,
  "ruido": 1.25,
  "sonido_tono": 0.85,
- "faros": [[434, 183], [434, 331]],
+ "faros": [[454, 183], [454, 331]],
  "pilotos": [[48, 164], [48, 349]],
- "orugas": [136, 377]
+ "oruga": "m26_oruga",
+ "orugas": [128, 385]
 }

@@ -6,15 +6,9 @@
  "llega": "mision_2",
  "casco": "m7_casco",
  "torreta": "m7_torreta",
- "anillo": [
-  -8,
-  3
- ],
- "pivote": [
-  -12,
-  1
- ],
- "boca": 235,
+ "anillo": [51, 6],
+ "pivote": [42, 0],
+ "boca": 185,
  "integridad": 350,
  "blindaje": 0.1,
  "velocidad": 182,
@@ -40,7 +34,7 @@
  "mg_recarga": 3.8,
  "freno": 230,
  "inercia_giro": 4.2,
- "tarjeta": "",
+ "tarjeta": "tarjeta_m7",
  "sello": "m7",
  "plano": "plano_m7",
  "rama": "Artillería",
@@ -50,7 +44,8 @@
  "motor_tono": 0.9,
  "ruido": 1.0,
  "sonido_tono": 0.72,
- "faros": [[435, 168], [435, 344]],
+ "faros": [[388, 170], [388, 341]],
  "pilotos": [[48, 173], [48, 352]],
- "orugas": [146, 380]
+ "oruga": "m7_oruga",
+ "orugas": [140, 383]
 }

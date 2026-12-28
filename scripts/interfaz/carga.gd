@@ -49,8 +49,8 @@ func _ready() -> void:
 		nombres[str(dato[1])] = true
 	for id in Misiones.escuadra(principal.datos, principal.mision):
 		var elegido := Datos.vehiculo(id)
-		for clave: String in ["casco", "torreta", "plano"]:
-			nombres[str(elegido[clave])] = true
+		for clave: String in ["casco", "torreta", "plano", "oruga"]:
+			nombres[str(elegido.get(clave, ""))] = true
 	for nombre: String in nombres:
 		if nombre != "" and ResourceLoader.exists("res://arte/%s.png" % nombre):
 			_faltan.append(nombre)

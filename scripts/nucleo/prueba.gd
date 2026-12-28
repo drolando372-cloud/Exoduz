@@ -169,6 +169,7 @@ func _efectos(op: Node) -> void:
 	await _capturar("arde")
 	await _espera(5.0)
 	await _capturar("quemado")
+
 func _luces(op: Node) -> void:
 	op.invulnerable = true
 	op.mision.set_process(false)
