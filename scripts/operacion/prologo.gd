@@ -32,7 +32,7 @@ func _guion() -> void:
 	# Los instrumentos.
 	op.escena = true
 	await habla("Bien. Pare un momento y mire sus instrumentos.")
-	await leccion("mapa", "ESTE ES TU MAPA\nTú eres la flecha blanca. La línea ámbar es el camino.\nTócalo cuando quieras para verlo entero.")
+	await leccion("mapa", "ESTE ES TU MAPA\nTú eres la flecha negra. La línea roja es el camino.\nTócalo cuando quieras para verlo entero.")
 	await leccion("vida", "ESTE ES TU TANQUE\nAquí ves cuánto le queda. El costado que se pone rojo\nes por donde te están golpeando.")
 	await leccion("botin", "LO QUE RECOGES\nArriba, chatarra. Abajo, aleación.\nCon ellas mejoras el tanque en el taller.")
 	await leccion("orden", "LO QUE TOCA HACER\nSi te pierdes, léelo aquí y sigue la flecha ámbar.")
