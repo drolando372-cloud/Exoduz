@@ -119,9 +119,9 @@ var ruido: float:
 var ruidos: Array[Dictionary] = []
 var _cuenta_ruidos := 0
 # El motor se apaga para toda la escuadra: callarse a medias no sirve.
-# El motor lo apagó el jugador, no el guion: al mover la palanca vuelve a arrancar.
-var _a_oscuras := false
+# Lo que falta para que prenda. Solo arranca con el botón: la palanca no lo despierta.
 var _arranca := 0.0
+const ARRANQUE := 0.9
 # Con decimales: en una misión repetida la chatarra rinde menos.
 var botin := {"chatarra": 0.0, "aleacion": 0}
 var rinde := 1.0
@@ -371,7 +371,7 @@ func en_pantalla(p: Vector2) -> Vector2:
 	return (p - ojo - temblor) * zoom + get_viewport_rect().size * 0.5
 
 func detenido() -> bool:
-	return panel.visible or mapa.abierto or leccion.activa
+	return panel.visible or mapa.abierto or (leccion.activa and not leccion.libre())
 
 func _ver_mapa() -> void:
 	if terminado or panel.visible or leccion.activa:
@@ -467,12 +467,13 @@ func ganar() -> void:
 # --- Lo que pide el guion ---
 
 func apagar_motor(parar: bool) -> void:
+	if parar and not motor_parado:
+		principal.sonido.apagar_motor()
+	elif not parar and motor_parado:
+		principal.sonido.arrancar_motor()
 	motor_parado = parar
-	_a_oscuras = false
 	_arranca = 0.0
-	sonido("apagado" if parar else "arranque", -2.0)
 	if parar:
-		principal.sonido.motor(-1.0)
 		ruido = 0.0
 
 # El botón del motor. Arrancar cuesta un segundo y se oye.
@@ -480,27 +481,25 @@ func _llave() -> void:
 	if escena or terminado or not permite.motor or _arranca > 0.0:
 		return
 	if motor_parado:
-		_arranca = 0.9
-		sonido("arranque", -2.0)
+		_arranca = ARRANQUE
+		sonido("arranque", -3.0)
 		sonar(tanque.position, 40.0)
 	else:
 		var queda := ruido
 		apagar_motor(true)
 		# Lo que ya sonó tarda en apagarse: callarse no borra un cañonazo.
 		ruido = queda
-		_a_oscuras = true
 
 func _arrancar(delta: float) -> void:
-	if not _a_oscuras:
-		return
+	mandos.insiste = motor_parado and not escena and _arranca <= 0.0 and mandos.mover != Vector2.ZERO
+	if mandos.insiste and not tablero.hablando():
+		_avisar("apagado", "El motor está apagado. Toque ENCENDER y espere a que prenda.")
 	if _arranca <= 0.0:
-		if mandos.mover != Vector2.ZERO:
-			_llave()
 		return
 	_arranca -= delta
 	if _arranca <= 0.0:
 		motor_parado = false
-		_a_oscuras = false
+		principal.sonido.arrancar_motor(false)
 
 # Algo sonó en un sitio concreto. Se recuerda tres segundos, y como mucho 24 a la vez.
 func sonar(p: Vector2, fuerza: float) -> void:
@@ -566,7 +565,7 @@ func _process(delta: float) -> void:
 	_apuntar(delta)
 	_arrancar(delta)
 	_apagar_ruidos(delta)
-	_mover(tanque, delta, Vector2.ZERO if escena or motor_parado else mandos.mover)
+	_mover(tanque, delta, Vector2.ZERO if escena or motor_parado or leccion.activa else mandos.mover)
 	for t in escuadra:
 		if t != tanque:
 			t.escolta.avanzar(delta)
@@ -992,7 +991,7 @@ func _armas(delta: float) -> void:
 	mandos.orden = orden()
 	mandos.reversa = tanque.reversa
 	mandos.apagado = motor_parado
-	mandos.arranque = 1.0 - _arranca / 0.9 if _arranca > 0.0 else 1.0
+	mandos.arranque = 1.0 - _arranca / ARRANQUE if _arranca > 0.0 else 1.0
 	mandos.recarga = 1.0 - tanque.recarga / float(v.recarga)
 	mandos.tiro = 0.0 if escena or not permite.canon else maxf(0.2 if mandos.fuego else 0.0, mandos.tiro - delta)
 	if mandos.tiro <= 0.0:
@@ -1243,8 +1242,10 @@ func arrollar(donde: Vector2, radio: float) -> bool:
 func _pedir_artilleria(desvio: Vector2) -> void:
 	if artilleria < RECARGA_ARTILLERIA or panel.visible or terminado or escena or not permite.artilleria:
 		return
-	artilleria = 0.0
 	var centro: Vector2 = tanque.position + desvio
+	if leccion.activa and not leccion.acepta(centro):
+		return
+	artilleria = 0.0
 	for i in 9:
 		var donde := centro + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * 270.0
 		obuses.append({"p": donde, "t": 1.4 + i * 0.24})

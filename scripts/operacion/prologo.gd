@@ -52,10 +52,10 @@ func _guion() -> void:
 	await habla("Parece una persona. No lo es.")
 	await habla("Lo llamamos Rastrero. No tiene ojos, pero ya oyó su motor. Mírelo de frente y apunte.")
 	await volver()
+	orden = "APUNTA AL RASTRERO"
+	await leccion("apuntar", "ARRASTRA HASTA APUNTARLE\nGira la torreta hacia el círculo.\nCuando lo tengas delante, la ametralladora dispara sola.", func() -> Vector2: return op.marea.centro[uno] if op.marea.vivos[uno] > 0 else Vector2.INF)
 	op.marea.modo[uno] = op.marea.ATACA
 	op.marea.brio[uno] = 0.6
-	orden = "APUNTA AL RASTRERO"
-	await leccion("apuntar", "ARRASTRA AQUÍ PARA APUNTAR\nMientras lo tengas delante, la ametralladora\ndispara sola")
 	await hasta(caidos(uno), 25.0)
 	await espera(0.8)
 	if op.muertes.rastrero > 0:
@@ -76,10 +76,15 @@ func _guion() -> void:
 	await mirar(Vector2(4660.0, 1650.0), Color(0.56, 0.60, 0.58, 0.26), 1500.0, 0.66)
 	await habla("Esta era la columna. Lo mejor que tenía el ejército, y no duró una mañana.")
 	await volver()
+	# Aquí se aprende el motor: lo apaga quien juega y ve para qué sirve.
+	dice("Pare aquí y apague el motor. Necesito que los oiga.")
+	op.permite.motor = true
+	orden = "APAGA EL MOTOR"
+	await leccion("apagar", "TOCA MOTOR PARA APAGAR EL TANQUE\nSe apagan el motor y las luces: no te oyen, pero ves poco.\nNo puedes avanzar; sí girar la torreta y disparar.")
+	await hasta(func() -> bool: return op.motor_parado)
+	await espera(1.2)
 	op.escena = true
 	op.mandos.soltar()
-	await habla("Pare aquí y apague el motor un momento. Necesito que los oiga.")
-	op.apagar_motor(true)
 	var norte := Vector2(op.tanque.position.x + 260.0, 760.0)
 	var ronda := soltar(norte, 60, op.marea.VAGA, 210.0)
 	op.marea.meta[ronda] = norte
@@ -96,10 +101,11 @@ func _guion() -> void:
 	op.marea.brio[ronda] = 1.7
 	await habla("Con el motor apagado no lo encuentran. Se van.")
 	await volver()
-	op.apagar_motor(false)
-	op.permite.motor = true
-	dice("Arranque despacio. Delante hay una gasolinera.")
-	dice("Y recuerde el botón del motor, junto a la palanca. Apáguelo cuando necesite que lo pierdan.")
+	orden = "ENCIENDE EL MOTOR"
+	await leccion("encender", "TOCA OTRA VEZ PARA ENCENDERLO\nLa palanca no lo arranca. Tarda un segundo y hace ruido.")
+	await hasta(func() -> bool: return not op.motor_parado)
+	dice("Siga despacio. Delante hay una gasolinera.")
+	dice("Recuerde ese botón. Apáguelo cuando necesite que lo pierdan.")
 	orden = "LLEGA A LA GASOLINERA"
 	destino = _p("gasolinera")
 	await espera(4.0)
@@ -156,7 +162,7 @@ func _guion() -> void:
 		op.permite.artilleria = true
 		orden = "CIERRA LA GRIETA"
 		destino = grieta.p
-		await leccion("artilleria", "MANTÉN SALVA Y ARRASTRA\nSuelta cuando el círculo esté sobre la grieta")
+		await leccion("artilleria", "MANTÉN SALVA Y ARRASTRA\nSuelta cuando el círculo esté encima de la grieta", func() -> Vector2: return grieta.p if grieta.vivo else Vector2.INF)
 		op.manadas.sordas = false
 		grieta.erase("guardia")
 		dice("Va en camino. Remátela con el cañón y no deje que lo rodeen.")

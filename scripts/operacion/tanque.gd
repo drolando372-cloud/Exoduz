@@ -27,6 +27,8 @@ var _casco: Texture2D
 var _torreta: Texture2D
 # Piezas mejoradas que se ven montadas: cañón, escape, placas y foco.
 var faros := true
+# De 0, todo apagado, a 1. Sin motor no hay corriente: se apagan faros y reflector.
+var corriente := 1.0
 # De este vehículo al punto donde caerá su proyectil.
 var punteria := Vector2(420.0, 0.0)
 # Daño recibido por cada lado del casco: frente, derecha, atrás e izquierda.
@@ -192,7 +194,7 @@ func _draw() -> void:
 		draw_texture_rect(foco, Rect2(54.0, -28.0, 18.0, 18.0 * foco.get_height() / foco.get_width()), false)
 	# Faros delante, pilotos rojos detrás: el frente se reconoce de un vistazo.
 	draw_set_transform(mece * 0.4, rumbo, Vector2.ONE)
-	for lado: float in ([-1.0, 1.0] if faros else []):
+	for lado: float in ([-1.0, 1.0] if faros and corriente > 0.4 else []):
 		Trazo.disco(self, Vector2(72.0, lado * 27.0), 4.6, Color(1.0, 0.93, 0.74))
 		draw_rect(Rect2(-78.0, lado * 27.0 - 3.5, 4.0, 7.0), Color(1.0, 0.16, 0.10) if not reversa else Color(1.0, 0.95, 0.85))
 	eje += mece

@@ -64,6 +64,7 @@ func _voz() -> AudioStreamPlayer:
 	return voz
 
 func _process(delta: float) -> void:
+	_calar(delta)
 	# Sube en un par de segundos y tarda bastante más en soltar.
 	_peligro = move_toward(_peligro, _meta, delta * (0.45 if _meta > _peligro else 0.10))
 	_repartir()
@@ -108,12 +109,49 @@ func elegir_motor(nombre: String, tono: float = 1.0) -> void:
 	_motor.stream = load("res://sonido/%s.wav" % nombre)
 	_tono = tono
 
+# Al apagarse no se corta: las vueltas caen con el mismo sonido del motor hasta calarse.
+const CAIDA := 1.15
+var _cae := 0.0
+var _desde := 0.62
+var _sube := 0.0
+
+func apagar_motor() -> void:
+	tocar("apagado", -5.0)
+	if _motor.playing:
+		_cae = CAIDA
+		_desde = _motor.pitch_scale
+
+# El arranque eléctrico y, cuando prende, el motor que sube de golpe y se asienta.
+func arrancar_motor(suena: bool = true) -> void:
+	if suena:
+		tocar("arranque", -3.0)
+	_cae = 0.0
+	_sube = 1.0
+	if _motor.stream != null:
+		_motor.pitch_scale = 0.24 * _tono
+		_motor.volume_db = -16.0
+		_motor.play()
+
+func _calar(delta: float) -> void:
+	_sube = maxf(0.0, _sube - delta)
+	if _cae <= 0.0:
+		return
+	_cae -= delta
+	var k := clampf(_cae / CAIDA, 0.0, 1.0)
+	_motor.pitch_scale = maxf(0.10, _desde * lerpf(0.20, 1.0, k * k))
+	_motor.volume_db = lerpf(-30.0, -11.0, sqrt(k))
+	if _cae <= 0.0:
+		_motor.stop()
+
 # esfuerzo: 0 al ralentí, 1 a fondo; negativo apaga el motor.
 func motor(esfuerzo: float) -> void:
+	_cae = 0.0
 	if esfuerzo < 0.0 or _motor.stream == null:
 		_motor.stop()
 		return
 	if not _motor.playing:
 		_motor.play()
-	_motor.pitch_scale = lerpf(_motor.pitch_scale, (0.62 + 0.75 * esfuerzo) * _tono, 0.12)
-	_motor.volume_db = lerpf(-14.0, -5.0, esfuerzo)
+	# Recién prendido da un acelerón y tarda en asentarse.
+	var vueltas := maxf(esfuerzo, 0.55 * smoothstep(0.0, 0.7, _sube))
+	_motor.pitch_scale = lerpf(_motor.pitch_scale, (0.62 + 0.75 * vueltas) * _tono, 0.12 if _sube <= 0.0 else 0.06)
+	_motor.volume_db = lerpf(-14.0, -5.0, vueltas)

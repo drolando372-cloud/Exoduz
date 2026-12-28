@@ -37,6 +37,8 @@ var carga := 1.0
 var reversa := false
 var apagado := false
 var arranque := 1.0
+# Empuja la palanca con el motor apagado: el botón se enciende para decir por qué no anda.
+var insiste := false
 # Los que no llevas tú: {nombre, plano, vida, caido, auxilio}. Vacío si vas solo.
 var aliados := []
 var orden := -1
@@ -65,7 +67,7 @@ func soltar() -> void:
 	queue_redraw()
 
 func _process(_delta: float) -> void:
-	var ahora := [_dedos[0], _dedos[1], _punto[0], _punto[1], mover, reversa, fuego, marcando, viendo_mapa, permite.canon, permite.artilleria, permite.motor, apagado, int(arranque * 24.0), al_soltar, int(recarga * 24.0), int(carga * 24.0), recarga >= 1.0, carga >= 1.0, get_viewport_rect().size, aliados, orden]
+	var ahora := [_dedos[0], _dedos[1], _punto[0], _punto[1], mover, reversa, fuego, marcando, viendo_mapa, permite.canon, permite.artilleria, permite.motor, apagado, insiste, int(arranque * 24.0), al_soltar, int(recarga * 24.0), int(carga * 24.0), recarga >= 1.0, carga >= 1.0, get_viewport_rect().size, aliados, orden]
 	if ahora != _dibujado:
 		_dibujado = ahora
 		queue_redraw()
@@ -326,7 +328,7 @@ func _draw() -> void:
 	if permite.artilleria:
 		_boton(_centro_artilleria(), BOTON, "SALVA", carga, marcando, 15, _salva)
 	if permite.motor:
-		_boton(_centro_motor(), LLAVE, "ARRANCAR" if apagado else "MOTOR", arranque if apagado and arranque < 1.0 else (0.0 if apagado else 1.0), false, 15, _contacto)
+		_boton(_centro_motor(), LLAVE, "ENCENDER" if apagado else "MOTOR", arranque if apagado and arranque < 1.0 else (0.0 if apagado else 1.0), insiste, 15, _contacto)
 	if permite.canon and not al_soltar:
 		_boton(_centro_fuego(), FUEGO, "FUEGO", recarga, fuego, 24, _proyectil)
 	var p := _centro_pausa()

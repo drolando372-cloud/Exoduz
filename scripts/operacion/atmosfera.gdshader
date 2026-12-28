@@ -57,7 +57,7 @@ void fragment() {
 	l /= 1.0 + 0.40 * max(l.r, max(l.g, l.b));
 	// Donde se juntan muchas luces el rojo llega antes al tope: se evita que vire a verde.
 	float lleno = smoothstep(1.2, 1.44, l.r);
-	l.gb = mix(l.gb, min(l.gb, l.r * vec2(0.78, 0.56)), lleno);
+	l.gb = mix(l.gb, min(l.gb, l.r * vec2(0.86, 0.68)), lleno);
 	float ve = smoothstep(0.0, 0.95, texture(vision, UV).r);
 	vec3 m = texture(memoria, (mundo - zona_origen) / zona_tamano).rgb;
 	float visto = smoothstep(0.10, 0.80, m.r);
@@ -153,7 +153,9 @@ void fragment() {
 	float nuevo = min(tope, 0.55) + 0.45 * (1.0 - exp(-max(tope - 0.55, 0.0) / 0.70));
 	vec3 tono = color * (nuevo / tope);
 	color = mix(tono, vec3(nuevo), clamp((tope - 1.6) * 0.16, 0.0, 0.55));
-	color = mix(color, color * color * (3.0 - 2.0 * color), 0.35);
+	// El contraste va sobre el brillo, no canal por canal: así lo cálido no vira a rojo al oscurecer.
+	float fuerte = clamp(max(color.r, max(color.g, color.b)), 0.0, 1.0);
+	color *= mix(1.0, fuerte * (3.0 - 2.0 * fuerte), 0.35);
 	vec2 c = UV - 0.5;
 	color *= 1.0 - dot(c, c) * 0.55;
 	color += (fract(sin(dot(FRAGCOORD.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.012;

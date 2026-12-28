@@ -250,7 +250,11 @@ func _dedo(donde: Vector2) -> void:
 		toque.pressed = baja
 		Input.parse_input_event(toque)
 
+# Dos fotos a la vez comparten el dibujo: solo la última en terminar lo apaga.
+var _tomando := 0
+
 func _capturar(nombre: String) -> void:
+	_tomando += 1
 	if _hay("--rapido"):
 		# Solo se dibuja lo que se fotografía; la partida corre igual (pide --fixed-fps).
 		RenderingServer.render_loop_enabled = true
@@ -259,7 +263,8 @@ func _capturar(nombre: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("res://pruebas/%02d_%s.jpg" % [_foto, nombre], 0.85)
 	_foto += 1
-	if _hay("--rapido"):
+	_tomando -= 1
+	if _hay("--rapido") and _tomando == 0:
 		RenderingServer.render_loop_enabled = false
 
 func _process(delta: float) -> void:
@@ -302,6 +307,8 @@ func _process(delta: float) -> void:
 	if _t > _limite:
 		print("LIMITE x=", int(t.position.x), " ", op.resumen())
 		get_tree().quit()
+	if ahora.begins_with("APAGA") and not op.motor_parado or ahora.begins_with("ENCIENDE") and op.motor_parado:
+		op._llave()
 	if op.escena:
 		_soltar(op)
 		op.mandos.mover = Vector2.ZERO
@@ -399,10 +406,16 @@ func _ensenar(op: Node) -> void:
 		"mover":
 			op.mandos.mover = Vector2.RIGHT
 		"apuntar":
-			op.mandos.apuntando = true
+			_tirar(op, op.leccion._objetivo() - op.tanque.position)
 		"fuego":
 			op.mandos.tiro = 0.5
 		"artilleria":
+			# Primero una salva mal tirada: la lección no debe darla por buena.
+			op._pedir_artilleria(Vector2(-700.0, 0.0))
+			if op.artilleria < op.RECARGA_ARTILLERIA:
+				print("LECCION salva lejos: FALLA")
 			op._pedir_artilleria(op.meta() - op.tanque.position)
+		"apagar", "encender":
+			op._llave()
 		_:
 			op.leccion.cerrar()

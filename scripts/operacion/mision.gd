@@ -81,10 +81,11 @@ func volver() -> void:
 	await espera(0.9)
 	op.escena = false
 
-func leccion(foco: String, texto: String) -> void:
+# `donde` dice adónde hay que apuntar, cuando la lección pide acertar.
+func leccion(foco: String, texto: String, donde: Callable = Callable()) -> void:
 	if not ensena:
 		return
-	op.leccion.mostrar(foco, texto)
+	op.leccion.mostrar(foco, texto, donde)
 	await op.leccion.cerrada
 
 # La primera vez que sales acompañado.
