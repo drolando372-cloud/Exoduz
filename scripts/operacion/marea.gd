@@ -1,6 +1,8 @@
 # Enjambre masivo organizado en manadas: datos en bloque y un solo dibujo.
 extends MultiMeshInstance2D
 
+# Dos cañones que apuntan a menos de esto están gastando el tiro en lo mismo.
+const REPARTO := 170.0
 const MAXIMO := 5000
 const CELDA := 32.0
 const LADO := 112
@@ -642,7 +644,8 @@ func cercana(donde: Vector2, radio: float) -> Vector2:
 
 # Dirección donde se amontonan más criaturas, con preferencia por la que ya mira el cañón.
 # Con `despiertas` no cuenta a las que duermen o merodean.
-func sector(donde: Vector2, radio: float, mira: Vector2, despiertas: bool = false) -> Vector2:
+# `ajenos`: a qué apuntan los demás; lo que ya tiene un cañón encima pesa menos.
+func sector(donde: Vector2, radio: float, mira: Vector2, despiertas: bool = false, ajenos: PackedVector2Array = []) -> Vector2:
 	var peso := PackedFloat32Array()
 	var lejos := PackedFloat32Array()
 	peso.resize(16)
@@ -663,6 +666,11 @@ func sector(donde: Vector2, radio: float, mira: Vector2, despiertas: bool = fals
 	for i in 16:
 		var suma := peso[i] + 0.5 * (peso[(i + 1) % 16] + peso[(i + 15) % 16])
 		suma *= 0.62 + 0.38 * mira.dot(Vector2.from_angle(i * TAU / 16.0))
+		if peso[i] > 0.0:
+			var monton := donde + Vector2.from_angle(i * TAU / 16.0) * lejos[i] / peso[i]
+			for ajeno in ajenos:
+				if ajeno.distance_squared_to(monton) < REPARTO * REPARTO:
+					suma *= 0.3
 		if peso[i] > 0.0 and suma > nota:
 			nota = suma
 			mejor = i

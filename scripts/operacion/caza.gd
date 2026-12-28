@@ -22,6 +22,10 @@ func avanzar(delta: float) -> void:
 		if _cercar(_cacerias[i], delta):
 			_cacerias.remove_at(i)
 
+# Dónde acecha la partida que aún no ha saltado, o INF.
+func acecho() -> Vector2:
+	return _trampa.p if not _trampa.is_empty() else Vector2.INF
+
 # --- Emboscadas ---
 
 func _emboscar(delta: float) -> void:

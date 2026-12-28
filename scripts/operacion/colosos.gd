@@ -298,6 +298,7 @@ func _encender(c: Dictionary, fase: String, dura: float, brilla: float) -> void:
 	c.t = dura
 	c.brillo = 1.0
 	op.sonido("rugido", -2.0, 1.0 if fase == "anuncia" else 1.25)
+	op.voces.coloso(c)
 	# La embestida siempre se ve venir, incluso a oscuras.
 	op.atmosfera.destello(c.p, 330.0, Color(0.34, 0.90, 0.08, brilla), dura, 0.95)
 
