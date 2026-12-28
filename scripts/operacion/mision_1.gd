@@ -1,6 +1,9 @@
 # Misión 1, Blindado Uno: del taller al puesto de control, y el Cerco que tapa la salida.
 extends "res://scripts/operacion/mision.gd"
 
+# El Cerco se conoce con un solo tanque, quizá sin mejoras: esa vez tiene menos vida.
+const CERCO_PRIMERA_VEZ := 0.6
+
 var _fase := 3
 var _boca := {}
 
@@ -10,6 +13,7 @@ func empezar(desde_puesto: bool) -> void:
 	for o: Dictionary in op.especiales:
 		if o.has("dormida"):
 			_boca = o
+	_medir_cerco()
 	if desde_puesto:
 		con_colosos = true
 		_hecho["coloso"] = true
@@ -18,6 +22,11 @@ func empezar(desde_puesto: bool) -> void:
 	else:
 		destino = _p("deposito")
 		_guion()
+
+func _medir_cerco() -> void:
+	if not Misiones.superada(op.principal.datos, op.principal.mision):
+		_boca.total = float(_boca.total) * CERCO_PRIMERA_VEZ
+		_boca.vida = _boca.total
 
 func jefe() -> Dictionary:
 	if cerco and _boca.vivo:

@@ -1110,7 +1110,7 @@ func _armas(delta: float) -> void:
 	for i in range(obuses.size() - 1, -1, -1):
 		obuses[i].t -= delta
 		if obuses[i].t <= 0.0:
-			explotar(obuses[i].p, 175.0, 260.0, true)
+			explotar(obuses[i].p, 175.0, 260.0, true, {}, Vector2.INF, 3, true)
 			obuses.remove_at(i)
 
 # Va unida al cañón: dispara sola a lo que tenga delante la torreta.
@@ -1124,7 +1124,8 @@ func _ametrallar(t: Node2D, delta: float) -> void:
 	t.ametralla -= delta
 	if t.ametralla > 0.0:
 		return
-	t.ametralla = 1.0 / float(v.mg_cadencia)
+	# Guarda lo que sobra del cuadro: si no, la cadencia salta de cuadro en cuadro.
+	t.ametralla = maxf(t.ametralla, -delta) + 1.0 / float(v.mg_cadencia)
 	var d: Vector2 = t.mira()
 	var desde: Vector2 = t.anillo() + d * 44.0 + d.orthogonal() * 7.0
 	# Con el motor apagado calla mientras no sepan dónde estás: si no, te delataría.
@@ -1192,7 +1193,7 @@ func _canon(t: Node2D) -> void:
 		fuego.soltar(boca + d * i * 9.0, d * 120.0, 34.0 - i * 3.0, 60.0, 0.12, FUEGO)
 		humo.soltar(boca + d * i * 8.0, d * randf_range(60.0, 260.0) + d.orthogonal() * randf_range(-50.0, 50.0), 16.0, 70.0, 0.9, Color(0.55, 0.54, 0.5, 0.35))
 
-func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: Dictionary = {}, desde: Vector2 = Vector2.INF, penetracion: int = 3) -> void:
+func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: Dictionary = {}, desde: Vector2 = Vector2.INF, penetracion: int = 3, salva: bool = false) -> void:
 	explosion = Vector3(donde.x, donde.y, radio + 10.0)
 	marea.golpear(donde, donde, radio, dano, 4000)
 	if dano > 0.0:
@@ -1223,7 +1224,9 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 	for o: Dictionary in mundo.cercanos(donde, radio + 320.0):
 		if o.vivo and dano > 0.0 and o.vida < INF and (is_same(o, directo) or mundo.toca(o, donde, radio * 0.6 if o.tipo != "grieta" else 60.0)):
 			# El Cerco no pierde más de un tercio de golpe: antes tiene que ceder.
-			o.vida = maxf(float(o.get("suelo", -INF)), o.vida - dano)
+			# Una SALVA entera quita como mucho una décima parte a un jefe, el que tiene suelo.
+			var quita := minf(dano, float(o.total) * 0.10 / 9.0) if salva and o.has("suelo") else dano
+			o.vida = maxf(float(o.get("suelo", -INF)), o.vida - quita)
 			if o.vida <= 0.0:
 				# Se encadena un instante después, no todo a la vez.
 				get_tree().create_timer(randf_range(0.05, 0.22)).timeout.connect(romper.bind(o))

@@ -12,6 +12,7 @@ func empezar(desde_puesto: bool) -> void:
 	for o: Dictionary in op.especiales:
 		if o.has("dormida"):
 			_boca = o
+	_medir_cerco()
 	for o: Dictionary in op.mundo.objetos:
 		if o.tipo == "bloque_roto":
 			op.cerrar(o)
