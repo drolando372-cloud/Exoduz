@@ -36,14 +36,18 @@ func _guion() -> void:
 	orden = "RODEA EL PUENTE CAÍDO"
 	dice("El puente cayó sobre la vía. La columna dio la vuelta por el depósito. Haga lo mismo.")
 	await hasta(func() -> bool: return op.tanque.position.x > 3560.0 and op.tanque.position.y < 1320.0 or op.tanque.position.x > 4500.0)
-	dice("Duermen entre los contenedores. Pase despacio, o haga que el disparo valga la pena.")
+	op.tablero.cambiar_tema()
+	if op.tanque.position.x < 4500.0:
+		dice("Duermen entre los contenedores. Pase despacio, o haga que el disparo valga la pena.")
 	await hasta_x(5050.0)
 	oleadas = true
 	orden = "CIERRA LA GRIETA DEL CAMPAMENTO"
 	destino = op.mundo._v(op.mundo.datos.grietas[0])
-	dice("El ejército acampó al sur de la vía y aguantó cuatro días. Ahora hay una grieta entre las carpas.")
-	dice("Mientras siga abierta no dejarán de salir. Ciérrela.")
+	if not sellada(1).call():
+		dice("El ejército acampó al sur de la vía y aguantó cuatro días. Ahora hay una grieta entre las carpas.")
+		dice("Mientras siga abierta no dejarán de salir. Ciérrela.")
 	await hasta(sellada(1))
+	op.tablero.cambiar_tema()
 	oleadas = false
 	op.manadas.calmar()
 	orden = "VUELVE A LA AUTOPISTA"
@@ -82,6 +86,7 @@ func _guion() -> void:
 	await hasta(func() -> bool: return op.tanque.position.distance_to(op.mundo.puesto) < 340.0)
 	oleadas = false
 	op.asegurar()
+	op.tablero.cambiar_tema()
 	dice("Aquí Control. ¿Quién autorizó ese tanque?", "control")
 
 func tras_puesto() -> void:
@@ -101,14 +106,17 @@ func _salida() -> void:
 	op.sacudida = 5.0
 	op.sonido("desgarro", -14.0, 0.7)
 	dice("¿Siente eso? Está temblando el suelo.")
-	await hasta_x(14640.0)
+	# No es otro tema: el temblor es el aviso de lo que viene.
+	await hasta(func() -> bool: return op.tanque.position.x > 14640.0)
 
-	# La autopista se abre delante de ti.
+	# La autopista se abre delante de ti, pero no antes de que termine el aviso.
 	op.escena = true
 	op.mandos.soltar()
 	op.acerca = 0.9
 	op.camara = _boca.p
 	op.alumbrado = {"p": _boca.p, "c": Color(0.60, 0.62, 0.52, 0.45), "r": 700.0}
+	op.sacudida = 5.0
+	await hasta(func() -> bool: return not op.tablero.hablando(), 5.0)
 	op.sonido("desgarro", 3.0)
 	await op.abrir_grieta(_boca, 3.6)
 	op.alumbrado = {}
@@ -125,6 +133,7 @@ func _salida() -> void:
 	orden = "CIERRA EL CERCO"
 	destino = _boca.p
 	await hasta(sellada(2))
+	op.tablero.cambiar_tema()
 	cerco = false
 	con_colosos = false
 	orden = ""
