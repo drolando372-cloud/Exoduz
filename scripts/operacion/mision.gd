@@ -13,6 +13,8 @@ var cerco := false
 var oleadas := false
 # Ningún Coloso aparece antes de que te lo presenten.
 var con_colosos := false
+# Cuánta horda se esconde junto a tu ruta: 0, nadie; 1, lo normal desde la misión 2.
+var emboscada := 0.0
 # Cuántos defienden la grieta al acercarte: primera tanda y segunda.
 var guardia := [120, 80]
 # Cuánto duele cada golpe y hasta dónde puede bajar la integridad.
@@ -25,6 +27,14 @@ func empezar(_desde_puesto: bool) -> void:
 
 func avanzar(_delta: float) -> void:
 	pass
+
+# Cuánto llevas del recorrido, de 0 a 1: la horda crece con eso.
+func trecho() -> float:
+	return clampf(op.tanque.position.x / op.mundo.largo, 0.0, 1.0)
+
+# Lo que se añade al resumen al ganar.
+func parte() -> String:
+	return ""
 
 # El puesto acaba de quedar asegurado.
 func tras_puesto() -> void:

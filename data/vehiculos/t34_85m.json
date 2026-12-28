@@ -44,7 +44,8 @@
  "sello": "t34",
  "plano": "plano_t34",
  "rama": "Medio",
- "faros": [[387, 161], [387, 351]],
+ "faros": [[382, 161], [376, 349]],
  "pilotos": [[15, 157], [15, 355]],
+ "oruga": "t34_oruga",
  "orugas": [128, 383]
 }

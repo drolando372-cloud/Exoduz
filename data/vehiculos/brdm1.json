@@ -6,15 +6,9 @@
  "llega": "mision_1",
  "casco": "brdm1_casco",
  "torreta": "brdm1_torreta",
- "anillo": [
-  -10,
-  0
- ],
- "pivote": [
-  -75,
-  -1
- ],
- "boca": 290,
+ "anillo": [-87, 1],
+ "pivote": [-88, 0],
+ "boca": 303,
  "integridad": 270,
  "blindaje": 0.06,
  "velocidad": 312,
@@ -23,7 +17,7 @@
  "giro_torreta": 4.2,
  "embestida": 24,
  "calibre": "14,5 mm",
- "dano": 46,
+ "dano": 30,
  "recarga": 0.34,
  "alcance": 540,
  "radio": 58,
@@ -40,7 +34,7 @@
  "mg_recarga": 2.6,
  "freno": 380,
  "inercia_giro": 8.0,
- "tarjeta": "",
+ "tarjeta": "tarjeta_brdm1",
  "sello": "brdm1",
  "plano": "plano_brdm1",
  "rama": "Ligero",
