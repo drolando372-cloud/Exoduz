@@ -77,6 +77,8 @@ func mirar(p: Vector2, luz: Color = Color(0.62, 0.66, 0.60, 0.20), radio: float 
 	op.acerca = acerca
 	op.camara = p
 	op.mandos.soltar()
+	# El mundo es oscuro: lo que se presenta tiene que verse entero.
+	luz.a = minf(luz.a * 2.0, 0.9)
 	op.alumbrado = {"p": p, "c": luz, "r": radio} if luz.a > 0.0 else {}
 	await espera(1.3)
 
