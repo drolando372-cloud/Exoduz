@@ -92,7 +92,7 @@ func ensenar_ordenes() -> void:
 	var datos: Dictionary = op.principal.datos
 	if op.escuadra.size() < 2 or int(datos.ordenes) == 1:
 		return
-	await leccion("cambiar", "CAMBIA DE VEHÍCULO\nToca aquí para conducir el otro.\nEl que dejas te sigue y pelea solo.")
+	await leccion("cambiar", "CAMBIA DE VEHÍCULO\nToca un compañero para conducirlo.\nEl que dejas te sigue y pelea solo.")
 	await leccion("ordenes", "DALE UNA ORDEN\nQue te siga, que defienda donde estás\no que ataque lo que marca tu mira.")
 	datos.ordenes = 1
 	Guardado.guardar(datos)

@@ -36,7 +36,7 @@ jobs:
           mkdir -p /tmp/uno && mv pruebas/* /tmp/uno/
           timeout 900 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x720 --fixed-fps 30 -- --prueba --mision=mision_1 --vehiculo=1 --piezas=1 --calidad=0 2>&1 | tee /tmp/uno/registro2.txt || true
           for f in pruebas/*.jpg; do mv $f /tmp/uno/m4_$(basename $f); done
-          timeout 600 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x720 --fixed-fps 24 -- --prueba --rapido --escuadra --mision=mision_1 --vehiculo=1 --piezas=21 --calidad=0 2>&1 | tee /tmp/uno/registro3.txt || true
+          timeout 600 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x720 --fixed-fps 24 -- --prueba --rapido --escuadra --tres --mision=mision_1 --vehiculo=1 --piezas=21 --calidad=0 2>&1 | tee /tmp/uno/registro3.txt || true
           for f in pruebas/*.jpg; do mv $f /tmp/uno/escuadra_$(basename $f); done; cp /tmp/uno/* pruebas/
           ls -la pruebas
           if grep -E "SCRIPT ERROR|SHADER ERROR|Parse Error" pruebas/registro*.txt; then exit 1; fi

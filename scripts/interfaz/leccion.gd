@@ -65,9 +65,9 @@ func _marco() -> Rect2:
 	if _foco == "mapa":
 		return (op.mapa.recuadro() as Rect2).grow(8.0)
 	if _foco == "cambiar":
-		return op.mandos.zona_escuadra(0, 0)
+		return op.mandos.zona_cambiar()
 	if _foco == "ordenes":
-		return op.mandos.zona_escuadra(1, 3)
+		return op.mandos.zona_ordenes()
 	return op.tablero.zona(_foco)
 
 func _centro() -> Array:

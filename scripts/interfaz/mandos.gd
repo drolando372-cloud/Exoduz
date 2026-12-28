@@ -5,7 +5,7 @@ extends Control
 signal pausa
 signal mapa
 signal motor
-signal cambiar
+signal cambiar(cual: int)
 signal mandar(orden: int)
 signal artilleria(desplazamiento: Vector2)
 
@@ -37,8 +37,9 @@ var carga := 1.0
 var reversa := false
 var apagado := false
 var arranque := 1.0
-# El otro vehículo de la escuadra: {plano, vida, orden, caido, auxilio}. Vacío si vas solo.
-var aliado := {}
+# Los que no llevas tú: {nombre, plano, vida, caido, auxilio}. Vacío si vas solo.
+var aliados := []
+var orden := -1
 var _dibujado := []
 var _dedos := [-1, -1]
 var _origen := [Vector2.ZERO, Vector2.ZERO]
@@ -64,7 +65,7 @@ func soltar() -> void:
 	queue_redraw()
 
 func _process(_delta: float) -> void:
-	var ahora := [_dedos[0], _dedos[1], _punto[0], _punto[1], mover, reversa, fuego, marcando, viendo_mapa, permite.canon, permite.artilleria, permite.motor, apagado, int(arranque * 24.0), al_soltar, int(recarga * 24.0), int(carga * 24.0), recarga >= 1.0, carga >= 1.0, get_viewport_rect().size, aliado]
+	var ahora := [_dedos[0], _dedos[1], _punto[0], _punto[1], mover, reversa, fuego, marcando, viendo_mapa, permite.canon, permite.artilleria, permite.motor, apagado, int(arranque * 24.0), al_soltar, int(recarga * 24.0), int(carga * 24.0), recarga >= 1.0, carga >= 1.0, get_viewport_rect().size, aliados, orden]
 	if ahora != _dibujado:
 		_dibujado = ahora
 		queue_redraw()
@@ -87,12 +88,19 @@ func _centro_artilleria() -> Vector2:
 func _centro_motor() -> Vector2:
 	return _centro_mover() + Vector2(154.0, -112.0)
 
-# La fila de la escuadra, encima de la palanca: 0 cambia de vehículo y 1 a 3 son las órdenes.
+# La fila de la escuadra, encima de la palanca: un botón por compañero y las tres órdenes.
 func _centro_escuadra(cual: int) -> Vector2:
 	return Vector2(Mapa.margen(self) + 50.0 + 94.0 * cual, get_viewport_rect().size.y * 0.44)
 
 func zona_escuadra(desde: int, hasta: int) -> Rect2:
 	return Rect2(_centro_escuadra(desde), Vector2.ZERO).expand(_centro_escuadra(hasta)).grow(ORDEN + 8.0)
+
+# Tocar a un compañero es pasar a conducirlo.
+func zona_cambiar() -> Rect2:
+	return zona_escuadra(0, aliados.size() - 1)
+
+func zona_ordenes() -> Rect2:
+	return zona_escuadra(aliados.size(), aliados.size() + 2)
 
 func _centro_fuego() -> Vector2:
 	var vista := get_viewport_rect().size
@@ -162,13 +170,13 @@ func _tocar(dedo: int, donde: Vector2) -> void:
 	if permite.motor and donde.distance_to(_centro_motor()) < LLAVE * 1.1:
 		motor.emit()
 		return
-	if not aliado.is_empty():
-		for i in 4:
+	if not aliados.is_empty():
+		for i in aliados.size() + 3:
 			if donde.distance_to(_centro_escuadra(i)) < ORDEN * 1.12:
-				if i == 0:
-					cambiar.emit()
+				if i < aliados.size():
+					cambiar.emit(i)
 				else:
-					mandar.emit(i - 1)
+					mandar.emit(i - aliados.size())
 				return
 	var lado := 0 if donde.x < get_viewport_rect().size.x * 0.5 else 1
 	if _dedos[lado] == -1:
@@ -254,7 +262,20 @@ func _sena(cual: int, p: Vector2, k: float, color: Color) -> void:
 
 func _escuadra() -> void:
 	var fuente := ThemeDB.fallback_font
-	var c := _centro_escuadra(0)
+	var sordos := true
+	for i in aliados.size():
+		_companero(fuente, _centro_escuadra(i), aliados[i])
+		sordos = sordos and aliados[i].caido
+	for i in 3:
+		var p := _centro_escuadra(aliados.size() + i)
+		var puesta: bool = orden == i
+		var color := Estilo.SODIO if puesta else (Estilo.GRIS if sordos else Estilo.HUESO)
+		Trazo.disco(self, p, ORDEN, Color(0.32, 0.20, 0.06, 0.8) if puesta else Color(0.03, 0.04, 0.04, 0.66))
+		Trazo.arco(self, p, ORDEN, 0.0, TAU, Color(color, 0.9 if puesta else 0.35), 3.0)
+		_sena(i, p - Vector2(0, 7), 14.0, color)
+		_rotulo(fuente, p, ORDENES[i], color)
+
+func _companero(fuente: Font, c: Vector2, aliado: Dictionary) -> void:
 	var tinta: Color = Estilo.ROJO.lightened(0.2) if aliado.caido else Estilo.HUESO
 	Trazo.disco(self, c, ORDEN, Color(0.03, 0.04, 0.04, 0.72))
 	Trazo.arco(self, c, ORDEN, 0.0, TAU, Color(1, 1, 1, 0.14), 6.0)
@@ -266,15 +287,7 @@ func _escuadra() -> void:
 	var plano := Datos.arte(aliado.plano)
 	var t := Vector2(58.0, 58.0 * plano.get_height() / plano.get_width())
 	draw_texture_rect(plano, Rect2(c - t * 0.5 - Vector2(0, 7), t), false, tinta)
-	_rotulo(fuente, c, "CAÍDO" if aliado.caido else "CAMBIAR", tinta)
-	for i in 3:
-		var p := _centro_escuadra(i + 1)
-		var puesta: bool = aliado.orden == i
-		var color := Estilo.SODIO if puesta else (Estilo.GRIS if aliado.caido else Estilo.HUESO)
-		Trazo.disco(self, p, ORDEN, Color(0.32, 0.20, 0.06, 0.8) if puesta else Color(0.03, 0.04, 0.04, 0.66))
-		Trazo.arco(self, p, ORDEN, 0.0, TAU, Color(color, 0.9 if puesta else 0.35), 3.0)
-		_sena(i, p - Vector2(0, 7), 14.0, color)
-		_rotulo(fuente, p, ORDENES[i], color)
+	_rotulo(fuente, c, "CAÍDO" if aliado.caido else str(aliado.nombre).to_upper(), tinta)
 
 func _rotulo(fuente: Font, c: Vector2, letra: String, color: Color) -> void:
 	draw_string_outline(fuente, c + Vector2(-50, 26), letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 13, 4, Color(0, 0, 0, 0.8))
@@ -305,7 +318,7 @@ func _draw() -> void:
 	if viendo_mapa:
 		return
 	_palanca()
-	if not aliado.is_empty():
+	if not aliados.is_empty():
 		_escuadra()
 	if _dedos[1] != -1:
 		Trazo.arco(self, _origen[1], RADIO_MIRA, 0.0, TAU, Color(1, 1, 1, 0.22), 3.0)
