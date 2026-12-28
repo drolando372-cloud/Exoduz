@@ -102,11 +102,11 @@ func _salida() -> void:
 	oleadas = false
 	dureza = 0.75
 	orden = "SAL DE LA ZONA"
-	emboscada = 0.6
+	# Antes del Cerco, silencio: a la pelea grande se llega entero.
+	emboscada = 0.0
 	destino = _p("cerco")
 	await hasta_x(13300.0)
 	dice("Aquí se amontonaron los que huían. Ninguno pasó.")
-	emboscada = 0.0
 	await hasta_x(14050.0)
 	op.sacudida = 5.0
 	op.sonido("desgarro", -14.0, 0.7)
