@@ -56,8 +56,17 @@ func _ready() -> void:
 # Los mensajes hacen cola: cada uno se queda lo que se tarda en leerlo.
 var _cola: Array[Array] = []
 
-func radio(mensaje: String, quien: String = "kern") -> void:
-	_cola.append([mensaje, quien])
+func radio(mensaje: String, quien: String = "kern", del_guion: bool = false) -> void:
+	_cola.append([mensaje, quien, del_guion])
+
+# La misión pasó a otra cosa: lo que el guion aún no dijo ya no viene al caso, y lo que está
+# diciendo se corta. Los avisos de la partida se quedan.
+func cambiar_tema() -> void:
+	_cola = _cola.filter(func(dato: Array) -> bool: return not dato[2])
+	if _del_guion and _resto > 0.5:
+		_resto = 0.5
+		# No se oyó entera: no cuenta como escuchada.
+		_actual = ""
 
 func hablando() -> bool:
 	return not _cola.is_empty() or _resto > 0.35
@@ -67,6 +76,7 @@ func hablando() -> bool:
 const DOBLE := 0.45
 var saltando := false
 var _actual := ""
+var _del_guion := false
 var _oido := false
 var _toque := -INF
 
@@ -117,6 +127,7 @@ func _atender() -> void:
 		return
 	saltando = false
 	_actual = dato[0]
+	_del_guion = dato[2]
 	_pista.visible = _oido
 	_retrato.texture = Datos.arte("retrato_" + str(dato[1]))
 	_radio.text = dato[0]

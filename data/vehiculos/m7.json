@@ -49,5 +49,8 @@
  "curvo": true,
  "motor_tono": 0.9,
  "ruido": 1.0,
- "sonido_tono": 0.72
+ "sonido_tono": 0.72,
+ "faros": [[435, 168], [435, 344]],
+ "pilotos": [[48, 173], [48, 352]],
+ "orugas": [146, 380]
 }

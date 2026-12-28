@@ -51,6 +51,12 @@ var auxilio := 0.0
 # Distancia despejada en cada dirección: hasta dónde ve y alumbra.
 var libre := PackedFloat32Array()
 var _montadas: Array = [null, null, null, null]
+# Dónde están las lámparas sobre el dibujo del casco, medidas desde su centro. Las dos
+# primeras de delante son las que alumbran.
+var lamparas := PackedVector2Array()
+var pilotos := PackedVector2Array()
+# Borde de cada oruga: izquierda (negativo) y derecha.
+var _bordes := PackedFloat32Array()
 
 func preparar(datos: Dictionary) -> void:
 	v = datos
@@ -59,6 +65,16 @@ func preparar(datos: Dictionary) -> void:
 	integridad = maxima
 	cinta = int(v.mg_cinta)
 	_casco = Datos.arte(v.casco)
+	var medio := _casco.get_size() * 0.5
+	lamparas.clear()
+	pilotos.clear()
+	_bordes.clear()
+	for p: Array in v.faros:
+		lamparas.append((Vector2(p[0], p[1]) - medio) * LARGO)
+	for p: Array in v.pilotos:
+		pilotos.append((Vector2(p[0], p[1]) - medio) * LARGO)
+	for y: float in v.get("orugas", []):
+		_bordes.append((y - medio.y) * LARGO)
 	_torreta = Datos.arte(v.torreta)
 	for i in 4:
 		var nivel := int(v.piezas[i]) if v.has("piezas") else 0
@@ -177,27 +193,31 @@ func _draw() -> void:
 	_pieza(_casco, retroceso * 0.25 + mece * 0.4, rumbo, Vector2.ZERO, LARGO, Color.WHITE)
 	# Eslabones que corren con la marcha y con el giro de cada oruga.
 	draw_set_transform(Vector2.ZERO, rumbo, Vector2.ONE)
-	for lado: float in ([] if v.has("ruedas") else [-1.0, 1.0]):
+	for borde in _bordes:
+		var lado := signf(borde)
 		var corrida := fposmod(rodado - lado * giro_oruga * 3.0, 9.0)
 		for i in 16:
 			var x := -72.0 + i * 9.0 + corrida
-			draw_line(Vector2(x, lado * 37.0), Vector2(x, lado * 41.0), Color(0.05, 0.05, 0.05, 0.9), 4.0)
+			draw_line(Vector2(x, borde - lado * 2.5), Vector2(x, borde + lado * 1.5), Color(0.05, 0.05, 0.05, 0.9), 4.0)
 	draw_set_transform(retroceso * 0.25 + mece * 0.4, rumbo, Vector2.ONE)
 	if _montadas[1] != null:
 		var humo: Texture2D = _montadas[1]
 		var lado := 34.0 * humo.get_height() / humo.get_width()
 		draw_texture_rect(humo, Rect2(-52.0, -lado * 0.5, -34.0, lado), false, Color(0.9, 0.9, 0.9))
 	if _montadas[2] != null:
-		for lado: float in [-1.0, 1.0]:
-			draw_texture_rect(_montadas[2], Rect2(-60.0, lado * 40.0 - 6.0, 118.0, 12.0 * lado), false, Color(0.92, 0.92, 0.92))
+		for borde in _bordes:
+			draw_texture_rect(_montadas[2], Rect2(-60.0, borde - 6.0, 118.0, 12.0 * signf(borde)), false, Color(0.92, 0.92, 0.92))
 	if _montadas[3] != null:
 		var foco: Texture2D = _montadas[3]
 		draw_texture_rect(foco, Rect2(54.0, -28.0, 18.0, 18.0 * foco.get_height() / foco.get_width()), false)
 	# Faros delante, pilotos rojos detrás: el frente se reconoce de un vistazo.
-	draw_set_transform(mece * 0.4, rumbo, Vector2.ONE)
-	for lado: float in ([-1.0, 1.0] if faros and corriente > 0.4 else []):
-		Trazo.disco(self, Vector2(72.0, lado * 27.0), 4.6, Color(1.0, 0.93, 0.74))
-		draw_rect(Rect2(-78.0, lado * 27.0 - 3.5, 4.0, 7.0), Color(1.0, 0.16, 0.10) if not reversa else Color(1.0, 0.95, 0.85))
+	if faros and corriente > 0.4:
+		for p in lamparas:
+			Trazo.halo(self, p + Vector2(3.0, 0.0), 13.0, Color(1.0, 0.86, 0.60, 0.85))
+			Trazo.disco(self, p, 2.5, Color(1.0, 0.95, 0.82))
+		for p in pilotos:
+			Trazo.halo(self, p, 6.0, Color(1.0, 0.95, 0.85, 0.6) if reversa else Color(1.0, 0.12, 0.06, 0.6))
+			Trazo.disco(self, p, 1.6, Color(1.0, 0.95, 0.85) if reversa else Color(1.0, 0.22, 0.12))
 	eje += mece
 	_pieza(_torreta, eje + retroceso + Vector2(5, 6), torre, pivote, LARGO * 0.9, sombra)
 	_pieza(_torreta, eje + retroceso, torre, pivote, LARGO * 0.9, Color.WHITE)

@@ -48,5 +48,7 @@
  "motor_tono": 1.32,
  "ruido": 0.5,
  "sonido_tono": 1.75,
- "ruedas": true
+ "ruedas": true,
+ "faros": [[446, 187], [446, 325], [446, 204], [446, 309]],
+ "pilotos": [[37, 195], [37, 317]]
 }
