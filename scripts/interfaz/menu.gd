@@ -35,7 +35,7 @@ func _portada() -> void:
 	columna.add_theme_constant_override("separation", 14)
 	_raiz.add_child(columna)
 	columna.add_child(Estilo.texto("NEBLINA", 92))
-	columna.add_child(Estilo.texto("El Corredor · Día 9", 24, Estilo.SODIO))
+	columna.add_child(Estilo.texto("Fort Irwin · Primera noche", 24, Estilo.SODIO))
 	var aire := Control.new()
 	aire.custom_minimum_size.y = 30 if int(principal.datos.empezada) == 1 else 70
 	columna.add_child(aire)

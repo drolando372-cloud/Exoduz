@@ -21,7 +21,7 @@ const CAMPANA := [
 		"texto": "Sin la presa Hoover no hay luz."},
 	{"id": "nochevieja", "lista": false, "rotulo": "MISIÓN 4", "nombre": "Nochevieja",
 		"texto": "Las Vegas a oscuras."},
-	{"id": "mision_2", "lista": false, "rotulo": "FRENTE DEL ESTE", "nombre": "El peaje",
+	{"id": "mision_2", "lista": false, "rotulo": "MISIÓN DEL PEAJE", "nombre": "El peaje",
 		"texto": "Alguien sigue vivo en una garita. Sales con dos vehículos y vuelves con tres.",
 		"premio": [900, 24], "repetir": [140, 10], "entrega": "m7", "suma": "m7", "escuadra": 2, "escuadra_repetir": 3,
 		"final": ["VEGA A SALVO", "La sargento Vega se queda con ustedes, y la M7 también.", "El peaje queda en silencio otra vez."]}]

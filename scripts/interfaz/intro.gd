@@ -83,6 +83,8 @@ func _pasar() -> void:
 	_antes.scale = _imagen.scale
 	_antes.pivot_offset = _imagen.pivot_offset
 	_imagen.texture = load("res://arte/intro_%d.jpg" % ESCENAS[_actual][0])
+	# La misma imagen, ya sin luces.
+	_imagen.self_modulate = Color(0.34, 0.38, 0.46) if _actual == 2 else Color.WHITE
 	_decir(0)
 	if ESCENAS[_actual][3] != "":
 		principal.sonido.tocar(ESCENAS[_actual][3], -7.0, 0.85)
@@ -114,7 +116,7 @@ func _process(delta: float) -> void:
 		_seguir()
 
 func _seguir() -> void:
-	if _frase == 0:
+	if _frase == 0 and ESCENAS[_actual][2] != "":
 		_decir(1)
 	else:
 		_pasar()

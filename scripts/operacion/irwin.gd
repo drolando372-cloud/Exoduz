@@ -143,12 +143,14 @@ func _ciudad() -> void:
 	await hasta_cerca(destino, 900.0)
 	dice("Yo ayudé a construir la máquina que hizo ese ruido. Creí que nadie iba a contestar.")
 	await hasta_cerca(destino, 330.0)
+	orden = ""
 	await mirar(Vector2(14150.0, 10150.0), Color(0.62, 0.66, 0.60, 0.30), 420.0, 1.5)
 	await espera(1.6)
 	await habla("Doctora, ¿es una invasión?", "mori")
-	op.acerca = 0.6
-	op.camara = Vector2(12600.0, 8500.0)
-	op.alumbrado = {"p": op.camara, "c": Color(0.56, 0.60, 0.62, 0.5), "r": 1500.0}
+	# El plato de 70 metros, entero. La cámara va a su lado: encima, el techo se volvería transparente.
+	op.acerca = 0.5
+	op.camara = Vector2(13050.0, 8100.0)
+	op.alumbrado = {"p": Vector2(12000.0, 8100.0), "c": Color(0.62, 0.66, 0.68, 0.6), "r": 2600.0}
 	await espera(1.0)
 	await habla("No. Es una respuesta.")
 	op.ganar()

@@ -258,10 +258,10 @@ func _interfaz() -> void:
 	await _espera(0.5)
 	await _capturar("eleccion")
 	principal.intro()
-	for i in 14:
+	for i in 9:
 		await _espera(3.6)
-		await _capturar("intro_%d_%d" % [i / 2 + 1, i % 2 + 1])
-		if i < 13:
+		await _capturar("intro_%d" % (i + 1))
+		if i < 8:
 			principal.actual._seguir()
 	datos.empezada = 1
 	datos.avance = 1
