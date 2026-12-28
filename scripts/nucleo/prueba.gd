@@ -1,6 +1,8 @@
 # Piloto automático para comprobar el juego sin manos: godot -- --prueba
 # --escala fotografía lugares fijos para comparar cámara y tamaños; con --claro, sin oscuridad.
 # --luces fotografía los cinco vehículos en varios giros, para ver dónde caen sus lámparas.
+# --tono mide el color del haz disparando, herido, junto a lámparas y explosiones: nunca debe virar a rojo.
+# --onda graba cuadro a cuadro cómo revienta una grieta.
 # --rapido solo dibuja las capturas: una misión entera en un par de minutos.
 # --guardado comprueba que las partidas viejas se conviertan bien.
 # --pueblo va por el pueblo a la ida de la misión 2.
@@ -70,11 +72,19 @@ func _guion() -> void:
 		var lleva := ["brdm1", "t34_85m"] if datos.vehiculo == "brdm1" else ["brdm1"]
 		for id: String in lleva + (["m7", "m4a3e8"] if _hay("--tres") else []):
 			Guardado.agregar(datos, id)
-	datos.tutorial = 0 if _hay("--escala") or _hay("--luces") else 1
+	datos.tutorial = 0 if _hay("--escala") or _hay("--luces") or _hay("--tono") or _hay("--onda") else 1
 	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto"))
 	principal.actual.invulnerable = _hay("--recorrido")
 	if _hay("--luces"):
 		await _luces(principal.actual)
+		get_tree().quit()
+		return
+	if _hay("--tono"):
+		await _tono(principal.actual)
+		get_tree().quit()
+		return
+	if _hay("--onda"):
+		await _onda(principal.actual)
 		get_tree().quit()
 		return
 	if _hay("--escala"):
@@ -101,7 +111,7 @@ func _medir_escala(op: Node) -> void:
 	if principal.mision == "mision_2":
 		sitios = [["cruce", Vector2(3600, 7100), -PI / 2.0], ["atasco", Vector2(13000, 8010), 0.0], ["pueblo", Vector2(6500, 4300), 0.0], ["plaza", Vector2(7900, 4330), PI / 2.0], ["aserradero", Vector2(11500, 6560), 0.0], ["granja", Vector2(6000, 12450), 0.0], ["peaje", Vector2(17650, 8330), 0.0], ["garitas", Vector2(18330, 8165), PI], ["servicio", Vector2(19900, 7500), -PI / 2.0]]
 	if Misiones.mapa(principal.mision) == "irwin":
-		sitios = [["museo", Vector2(42500, 28900), 1.57], ["cuartel", Vector2(37050, 20400), 1.57], ["patio", Vector2(34300, 18400), PI], ["campo", Vector2(37500, 8600), PI], ["formacion", Vector2(28700, 5700), PI], ["cauce", Vector2(33400, 26000), 2.2], ["tunel", Vector2(30300, 28000), PI], ["plaza", Vector2(29500, 16100), PI], ["avenida", Vector2(25600, 16100), PI], ["calle", Vector2(23755, 14060), -PI / 2.0], ["cerco", Vector2(22500, 16100), PI], ["antena", Vector2(13300, 8700), PI], ["lago", Vector2(5500, 20500), PI / 2.0]]
+		sitios = [["museo", Vector2(42500, 28900), 1.57], ["desfile", Vector2(41350, 26500), -2.05], ["museo_este", Vector2(44900, 28300), 0.0], ["barracones", Vector2(40400, 19300), -1.57], ["mando", Vector2(39300, 22100), PI], ["bunker", Vector2(37250, 20400), 1.57], ["patio", Vector2(34300, 18300), PI], ["corredor", Vector2(36000, 14900), -1.57], ["campo", Vector2(34900, 11400), PI], ["formacion", Vector2(35400, 8600), 0.0], ["campo_este", Vector2(38400, 7400), -1.57], ["campo_oeste", Vector2(28800, 7100), PI], ["cauce", Vector2(33400, 26000), 2.2], ["cauce_sur", Vector2(28300, 28250), PI], ["cauce_oeste", Vector2(25100, 25200), -1.57], ["plaza", Vector2(29500, 16100), PI], ["avenida", Vector2(25600, 16100), PI], ["calle", Vector2(23755, 14060), -1.57], ["ciudad_sur", Vector2(21000, 18180), PI], ["cerco", Vector2(22500, 16100), PI], ["salida", Vector2(15600, 15600), -2.4], ["antena", Vector2(13300, 8700), PI], ["control", Vector2(14600, 9700), 0.0], ["lago_seco", Vector2(11000, 11300), PI]]
 	for sitio: Array in sitios:
 		_llevar(op, sitio[1], sitio[2])
 		if _hay("--claro"):
@@ -153,6 +163,71 @@ func _efectos(op: Node) -> void:
 	await _capturar("arde")
 	await _espera(5.0)
 	await _capturar("quemado")
+
+# Lo que alumbran los faros se ve cálido, no rojo: el verde y el azul no bajan de cierta parte
+# del rojo. Sobre arena clara, que ya es cálida, con y sin otra luz encima.
+func _tono(op: Node) -> void:
+	op.invulnerable = true
+	op.mision.set_process(false)
+	op.manadas.sordas = true
+	op.mision.goteo = 0
+	var peor := [9.0, 9.0]
+	for sitio: Array in [["cuartel", Vector2(37050, 20400), 1.57], ["campo", Vector2(34900, 11400), PI], ["avenida", Vector2(25600, 16100), PI]]:
+		for caso: String in ["quieto", "alumbrado", "canon", "explosion", "herido"]:
+			_llevar(op, sitio[1], sitio[2])
+			op.escena = false
+			op.camara = Vector2.INF
+			op.alumbrado = {"p": sitio[1], "r": 1600.0, "c": Color(0.95, 0.97, 1.0, 0.75)} if caso == "alumbrado" else {}
+			op.tanque.integridad = op.tanque.maxima * (0.2 if caso == "herido" else 1.0)
+			RenderingServer.render_loop_enabled = false
+			await _espera(1.6)
+			RenderingServer.render_loop_enabled = true
+			var d := Vector2.from_angle(sitio[2])
+			var p: Vector2 = op.tanque.position
+			var suma := Vector3.ZERO
+			# Se mide un rato de combate, no un cuadro suelto.
+			for i in 6:
+				if caso == "canon" and i % 3 == 0:
+					op.atmosfera.destello(op.tanque.boca() + d * 60.0, 1050.0, Color(op.LUZ_BOCA, 0.70), 0.20, 0.9)
+				if caso == "explosion" and i == 0:
+					op.explotar(p + d * 420.0, 150.0, 0.0, true)
+				await RenderingServer.frame_post_draw
+				var imagen := get_viewport().get_texture().get_image()
+				var aqui: Vector2 = Vector2(imagen.get_size()) * 0.5 + (p + d * 190.0 - op.ojo) * op.zoom * imagen.get_height() / get_viewport().get_visible_rect().size.y
+				for k in 81:
+					var c := imagen.get_pixelv(Vector2i(aqui) + Vector2i(k % 9 - 4, k / 9 - 4) * 5)
+					suma += Vector3(c.r, c.g, c.b)
+			var verde := suma.y / suma.x
+			var azul := suma.z / suma.x
+			peor = [minf(peor[0], verde), minf(peor[1], azul)]
+			print("TONO %s %s: rojo %.3f verde %.2f azul %.2f" % [sitio[0], caso, suma.x / 486.0, verde, azul])
+			await _capturar("%s_%s" % [sitio[0], caso])
+	print("RESULTADO tono %s" % ("bien" if peor[0] >= 0.80 and peor[1] >= 0.58 else "FALLA"))
+
+func _onda(op: Node) -> void:
+	op.invulnerable = true
+	op.mision.set_process(false)
+	op.mision.goteo = 0
+	op.manadas.sordas = true
+	var boca: Dictionary = op.grietas(0)[0]
+	boca["guardia"] = true
+	_llevar(op, boca.p + Vector2(760.0, 260.0), PI)
+	RenderingServer.render_loop_enabled = false
+	await _espera(4.0)
+	op.mision.soltar(boca.p + Vector2(430.0, -260.0), 40, op.marea.VAGA, 160.0)
+	RenderingServer.render_loop_enabled = true
+	op.escena = false
+	op.camara = boca.p + Vector2(420.0, 130.0)
+	op.acerca = 0.72
+	await _espera(0.6)
+	var toma := 0
+	while toma < 110:
+		if toma == 14:
+			boca.vida = 0.0
+			op.romper(boca)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("pruebas/onda_%03d.jpg" % toma, 0.9)
+		toma += 1
 
 func _luces(op: Node) -> void:
 	op.invulnerable = true
@@ -419,6 +494,9 @@ func _capturar(nombre: String) -> void:
 	if _hay("--rapido") and _tomando == 0:
 		RenderingServer.render_loop_enabled = false
 
+var _calma := 0.0
+var _vacio := [0.0, 0, Vector2.ZERO]
+
 func _process(delta: float) -> void:
 	_t += delta
 	var op: Node = principal.actual
@@ -432,6 +510,7 @@ func _process(delta: float) -> void:
 			print("ESCUADRA reversa de los aliados: %d%% de lo que andan, seguida %.1f s" % [100 * _reversa[1] / maxi(1, _reversa[0]), _reversa[2]])
 		print("RESULTADO avance=", principal.datos.avance, " chatarra=", principal.datos.chatarra, " x=", int(op.tanque.position.x), " vida=", int(op.tanque.integridad), " dano=", int(op.dano_total), " ", op.resumen().replace("\n", " · "))
 		print("RESULTADO ", op.mision.parte().strip_edges())
+		print("RESULTADO sin ver criaturas: %.1f s como mucho, a los %d s en %s" % _vacio)
 		await _capturar("final")
 		get_tree().quit()
 		return
@@ -442,8 +521,15 @@ func _process(delta: float) -> void:
 		_reversa[2] = maxf(_reversa[2], _seguida[a])
 	var t: Node2D = op.tanque
 	if op.leccion.activa:
+		_calma = op.tiempo
 		_ensenar(op)
 		return
+	# Cuánto se pasa sin ver a nadie, fuera de escenas y lecciones.
+	if op.escena:
+		_calma = op.tiempo
+	var solo: float = op.tiempo - maxf(op.atmosfera.visto, _calma)
+	if solo > _vacio[0]:
+		_vacio = [solo, int(op.tiempo), t.position.round()]
 	var ahora: String = m.orden
 	# En la misión 2, --pueblo va por las casas a recoger gente en vez de por la autopista.
 	if _hay("--pueblo") and ahora == "LLEGA AL PEAJE":

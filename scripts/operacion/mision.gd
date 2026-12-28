@@ -15,6 +15,8 @@ var oleadas := false
 var con_colosos := false
 # Cuánta horda se esconde junto a tu ruta: 0, nadie; 1, lo normal desde la misión 2.
 var emboscada := 0.0
+# De cuántos es el grupo que sale cuando llevas un rato sin ver a nadie; 0, ninguno.
+var goteo := 16
 # Cuántos defienden la grieta al acercarte: primera tanda y segunda.
 var guardia := [120, 80]
 # Cuánto duele cada golpe y hasta dónde puede bajar la integridad.
@@ -81,7 +83,7 @@ func habla(mensaje: String, quien: String = "kern") -> void:
 	await hasta(func() -> bool: return not op.tablero.hablando(), 20.0)
 
 # El tanque se detiene y la cámara va a un lugar mientras se habla de él.
-func mirar(p: Vector2, luz: Color = Color(0.62, 0.66, 0.60, 0.20), radio: float = 520.0, acerca: float = 1.2) -> void:
+func mirar(p: Vector2, luz: Color = Color(0.62, 0.66, 0.60, 0.34), radio: float = 520.0, acerca: float = 1.2) -> void:
 	op.tablero.cambiar_tema()
 	op.escena = true
 	op.acerca = acerca

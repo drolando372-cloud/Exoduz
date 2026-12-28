@@ -22,6 +22,9 @@ uniform float espesor = 1.0;
 uniform float brillo = 1.0;
 // Bocas que echan neblina: lugar, alcance y fuerza de cada una.
 uniform vec4 bocas[4];
+// Ondas del estallido: lugar, radio del frente y fuerza. Y grietas a punto de reventar.
+uniform vec4 pulsos[4];
+uniform vec4 tragos[2];
 
 float latido(float t) {
 	float f = mod(t, 1.7);
@@ -50,15 +53,60 @@ void fragment() {
 			}
 		}
 	}
+	// El estallido no pinta nada: aprieta el espacio en el frente, lo estira detrás y deja
+	// todo temblando un momento.
+	float filo = 0.0;
+	vec2 parte = vec2(0.0);
+	for (int i = 0; i < 4; i++) {
+		vec4 p = pulsos[i];
+		if (p.w > 0.01) {
+			vec2 q = mundo - p.xy;
+			float d = max(length(q), 1.0);
+			vec2 radial = q / d;
+			float ancho = 170.0 + 0.10 * p.z;
+			float x = (d - p.z) / ancho;
+			float frente = exp(-x * x);
+			float detras = exp(-pow((d - p.z * 0.74) / (ancho * 1.5), 2.0));
+			float dentro = smoothstep(p.z, p.z * 0.35, d) * exp(-p.z / 900.0);
+			dobla += radial * p.w * (-190.0 * frente + 105.0 * detras + 46.0 * dentro * sin(d * 0.022 - tiempo * 17.0));
+			parte += radial * p.w * frente * 8.0;
+			filo = max(filo, frente * p.w);
+		}
+	}
+	for (int i = 0; i < 2; i++) {
+		vec4 p = tragos[i];
+		if (p.w > 0.01) {
+			// Traga: todo se encoge y gira hacia la boca, a tirones cada vez más rápidos.
+			vec2 q = mundo - p.xy;
+			float r = length(q) / p.z;
+			if (r < 1.6) {
+				vec2 radial = q / max(length(q), 1.0);
+				float k = p.w * p.w * (0.85 + 0.15 * sin(tiempo * 38.0));
+				float falda = r * exp(-r * r * 2.2) * 2.3;
+				float corre = fract(1.0 - tiempo * (1.2 + p.w * 1.6));
+				float aro = exp(-pow((r - corre * 1.25) / 0.10, 2.0)) * corre * p.w;
+				dobla += radial * p.z * (0.42 * k * falda + 0.085 * aro);
+				dobla += vec2(-radial.y, radial.x) * p.z * 0.26 * k * falda;
+				filo = max(filo, aro * 0.55);
+			}
+		}
+	}
 	vec2 uv = clamp(UV + dobla * zoom / pantalla, vec2(0.001), vec2(0.999));
 	vec3 base = texture(escena, uv).rgb;
-	vec3 l = texture(luz, uv).rgb * 3.4;
+	if (filo > 0.03) {
+		// En el frente la luz se separa como en el borde de un cristal grueso.
+		vec2 corre = parte * zoom / pantalla;
+		base.r = texture(escena, clamp(uv + corre, vec2(0.001), vec2(0.999))).r;
+		base.b = texture(escena, clamp(uv - corre, vec2(0.001), vec2(0.999))).b;
+	}
+	vec3 l = texture(luz, uv).rgb * 3.4 + vec3(0.52, 0.56, 0.57) * filo;
 	// Dos luces juntas no hacen de día: la suma se aplana y conserva su color.
 	l /= 1.0 + 0.40 * max(l.r, max(l.g, l.b));
-	// Donde se juntan muchas luces el rojo llega antes al tope: se evita que vire a verde.
+	// Donde se juntan muchas luces el rojo llega antes al tope: se evita que vire a verde, sin
+	// bajar tanto los otros dos que el haz propio parezca rojo.
 	float lleno = smoothstep(1.2, 1.44, l.r);
-	l.gb = mix(l.gb, min(l.gb, l.r * vec2(0.86, 0.68)), lleno);
-	float ve = smoothstep(0.0, 0.95, texture(vision, UV).r);
+	l.gb = mix(l.gb, min(l.gb, l.r * vec2(0.97, 0.88)), lleno);
+	float ve = max(smoothstep(0.0, 0.95, texture(vision, UV).r), min(0.85, filo * 1.1));
 	vec3 m = texture(memoria, (mundo - zona_origen) / zona_tamano).rgb;
 	float visto = smoothstep(0.10, 0.80, m.r);
 

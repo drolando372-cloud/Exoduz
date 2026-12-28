@@ -72,6 +72,11 @@ func libre(p: Vector2) -> bool:
 	var c := Vector2i((p - origen) / CELDA)
 	return c.x >= 0 and c.y >= 0 and c.x < columnas and c.y < filas and solido[c.y * columnas + c.x] == 0
 
+# Un hueco entre casas al que no llega el campo, estando cerca, no tiene salida.
+func encerrado(p: Vector2) -> bool:
+	var c := _celda(p)
+	return c.x < 0 or c.y < 0 or c.x >= columnas or c.y >= filas or campo[c.y * columnas + c.x] == NADA
+
 # `cual` es el vehículo al que apunta `directo`: si desde aquí se ve a otro, va por ese.
 func rumbo(p: Vector2, directo: Vector2, cual: int = -1) -> Vector2:
 	var c := Vector2i((p - origen) / CELDA)

@@ -185,7 +185,7 @@ func _malla(total: int, forma: Mesh = null) -> MultiMesh:
 	malla.instance_count = total
 	malla.visible_instance_count = 0
 	# Límites fijos para que la horda no se recorte al mover la cámara.
-	malla.custom_aabb = AABB(Vector3(-4000, -4000, -10), Vector3(40000, 16000, 20))
+	malla.custom_aabb = AABB(Vector3(-8000, -8000, -10), Vector3(96000, 80000, 20))
 	return malla
 
 func nueva_manada(como: int, hacia: Vector2, rapidez: float) -> int:

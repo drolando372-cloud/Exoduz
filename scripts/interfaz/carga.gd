@@ -3,10 +3,11 @@
 extends CanvasLayer
 
 signal lista
+const Mundo := preload("res://scripts/operacion/mundo.gd")
 const COMUNES := ["arcen", "asfalto", "tierra", "patio", "baranda_rota", "barrera_rota", "bloque_roto", "coloso_hoja", "coloso_luz", "rastrero_hoja", "copa_0", "copa_1", "copa_2", "copa_3", "crater", "derrumbe", "disco", "grieta", "grieta_brillo", "grieta_sellada", "grieta_chica", "isla", "isla_rota", "lluvia", "luz", "muro_recto", "panel_senal", "particulas", "pilar_redondo", "rodada", "ruido", "t_mando", "tocon", "zarpazo", "zanja", "escombro", "estallidos", "impactos", "heridas", "charco_fuego", "b_placa_fuego", "b_placa_salva", "b_placa_motor", "b_placa_orden", "b_fuego", "b_salva", "b_motor", "b_encender", "mapa_papel",
 	"raiz_0", "raiz_1", "raiz_2", "raiz_3", "raiz_4", "raiz_5", "maleza_0", "maleza_1", "maleza_2", "maleza_3", "maleza_4", "maleza_5", "maleza_7", "contenedor_0", "contenedor_1", "contenedor_2", "contenedor_3",
 	"i_rastrero", "i_coloso", "i_chatarra", "i_aleacion", "retrato_kern", "retrato_control", "retrato_vega", "retrato_nora", "retrato_wilk", "retrato_acosta", "retrato_mori", "clavo", "estacion", "t34_casco", "t34_torreta", "m4_casco", "m4_torreta"]
-const EFECTOS := ["criatura", "ascua", "savia", "particula", "lamina", "oculto", "mapa", "herida", "faros", "mirada", "atmosfera", "suelo", "sombra", "onda"]
+const EFECTOS := ["criatura", "ascua", "savia", "particula", "lamina", "oculto", "mapa", "herida", "faros", "mirada", "atmosfera", "suelo", "sombra"]
 # Mientras alguien los guarde, no se vuelven a preparar.
 static var _efectos := {}
 var principal: Node
@@ -53,6 +54,14 @@ func _ready() -> void:
 		for i in 4:
 			nombres["%s_%d" % [monte[1], i]] = true
 	nombres[str(mapa.get("campo", "tierra"))] = true
+	for dato: Array in mapa.get("riscos", []):
+		nombres[str(dato[0])] = true
+	if nombres.has("fi_tanque"):
+		nombres["fi_tanque_casco"] = true
+		nombres["fi_tanque_torreta"] = true
+	for tipo: String in nombres.keys():
+		if Mundo.CLASES.has(tipo) and Mundo.CLASES[tipo].has("resto"):
+			nombres[Mundo.CLASES[tipo].resto] = true
 	for dato: Array in mapa.get("caminos", []):
 		nombres[str(dato[0])] = true
 	for dato: Array in mapa.get("techos", []):

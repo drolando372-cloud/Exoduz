@@ -1,12 +1,12 @@
-# La introducción: cinco escenas, [imagen, frase, frase, sonido]. Las imágenes son provisionales. Cada toque adelanta una frase y se puede saltar.
+# La introducción: cinco escenas, [imagen, frase, frase, sonido]. Cada toque adelanta una frase y se puede saltar.
 extends CanvasLayer
 
 const ESCENAS := [
-	[5, "Voss: «Aquí Control. Ejercicio nocturno, munición de fogueo. Buena caza a todos.»", "", "radio"],
-	[3, "Once segundos de un ruido grave, en todas las radios a la vez.", "Kern, en voz baja: «No. Otra vez no.»", "explosion"],
-	[5, "Las luces mueren una a una. La Neblina cubre los blindados.", "Acosta: «Se apagó todo. ¿Esto es parte del ejercicio?»", ""],
+	[1, "Voss: «Aquí Control. Ejercicio nocturno, munición de fogueo. Buena caza a todos.»", "", "radio"],
+	[2, "Once segundos de un ruido grave, en todas las radios a la vez.", "Kern, en voz baja: «No. Otra vez no.»", "explosion"],
+	[3, "Las luces mueren una a una. La Neblina cubre los blindados.", "Acosta: «Se apagó todo. ¿Esto es parte del ejercicio?»", ""],
 	[4, "Mori: «Control, hay alguien en la calle.»", "Mori: «Control… no es de los nuestros.»", "chillido"],
-	[6, "Wilk: «¿Ese trasto todavía arranca?»", "Nora: «Mi abuelo decía que siempre arranca.»", "arranque"]]
+	[5, "Wilk: «¿Ese trasto todavía arranca?»", "Nora: «Mi abuelo decía que siempre arranca.»", "arranque"]]
 const LETRAS := 27.0
 var principal: Node
 var _actual := -1
@@ -82,9 +82,7 @@ func _pasar() -> void:
 	_antes.texture = _imagen.texture
 	_antes.scale = _imagen.scale
 	_antes.pivot_offset = _imagen.pivot_offset
-	_imagen.texture = load("res://arte/intro_%d.jpg" % ESCENAS[_actual][0])
-	# La misma imagen, ya sin luces.
-	_imagen.self_modulate = Color(0.34, 0.38, 0.46) if _actual == 2 else Color.WHITE
+	_imagen.texture = load("res://arte/cine_%d.jpg" % ESCENAS[_actual][0])
 	_decir(0)
 	if ESCENAS[_actual][3] != "":
 		principal.sonido.tocar(ESCENAS[_actual][3], -7.0, 0.85)
