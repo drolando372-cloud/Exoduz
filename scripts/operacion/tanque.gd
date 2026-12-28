@@ -109,7 +109,8 @@ func _embragar(mando: Vector2) -> void:
 	var corta := angle_difference(rumbo + (PI if reversa else 0.0), mando.angle())
 	# Lo que falta por girar conserva su sentido aunque pase de media vuelta.
 	_falta = corta + TAU * roundf((_falta + salto - corta) / TAU)
-	if absf(_falta) > 5.2:
+	# Un aliado no gira con el pulgar: va siempre por el lado corto.
+	if absf(_falta) > (5.2 if escolta == null or self == escolta.op.tanque else 3.5):
 		_falta = corta
 
 # Conducción con masa: el motor tarda en empujar, el giro toma impulso y el casco
