@@ -13,7 +13,7 @@ const CAMPANA := [
 		"final": ["A SALVO", "Su escuadra ya tiene un taller. Con lo que recogió alcanza para la primera mejora.", "De vuelta en el taller."]},
 	{"id": "mision_1", "lista": true, "rotulo": "MISIÓN 1", "nombre": "Fort Irwin", "mapa": "irwin", "guion": "irwin",
 		"texto": "Cruza la base apagada por la ruta que quieras y llega a las antenas de Goldstone.",
-		"premio": [600, 20], "repetir": [100, 8], "entrega": "brdm1", "escuadra": 3, "escolta": true,
+		"premio": [600, 20], "repetir": [20, 8], "entrega": "brdm1", "escuadra": 3, "escolta": true,
 		"final": ["CERCO ROTO", "La doctora Kern está a salvo. Con lo que quedó en la base, su taller levantó un vehículo ligero: el BRDM-1.", "Fort Irwin vuelve a quedar en silencio."]},
 	{"id": "vegas", "lista": false, "rotulo": "MISIÓN 2", "nombre": "La ciudad de la luz",
 		"texto": "Las Vegas encendida es una muralla. Algo hecho de tanques muertos viene por el desierto."},

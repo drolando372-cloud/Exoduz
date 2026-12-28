@@ -43,6 +43,7 @@ func _guion() -> void:
 	await hasta(func() -> bool: return op.tanque.position.y < 16700.0 or op.tanque.position.y > 23900.0 or op.tanque.position.distance_to(_p("sur")) < 420.0)
 	var cual := "norte" if op.tanque.position.y < 20000.0 else "sur"
 	oleadas = true
+	emboscada = 0.6
 	orden = NOMBRES[cual]
 	for clave: String in RUTAS[cual]:
 		destino = _p(clave)
@@ -63,6 +64,7 @@ func _coloso(donde: Vector2) -> void:
 	if op.tanque.position.distance_to(donde) > 1200.0:
 		return
 	oleadas = false
+	emboscada = 0.0
 	op.manadas.calmar()
 	var detras: Vector2 = donde + (donde - op.tanque.position).normalized() * 260.0
 	var suyos := soltar(detras, 60, op.marea.VAGA)
@@ -82,6 +84,7 @@ func _coloso(donde: Vector2) -> void:
 	orden = "DERRIBA AL COLOSO"
 	await hasta(func() -> bool: return op.colosos.lista.is_empty())
 	oleadas = true
+	emboscada = 0.6
 	op.manadas.reloj = 14.0
 
 func tras_puesto() -> void:
@@ -89,6 +92,8 @@ func tras_puesto() -> void:
 
 func _ciudad() -> void:
 	oleadas = false
+	# Antes del Cerco, silencio: a la pelea grande se llega entero.
+	emboscada = 0.0
 	_hecho["coloso"] = true
 	con_colosos = true
 	_llevas = 0.6

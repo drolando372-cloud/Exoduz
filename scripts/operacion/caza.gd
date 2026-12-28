@@ -101,7 +101,7 @@ func _tender() -> bool:
 	if g < 0:
 		return false
 	op.marea.raiz[g] = int(op.manadas._madre(sitio, true).get("clave", -1))
-	var avance := clampf(op.tanque.position.x / op.mundo.largo, 0.0, 1.0)
+	var avance: float = op.mision.trecho()
 	var cuantas := int(lerpf(90.0, 170.0, avance) * op.mision.emboscada * op.manadas.fuerza())
 	for i in cuantas:
 		# Apretadas detrás de lo que las tapa.
