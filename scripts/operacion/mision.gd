@@ -26,6 +26,10 @@ func empezar(_desde_puesto: bool) -> void:
 func avanzar(_delta: float) -> void:
 	pass
 
+# Cuánto llevas del recorrido, de 0 a 1: la horda crece con eso.
+func trecho() -> float:
+	return clampf(op.tanque.position.x / op.mundo.largo, 0.0, 1.0)
+
 # Lo que se añade al resumen al ganar.
 func parte() -> String:
 	return ""

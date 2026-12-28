@@ -238,7 +238,7 @@ func _ready() -> void:
 		RenderingServer.viewport_set_measure_render_time(marco.get_viewport_rid(), true)
 	principal.sonido.elegir_motor(tanque.v.motor, float(tanque.v.get("motor_tono", 1.0)))
 	principal.sonido.musica(0.0)
-	mision = (load("res://scripts/operacion/%s.gd" % principal.mision) as GDScript).new()
+	mision = (load("res://scripts/operacion/%s.gd" % Misiones.guion(principal.mision)) as GDScript).new()
 	mision.op = self
 	mandos.permite = permite
 	add_child(mision)
@@ -255,7 +255,10 @@ func _formar(donde: Vector2) -> void:
 		var sitio := Vector2.ZERO
 		if i > 0:
 			sitio = Vector2(-300.0, 0.0) if escuadra[i].v.has("curvo") else Vector2(-150.0, 170.0 if i == 1 else -170.0)
-		escuadra[i].position = mundo.ajustar(donde + sitio, escuadra[i].radio)
+		var mira: float = mundo.datos.get("rumbo", 0.0)
+		escuadra[i].position = mundo.ajustar(donde + sitio.rotated(mira), escuadra[i].radio)
+		escuadra[i].rumbo = mira
+		escuadra[i].torre = mira
 	_contar()
 
 func _contar() -> void:

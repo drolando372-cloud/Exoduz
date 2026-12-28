@@ -84,61 +84,36 @@ func _guion() -> void:
 		await _columna(principal.actual)
 		get_tree().quit()
 		return
-	if _hay("--obra"):
-		for sitio: Array in [["puente_oeste", Vector2(4000, 900), 0.0], ["puente_norte", Vector2(4260, 1130), -PI / 2.0], ["puente_este", Vector2(4560, 1330), PI]]:
-			_llevar(principal.actual, sitio[1], sitio[2])
-			await _espera(2.5)
-			await _capturar(sitio[0])
-		_llevar(principal.actual, Vector2(700, 1800), 0.0)
-	if principal.mision == "mision_1":
-		# El puente caído tiene que cerrar el paso de punta a punta.
-		for y in [1290, 1500, 1900, 2600, 3000]:
-			var sale: Vector2 = principal.actual.mundo.ajustar(Vector2(4460.0, y), 60.0)
-			print("PUENTE y=%d %s" % [y, "cierra" if sale.x > 4484.0 else "SE ATRAVIESA"])
 	if _hay("--rapido"):
 		RenderingServer.render_loop_enabled = false
 	set_process(true)
 
-# Los mismos sitios siempre: el tanque quieto junto a edificios y, al final, tres vehículos.
+# Los mismos sitios siempre: el tanque quieto junto a edificios.
 func _medir_escala(op: Node) -> void:
 	op.invulnerable = true
 	op.mision.set_process(false)
-	var sitios := [["base", Vector2(800, 1800), 0.0], ["recta", Vector2(9000, 1860), 0.0], ["deposito", Vector2(4250, 860), 0.0], ["puesto", Vector2(12060, 1965), 0.0], ["cura", Vector2(12050, 1650), 0.0]]
-	if principal.mision == "prologo":
-		sitios = [["base", Vector2(800, 1800), 0.0], ["columna", Vector2(4500, 1880), 0.0], ["gasolinera", Vector2(6760, 1130), -PI / 2.0], ["taller", Vector2(9300, 1330), -PI / 2.0]]
+	var sitios := []
 	if principal.mision == "mision_2":
 		sitios = [["cruce", Vector2(3600, 7100), -PI / 2.0], ["atasco", Vector2(13000, 8010), 0.0], ["pueblo", Vector2(6500, 4300), 0.0], ["plaza", Vector2(7900, 4330), PI / 2.0], ["aserradero", Vector2(11500, 6560), 0.0], ["granja", Vector2(6000, 12450), 0.0], ["peaje", Vector2(17650, 8330), 0.0], ["garitas", Vector2(18330, 8165), PI], ["servicio", Vector2(19900, 7500), -PI / 2.0]]
+	if Misiones.mapa(principal.mision) == "irwin":
+		sitios = [["museo", Vector2(42500, 28900), 1.57], ["cuartel", Vector2(37050, 20400), 1.57], ["patio", Vector2(34300, 18400), PI], ["campo", Vector2(37500, 8600), PI], ["formacion", Vector2(28700, 5700), PI], ["cauce", Vector2(33400, 26000), 2.2], ["tunel", Vector2(30300, 28000), PI], ["plaza", Vector2(29500, 16100), PI], ["avenida", Vector2(25600, 16100), PI], ["calle", Vector2(23755, 14060), -PI / 2.0], ["cerco", Vector2(22500, 16100), PI], ["antena", Vector2(13300, 8700), PI], ["lago", Vector2(5500, 20500), PI / 2.0]]
 	for sitio: Array in sitios:
-		for fila in 1 if principal.mision == "mision_2" else 2:
-			var otros := []
-			if fila == 1:
-				# Tres vehículos en formación, como jugará la escuadra.
-				for i in 2:
-					var otro: Node2D = op.Tanque.new()
-					otro.preparar(Datos.vehiculos()[[2, 3][i]])
-					otro.position = sitio[1] + Vector2(-230.0, 190.0 * (i * 2 - 1)).rotated(sitio[2])
-					otro.rumbo = sitio[2]
-					otro.torre = sitio[2]
-					op.tanque.get_parent().add_child(otro)
-					otros.append(otro)
-			_llevar(op, sitio[1], sitio[2])
-			if _hay("--claro"):
-				op.alumbrado = {"p": sitio[1], "r": 2600.0, "c": Color(0.95, 0.97, 1.0, 0.75)}
-			op.escena = false
-			# Mientras la vista se asienta no hace falta dibujar (pide --fixed-fps).
-			RenderingServer.render_loop_enabled = false
-			await _espera(4.0)
-			RenderingServer.render_loop_enabled = true
-			# El guion de la misión pudo mover la cámara a otra parte.
-			op.camara = Vector2.INF
-			op.escena = false
-			op.zoom = op.ZOOM_CERCA
-			_llevar(op, sitio[1], sitio[2])
-			await _espera(0.5)
-			await _capturar(sitio[0] + ("_escuadra" if fila == 1 else ""))
-			print("ESCALA %s zoom=%.2f ordenes=%d proceso=%.1f ms" % [sitio[0], op.zoom, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
-			for otro: Node2D in otros:
-				otro.queue_free()
+		_llevar(op, sitio[1], sitio[2])
+		if _hay("--claro"):
+			op.alumbrado = {"p": sitio[1], "r": 2600.0, "c": Color(0.95, 0.97, 1.0, 0.75)}
+		op.escena = false
+		# Mientras la vista se asienta no hace falta dibujar (pide --fixed-fps).
+		RenderingServer.render_loop_enabled = false
+		await _espera(4.0)
+		RenderingServer.render_loop_enabled = true
+		# El guion de la misión pudo mover la cámara a otra parte.
+		op.camara = Vector2.INF
+		op.escena = false
+		op.zoom = op.ZOOM_CERCA
+		_llevar(op, sitio[1], sitio[2])
+		await _espera(0.5)
+		await _capturar(sitio[0])
+		print("ESCALA %s zoom=%.2f ordenes=%d proceso=%.1f ms" % [sitio[0], op.zoom, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
 
 func _luces(op: Node) -> void:
 	op.invulnerable = true
@@ -489,7 +464,7 @@ func _process(delta: float) -> void:
 	elif ahora.begins_with("ROMPE"):
 		freno = 400.0
 	elif ahora.begins_with("DISPARA"):
-		fijo = m._p("techo")
+		fijo = m._p("dormidos")
 		freno = 520.0
 	elif ahora.begins_with("AGUANTA") or ahora.begins_with("APUNTA"):
 		freno = 99999.0

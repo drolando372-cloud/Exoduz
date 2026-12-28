@@ -163,7 +163,7 @@ func _llevar_ritmo(delta: float) -> void:
 			numero += 1
 			ritmo = Ritmo.AVISO
 			reloj = 4.0
-			var avance := clampf(op.tanque.position.x / op.mundo.largo, 0.0, 1.0)
+			var avance: float = op.mision.trecho()
 			tamano = int(lerpf(320.0, 1250.0, avance) * (0.7 + op.bulla() / 150.0) * (1.0 + 0.05 * numero) * fuerza())
 			_cola.clear()
 			var ultimo := bocas.size() - 1

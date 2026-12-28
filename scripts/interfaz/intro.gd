@@ -1,14 +1,12 @@
-# La introducción: siete escenas que cuenta Kern. Cada toque adelanta una frase y se puede saltar.
+# La introducción: cinco escenas, [imagen, frase, frase, sonido]. Las imágenes son provisionales. Cada toque adelanta una frase y se puede saltar.
 extends CanvasLayer
 
 const ESCENAS := [
-	["Me llamo Elena Kern. Bajo esta subestación hay un túnel de seis kilómetros que no sale en ningún mapa: el Anillo. Yo ayudé a diseñarlo.", "Nos dijeron que era un escudo. Doblaría la luz para que nadie pudiera encontrarnos.", ""],
-	["En las pruebas vi algo más. Donde se doblaba la luz, el espacio empezaba a rasgarse.", "Pedí que pararan. Archivaron mi informe y me sacaron del valle.", "radio"],
-	["A las 03:12 de la madrugada lo encendieron al máximo. Duró once segundos.", "No hubo explosión: todo cayó hacia dentro, con 312 personas. Quedó un agujero sin fondo. Lo llamamos la Herida.", "explosion"],
-	["De ahí salió la Neblina. Apaga los motores modernos y corta la radio.", "Y dentro de ella venían ellos. Tienen forma de persona, pero no tienen ojos. Cazan lo que oyen. Los llamamos los Huecos.", "chillido"],
-	["Al amanecer entró una columna del ejército a buscar supervivientes. La Neblina les apagó los motores en plena autopista.", "Dispararon, y el ruido atrajo a todos los demás. Nadie volvió.", "aullido"],
-	["Han pasado nueve días. En la base solo quedan ustedes, los mecánicos del taller.", "Y dos tanques de monumento, tan viejos que no tienen un solo circuito que la Neblina pueda pudrir.", "recarga"],
-	["Es lo único que todavía puede sacarlos de ahí.", "Los oirán en cuanto arranque. Yo los guío por radio.", "arranque"]]
+	[5, "Voss: «Aquí Control. Ejercicio nocturno, munición de fogueo. Buena caza a todos.»", "", "radio"],
+	[3, "Once segundos de un ruido grave, en todas las radios a la vez.", "Kern, en voz baja: «No. Otra vez no.»", "explosion"],
+	[5, "Las luces mueren una a una. La Neblina cubre los blindados.", "Acosta: «Se apagó todo. ¿Esto es parte del ejercicio?»", ""],
+	[4, "Mori: «Control, hay alguien en la calle.»", "Mori: «Control… no es de los nuestros.»", "chillido"],
+	[6, "Wilk: «¿Ese trasto todavía arranca?»", "Nora: «Mi abuelo decía que siempre arranca.»", "arranque"]]
 const LETRAS := 27.0
 var principal: Node
 var _actual := -1
@@ -84,15 +82,15 @@ func _pasar() -> void:
 	_antes.texture = _imagen.texture
 	_antes.scale = _imagen.scale
 	_antes.pivot_offset = _imagen.pivot_offset
-	_imagen.texture = load("res://arte/intro_%d.jpg" % (_actual + 1))
+	_imagen.texture = load("res://arte/intro_%d.jpg" % ESCENAS[_actual][0])
 	_decir(0)
-	if ESCENAS[_actual][2] != "":
-		principal.sonido.tocar(ESCENAS[_actual][2], -7.0, 0.85)
+	if ESCENAS[_actual][3] != "":
+		principal.sonido.tocar(ESCENAS[_actual][3], -7.0, 0.85)
 
 func _decir(cual: int) -> void:
 	_frase = cual
 	_desde = _t
-	_texto.text = ESCENAS[_actual][cual]
+	_texto.text = ESCENAS[_actual][cual + 1]
 	_texto.visible_ratio = 0.0
 
 func _empezar() -> void:

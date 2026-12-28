@@ -82,6 +82,19 @@ const CLASES := {
 	"copa_3": {"w": 220.0, "v": 45.0, "s": true, "h": 250.0, "a": true, "c": 0.15, "tronco": true},
 	"tocon": {"w": 58.0, "v": 0.0, "h": 8.0},
 	"grieta": {"w": 480.0, "v": 2100.0, "h": 0.0},
+	"barracon": {"w": 620.0, "v": 0.0, "s": true, "tapa": true, "h": 120.0, "pared": Color(0.46, 0.41, 0.33), "c": 0.98},
+	"mando": {"w": 700.0, "v": 0.0, "s": true, "tapa": true, "h": 190.0, "pared": Color(0.44, 0.40, 0.34), "c": 0.98},
+	"museo": {"w": 900.0, "v": 0.0, "s": true, "tapa": true, "h": 170.0, "pared": Color(0.47, 0.42, 0.35), "c": 0.98},
+	"fachada_0": {"w": 360.0, "v": 520.0, "s": true, "tapa": true, "h": 130.0, "pared": Color(0.52, 0.45, 0.35), "c": 0.98},
+	"fachada_1": {"w": 360.0, "v": 520.0, "s": true, "tapa": true, "h": 190.0, "pared": Color(0.50, 0.42, 0.32), "c": 0.98},
+	"fachada_2": {"w": 420.0, "v": 620.0, "s": true, "tapa": true, "h": 150.0, "pared": Color(0.45, 0.42, 0.37), "c": 0.98},
+	"fachada_3": {"w": 560.0, "v": 900.0, "s": true, "tapa": true, "h": 250.0, "pared": Color(0.52, 0.46, 0.37), "c": 0.98},
+	"puesto_mercado": {"w": 130.0, "v": 20.0, "s": true, "h": 50.0, "a": true, "c": 0.9},
+	"torre": {"w": 170.0, "v": 0.0, "s": true, "h": 260.0, "para": true, "pared": Color(0.40, 0.38, 0.33), "c": 0.9},
+	"pie_antena": {"w": 520.0, "v": 0.0, "s": true, "tapa": true, "h": 200.0, "pared": Color(0.55, 0.55, 0.53), "c": 0.92},
+	"clavado": {"w": 240.0, "v": 0.0, "s": true, "para": true, "h": 60.0, "c": 0.90, "rueda": true},
+	"pena_0": {"w": 300.0, "v": 0.0, "s": true, "para": true, "h": 40.0, "c": 0.62},
+	"pena_1": {"w": 240.0, "v": 0.0, "s": true, "para": true, "h": 34.0, "c": 0.62},
 	"estacion": {"w": 250.0, "v": 0.0, "s": true, "h": 0.0, "c": 0.62}}
 # Uno partido por la altura de la cámara: unos cien metros.
 const INCLINA := 0.0004
@@ -99,10 +112,16 @@ var accesos: Array[Rect2] = []
 var caminos: Array[Dictionary] = []
 # Celdas de calle asfaltada, para saber si se levanta polvo o agua.
 var _firme := {}
+# Calles sin asfaltar: levantan polvo y sus orillas se deshacen más.
+const SUELTOS := ["tierra", "pista", "sal"]
 # Material del campo abierto.
 var campo := "tierra"
 # Bosque cerrado dentro del mapa: ningún blindado pasa.
 var montes: Array[Rect2] = []
+# De qué están hechos: suelo, dibujo que los cubre y su altura. En el desierto son peñas.
+var suelo_monte := "n1_bosque"
+var copas := "copa"
+var alto_monte := 300.0
 var claros: Array[Rect2] = []
 var objetos: Array[Dictionary] = []
 var marcas: Array[Dictionary] = []
@@ -135,6 +154,10 @@ var vecino := {}
 var _trozos := {}
 # Lo que mide más que un trozo de mapa se busca aparte: si no, sus puntas no chocan.
 var _largos: Array[Dictionary] = []
+# Los que quedan cerca de cada zona de LEJOS unidades, contando hasta ALREDEDOR más allá.
+const LEJOS := 3000.0
+const ALREDEDOR := 1500.0
+var _largos_de := {}
 var _hoyos: Array[Dictionary] = []
 var _tiempo := 0.0
 var _techos: Array[Dictionary] = []
@@ -142,7 +165,9 @@ var _techos: Array[Dictionary] = []
 var _bosque: Array[PackedVector3Array] = []
 
 func _init(cual: String) -> void:
-	datos = Datos.leer("res://data/%s.json" % cual)
+	datos = Datos.leer("res://data/%s.json" % Misiones.mapa(cual))
+	# Un mismo mapa empieza distinto según la misión.
+	datos.merge(datos.get("variantes", {}).get(cual, {}), true)
 
 func _ready() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
@@ -183,6 +208,8 @@ func _rectos(lista: Array) -> Array[Rect2]:
 func _leer() -> void:
 	largo = float(datos.largo)
 	alto = float(datos.alto)
+	if largo > 30000.0:
+		grano = 25.0
 	centro = float(datos.centro)
 	medio_via = float(datos.medio)
 	via = Rect2(datos.via[0], centro - medio_via, float(datos.via[1]) - float(datos.via[0]), medio_via * 2.0)
@@ -192,6 +219,10 @@ func _leer() -> void:
 	patios = _rectos(datos.patios)
 	accesos = _rectos(datos.accesos)
 	campo = str(datos.get("campo", campo))
+	if datos.has("monte"):
+		suelo_monte = str(datos.monte[0])
+		copas = str(datos.monte[1])
+		alto_monte = float(datos.monte[2])
 	for c: Array in datos.get("caminos", []):
 		_trazar(c)
 	claros = _rectos(datos.claros)
@@ -263,7 +294,7 @@ func _trazar(c: Array) -> void:
 	var linea := _suave(puntos)
 	var medio := float(c[1]) * 0.5
 	var calle := {"arte": c[0], "ancho": float(c[1]), "linea": linea, "piezas": []}
-	var asfalto: bool = c[0] != "tierra"
+	var asfalto: bool = not SUELTOS.has(c[0])
 	var orilla := 26.0 if asfalto else 90.0
 	var cortes: Array[PackedVector2Array] = []
 	for i in linea.size():
@@ -298,7 +329,7 @@ func _dibujar_caminos(r: Rect2) -> void:
 	# Primero la tierra: donde se cruzan, el asfalto queda encima.
 	for asfalto: bool in [false, true]:
 		for calle in caminos:
-			if (calle.arte != "tierra") != asfalto:
+			if SUELTOS.has(calle.arte) == asfalto:
 				continue
 			for m: Dictionary in calle.piezas:
 				if r.intersects(m.r):
@@ -391,7 +422,7 @@ func _plano_base(imagen: Image) -> void:
 		_franja_plano(imagen, Rect2(r[0], r[1], r[2], r[3]), Color(0.075, 0.10, 0.09))
 	for calle in caminos:
 		var medio: float = calle.ancho * 0.5
-		var tinta := FIRME if calle.arte != "tierra" else Color(0.25, 0.255, 0.215)
+		var tinta := FIRME if not SUELTOS.has(calle.arte) else Color(0.25, 0.255, 0.215)
 		for i in calle.linea.size() - 1:
 			for k in 4:
 				var p: Vector2 = calle.linea[i].lerp(calle.linea[i + 1], k / 4.0)
@@ -406,7 +437,7 @@ func _dibujar_suelo() -> void:
 	var r := vista.grow(40.0)
 	_tapiz(suelo, campo, r)
 	for monte in montes:
-		_tapiz(suelo, "n1_bosque", monte.intersection(r))
+		_tapiz(suelo, suelo_monte, monte.intersection(r))
 	_tapiz(suelo, "asfalto", via.intersection(r))
 
 func _dibujar_pisos() -> void:
@@ -527,6 +558,8 @@ func _poner(tipo: String, donde: Vector2, giro: float = 0.0, ancho: float = 0.0)
 	var arte := tipo
 	if tipo == "pilar":
 		arte = "pilar_redondo"
+	if tipo == "clavado":
+		arte = "resto_tanque"
 	if tipo == "contenedor":
 		arte = "contenedor_%d" % (absi(int(donde.x * 7.0 + donde.y * 3.0)) % 4)
 	var w: float = ancho if ancho > 0.0 else clase.w
@@ -558,10 +591,18 @@ func cercanos(p: Vector2, radio: float) -> Array:
 	for y in range(a.y, b.y + 1):
 		for x in range(a.x, b.x + 1):
 			lista.append_array(_trozos.get(Vector2i(x, y), []))
-	for o in _largos:
-		if p.distance_to(o.p) < radio + Vector2(o.m).length():
+	for o: Dictionary in _largos if radio > ALREDEDOR else _largos_cerca(p):
+		# La distancia a su caja, no a su centro: uno alargado no estorba a lo que tiene de lado.
+		if toca(o, p, radio):
 			lista.append(o)
 	return lista
+
+func _largos_cerca(p: Vector2) -> Array:
+	var c := Vector2i((p / LEJOS).floor())
+	if not _largos_de.has(c):
+		var medio := (Vector2(c) + Vector2(0.5, 0.5)) * LEJOS
+		_largos_de[c] = _largos.filter(func(o: Dictionary) -> bool: return toca(o, medio, LEJOS * 0.71 + ALREDEDOR))
+	return _largos_de[c]
 
 func es(o: Dictionary, rasgo: String) -> bool:
 	return CLASES[o.tipo].has(rasgo)
@@ -621,12 +662,13 @@ func _esquinas(p: Vector2, giro: float, medio: Vector2) -> PackedVector2Array:
 	var ey := Vector2(-eje.y, eje.x) * medio.y
 	return PackedVector2Array([p - ex - ey, p + ex - ey, p + ex + ey, p - ex + ey])
 
-# --- Plano táctico para el minimapa, a 12,5 unidades por punto ---
+# --- Plano táctico para el minimapa ---
 
-const PLANO := 12.5
+# Unidades por punto. Un mapa enorme usa el doble: si no, el plano pesa más que el terreno.
+var grano := 12.5
 const MASA := Color(0.62, 0.64, 0.59)
 const CHICO := Color(0.50, 0.53, 0.50)
-const TINTAS := {"contenedor": MASA, "cisterna": CHICO, "camion": CHICO, "muro": Color(0.90, 0.89, 0.83), "bloque": Color(0.90, 0.89, 0.83), "bloque_roto": Color(0.86, 0.60, 0.34), "cabina": MASA, "bunker": MASA, "casa_0": MASA, "casa_1": MASA, "granero": MASA, "capilla": MASA, "oficina": MASA, "autobus": CHICO, "trailer": CHICO, "maderero": CHICO, "tienda": MASA, "nave": MASA, "resto_casco": CHICO, "resto_apc": CHICO, "resto_camion": CHICO, "resto_tanque": CHICO, "pilar": Color(0.80, 0.80, 0.75), "t_carpa": CHICO}
+const TINTAS := {"contenedor": MASA, "cisterna": CHICO, "camion": CHICO, "muro": Color(0.90, 0.89, 0.83), "bloque": Color(0.90, 0.89, 0.83), "bloque_roto": Color(0.86, 0.60, 0.34), "cabina": MASA, "bunker": MASA, "casa_0": MASA, "casa_1": MASA, "granero": MASA, "capilla": MASA, "oficina": MASA, "autobus": CHICO, "trailer": CHICO, "maderero": CHICO, "tienda": MASA, "barracon": MASA, "mando": MASA, "museo": MASA, "fachada_0": MASA, "fachada_1": MASA, "fachada_2": MASA, "fachada_3": MASA, "pie_antena": MASA, "nave": MASA, "resto_casco": CHICO, "resto_apc": CHICO, "resto_camion": CHICO, "resto_tanque": CHICO, "pilar": Color(0.80, 0.80, 0.75), "t_carpa": CHICO}
 
 const CAMPO := Color(0.135, 0.175, 0.16)
 const LOSA := Color(0.235, 0.29, 0.285)
@@ -644,10 +686,10 @@ func _via_plano(imagen: Image, r: Rect2, linea: bool) -> void:
 			x += 210.0
 
 func _franja_plano(imagen: Image, r: Rect2, color: Color) -> void:
-	imagen.fill_rect(Rect2i(Vector2i(((r.position - zona.position) / PLANO).floor()), Vector2i((r.size / PLANO).ceil())), color)
+	imagen.fill_rect(Rect2i(Vector2i(((r.position - zona.position) / grano).floor()), Vector2i((r.size / grano).ceil())), color)
 
 func plano() -> Image:
-	var imagen := Image.create(int(zona.size.x / PLANO), int(zona.size.y / PLANO), false, Image.FORMAT_RGB8)
+	var imagen := Image.create(int(zona.size.x / grano), int(zona.size.y / grano), false, Image.FORMAT_RGB8)
 	imagen.fill(Color(0.055, 0.07, 0.075))
 	_plano_base(imagen)
 	for o in objetos:
@@ -658,12 +700,12 @@ func plano() -> Image:
 	return imagen
 
 func en_plano(imagen: Image, o: Dictionary, color: Color) -> void:
-	var r: float = Vector2(o.m).length() + PLANO
-	var desde := Vector2i((o.p - Vector2(r, r) - zona.position) / PLANO)
-	var hasta := Vector2i((o.p + Vector2(r, r) - zona.position) / PLANO)
+	var r: float = Vector2(o.m).length() + grano
+	var desde := Vector2i((o.p - Vector2(r, r) - zona.position) / grano)
+	var hasta := Vector2i((o.p + Vector2(r, r) - zona.position) / grano)
 	for y in range(maxi(0, desde.y), mini(imagen.get_height(), hasta.y + 1)):
 		for x in range(maxi(0, desde.x), mini(imagen.get_width(), hasta.x + 1)):
-			if toca(o, zona.position + Vector2(x + 0.5, y + 0.5) * PLANO, 9.0):
+			if toca(o, zona.position + Vector2(x + 0.5, y + 0.5) * grano, 9.0):
 				imagen.set_pixel(x, y, color)
 
 # --- Marcas del suelo ---
@@ -916,6 +958,10 @@ func _objeto(o: Dictionary) -> void:
 		return
 	if clase.has("rueda"):
 		_vehiculo(dibujo, o, clase.h)
+		if tipo == "clavado":
+			# Lo atravesó algo de siete metros, de arriba abajo.
+			_imagen(Datos.arte("clavo"), o.p + Vector2(42, 50), o.g + 1.1, Vector2(180, 39), Color(0, 0, 0, 0.6))
+			_imagen(Datos.arte("clavo"), inclinado(o.p, o.k * 2.0), o.g + 1.1, Vector2(180, 39))
 		return
 	if o.k > 0.0:
 		var cae: float = 5.0 + clase.h * 0.13
@@ -1015,7 +1061,7 @@ func dibujar_techos() -> void:
 			techos.draw_set_transform(inclinado(o.p, o.k), o.g, Vector2.ONE * (1.0 + o.k))
 			techos.draw_texture_rect(Datos.arte(o.arte), Rect2(-o.t * 0.5, o.t), false, Color(1, 1, 1, 0.92))
 	for i in 4:
-		var copa := Datos.arte("copa_%d" % i)
+		var copa := Datos.arte("%s_%d" % [copas, i])
 		# Van de izquierda a derecha, con un desorden menor de 130: basta mirar el tramo a la vista.
 		var fila := _bosque[i]
 		for n in range(_desde(fila, r.position.x - 130.0), fila.size()):
@@ -1024,6 +1070,6 @@ func dibujar_techos() -> void:
 				break
 			var p := Vector2(a.x, a.y)
 			if r.has_point(p):
-				techos.draw_set_transform(inclinado(p, 300.0 * INCLINA), a.z, Vector2.ONE)
+				techos.draw_set_transform(inclinado(p, alto_monte * INCLINA), a.z, Vector2.ONE)
 				techos.draw_texture_rect(copa, Rect2(-155.0, -155.0, 310.0, 310.0), false, Color(0.62, 0.62, 0.62))
 	techos.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

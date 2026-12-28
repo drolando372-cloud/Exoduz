@@ -61,7 +61,7 @@ func _elegir() -> void:
 	margen.add_child(columna)
 	var cabecera := HBoxContainer.new()
 	columna.add_child(cabecera)
-	var titulo := Estilo.texto("¿Qué monumento arrancas?", 38)
+	var titulo := Estilo.texto("¿Qué tanque hay bajo la lona?", 38)
 	titulo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cabecera.add_child(titulo)
 	var fila := HBoxContainer.new()
@@ -77,7 +77,7 @@ func _elegir() -> void:
 	var volver := Estilo.boton("Volver", _volver)
 	volver.custom_minimum_size.x = 220
 	pie.add_child(volver)
-	var salir := Estilo.boton("SACARLO DE LA BASE", _empezar, true)
+	var salir := Estilo.boton("QUITAR LA LONA", _empezar, true)
 	salir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pie.add_child(salir)
 
