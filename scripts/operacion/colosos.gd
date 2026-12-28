@@ -475,9 +475,10 @@ func ojos(l: Node2D) -> void:
 		elif c.fase == "embiste":
 			fuerza = 1.0
 		for lado: float in [-1.0, 1.0]:
-			var p: Vector2 = c.p + d * 74.0 + d.orthogonal() * 11.0 * lado
-			Trazo.halo(l, p, 24.0, Color(color, 0.5 * fuerza))
-			Trazo.disco(l, p, 3.8 * op.trazo, Color(color.lerp(Color.WHITE, 0.45), fuerza))
+			# En la cara, no en la nuca: la cabeza está un poco cargada a su izquierda.
+			var p: Vector2 = c.p + d * 80.0 + d.orthogonal() * (6.5 * lado + 2.0)
+			Trazo.halo(l, p, 15.0, Color(color, 0.5 * fuerza))
+			Trazo.disco(l, p, 2.6 * op.trazo, Color(color.lerp(Color.WHITE, 0.45), fuerza))
 
 func _draw() -> void:
 	var mancha := Datos.arte("luz")

@@ -10,7 +10,23 @@ uniform vec4 bocas[4];
 varying float fuerza;
 varying float nucleo;
 
+// Dónde está la cabeza en los cuadros que la mueven: cuánto se corre y cuánto se ladea.
+vec3 cabeza(float cuadro) {
+	if (cuadro < 15.5) { return vec3(0.0); }
+	if (cuadro < 16.5) { return vec3(-3.2, 1.2, 0.0); }
+	if (cuadro < 17.5) { return vec3(0.0); }
+	if (cuadro < 18.5) { return vec3(2.2, -1.6, -0.28); }
+	if (cuadro < 19.5) { return vec3(0.0); }
+	return vec3(-1.8, -2.4, -0.60);
+}
+
 void vertex() {
+	if (COLOR.b < 0.5) {
+		vec3 va = cabeza(floor(INSTANCE_CUSTOM.r + 0.5));
+		vec2 centro = vec2(23.0, 0.0);
+		vec2 brazo = VERTEX - centro;
+		VERTEX = centro + va.xy + vec2(brazo.x * cos(va.z) - brazo.y * sin(va.z), brazo.x * sin(va.z) + brazo.y * cos(va.z));
+	}
 	float brasa = INSTANCE_CUSTOM.b;
 	float titila = 0.88 + 0.12 * sin(tiempo * 5.0 + INSTANCE_CUSTOM.a * 7.0);
 	float ataque = smoothstep(0.62, 1.0, brasa);

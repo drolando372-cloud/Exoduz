@@ -595,6 +595,13 @@ func ajustar(p: Vector2, radio: float) -> Vector2:
 				p = o.p + (hacia / maxf(hacia.length(), 0.01) if hacia != Vector2.ZERO else Vector2.LEFT) * tope
 	return p
 
+# Si ahí está la boca de una grieta abierta.
+func en_hoyo(p: Vector2, radio: float) -> bool:
+	for o in _hoyos:
+		if o.vivo and p.distance_to(o.p) < float(o.t.x) * 0.20 * float(o.abre) + radio * 0.55 - 5.0:
+			return true
+	return false
+
 # Primer obstáculo que corta la línea de `a` a `b`: [cuánto avanzó de 0 a 1, objeto], o nada.
 func choque(a: Vector2, b: Vector2, grueso: float) -> Array:
 	var mejor := []

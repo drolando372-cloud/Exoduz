@@ -137,13 +137,13 @@ func _pintura() -> ShaderMaterial:
 	pintura.set_shader_parameter("filas", FILAS)
 	return pintura
 
-# Dos cuencas en la cabeza, la boca y el costillar. El color del vértice dice cuál es cuál.
+# Dos cuencas en la cara, la boca y el costillar. Cuando el dibujo mueve la cabeza, el sombreador las lleva con ella. El color del vértice dice cuál es cuál.
 func _cuencas() -> ArrayMesh:
 	var puntos := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	var tintas := PackedColorArray()
 	var indices := PackedInt32Array()
-	for pieza: Array in [[Vector2(21.0, -3.4), Vector2(4.0, 4.0), Color(1, 0, 0)], [Vector2(21.0, 3.4), Vector2(4.0, 4.0), Color(1, 0, 0)], [Vector2(27.0, 0.0), Vector2(8.0, 5.0), Color(0, 1, 0)], [Vector2(2.0, 0.0), Vector2(19.0, 8.0), Color(0, 0, 1)]]:
+	for pieza: Array in [[Vector2(25.6, -2.7), Vector2(2.7, 2.3), Color(1, 0, 0)], [Vector2(25.6, 2.7), Vector2(2.7, 2.3), Color(1, 0, 0)], [Vector2(28.0, 0.0), Vector2(6.0, 4.0), Color(0, 1, 0)], [Vector2(2.0, 0.0), Vector2(19.0, 8.0), Color(0, 0, 1)]]:
 		var n := puntos.size()
 		for esquina: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			puntos.append(pieza[0] + esquina * pieza[1])
