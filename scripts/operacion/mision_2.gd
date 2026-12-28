@@ -7,7 +7,7 @@ func empezar(_desde_puesto: bool) -> void:
 		destino = _p(clave)
 		if clave == "m7":
 			# Los carriles están tapados: hay que abrirse paso a cañonazos.
-			var tapon: Dictionary = op.mundo.cercanos(Vector2(12150.0, 6165.0), 90.0).filter(func(o: Dictionary) -> bool: return o.tipo == "bloque_roto")[0]
+			var tapon: Dictionary = op.mundo.cercanos(Vector2(18150.0, 8165.0), 90.0).filter(func(o: Dictionary) -> bool: return o.tipo == "bloque_roto")[0]
 			op.marca = tapon.p
 			await hasta(func() -> bool: return not tapon.vivo)
 			op.marca = Vector2.INF
