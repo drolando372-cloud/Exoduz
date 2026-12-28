@@ -44,12 +44,17 @@ func _ready() -> void:
 	for clave: String in ["objetos", "adornos"]:
 		for dato: Array in mapa.get(clave, []):
 			nombres[str(dato[0])] = true
+	if mapa.has("personas"):
+		for i in 8:
+			nombres["persona_%d_%d" % [i / 2, i % 2]] = true
 	if mapa.has("arboledas"):
 		nombres["n1_bosque"] = true
 	for dato: Array in mapa.get("techos", []):
 		nombres[str(dato[0])] = true
 		nombres[str(dato[1])] = true
-	for id in Misiones.escuadra(principal.datos, principal.mision):
+	var salen := Misiones.escuadra(principal.datos, principal.mision)
+	var suma: String = Misiones.ficha(principal.mision).get("suma", "")
+	for id in salen + ([suma] as Array[String] if suma != "" else [] as Array[String]):
 		var elegido := Datos.vehiculo(id)
 		for clave: String in ["casco", "torreta", "plano"]:
 			nombres[str(elegido[clave])] = true

@@ -2,6 +2,7 @@
 # --escala fotografía lugares fijos para comparar cámara y tamaños; con --claro, sin oscuridad.
 # --rapido solo dibuja las capturas: una misión entera en un par de minutos.
 # --guardado comprueba que las partidas viejas se conviertan bien.
+# --pueblo va por el pueblo a la ida de la misión 2.
 # --escuadra repite la misión con el BRDM-1 al lado, le da órdenes y cambia de vehículo.
 # --tres, con la anterior, suma la artillería.
 # --columna mide cómo te siguen: sin horda, con vueltas, frenazos y edificios de por medio.
@@ -23,6 +24,9 @@ var _vuelta := 1.0
 # Aliados: cuadros andando, cuadros en reversa y la reversa más larga.
 var _reversa := [0, 0, 0.0]
 var _seguida := {}
+var _vecinos: Variant = null
+var _retratos := 0
+var _posa := 0.0
 
 func _dato(clave: String, por: String) -> String:
 	for dato in OS.get_cmdline_user_args():
@@ -56,6 +60,9 @@ func _guion() -> void:
 	var piezas := int(_dato("piezas", "0"))
 	var cuatro := [piezas & 3, (piezas >> 2) & 3, (piezas >> 4) & 3, (piezas >> 6) & 3]
 	datos.garaje[datos.vehiculo] = cuatro
+	if _dato("mision", "") == "mision_2" and not _hay("--escuadra"):
+		datos.avance = Misiones.lugar("mision_2")
+		Guardado.agregar(datos, "brdm1")
 	if _hay("--escuadra"):
 		datos.avance = Misiones.lugar(_dato("mision", "prologo")) + 1
 		var lleva := ["brdm1", "t34_85m"] if datos.vehiculo == "brdm1" else ["brdm1"]
@@ -376,6 +383,7 @@ func _process(delta: float) -> void:
 			print("ESCUADRA ", _parte(op))
 			print("ESCUADRA reversa de los aliados: %d%% de lo que andan, seguida %.1f s" % [100 * _reversa[1] / maxi(1, _reversa[0]), _reversa[2]])
 		print("RESULTADO avance=", principal.datos.avance, " chatarra=", principal.datos.chatarra, " x=", int(op.tanque.position.x), " vida=", int(op.tanque.integridad), " dano=", int(op.dano_total), " ", op.resumen().replace("\n", " · "))
+		print("RESULTADO ", op.mision.parte().strip_edges())
 		await _capturar("final")
 		get_tree().quit()
 		return
@@ -389,7 +397,16 @@ func _process(delta: float) -> void:
 		_ensenar(op)
 		return
 	var ahora: String = m.orden
-	if ahora != _antes:
+	# En la misión 2, --pueblo va por las casas a recoger gente en vez de por la autopista.
+	if _hay("--pueblo") and ahora == "LLEGA AL PEAJE":
+		if _vecinos == null:
+			_vecinos = m._gente.lista.map(func(u: Dictionary) -> Vector2: return u.p)
+			_vecinos.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+		while not _vecinos.is_empty() and t.position.distance_to(_vecinos[0]) < 150.0:
+			_vecinos.pop_front()
+		m.destino = _vecinos[0] if not _vecinos.is_empty() else m._p("barrera")
+	# La cuenta atrás cambia cada segundo: es la misma orden.
+	if ahora.get_slice(" ·", 0) != _antes.get_slice(" ·", 0):
 		_antes = ahora
 		print("PASO %s a los %d s" % [ahora, int(op.tiempo)])
 	var dicho: String = op.tablero._radio.text
@@ -399,6 +416,13 @@ func _process(delta: float) -> void:
 	if _hay("--saltar") and op.tablero._oido and op.tablero._resto > 0.35:
 		for i in 2:
 			_dedo(op.tablero._placa.get_global_rect().get_center())
+	if m.get("_gente") != null and _retratos < 6 and op.tiempo > _posa:
+		for u: Dictionary in m._gente.lista:
+			if u.estado in [1, 2, 5] and u.p.distance_to(t.position) < 260.0:
+				_retratos += 1
+				_posa = op.tiempo + 0.8
+				_capturar("gente")
+				break
 	if op.tiempo > _proxima:
 		_proxima = op.tiempo + 12.0
 		var jefe: Dictionary = m.jefe()

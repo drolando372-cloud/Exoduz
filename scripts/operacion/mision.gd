@@ -26,6 +26,10 @@ func empezar(_desde_puesto: bool) -> void:
 func avanzar(_delta: float) -> void:
 	pass
 
+# Lo que se añade al resumen al ganar.
+func parte() -> String:
+	return ""
+
 # El puesto acaba de quedar asegurado.
 func tras_puesto() -> void:
 	pass

@@ -38,6 +38,8 @@ var marea: MultiMeshInstance2D
 # El que conduces tú. Los demás de la escuadra llevan su propia escolta.
 var tanque: Node2D
 var escuadra: Array[Node2D] = []
+# Vehículos del mapa que nadie conduce todavía. Estorban, pero no pelean.
+var parados: Array[Node2D] = []
 # Los que todavía pueden pelear: son los que la horda ve, oye y persigue.
 var en_pie: Array[Node2D] = []
 # Sus sitios, para los sombreados; los que faltan quedan lejísimos.
@@ -272,6 +274,34 @@ func aliados() -> Array[Node2D]:
 		otros.append(escuadra[(yo + i) % escuadra.size()])
 	return otros
 
+# Deja un vehículo quieto y a oscuras, hasta que alguien lo ponga en marcha.
+func aparcar(id: String, donde: Vector2, rumbo: float) -> Node2D:
+	var t := Tanque.new()
+	t.preparar(Piezas.montar(Datos.vehiculo(id), Guardado.piezas(principal.datos, id)))
+	t.position = donde
+	t.rumbo = rumbo
+	t.torre = rumbo
+	t.faros = false
+	t.corriente = 0.0
+	t.caido = true
+	tanque.add_sibling(t)
+	parados.append(t)
+	return t
+
+# Se une a mitad de misión: desde ahora ve, alumbra y pelea con los demás.
+func sumar(t: Node2D) -> void:
+	parados.erase(t)
+	t.caido = false
+	t.faros = true
+	escuadra.append(t)
+	for uno in escuadra:
+		if uno.escolta == null:
+			uno.escolta = Escolta.new(self, uno)
+			tree_exiting.connect(uno.escolta.soltar)
+	atmosfera.mirar_por(t)
+	_contar()
+	_repartir()
+
 # Con dos a tu lado, cada uno se queda en el costado que ya tenía.
 func _repartir() -> void:
 	var lados := aliados().filter(func(t: Node2D) -> bool: return not t.v.has("curvo"))
@@ -468,7 +498,7 @@ func ganar() -> void:
 			d.estrena = ficha.entrega
 	if principal.mision == "prologo":
 		d.tutorial = 0
-	_terminar(ficha.final[0], ficha.final[1 if primera else 2], true)
+	_terminar(ficha.final[0], ficha.final[1 if primera else 2] + mision.parte(), true)
 
 # --- Lo que pide el guion ---
 
@@ -810,7 +840,7 @@ func _mover(t: Node2D, delta: float, mando: Vector2) -> void:
 
 # Dos vehículos no se pisan: el aliado se aparta y tú empujas al que estorba.
 func _separar(t: Node2D, deseo: Vector2) -> Vector2:
-	for o in escuadra:
+	for o in escuadra + parados:
 		if o == t:
 			continue
 		var hueco: Vector2 = deseo - o.position
@@ -1179,8 +1209,14 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 		if donde.distance_to(t.position) < radio + 30.0:
 			herir(48.0, Vector2.INF, false, t)
 
+# Un tapón que se puede romper, pero que nadie va a romper: la flecha y los aliados lo rodean.
+func cerrar(o: Dictionary) -> void:
+	if o.vivo and not o.has("cerrado"):
+		o["cerrado"] = true
+		guia.cerrar(o)
+
 func _derribar(o: Dictionary) -> void:
-	if mundo.corta_paso(o):
+	if mundo.corta_paso(o) or o.has("cerrado"):
 		guia.abrir(o)
 	mundo.derribar(o)
 	mapa.roto(o)

@@ -570,9 +570,10 @@ func es(o: Dictionary, rasgo: String) -> bool:
 func corta_paso(o: Dictionary) -> bool:
 	return o.vivo and o.solido and es(o, "tapa")
 
-# Lo que un tanque tiene que rodear; lo que aplasta o rompe de un tiro no cuenta.
+# Lo que un tanque tiene que rodear; lo que aplasta o rompe de un tiro no cuenta,
+# salvo que el guion lo haya dado por cerrado.
 func frena(o: Dictionary) -> bool:
-	return o.vivo and o.solido and not es(o, "a") and not es(o, "paso")
+	return o.vivo and o.solido and not es(o, "a") and (o.has("cerrado") or not es(o, "paso"))
 
 # Lo roto deja pasar la vista, al tanque y a la horda.
 func derribar(o: Dictionary) -> void:

@@ -46,6 +46,11 @@ func abrir(o: Dictionary) -> void:
 	_campo.pintar(_mundo, o, -1)
 	_destino = Vector2.INF
 
+# Y al revés: por aquí ya no se busca paso.
+func cerrar(o: Dictionary) -> void:
+	_campo.pintar(_mundo, o, 1)
+	_destino = Vector2.INF
+
 func avanzar(delta: float, desde: Vector2, meta: Vector2) -> void:
 	if meta.distance_to(_destino) > 90.0 and not _calculando:
 		_destino = meta
