@@ -13,6 +13,8 @@ var cerco := false
 var oleadas := false
 # Ningún Coloso aparece antes de que te lo presenten.
 var con_colosos := false
+# Cuánta horda se esconde junto a tu ruta: 0, nadie; 1, lo normal desde la misión 2.
+var emboscada := 0.0
 # Cuántos defienden la grieta al acercarte: primera tanda y segunda.
 var guardia := [120, 80]
 # Cuánto duele cada golpe y hasta dónde puede bajar la integridad.

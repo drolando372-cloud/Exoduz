@@ -1,6 +1,7 @@
 # Dirige la marea: de dónde sale cada manada, cuándo ataca y cuándo hay calma.
 extends Node
 
+const Caza := preload("res://scripts/operacion/caza.gd")
 enum Ritmo { CALMA, AVISO, OLEADA }
 const VIDA := 20.0
 
@@ -29,8 +30,10 @@ var _fuentes: Array[Dictionary] = []
 var _vaho := 0.0
 # En las escenas nadie te descubre antes de tiempo.
 var sordas := false
+var caza: RefCounted
 
 func _ready() -> void:
+	caza = Caza.new(op)
 	for b: Vector2 in op.mundo.bocas:
 		_duenas.append(_madre(b, false))
 	for n: Dictionary in op.mundo.nidos:
@@ -109,12 +112,12 @@ func _bocas(minimo: float, maximo: float) -> Array[Vector2]:
 	lista.append_array(paredes)
 	return lista
 
-func _encolar(boca: Vector2, cuantas: int, retraso: float, flanco: float, coloso: bool = false) -> void:
+func _encolar(boca: Vector2, cuantas: int, retraso: float, flanco: float, coloso: bool = false, papel: int = 0, plan: Dictionary = {}) -> void:
 	var madre := _madre(boca, true)
 	# De una grieta grande salen por el borde, ya dentro del muro de neblina.
 	var grande: bool = not madre.is_empty() and boca == madre.p
 	var ancho: float = float(madre.t.x) if grande else 0.0
-	_cola.append({"p": boca, "n": cuantas, "t": retraso, "f": flanco, "g": -1, "c": coloso, "r": int(madre.get("clave", -1)), "a": ancho * 0.30, "b": ancho * 0.46 if grande else 110.0})
+	_cola.append({"p": boca, "n": cuantas, "t": retraso, "f": flanco, "g": -1, "c": coloso, "papel": papel, "plan": plan, "r": int(madre.get("clave", -1)), "a": ancho * 0.30, "b": ancho * 0.46 if grande else 110.0})
 
 func avanzar(delta: float) -> void:
 	_despertar()
@@ -122,6 +125,8 @@ func avanzar(delta: float) -> void:
 		_sentir(delta)
 	_emitir(delta)
 	_guiar(delta)
+	if not sordas:
+		caza.avanzar(delta)
 	if op.mision.cerco:
 		_continuo(delta, 1.2, 90, 1700)
 	elif op.mision.oleadas:
@@ -167,9 +172,11 @@ func _llevar_ritmo(delta: float) -> void:
 			tamano = int(lerpf(320.0, 1250.0, avance) * (0.7 + op.bulla() / 150.0) * (1.0 + 0.05 * numero) * fuerza())
 			_cola.clear()
 			var ultimo := bocas.size() - 1
-			_encolar(bocas[0], int(tamano * 0.34), 4.0, 0.0, numero >= 2 or avance > 0.3)
-			_encolar(bocas[mini(1, ultimo)], int(tamano * 0.2), 7.0, 1.0)
-			_encolar(bocas[mini(2, ultimo)], int(tamano * 0.2), 9.0, -1.0)
+			var plan: Dictionary = caza.empezar(2)
+			_encolar(bocas[0], int(tamano * 0.14), 4.0, 0.0, numero >= 2 or avance > 0.3)
+			_encolar(bocas[0], int(tamano * 0.20), 4.0, 0.0, false, op.marea.CEBO, plan)
+			_encolar(bocas[mini(1, ultimo)], int(tamano * 0.2), 5.0, 1.0, false, op.marea.CIERRA, plan)
+			_encolar(bocas[mini(2, ultimo)], int(tamano * 0.2), 6.0, -1.0, false, op.marea.CIERRA, plan)
 			_encolar(bocas[mini(1, ultimo)], int(tamano * 0.26), 22.0, 0.0, avance > 0.5)
 			op.sonido("aullido", 0.0)
 			op.tablero.alertar(bocas[0])
@@ -206,7 +213,9 @@ func _tranquila(g: int) -> bool:
 
 func _sentir(delta: float) -> void:
 	for g: int in op.marea.provocadas:
-		if _tranquila(g):
+		if op.marea.modo[g] == op.marea.EMBOSCA:
+			caza.saltar(g)
+		elif _tranquila(g):
 			detectar(g)
 		else:
 			_mudo.erase(g)
@@ -360,7 +369,9 @@ func _emitir(delta: float) -> void:
 			if c.g < 0:
 				continue
 			op.marea.raiz[c.g] = c.r
-			if c.f != 0.0:
+			if c.papel != 0:
+				caza.sumar(c.plan, c.g, c.papel)
+			elif c.f != 0.0:
 				_rodeos[c.g] = {"f": c.f, "t": 9.0}
 			# Antes del puesto, un Coloso a la vez: con el blindado de serie es justo.
 			if c.c and op.mision.con_colosos and op.colosos.lista.size() < (2 if op.mision.cerco else 1):

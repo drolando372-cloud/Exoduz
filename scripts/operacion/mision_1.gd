@@ -54,9 +54,11 @@ func _guion() -> void:
 	destino = _p("recta")
 	await espera(3.0)
 	dice("Cerrada. Vuelva a la vía. Queda una recta larga hasta el puesto.")
+	emboscada = 0.6
 
 	# El Coloso.
 	await hasta_x(9280.0)
+	emboscada = 0.0
 	var donde := _p("coloso")
 	var detras := donde + Vector2(300.0, 60.0)
 	var suyos := soltar(detras, 60, op.marea.VAGA)
@@ -81,6 +83,7 @@ func _guion() -> void:
 	dice("Cayó. Sin él, los demás se quedan un momento sin saber qué hacer.")
 	oleadas = true
 	op.manadas.reloj = 14.0
+	emboscada = 0.6
 	orden = "LLEGA AL PUESTO DE CONTROL"
 	destino = op.mundo.puesto + Vector2(-60.0, 165.0)
 	await hasta(func() -> bool: return op.tanque.position.distance_to(op.mundo.puesto) < 340.0)
@@ -99,6 +102,8 @@ func _salida() -> void:
 	oleadas = false
 	dureza = 0.75
 	orden = "SAL DE LA ZONA"
+	# Antes del Cerco, silencio: a la pelea grande se llega entero.
+	emboscada = 0.0
 	destino = _p("cerco")
 	await hasta_x(13300.0)
 	dice("Aquí se amontonaron los que huían. Ninguno pasó.")

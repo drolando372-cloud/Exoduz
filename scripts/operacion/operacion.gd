@@ -11,6 +11,7 @@ const Particulas := preload("res://scripts/operacion/particulas.gd")
 const Atmosfera := preload("res://scripts/operacion/atmosfera.gd")
 const Rendimiento := preload("res://scripts/nucleo/rendimiento.gd")
 const Manadas := preload("res://scripts/operacion/manadas.gd")
+const Voces := preload("res://scripts/operacion/voces.gd")
 const Mandos := preload("res://scripts/interfaz/mandos.gd")
 const Tablero := preload("res://scripts/interfaz/tablero.gd")
 const Mapa := preload("res://scripts/interfaz/mapa.gd")
@@ -47,6 +48,7 @@ var lugares := PackedVector2Array([LEJISIMOS, LEJISIMOS, LEJISIMOS])
 # Cuándo disparaste el cañón por última vez: hasta entonces los aliados no abren fuego.
 var ultimo_tiro := -99.0
 var colosos: Node2D
+var voces: RefCounted
 var manadas: Node
 var atmosfera: Node
 var humo: Node2D
@@ -226,6 +228,7 @@ func _ready() -> void:
 	_medir_vista()
 	atmosfera.preparar()
 	_capas()
+	voces = Voces.new(self)
 	manadas = Manadas.new()
 	manadas.op = self
 	add_child(manadas)
@@ -607,6 +610,7 @@ func _process(delta: float) -> void:
 	_apuntar(delta)
 	_arrancar(delta)
 	_apagar_ruidos(delta)
+	voces.avanzar(delta)
 	_mover(tanque, delta, Vector2.ZERO if escena or motor_parado or leccion.activa else mandos.mover)
 	for t in escuadra:
 		if t != tanque:
@@ -1400,7 +1404,7 @@ func _oir() -> void:
 	var ocultas: Array[int] = []
 	for g in marea.MANADAS:
 		var lejos: float = distancia(marea.centro[g])
-		if marea.vivos[g] > 12 and marea.modo[g] != marea.DUERME and lejos > 420.0 and lejos < 1500.0 and not atmosfera.ve(marea.centro[g]):
+		if marea.vivos[g] > 12 and marea.modo[g] != marea.DUERME and marea.modo[g] != marea.EMBOSCA and marea.papel[g] != marea.CIERRA and lejos > 420.0 and lejos < 1500.0 and not atmosfera.ve(marea.centro[g]):
 			ocultas.append(g)
 	if ocultas.is_empty():
 		return
