@@ -163,7 +163,7 @@ func _llevar_ritmo(delta: float) -> void:
 			numero += 1
 			ritmo = Ritmo.AVISO
 			reloj = 4.0
-			var avance := clampf(op.tanque.position.x / op.mundo.largo, 0.0, 1.0)
+			var avance: float = op.mision.trecho()
 			tamano = int(lerpf(320.0, 1250.0, avance) * (0.7 + op.bulla() / 150.0) * (1.0 + 0.05 * numero) * fuerza())
 			_cola.clear()
 			var ultimo := bocas.size() - 1
@@ -362,8 +362,8 @@ func _emitir(delta: float) -> void:
 			op.marea.raiz[c.g] = c.r
 			if c.f != 0.0:
 				_rodeos[c.g] = {"f": c.f, "t": 9.0}
-			# Antes del puesto, un Coloso a la vez: con el blindado de serie es justo.
-			if c.c and op.mision.con_colosos and op.colosos.lista.size() < (2 if op.mision.cerco else 1):
+			# Antes del puesto, un Coloso a la vez, y uno más por cada aliado.
+			if c.c and op.mision.con_colosos and op.colosos.lista.size() < (2 if op.mision.cerco else 1) + op.escuadra.size() - 1:
 				op.colosos.nacer(c.p, 620.0, c.g)
 		c.t = 0.1
 		var tanda := mini(c.n, 26)

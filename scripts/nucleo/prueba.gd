@@ -1,7 +1,9 @@
 # Piloto automático para comprobar el juego sin manos: godot -- --prueba
 # --escala fotografía lugares fijos para comparar cámara y tamaños; con --claro, sin oscuridad.
+# --luces fotografía los cinco vehículos en varios giros, para ver dónde caen sus lámparas.
 # --rapido solo dibuja las capturas: una misión entera en un par de minutos.
 # --guardado comprueba que las partidas viejas se conviertan bien.
+# --pueblo va por el pueblo a la ida de la misión 2.
 # --escuadra repite la misión con el BRDM-1 al lado, le da órdenes y cambia de vehículo.
 # --tres, con la anterior, suma la artillería.
 # --columna mide cómo te siguen: sin horda, con vueltas, frenazos y edificios de por medio.
@@ -23,6 +25,9 @@ var _vuelta := 1.0
 # Aliados: cuadros andando, cuadros en reversa y la reversa más larga.
 var _reversa := [0, 0, 0.0]
 var _seguida := {}
+var _vecinos: Variant = null
+var _retratos := 0
+var _posa := 0.0
 
 func _dato(clave: String, por: String) -> String:
 	for dato in OS.get_cmdline_user_args():
@@ -56,14 +61,21 @@ func _guion() -> void:
 	var piezas := int(_dato("piezas", "0"))
 	var cuatro := [piezas & 3, (piezas >> 2) & 3, (piezas >> 4) & 3, (piezas >> 6) & 3]
 	datos.garaje[datos.vehiculo] = cuatro
+	if _dato("mision", "") == "mision_2" and not _hay("--escuadra"):
+		datos.avance = Misiones.lugar("mision_2")
+		Guardado.agregar(datos, "brdm1")
 	if _hay("--escuadra"):
 		datos.avance = Misiones.lugar(_dato("mision", "prologo")) + 1
 		var lleva := ["brdm1", "t34_85m"] if datos.vehiculo == "brdm1" else ["brdm1"]
 		for id: String in lleva + (["m7", "m4a3e8"] if _hay("--tres") else []):
 			Guardado.agregar(datos, id)
-	datos.tutorial = 0 if _hay("--escala") else 1
+	datos.tutorial = 0 if _hay("--escala") or _hay("--luces") else 1
 	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto"))
 	principal.actual.invulnerable = _hay("--recorrido")
+	if _hay("--luces"):
+		await _luces(principal.actual)
+		get_tree().quit()
+		return
 	if _hay("--escala"):
 		await _medir_escala(principal.actual)
 		get_tree().quit()
@@ -72,59 +84,65 @@ func _guion() -> void:
 		await _columna(principal.actual)
 		get_tree().quit()
 		return
-	if _hay("--obra"):
-		for sitio: Array in [["puente_oeste", Vector2(4000, 900), 0.0], ["puente_norte", Vector2(4260, 1130), -PI / 2.0], ["puente_este", Vector2(4560, 1330), PI]]:
-			_llevar(principal.actual, sitio[1], sitio[2])
-			await _espera(2.5)
-			await _capturar(sitio[0])
-		_llevar(principal.actual, Vector2(700, 1800), 0.0)
-	if principal.mision == "mision_1":
-		# El puente caído tiene que cerrar el paso de punta a punta.
-		for y in [1290, 1500, 1900, 2600, 3000]:
-			var sale: Vector2 = principal.actual.mundo.ajustar(Vector2(4460.0, y), 60.0)
-			print("PUENTE y=%d %s" % [y, "cierra" if sale.x > 4484.0 else "SE ATRAVIESA"])
 	if _hay("--rapido"):
 		RenderingServer.render_loop_enabled = false
 	set_process(true)
 
-# Los mismos sitios siempre: el tanque quieto junto a edificios y, al final, tres vehículos.
+# Los mismos sitios siempre: el tanque quieto junto a edificios.
 func _medir_escala(op: Node) -> void:
 	op.invulnerable = true
 	op.mision.set_process(false)
-	var sitios := [["base", Vector2(800, 1800), 0.0], ["recta", Vector2(9000, 1860), 0.0], ["deposito", Vector2(4250, 860), 0.0], ["puesto", Vector2(12060, 1965), 0.0], ["cura", Vector2(12050, 1650), 0.0]]
-	if principal.mision == "prologo":
-		sitios = [["base", Vector2(800, 1800), 0.0], ["columna", Vector2(4500, 1880), 0.0], ["gasolinera", Vector2(6760, 1130), -PI / 2.0], ["taller", Vector2(9300, 1330), -PI / 2.0]]
+	var sitios := []
+	if principal.mision == "mision_2":
+		sitios = [["cruce", Vector2(3600, 7100), -PI / 2.0], ["atasco", Vector2(13000, 8010), 0.0], ["pueblo", Vector2(6500, 4300), 0.0], ["plaza", Vector2(7900, 4330), PI / 2.0], ["aserradero", Vector2(11500, 6560), 0.0], ["granja", Vector2(6000, 12450), 0.0], ["peaje", Vector2(17650, 8330), 0.0], ["garitas", Vector2(18330, 8165), PI], ["servicio", Vector2(19900, 7500), -PI / 2.0]]
+	if Misiones.mapa(principal.mision) == "irwin":
+		sitios = [["museo", Vector2(42500, 28900), 1.57], ["cuartel", Vector2(37050, 20400), 1.57], ["patio", Vector2(34300, 18400), PI], ["campo", Vector2(37500, 8600), PI], ["formacion", Vector2(28700, 5700), PI], ["cauce", Vector2(33400, 26000), 2.2], ["tunel", Vector2(30300, 28000), PI], ["plaza", Vector2(29500, 16100), PI], ["avenida", Vector2(25600, 16100), PI], ["calle", Vector2(23755, 14060), -PI / 2.0], ["cerco", Vector2(22500, 16100), PI], ["antena", Vector2(13300, 8700), PI], ["lago", Vector2(5500, 20500), PI / 2.0]]
 	for sitio: Array in sitios:
-		for fila in 2:
-			var otros := []
-			if fila == 1:
-				# Tres vehículos en formación, como jugará la escuadra.
-				for i in 2:
-					var otro: Node2D = op.Tanque.new()
-					otro.preparar(Datos.vehiculos()[[2, 3][i]])
-					otro.position = sitio[1] + Vector2(-230.0, 190.0 * (i * 2 - 1)).rotated(sitio[2])
-					otro.rumbo = sitio[2]
-					otro.torre = sitio[2]
-					op.tanque.get_parent().add_child(otro)
-					otros.append(otro)
-			_llevar(op, sitio[1], sitio[2])
-			if _hay("--claro"):
-				op.alumbrado = {"p": sitio[1], "r": 2600.0, "c": Color(0.95, 0.97, 1.0, 0.75)}
+		_llevar(op, sitio[1], sitio[2])
+		if _hay("--claro"):
+			op.alumbrado = {"p": sitio[1], "r": 2600.0, "c": Color(0.95, 0.97, 1.0, 0.75)}
+		op.escena = false
+		# Mientras la vista se asienta no hace falta dibujar (pide --fixed-fps).
+		RenderingServer.render_loop_enabled = false
+		await _espera(4.0)
+		RenderingServer.render_loop_enabled = true
+		# El guion de la misión pudo mover la cámara a otra parte.
+		op.camara = Vector2.INF
+		op.escena = false
+		op.zoom = op.ZOOM_CERCA
+		_llevar(op, sitio[1], sitio[2])
+		await _espera(0.5)
+		await _capturar(sitio[0])
+		print("ESCALA %s zoom=%.2f ordenes=%d proceso=%.1f ms" % [sitio[0], op.zoom, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
+
+func _luces(op: Node) -> void:
+	op.invulnerable = true
+	op.mision.set_process(false)
+	op.manadas.sordas = true
+	var centro := Vector2(9000.0, 1800.0)
+	var fila: Array[Node2D] = [op.tanque]
+	for datos in Datos.vehiculos().slice(1):
+		var otro: Node2D = op.Tanque.new()
+		otro.preparar(datos)
+		op.tanque.get_parent().add_child(otro)
+		op.atmosfera.mirar_por(otro)
+		fila.append(otro)
+	RenderingServer.render_loop_enabled = false
+	for giro: float in [0.0, 0.8, 2.4, 4.2]:
+		for i in 8:
 			op.escena = false
-			# Mientras la vista se asienta no hace falta dibujar (pide --fixed-fps).
-			RenderingServer.render_loop_enabled = false
-			await _espera(4.0)
-			RenderingServer.render_loop_enabled = true
-			# El guion de la misión pudo mover la cámara a otra parte.
-			op.camara = Vector2.INF
-			op.escena = false
-			op.zoom = op.ZOOM_CERCA
-			_llevar(op, sitio[1], sitio[2])
-			await _espera(0.5)
-			await _capturar(sitio[0] + ("_escuadra" if fila == 1 else ""))
-			print("ESCALA %s zoom=%.2f ordenes=%d proceso=%.1f ms" % [sitio[0], op.zoom, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
-			for otro: Node2D in otros:
-				otro.queue_free()
+			op.camara = centro + Vector2(0.0, 120.0)
+			op.zoom = 1.0
+			for k in fila.size():
+				fila[k].position = centro + Vector2(-560.0 + 280.0 * k, 0.0)
+				fila[k].rumbo = giro
+				fila[k].torre = giro + 1.0
+				fila[k].reversa = giro > 4.0
+				fila[k].queue_redraw()
+			await _espera(0.25)
+			RenderingServer.render_loop_enabled = i >= 6
+		await _capturar("giro_%d" % roundi(rad_to_deg(giro)))
+		RenderingServer.render_loop_enabled = false
 
 # Cada aliado: qué parte del tiempo va en reversa, cuánto se retrasa y cuántas veces choca.
 func _columna(op: Node) -> void:
@@ -240,10 +258,10 @@ func _interfaz() -> void:
 	await _espera(0.5)
 	await _capturar("eleccion")
 	principal.intro()
-	for i in 14:
+	for i in 9:
 		await _espera(3.6)
-		await _capturar("intro_%d_%d" % [i / 2 + 1, i % 2 + 1])
-		if i < 13:
+		await _capturar("intro_%d" % (i + 1))
+		if i < 8:
 			principal.actual._seguir()
 	datos.empezada = 1
 	datos.avance = 1
@@ -374,6 +392,7 @@ func _process(delta: float) -> void:
 			print("ESCUADRA ", _parte(op))
 			print("ESCUADRA reversa de los aliados: %d%% de lo que andan, seguida %.1f s" % [100 * _reversa[1] / maxi(1, _reversa[0]), _reversa[2]])
 		print("RESULTADO avance=", principal.datos.avance, " chatarra=", principal.datos.chatarra, " x=", int(op.tanque.position.x), " vida=", int(op.tanque.integridad), " dano=", int(op.dano_total), " ", op.resumen().replace("\n", " · "))
+		print("RESULTADO ", op.mision.parte().strip_edges())
 		await _capturar("final")
 		get_tree().quit()
 		return
@@ -387,7 +406,16 @@ func _process(delta: float) -> void:
 		_ensenar(op)
 		return
 	var ahora: String = m.orden
-	if ahora != _antes:
+	# En la misión 2, --pueblo va por las casas a recoger gente en vez de por la autopista.
+	if _hay("--pueblo") and ahora == "LLEGA AL PEAJE":
+		if _vecinos == null:
+			_vecinos = m._gente.lista.map(func(u: Dictionary) -> Vector2: return u.p)
+			_vecinos.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+		while not _vecinos.is_empty() and t.position.distance_to(_vecinos[0]) < 150.0:
+			_vecinos.pop_front()
+		m.destino = _vecinos[0] if not _vecinos.is_empty() else m._p("barrera")
+	# La cuenta atrás cambia cada segundo: es la misma orden.
+	if ahora.get_slice(" ·", 0) != _antes.get_slice(" ·", 0):
 		_antes = ahora
 		print("PASO %s a los %d s" % [ahora, int(op.tiempo)])
 	var dicho: String = op.tablero._radio.text
@@ -397,6 +425,13 @@ func _process(delta: float) -> void:
 	if _hay("--saltar") and op.tablero._oido and op.tablero._resto > 0.35:
 		for i in 2:
 			_dedo(op.tablero._placa.get_global_rect().get_center())
+	if m.get("_gente") != null and _retratos < 6 and op.tiempo > _posa:
+		for u: Dictionary in m._gente.lista:
+			if u.estado in [1, 2, 5] and u.p.distance_to(t.position) < 260.0:
+				_retratos += 1
+				_posa = op.tiempo + 0.8
+				_capturar("gente")
+				break
 	if op.tiempo > _proxima:
 		_proxima = op.tiempo + 12.0
 		var jefe: Dictionary = m.jefe()
@@ -429,7 +464,7 @@ func _process(delta: float) -> void:
 	elif ahora.begins_with("ROMPE"):
 		freno = 400.0
 	elif ahora.begins_with("DISPARA"):
-		fijo = m._p("techo")
+		fijo = m._p("dormidos")
 		freno = 520.0
 	elif ahora.begins_with("AGUANTA") or ahora.begins_with("APUNTA"):
 		freno = 99999.0

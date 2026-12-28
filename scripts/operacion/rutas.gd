@@ -123,6 +123,14 @@ func repartir(vista: Node) -> bool:
 	_nuevo = viejo
 	return true
 
+# Con el cálculo a medias ya sirve si llegó hasta aquí: se usa mientras termina lo demás.
+func adelantar(p: Vector2) -> bool:
+	var c := _celda(p)
+	if c.x < 0 or c.y < 0 or c.x >= columnas or c.y >= filas or _nuevo[c.y * columnas + c.x] == NADA:
+		return false
+	campo = _nuevo.duplicate()
+	return true
+
 func _celda(p: Vector2) -> Vector2i:
 	return Vector2i(((p - origen) / CELDA).floor())
 

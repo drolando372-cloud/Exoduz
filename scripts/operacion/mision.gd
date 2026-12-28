@@ -26,6 +26,14 @@ func empezar(_desde_puesto: bool) -> void:
 func avanzar(_delta: float) -> void:
 	pass
 
+# Cuánto llevas del recorrido, de 0 a 1: la horda crece con eso.
+func trecho() -> float:
+	return clampf(op.tanque.position.x / op.mundo.largo, 0.0, 1.0)
+
+# Lo que se añade al resumen al ganar.
+func parte() -> String:
+	return ""
+
 # El puesto acaba de quedar asegurado.
 func tras_puesto() -> void:
 	pass
@@ -51,27 +59,34 @@ func hasta(cierto: Callable, tope: float = INF) -> void:
 	while queda > 0.0 and not cierto.call():
 		queda -= await op.cuadro
 
+# Llegar a un sitio abre otro tema: lo que quedaba por decir del anterior se olvida.
 func hasta_x(x: float) -> void:
 	await hasta(func() -> bool: return op.tanque.position.x > x)
+	op.tablero.cambiar_tema()
 
 func hasta_cerca(p: Vector2, radio: float) -> void:
 	await hasta(func() -> bool: return op.tanque.position.distance_to(p) < radio)
+	op.tablero.cambiar_tema()
 
 # Lo dice y sigue el juego.
 func dice(mensaje: String, quien: String = "kern") -> void:
-	op.tablero.radio(mensaje, quien)
+	op.tablero.radio(mensaje, quien, true)
 
 # Lo dice y el guion espera a que termine.
 func habla(mensaje: String, quien: String = "kern") -> void:
-	op.tablero.radio(mensaje, quien)
+	op.tablero.cambiar_tema()
+	op.tablero.radio(mensaje, quien, true)
 	await hasta(func() -> bool: return not op.tablero.hablando(), 20.0)
 
 # El tanque se detiene y la cámara va a un lugar mientras se habla de él.
 func mirar(p: Vector2, luz: Color = Color(0.62, 0.66, 0.60, 0.20), radio: float = 520.0, acerca: float = 1.2) -> void:
+	op.tablero.cambiar_tema()
 	op.escena = true
 	op.acerca = acerca
 	op.camara = p
 	op.mandos.soltar()
+	# El mundo es oscuro: lo que se presenta tiene que verse entero.
+	luz.a = minf(luz.a * 2.0, 0.9)
 	op.alumbrado = {"p": p, "c": luz, "r": radio} if luz.a > 0.0 else {}
 	await espera(1.3)
 

@@ -309,7 +309,7 @@ func _senalar(i: int, n: int) -> void:
 func _detalle(niveles: Array, mio: bool, p: Vector2, ancho: float) -> void:
 	if pieza.is_empty():
 		if visto == estrenado:
-			_consejo("Lo levantamos con los restos de la columna. Es rápido, hace la mitad de ruido y ve más lejos, pero no aguanta que lo rodeen. Es suyo.", p, ancho)
+			_consejo("Lo levantamos con los restos de la base. Es rápido, hace la mitad de ruido y ve más lejos, pero no aguanta que lo rodeen. Es suyo.", p, ancho)
 		elif _es_primera():
 			_consejo("Con lo que trajo alcanza para una pieza. Toque una de la columna REFORZADA y se la montan ahora mismo.", p, ancho)
 		elif not mio:
@@ -466,7 +466,7 @@ func _arbol(medida: Vector2) -> void:
 		_poner(_vacio(str((DESPUES[bandera] as Dictionary).get(rama, "")), CLASES[c][1], Vector2(ancho, alto2)), Vector2(x, y2))
 	var consejo := "Cada clase pelea distinto. Toque un vehículo para ver sus piezas."
 	if not Misiones.superada(principal.datos, "mision_1"):
-		consejo = "Al abrir la salida, en la misión 1, su taller levantará un vehículo ligero. Toque cualquiera para conocerlo."
+		consejo = "Al terminar la misión 1, su taller levantará un vehículo ligero. Toque cualquiera para conocerlo."
 	_consejo(consejo, Vector2(x0, medida.y - 88.0), medida.x - x0 - 40.0)
 
 func _vehiculo(v: Dictionary, medida: Vector2) -> Button:

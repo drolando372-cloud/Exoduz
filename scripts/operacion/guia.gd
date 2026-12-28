@@ -14,6 +14,7 @@ var _campo := Rutas.new()
 var _ciego := Ciego.new()
 var _destino := Vector2.INF
 var _calculando := false
+var _adelantado := false
 var _reloj := 0.0
 var _mundo: Node2D
 
@@ -38,6 +39,10 @@ func despejado(a: Vector2, b: Vector2) -> bool:
 func libre(p: Vector2) -> bool:
 	return _campo.libre(p)
 
+# El hueco con ruta más cercano a un punto pegado a un muro.
+func calle(p: Vector2) -> Vector2:
+	return _campo.cercana_con_ruta(p)
+
 func soltar() -> void:
 	_ciego.free()
 
@@ -46,13 +51,22 @@ func abrir(o: Dictionary) -> void:
 	_campo.pintar(_mundo, o, -1)
 	_destino = Vector2.INF
 
+# Y al revés: por aquí ya no se busca paso.
+func cerrar(o: Dictionary) -> void:
+	_campo.pintar(_mundo, o, 1)
+	_destino = Vector2.INF
+
 func avanzar(delta: float, desde: Vector2, meta: Vector2) -> void:
 	if meta.distance_to(_destino) > 90.0 and not _calculando:
 		_destino = meta
 		_calculando = true
+		_adelantado = false
 		_campo.empezar(meta)
 	if _calculando:
 		_calculando = not _campo.repartir(_ciego)
+		# En un mapa enorme no se espera a tenerlo entero.
+		if _calculando and not _adelantado:
+			_adelantado = _campo.adelantar(desde)
 	_reloj -= delta
 	if _reloj <= 0.0:
 		_reloj = 0.22
