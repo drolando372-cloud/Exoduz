@@ -11,13 +11,14 @@ varying float fuerza;
 varying float nucleo;
 
 // Dónde está la cabeza en los cuadros que la mueven: cuánto se corre y cuánto se ladea.
+// En pantalla la hoja sale volteada de arriba abajo: el signo va al revés que en el dibujo.
 vec3 cabeza(float cuadro) {
 	if (cuadro < 15.5) { return vec3(0.0); }
 	if (cuadro < 16.5) { return vec3(-3.2, 1.2, 0.0); }
 	if (cuadro < 17.5) { return vec3(0.0); }
-	if (cuadro < 18.5) { return vec3(2.2, -1.6, -0.28); }
+	if (cuadro < 18.5) { return vec3(2.0, -1.2, -0.30); }
 	if (cuadro < 19.5) { return vec3(0.0); }
-	return vec3(-1.8, -2.4, -0.60);
+	return vec3(-1.8, -1.5, -0.50);
 }
 
 void vertex() {
@@ -30,7 +31,7 @@ void vertex() {
 	float brasa = INSTANCE_CUSTOM.b;
 	float titila = 0.88 + 0.12 * sin(tiempo * 5.0 + INSTANCE_CUSTOM.a * 7.0);
 	float ataque = smoothstep(0.62, 1.0, brasa);
-	fuerza = (COLOR.r * 0.60 * smoothstep(0.02, 0.5, brasa) + COLOR.g * ataque * 0.16 + COLOR.b * ataque * 0.07) * titila;
+	fuerza = (COLOR.r * (0.11 * smoothstep(0.02, 0.5, brasa) + 0.69 * ataque) + COLOR.g * ataque * 0.16 + COLOR.b * ataque * 0.07) * titila;
 	// Las que ya están bajo el casco no brillan a través de él.
 	vec2 aqui = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	for (int i = 0; i < 3; i++) {

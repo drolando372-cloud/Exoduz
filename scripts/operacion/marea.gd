@@ -66,6 +66,12 @@ var toca := PackedFloat32Array()
 # Cuánto le dura el susto a cada una, y de dónde vino.
 var susto := PackedFloat32Array()
 var espanto := Vector2.ZERO
+# Las que acechan en el borde de la luz: cuánto les dura la acometida.
+var acomete := PackedFloat32Array()
+# En El Cerco no hay acecho: allí empujan todas.
+var acechan := true
+# Cuántas acaban de lanzarse desde el borde: si son muchas, se oye.
+var acometidas := 0
 # Tras chocar con algo, cuánto sigue bordeándolo.
 var bordea := PackedFloat32Array()
 var _cuerpo := 0
@@ -103,6 +109,7 @@ func _ready() -> void:
 	toca.resize(MANADAS)
 	susto.resize(MAXIMO)
 	bordea.resize(MAXIMO)
+	acomete.resize(MAXIMO)
 	vaiven.resize(32)
 	for i in 32:
 		vaiven[i] = sin(TAU * i / 32.0)
@@ -202,6 +209,7 @@ func nacer(donde: Vector2, aguante: float, g: int) -> void:
 	espera[cantidad] = 0.0
 	susto[cantidad] = 0.0
 	bordea[cantidad] = 0.0
+	acomete[cantidad] = 0.0
 	visto[cantidad] = 0
 	a_la_vista[cantidad] = 0
 	talla[cantidad] = randf_range(0.85, 1.2)
@@ -220,6 +228,7 @@ func _quitar(i: int) -> void:
 	espera[i] = espera[cantidad]
 	susto[i] = susto[cantidad]
 	bordea[i] = bordea[cantidad]
+	acomete[i] = acomete[cantidad]
 	visto[i] = visto[cantidad]
 	a_la_vista[i] = a_la_vista[cantidad]
 	talla[i] = talla[cantidad]
@@ -357,7 +366,21 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 						var anda := andan[cual].length()
 						var delante := andan[cual] / maxf(anda, 1.0)
 						var huyes := recto.dot(delante) * smoothstep(50.0, 130.0, anda)
-						if huyes > 0.1 and k % 5 < 2:
+						if acechan and k % 5 > 1 and acomete[k] <= 0.0 and huyes < 0.35 and lejos < 640.0:
+							# Dos de cada cinco no se lanzan: dan vueltas en el borde de la luz, con los ojos
+							# puestos en ti, y entran a la vez cuando disparas o les das la espalda.
+							var ronda := 1.0 if g & 1 else -1.0
+							dir = (recto.orthogonal() * ronda + recto * clampf((lejos - 400.0 - float(k % 7) * 14.0) / 90.0, -1.2, 1.2)).normalized()
+							prisa = 0.95
+							var espalda := -recto.dot(miras[cual]) < -0.35
+							if listos[cual] == 0 or espalda and randf() < 0.03:
+								acomete[k] = randf_range(2.2, 3.4)
+								acometidas += 1
+						elif acomete[k] > 0.0 and lejos > 100.0:
+							acomete[k] -= delta * 3.0
+							dir = (hacia + andan[cual] * minf(lejos / rapidez, 1.2) * 0.8).normalized()
+							prisa = 1.45
+						elif huyes > 0.1 and (k % 5 < 2 or acechan and k % 5 > 1):
 							# Si te vas, las más rápidas te adelantan por los lados y se cruzan delante.
 							dir = (hacia + delante * 330.0 + delante.orthogonal() * lado * 190.0).normalized()
 							prisa = 1.55
@@ -373,6 +396,12 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 							if -recto.dot(miras[cual]) > 0.955:
 								dir += fuera * (1.5 if fuera.dot(recto) < 0.0 else -1.5)
 						dir = dir.normalized()
+				elif acechan and k % 5 > 1 and acomete[k] > 0.0 and m == ATACA:
+					# Muerde un momento y vuelve al borde.
+					acomete[k] -= delta * 3.0
+					if acomete[k] <= 0.0:
+						susto[k] = 0.55
+						espanto = objetivo
 				if borde != 0.0:
 					dir = dir.rotated(borde)
 				# Dos empujones por ciclo, uno con cada par de patas.
@@ -450,7 +479,10 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 			memoria[o + 7] = p.y
 			memoria[o + 8] = float(dibujo)
 			memoria[o + 9] = 0.86 + 0.05 * float(k & 7)
-			memoria[o + 10] = brasa[g]
+			# De lejos, apenas una brasa: de dónde vienen no se sabe. Se encienden al saltar.
+			var alcance := 330.0 if acomete[k] > 0.0 else 210.0
+			var salta := clampf((alcance - p.distance_to(objetivo)) / 90.0, 0.0, 1.0)
+			memoria[o + 10] = brasa[g] * (0.6 + 0.4 * salta if m == ATACA or m == RODEA else 0.6)
 			memoria[o + 11] = float(k & 63) * 0.1
 			dibujados += 1
 	_presentes = nuevos

@@ -431,7 +431,7 @@ func _marcar_golpe(c: Dictionary, viene: Vector2, entra: bool, grande: bool) -> 
 func _parpadeo(c: Dictionary) -> float:
 	return 1.0 if _herido(c) <= 0.65 else 0.35 + 0.65 * absf(sin(c.aire * 2.3) * sin(c.aire * 0.9))
 
-# La savia: un hilo en el espinazo al acechar; al cargar llena el cuerpo de la cola a la
+# La savia: un hilo casi apagado en el espinazo al acechar; al cargar llena el cuerpo de la cola a la
 # cabeza, y embiste cuando llega. Se dibuja sobre la niebla.
 func savia(l: Node2D) -> void:
 	var luz := Datos.arte("coloso_luz")
@@ -441,7 +441,7 @@ func savia(l: Node2D) -> void:
 		if lejos > 1250.0 or not op.atmosfera.a_la_vista(c.p):
 			continue
 		var lleno := 0.0
-		var fuerza: float = (0.32 + 0.10 * sin(c.aire)) * c.brillo * _parpadeo(c)
+		var fuerza: float = (0.09 + 0.03 * sin(c.aire)) * c.brillo * _parpadeo(c)
 		if c.fase == "anuncia":
 			lleno = 1.0 - clampf(c.t / AVISO, 0.0, 1.0)
 			fuerza = 0.44
@@ -464,7 +464,7 @@ func ojos(l: Node2D) -> void:
 			continue
 		var d := Vector2.from_angle(c.g)
 		var color: Color = Estilo.VENENO
-		var fuerza: float = (0.6 + 0.15 * sin(c.aire)) * c.brillo * _parpadeo(c)
+		var fuerza: float = (0.15 + 0.04 * sin(c.aire)) * c.brillo * _parpadeo(c)
 		if c.fase == "anuncia":
 			var sube: float = 1.0 - clampf(c.t / AVISO, 0.0, 1.0)
 			fuerza = 0.8 + 0.2 * sin(c.t * 30.0)
