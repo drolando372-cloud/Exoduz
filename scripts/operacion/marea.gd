@@ -58,6 +58,16 @@ var ascuas: MultiMeshInstance2D
 var brasa := PackedFloat32Array()
 # Grieta de la que salió cada manada; -1 si no depende de ninguna.
 var raiz := PackedInt32Array()
+# Si la manada sabe dónde estás. Si no, va a `cree`: el sitio donde le pareció oírte.
+var sabe := PackedByteArray()
+var cree := PackedVector2Array()
+# Mayor que cero si alguna de la manada te acaba de tocar.
+var toca := PackedFloat32Array()
+# Cuánto le dura el susto a cada una, y de dónde vino.
+var susto := PackedFloat32Array()
+var espanto := Vector2.ZERO
+# Tras chocar con algo, cuánto sigue bordeándolo.
+var bordea := PackedFloat32Array()
 var _cuerpo := 0
 var _tope := 500
 var _vuelos: Array[Dictionary] = []
@@ -87,6 +97,12 @@ func _ready() -> void:
 	brasa.resize(MANADAS)
 	raiz.resize(MANADAS)
 	raiz.fill(-1)
+	sabe.resize(MANADAS)
+	sabe.fill(1)
+	cree.resize(MANADAS)
+	toca.resize(MANADAS)
+	susto.resize(MAXIMO)
+	bordea.resize(MAXIMO)
 	vaiven.resize(32)
 	for i in 32:
 		vaiven[i] = sin(TAU * i / 32.0)
@@ -169,6 +185,9 @@ func nueva_manada(como: int, hacia: Vector2, rapidez: float) -> int:
 			inicial[g] = 0
 			centro[g] = hacia
 			raiz[g] = -1
+			sabe[g] = 1
+			cree[g] = hacia
+			toca[g] = 0.0
 			brasa[g] = 0.0
 			return g
 	return -1
@@ -181,6 +200,8 @@ func nacer(donde: Vector2, aguante: float, g: int) -> void:
 	cara[cantidad] = Vector2.from_angle(randf() * TAU)
 	vida[cantidad] = aguante
 	espera[cantidad] = 0.0
+	susto[cantidad] = 0.0
+	bordea[cantidad] = 0.0
 	visto[cantidad] = 0
 	a_la_vista[cantidad] = 0
 	talla[cantidad] = randf_range(0.85, 1.2)
@@ -197,6 +218,8 @@ func _quitar(i: int) -> void:
 	cara[i] = cara[cantidad]
 	vida[i] = vida[cantidad]
 	espera[i] = espera[cantidad]
+	susto[i] = susto[cantidad]
+	bordea[i] = bordea[cantidad]
 	visto[i] = visto[cantidad]
 	a_la_vista[i] = a_la_vista[cantidad]
 	talla[i] = talla[cantidad]
@@ -215,8 +238,14 @@ func activas() -> int:
 func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect2, rutas: RefCounted) -> void:
 	var lugares := PackedVector2Array()
 	var medio := Vector2.ZERO
+	var miras := PackedVector2Array()
+	var andan := PackedVector2Array()
+	var listos := PackedByteArray()
 	for t in vehiculos:
 		lugares.append(t.position)
+		miras.append(t.mira())
+		andan.append(t.impulso)
+		listos.append(1 if t.recarga <= 0.05 else 0)
 		medio += t.position / vehiculos.size()
 	var varios := vehiculos.size()
 	cuadro += 1
@@ -241,6 +270,7 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 	var paso := int(reloj * 14.0)
 	var dibujados := 0
 	for g in MANADAS:
+		toca[g] -= delta
 		var ardor: float = 0.0 if modo[g] == DUERME else (0.55 if modo[g] == VAGA else 1.0)
 		brasa[g] = move_toward(brasa[g], ardor, delta * (2.4 if ardor > brasa[g] else 0.5))
 	var lista: Variant = cantidad if entera else _presentes
@@ -264,13 +294,25 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 		if k % 3 == fase:
 			var hacia := objetivo - p
 			var lejos := hacia.length()
+			if lejos < (105.0 if sabe[g] == 1 else 72.0):
+				toca[g] = 0.6
 			if lejos > 2500.0:
 				# Se pierde en la niebla sin contar como baja.
 				vida[k] = 0.0
 				continue
 			var dir := hacia / maxf(lejos, 0.001)
+			var borde := 0.0
+			if bordea[k] > 0.0:
+				bordea[k] -= delta * 3.0
+				borde = 1.35 if k & 1 else -1.35
 			if m == DUERME:
 				vel[k] = Vector2.ZERO
+			elif susto[k] > 0.0:
+				# La explosión cayó al lado: salen disparadas hacia fuera antes de volver.
+				susto[k] -= delta * 3.0
+				var huye := cara[k].lerp((p - espanto).normalized().rotated(0.5 * vaiven[(k * 7) & 31]), 0.55)
+				cara[k] = huye.normalized() if huye.length_squared() > 0.01 else -dir
+				vel[k] = cara[k] * rapidez * 1.25
 			elif espera[k] > 0.0:
 				espera[k] -= delta * 3.0
 				vel[k] = Vector2.ZERO
@@ -278,28 +320,67 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 				var vuelta := cara[k].lerp(dir, 0.3)
 				cara[k] = vuelta.normalized() if vuelta.length_squared() > 0.01 else dir
 			elif m == VAGA:
-				# Merodean por su zona o van despacio hacia un ruido.
-				var ruta := meta[g] + Vector2(float((k * 37) % 23 - 11) * 17.0, float((k * 53) % 19 - 9) * 17.0) - p
+				# Merodean por su zona o van despacio hacia un ruido. Cada una cambia de sitio a su
+				# hora, así la manada husmea en vez de quedarse plantada.
+				var vez := k + int(reloj * 0.22 + float(k % 11) * 0.31) * 13
+				var ruta := meta[g] + Vector2(float((vez * 37) % 23 - 11) * 17.0, float((vez * 53) % 19 - 9) * 17.0) - p
+				if borde != 0.0:
+					ruta = ruta.rotated(borde)
 				if ruta.length_squared() < 3000.0:
 					vel[k] = Vector2.ZERO
 				else:
 					var giro := cara[k].lerp(ruta.normalized(), 0.14)
 					cara[k] = giro.normalized() if giro.length_squared() > 0.01 else dir
 					vel[k] = cara[k] * rapidez * 0.34 * brio[g]
-			elif m == ATACA and visto[k] == 0 and lejos > 260.0 and lejos < float(vehiculos[cual].v.vision) and -dir.dot(vehiculos[cual].mira()) > 0.93:
+			elif m == ATACA and sabe[g] == 1 and visto[k] == 0 and lejos > 260.0 and lejos < float(vehiculos[cual].v.vision) and -dir.dot(vehiculos[cual].mira()) > 0.93:
 				# La luz las paraliza un instante antes de lanzarse.
 				visto[k] = 1
 				espera[k] = randf_range(0.2, 0.65)
 				vel[k] = Vector2.ZERO
 			else:
-				if lejos > 90.0:
+				var prisa := 1.0
+				if sabe[g] == 0:
+					# Te perdió: va a donde le pareció oírte y se reparte por allí.
+					hacia = cree[g] + Vector2(float((k * 37) % 23 - 11) * 14.0, float((k * 53) % 19 - 9) * 14.0) - p
+					dir = hacia.normalized()
+					# Pasan rozándote sin saber que ese bulto oscuro eres tú.
+					if lejos < 250.0:
+						var aparte := (p - objetivo) / maxf(lejos, 1.0)
+						dir = (dir - aparte * minf(0.0, dir.dot(aparte)) + aparte * (250.0 - lejos) / 170.0).normalized()
+					if hacia.length_squared() < 4000.0:
+						lejos = 0.0
+				elif lejos > 90.0:
+					var recto := dir
 					dir = rutas.rumbo(p, dir, cual)
+					if dir == recto and m == ATACA and lejos < 900.0:
+						var lado := 1.0 if (k * 11) % 23 < 12 else -1.0
+						var anda := andan[cual].length()
+						var delante := andan[cual] / maxf(anda, 1.0)
+						var huyes := recto.dot(delante) * smoothstep(50.0, 130.0, anda)
+						if huyes > 0.1 and k % 5 < 2:
+							# Si te vas, las más rápidas te adelantan por los lados y se cruzan delante.
+							dir = (hacia + delante * 330.0 + delante.orthogonal() * lado * 190.0).normalized()
+							prisa = 1.55
+						else:
+							# Con el camino libre no te persiguen en fila: corren a donde vas a estar...
+							dir = (hacia + andan[cual] * minf(lejos / rapidez, 1.6) * 0.75).normalized()
+							# ...y se abren, unas por cada lado, para cerrarte la vuelta.
+							var abre := float((k * 7) % 5) * 0.45 * (1.0 - maxf(0.0, huyes))
+							dir += dir.orthogonal() * lado * abre * smoothstep(80.0, 260.0, lejos)
+						if listos[cual] == 1 and lejos > 150.0 and k % 3 != 0:
+							# Con el cañón cargado se apartan de su línea; en cuanto disparas, entran.
+							var fuera := miras[cual].orthogonal()
+							if -recto.dot(miras[cual]) > 0.955:
+								dir += fuera * (1.5 if fuera.dot(recto) < 0.0 else -1.5)
+						dir = dir.normalized()
+				if borde != 0.0:
+					dir = dir.rotated(borde)
 				# Dos empujones por ciclo, uno con cada par de patas.
-				var tiron := 0.94 + 0.20 * vaiven[int(andar[k] * 64.0) & 31]
-				if m == RODEA and lejos > 230.0:
+				var tiron := (0.94 + 0.20 * vaiven[int(andar[k] * 64.0) & 31]) * prisa
+				if m == RODEA and lejos > 230.0 and sabe[g] == 1:
 					var ruta := meta[g] - p
 					if ruta.length_squared() > 8100.0:
-						dir = ruta.normalized()
+						dir = ruta.normalized().rotated(borde)
 						tiron *= 1.2
 				elif visto[k] == 1:
 					tiron *= 1.2
@@ -329,7 +410,11 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 		var antes_x := int((p.x - ro.x) / 50.0)
 		var antes_y := int((p.y - ro.y) / 50.0)
 		if int((sigue_en.x - ro.x) / 50.0) != antes_x or int((sigue_en.y - ro.y) / 50.0) != antes_y:
-			sigue_en = rutas.deslizar(p, sigue_en)
+			var pasa: Vector2 = rutas.deslizar(p, sigue_en)
+			if pasa != sigue_en and bordea[k] <= 0.0:
+				# Choca: en vez de empujar la pared, la bordea un momento.
+				bordea[k] = 0.5
+			sigue_en = pasa
 		p = sigue_en
 		pos[k] = p
 		if entera:
@@ -397,7 +482,7 @@ func golpear(a: Vector2, b: Vector2, radio: float, dano: float, limite: int) -> 
 					if dano > 0.0:
 						vida[k] -= dano
 						var suya := grupo[k]
-						if (modo[suya] == DUERME or modo[suya] == VAGA) and not provocadas.has(suya):
+						if (modo[suya] == DUERME or modo[suya] == VAGA or sabe[suya] == 0) and not provocadas.has(suya):
 							provocadas.append(suya)
 						if vida[k] <= 0.0:
 							bajas += 1
@@ -406,6 +491,23 @@ func golpear(a: Vector2, b: Vector2, radio: float, dano: float, limite: int) -> 
 						return Vector2i(golpes, bajas)
 				k = sigue[k]
 	return Vector2i(golpes, bajas)
+
+# Las que se libran de una explosión cercana salen corriendo de ella.
+func espantar(donde: Vector2, dentro: float, fuera: float) -> void:
+	espanto = donde
+	var x0 := clampi(int((donde.x - fuera - origen.x) / CELDA), 0, LADO - 1)
+	var x1 := clampi(int((donde.x + fuera - origen.x) / CELDA), 0, LADO - 1)
+	var y0 := clampi(int((donde.y - fuera - origen.y) / CELDA), 0, LADO - 1)
+	var y1 := clampi(int((donde.y + fuera - origen.y) / CELDA), 0, LADO - 1)
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
+			var k := cabeza[y * LADO + x]
+			while k >= 0:
+				if vida[k] > 0.0 and susto[k] <= 0.0 and k % 4 != 0:
+					var lejos := pos[k].distance_to(donde)
+					if lejos < fuera:
+						susto[k] = lerpf(0.65, 0.2, clampf((lejos - dentro) / maxf(1.0, fuera - dentro), 0.0, 1.0)) * randf_range(0.7, 1.2)
+				k = sigue[k]
 
 # Se giran todas hacia ti, cada una a su tiempo, y después se lanzan.
 func alertar(g: int, minimo: float, maximo: float) -> void:

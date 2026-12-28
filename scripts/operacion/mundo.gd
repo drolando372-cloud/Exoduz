@@ -256,9 +256,9 @@ func _sembrar(azar: RandomNumberGenerator) -> void:
 func luces() -> Array:
 	var lista := []
 	if puesto != Vector2.INF:
-		lista.append([puesto, 900.0, Color(1.0, 0.62, 0.26), 0.46, 1.0, "puesto"])
+		lista.append([puesto, 900.0, Color(1.0, 0.76, 0.48), 0.46, 1.0, "puesto"])
 	for l: Array in datos.luces:
-		lista.append([_v(l), float(l[2]) * 0.86, Color(1.0, 0.62, 0.27), 0.44, 0.75, "farola"])
+		lista.append([_v(l), float(l[2]) * 0.86, Color(1.0, 0.76, 0.48), 0.44, 0.75, "farola"])
 	return lista
 
 func en_asfalto(p: Vector2) -> bool:

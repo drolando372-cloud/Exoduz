@@ -4,6 +4,7 @@
 # --guardado comprueba que las partidas viejas se conviertan bien.
 # --escuadra repite la misión con el BRDM-1 al lado, le da órdenes y cambia de vehículo.
 # --tres, con la anterior, suma la artillería.
+# --columna mide cómo te siguen: sin horda, con vueltas, frenazos y edificios de por medio.
 # --saltar toca dos veces cada diálogo ya oído; pide una partida que ya haya jugado la misión.
 # --vistazo repasa los menús; --mision=nombre juega esa misión de principio a fin.
 extends Node
@@ -19,6 +20,9 @@ var _rodeo := 0.0
 var _antes := ""
 var _dicho := ""
 var _vuelta := 1.0
+# Aliados: cuadros andando, cuadros en reversa y la reversa más larga.
+var _reversa := [0, 0, 0.0]
+var _seguida := {}
 
 func _dato(clave: String, por: String) -> String:
 	for dato in OS.get_cmdline_user_args():
@@ -62,6 +66,10 @@ func _guion() -> void:
 	principal.actual.invulnerable = _hay("--recorrido")
 	if _hay("--escala"):
 		await _medir_escala(principal.actual)
+		get_tree().quit()
+		return
+	if _hay("--columna"):
+		await _columna(principal.actual)
 		get_tree().quit()
 		return
 	if _hay("--obra"):
@@ -117,6 +125,93 @@ func _medir_escala(op: Node) -> void:
 			print("ESCALA %s zoom=%.2f ordenes=%d proceso=%.1f ms" % [sitio[0], op.zoom, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
 			for otro: Node2D in otros:
 				otro.queue_free()
+
+# Cada aliado: qué parte del tiempo va en reversa, cuánto se retrasa y cuántas veces choca.
+func _columna(op: Node) -> void:
+	await _espera(1.0)
+	op.invulnerable = true
+	op.mision.queue_free()
+	op.mision = load("res://scripts/operacion/mision.gd").new()
+	op.mision.op = op
+	op.escena = false
+	op.camara = Vector2.INF
+	op.manadas.sordas = true
+	for nido: Dictionary in op.mundo.nidos:
+		nido.hecho = true
+	for g: Dictionary in op.grietas(0):
+		g["guardia"] = true
+	RenderingServer.render_loop_enabled = false
+	# [lugar, cuánto se detiene al llegar]: ir, volver por donde vino, zigzag y el depósito.
+	var ruta := [[1800, 1800, 0.0], [2700, 1800, 3.0], [1500, 1850, 0.0], [2300, 1650, 0.0], [2300, 1950, 0.0], [3100, 1700, 2.0], [3640, 960, 0.0], [4260, 850, 0.0], [4800, 1150, 3.0], [4260, 850, 0.0], [3640, 960, 0.0], [2600, 1800, 4.0], [3640, 960, 0.0], [4900, 1200, 0.0], [5600, 1800, 2.0]]
+	var cuenta := {}
+	for t: Node2D in op.aliados():
+		cuenta[t] = {"n": 0, "mueve": 0, "atras": 0, "seguido": 0.0, "peor": 0.0, "lejos": 0.0, "tarde": 0, "choques": 0, "golpes": 0, "sale": [], "espera": -1.0, "marcha": 0.0, "con": []}
+	var quieto := true
+	for paso: Array in ruta:
+		var meta := Vector2(paso[0], paso[1])
+		op.mision.destino = meta
+		var queda: float = paso[2]
+		var tope := 40.0
+		while tope > 0.0 and (queda > 0.0 or op.tanque.position.distance_to(meta) > 110.0):
+			var delta: float = await op.cuadro
+			tope -= delta
+			var yo: Node2D = op.tanque
+			var llego := yo.position.distance_to(meta) <= 110.0
+			queda -= delta if llego else 0.0
+			var guia: Array = op.guia.punto(170.0)
+			op.mandos.mover = Vector2.ZERO if llego else ((guia[0] if not guia.is_empty() else meta) - yo.position).normalized()
+			var arranca: bool = quieto and absf(yo.marcha) > 60.0
+			quieto = absf(yo.marcha) < (60.0 if quieto else 20.0)
+			for t: Node2D in cuenta:
+				var c: Dictionary = cuenta[t]
+				var lejos := t.position.distance_to(yo.position)
+				c.n += 1
+				c.lejos += lejos
+				c.tarde += 1 if lejos > (760.0 if t.v.has("curvo") else 520.0) else 0
+				if arranca:
+					c.espera = 0.0
+				if c.espera >= 0.0:
+					c.espera += delta
+					if absf(t.marcha) > 40.0:
+						c.sale.append(snappedf(c.espera, 0.1))
+						c.espera = -1.0
+				if absf(t.marcha) > 25.0:
+					c.mueve += 1
+				c.seguido = c.seguido + delta if t.marcha < -25.0 else 0.0
+				c.atras += 1 if t.marcha < -25.0 else 0
+				c.peor = maxf(c.peor, c.seguido)
+				# Frenar junto a algo firme, o llevárselo por delante, es un choque.
+				if absf(c.marcha) > 70.0 and absf(c.marcha) - absf(t.marcha) > 0.16 * absf(c.marcha):
+					for o: Dictionary in op.mundo.cercanos(t.position, 260.0):
+						if o.solido and op.mundo.toca(o, t.position, t.radio + 6.0):
+							c.choques += 1
+							c.con.append(o.tipo)
+							break
+				if lejos < yo.radio + t.radio + 8.0:
+					c.golpes += 1
+				c.marcha = t.marcha
+		if tope <= 0.0:
+			print("COLUMNA no llegó a ", meta, " desde ", op.tanque.position.round())
+	for t: Node2D in cuenta:
+		var c: Dictionary = cuenta[t]
+		print("COLUMNA %s: reversa %d%% de lo que anda, seguida %.1f s · distancia media %d · lejos %d%% · choques %d %s · pegado a ti %d cuadros · sale tras %s" % [t.v.nombre, 100 * c.atras / maxi(1, c.mueve), c.peor, c.lejos / c.n, 100 * c.tarde / c.n, c.choques, c.con, c.golpes, c.sale])
+	# A oscuras, con una manada tranquila al lado: nadie se mueve ni abre fuego.
+	op.mandos.mover = Vector2.ZERO
+	await _espera(3.0)
+	op.apagar_motor(true)
+	await _espera(2.0)
+	var sitios := {}
+	for t: Node2D in cuenta:
+		sitios[t] = t.position
+		op.mision.soltar(t.position + Vector2(0.0, 300.0), 12, op.marea.DUERME, 30.0)
+	var tiros := 0
+	for i in 96:
+		await op.cuadro
+		for t: Node2D in cuenta:
+			tiros += 1 if t.escolta.dispara else 0
+	for t: Node2D in cuenta:
+		print("COLUMNA apagado, %s: se movió %d · dispara %d cuadros de la escuadra" % [t.v.nombre, sitios[t].distance_to(t.position), tiros])
+	print("COLUMNA fin a los %d s" % int(op.tiempo))
 
 # Una partida vieja tiene que llegar entera a la versión actual, y la actual volver igual del archivo.
 func _partidas() -> void:
@@ -250,7 +345,11 @@ func _dedo(donde: Vector2) -> void:
 		toque.pressed = baja
 		Input.parse_input_event(toque)
 
+# Dos fotos a la vez comparten el dibujo: solo la última en terminar lo apaga.
+var _tomando := 0
+
 func _capturar(nombre: String) -> void:
+	_tomando += 1
 	if _hay("--rapido"):
 		# Solo se dibuja lo que se fotografía; la partida corre igual (pide --fixed-fps).
 		RenderingServer.render_loop_enabled = true
@@ -259,7 +358,8 @@ func _capturar(nombre: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("res://pruebas/%02d_%s.jpg" % [_foto, nombre], 0.85)
 	_foto += 1
-	if _hay("--rapido"):
+	_tomando -= 1
+	if _hay("--rapido") and _tomando == 0:
 		RenderingServer.render_loop_enabled = false
 
 func _process(delta: float) -> void:
@@ -272,10 +372,16 @@ func _process(delta: float) -> void:
 		set_process(false)
 		if op.escuadra.size() > 1:
 			print("ESCUADRA ", _parte(op))
+			print("ESCUADRA reversa de los aliados: %d%% de lo que andan, seguida %.1f s" % [100 * _reversa[1] / maxi(1, _reversa[0]), _reversa[2]])
 		print("RESULTADO avance=", principal.datos.avance, " chatarra=", principal.datos.chatarra, " x=", int(op.tanque.position.x), " vida=", int(op.tanque.integridad), " dano=", int(op.dano_total), " ", op.resumen().replace("\n", " · "))
 		await _capturar("final")
 		get_tree().quit()
 		return
+	for a: Node2D in op.aliados():
+		_reversa[0] += 1 if absf(a.marcha) > 25.0 else 0
+		_reversa[1] += 1 if a.marcha < -25.0 else 0
+		_seguida[a] = _seguida.get(a, 0.0) + delta if a.marcha < -25.0 else 0.0
+		_reversa[2] = maxf(_reversa[2], _seguida[a])
 	var t: Node2D = op.tanque
 	if op.leccion.activa:
 		_ensenar(op)
@@ -302,6 +408,8 @@ func _process(delta: float) -> void:
 	if _t > _limite:
 		print("LIMITE x=", int(t.position.x), " ", op.resumen())
 		get_tree().quit()
+	if ahora.begins_with("APAGA") and not op.motor_parado or ahora.begins_with("ENCIENDE") and op.motor_parado:
+		op._llave()
 	if op.escena:
 		_soltar(op)
 		op.mandos.mover = Vector2.ZERO
@@ -399,10 +507,16 @@ func _ensenar(op: Node) -> void:
 		"mover":
 			op.mandos.mover = Vector2.RIGHT
 		"apuntar":
-			op.mandos.apuntando = true
+			_tirar(op, op.leccion._objetivo() - op.tanque.position)
 		"fuego":
 			op.mandos.tiro = 0.5
 		"artilleria":
-			op._pedir_artilleria(op.meta() - op.tanque.position)
+			if op.artilleria >= op.RECARGA_ARTILLERIA:
+				# Primero una salva mal tirada: la lección no debe darla por buena.
+				op._pedir_artilleria(Vector2(-700.0, 0.0))
+				print("LECCION salva lejos: ", "FALLA" if op.artilleria < op.RECARGA_ARTILLERIA else "bien")
+				op._pedir_artilleria(op.meta() - op.tanque.position)
+		"apagar", "encender":
+			op._llave()
 		_:
 			op.leccion.cerrar()

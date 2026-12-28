@@ -8,6 +8,8 @@ uniform float alcance = 1000.0;
 uniform vec2 lugar;
 uniform float tiempo;
 uniform float pulso = 1.0;
+uniform float corriente = 1.0;
+uniform float cerca = 1000.0;
 uniform sampler2D ruido : repeat_enable, filter_linear;
 varying vec2 local;
 
@@ -31,7 +33,7 @@ void fragment() {
 	vec2 costado = vec2(-frente.y, frente.x);
 	float faros = haz(local - frente * 70.0 - costado * 27.0, normalize(frente + costado * 0.10), 0.68, 0.98, 620.0)
 		+ haz(local - frente * 70.0 + costado * 27.0, normalize(frente - costado * 0.10), 0.68, 0.98, 620.0);
-	float casco = pow(max(0.0, 1.0 - d / 1250.0), 1.5);
-	vec3 color = (vec3(0.90, 0.80, 0.62) * reflector * 1.02 + vec3(0.92, 0.74, 0.48) * faros * (0.45 + 0.55 * come) * 0.62) * pulso + vec3(0.34, 0.37, 0.37) * casco * 0.95;
+	float casco = pow(max(0.0, 1.0 - d / (cerca * 1.25)), 1.5);
+	vec3 color = (vec3(0.92, 0.84, 0.70) * reflector * 1.02 + vec3(0.92, 0.82, 0.64) * faros * (0.45 + 0.55 * come) * 0.62) * pulso * corriente + vec3(0.34, 0.37, 0.37) * casco * 0.95;
 	COLOR = vec4(color * 0.588, COLOR.a);
 }

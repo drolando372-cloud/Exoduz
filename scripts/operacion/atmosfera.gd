@@ -9,6 +9,8 @@ const CELDA := 50.0
 const BORDE := 46.0
 const CERCA := 1000.0
 const FRENTE := 960.0
+# Con el tanque apagado solo queda lo que se adivina por las mirillas.
+const PENUMBRA := 430.0
 const LEJOS := 1.6
 # Ver más lejos no te delata desde más lejos: la horda nota el faro a la distancia de siempre.
 const DELATA := 1.32
@@ -132,7 +134,7 @@ func preparar() -> void:
 		_foco(l[0], l[1], l[2], l[3], l[4], l[5])
 	for o: Dictionary in op.mundo.objetos:
 		if o.tipo == "estacion":
-			_foco(o.p, 620.0, Color(1.0, 0.30, 0.24), 0.26, 0.8, "estacion", o)
+			_foco(o.p, 620.0, Color(1.0, 0.82, 0.62), 0.24, 0.8, "estacion", o)
 		elif o.tipo == "grieta":
 			_foco(o.p, 980.0, Color(0.16, 0.62, 0.03), 0.30, 0.0, "grieta", o)
 			_foco(o.p, 460.0, Color(0.34, 1.0, 0.05), 0.32, 0.35, "grieta", o)
@@ -153,7 +155,13 @@ func mirar_por(t: Node2D) -> void:
 	revelar(t.position, 900.0)
 
 func _alcance(t: Node2D) -> float:
-	return float(t.v.vision) * LEJOS
+	return lerpf(PENUMBRA, float(t.v.vision) * LEJOS, t.corriente)
+
+func _cerca(t: Node2D) -> float:
+	return lerpf(PENUMBRA, CERCA, t.corriente)
+
+func _frente(t: Node2D) -> float:
+	return FRENTE * t.corriente
 
 func _foco(p: Vector2, r: float, color: Color, fuerza: float, ve: float, clave: String, objeto: Dictionary = {}) -> void:
 	focos.append({"p": p, "r": r, "c": color, "e": fuerza, "base": fuerza, "ve": ve, "ve0": ve, "clave": clave, "o": objeto, "malla": {}, "hecha": false})
@@ -167,6 +175,14 @@ func medir() -> void:
 	luz.size = Vector2i((ventana * Calidad.v("luz")).max(Vector2(64, 64)))
 	vision.size = Vector2i((ventana * 0.22).max(Vector2(64, 64)))
 	_tinta.set_shader_parameter("agua", Calidad.v("agua"))
+
+func medir_por_partes() -> void:
+	var medida := Vector2i((Vector2(get_tree().root.size) * Calidad.mundo()).max(Vector2(64, 64)))
+	escena.size = medida
+	for i in 6:
+		await get_tree().process_frame
+	mezcla.size = medida
+	velo.size = Vector2(medida)
 
 # Un ajuste cambió en la pausa: tamaños nuevos y sombras otra vez.
 func reajustar() -> void:
@@ -222,7 +238,7 @@ func ve(p: Vector2) -> bool:
 		var h: Vector2 = p - t.position
 		var d := h.length()
 		if d <= t.libre[posmod(roundi(h.angle() / PASO), RAYOS)]:
-			if d < CERCA * 0.82 or (d < _alcance(t) * 0.88 and h.dot(t.mira()) > d * 0.86) or (d < FRENTE and h.dot(t.frente()) > d * 0.76):
+			if d < _cerca(t) * 0.82 or (d < _alcance(t) * 0.88 and h.dot(t.mira()) > d * 0.86) or (d < _frente(t) and h.dot(t.frente()) > d * 0.76):
 				return true
 	for f in focos:
 		if f.ve > 0.0 and f.e > 0.0 and p.distance_squared_to(f.p) < f.r * f.r * 0.45:
@@ -277,6 +293,8 @@ func _circulo(donde: Vector2, radio: float, hacer: Callable) -> void:
 func _recordar(t: Node2D, fila_par: int) -> void:
 	var desde := t.position
 	var alcance := _alcance(t)
+	var cerca := _cerca(t)
+	var frontal := _frente(t)
 	var mira: Vector2 = t.mira()
 	var frente: Vector2 = t.frente()
 	var libre: PackedFloat32Array = t.libre
@@ -293,7 +311,7 @@ func _recordar(t: Node2D, fila_par: int) -> void:
 				continue
 			var h := esquina + Vector2(x, y) * CELDA
 			var d := h.length()
-			if d > CERCA * 0.86 and (d > alcance * 0.9 or h.dot(mira) < d * 0.87) and (d > FRENTE or h.dot(frente) < d * 0.76):
+			if d > cerca * 0.86 and (d > alcance * 0.9 or h.dot(mira) < d * 0.87) and (d > frontal or h.dot(frente) < d * 0.76):
 				continue
 			if d < libre[posmod(roundi(h.angle() / PASO), RAYOS)] + 40.0:
 				bytes[o] = mini(255, bytes[o] + 110)
@@ -456,6 +474,7 @@ func _abrir_ojos(m: Dictionary, k: float) -> void:
 	m.faros.visible = not t.caido
 	if t.caido:
 		return
+	t.corriente = lerpf(t.corriente, 0.0 if op.motor_parado else 1.0, k * 0.5)
 	var libre: PackedFloat32Array = t.libre
 	var muro: PackedFloat32Array = m.muro
 	var puntos: PackedVector2Array = m.puntos
@@ -472,6 +491,8 @@ func _abrir_ojos(m: Dictionary, k: float) -> void:
 		tinte.set_shader_parameter("rumbo", t.mira())
 		tinte.set_shader_parameter("frente", t.frente())
 		tinte.set_shader_parameter("alcance", _alcance(t))
+		tinte.set_shader_parameter("corriente", t.corriente)
+		tinte.set_shader_parameter("cerca", _cerca(t))
 		nodo.queue_redraw()
 	var haz: ShaderMaterial = m.faros.material
 	haz.set_shader_parameter("lugar", t.position)
