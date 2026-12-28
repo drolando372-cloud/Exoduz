@@ -59,7 +59,7 @@ func _guion() -> void:
 	await hasta(caidos(uno), 25.0)
 	await espera(0.8)
 	if op.muertes.rastrero > 0:
-		await leccion("bajas", "LO QUE HAS DERRIBADO\nCada criatura aparece aquí la primera vez que la matas")
+		await leccion("bajas", "LO QUE HAS DERRIBADO\nCada criatura que derribes se suma a su contador")
 	dice("Vienen más. Usted apunte; la ametralladora hace el resto.")
 	orden = "AGUANTA"
 	await espera(1.6)
@@ -116,10 +116,12 @@ func _guion() -> void:
 	await hasta_x(5250.0)
 	var dormidos := soltar(techo, 46, op.marea.DUERME, 150.0)
 	await hasta(func() -> bool: return op.tanque.position.distance_to(techo) < 720.0 or op.tanque.position.x > techo.x + 700.0)
-	await mirar(techo)
-	await habla("Ahí tiene un grupo entero. Duermen amontonados bajo el techo.")
-	await habla("Para esto es el cañón. Un buen disparo y no se levanta ninguno.")
-	await volver()
+	# Si ya los despertaste, no tiene sentido decir que duermen.
+	if op.marea.vivos[dormidos] > 0 and op.marea.modo[dormidos] == op.marea.DUERME:
+		await mirar(techo)
+		await habla("Ahí tiene un grupo entero. Duermen amontonados bajo el techo.")
+		await habla("Para esto es el cañón. Un buen disparo y no se levanta ninguno.")
+		await volver()
 	op.permite.canon = true
 	op.apuntar_a(techo)
 	orden = "DISPARA A LOS DORMIDOS"

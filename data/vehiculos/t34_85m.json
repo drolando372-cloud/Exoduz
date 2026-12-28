@@ -43,5 +43,8 @@
  "tarjeta": "tarjeta_t34",
  "sello": "t34",
  "plano": "plano_t34",
- "rama": "Medio"
+ "rama": "Medio",
+ "faros": [[387, 161], [387, 351]],
+ "pilotos": [[15, 157], [15, 355]],
+ "orugas": [128, 383]
 }
