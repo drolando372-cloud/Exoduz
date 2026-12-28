@@ -12,6 +12,8 @@ func empezar(_desde_puesto: bool) -> void:
 	op.permite.artilleria = false
 	op.permite.motor = false
 	op.manadas.sordas = true
+	# Hasta el primer combate solo se adivinan: siluetas que cruzan al fondo.
+	goteo = 3
 	# Su guardia no sale hasta que Nora termina de explicar la SALVA.
 	_grieta = op.especiales.filter(func(o: Dictionary) -> bool: return o.tipo == "grieta")[0]
 	_grieta["guardia"] = true
@@ -46,12 +48,15 @@ func _guion() -> void:
 	destino = _p("farol")
 
 	# El primer Rastrero.
+	goteo = 0
 	var donde := _p("farol")
+	# Más lejos se perdería en la niebla antes de que llegaras.
+	await hasta(func() -> bool: return op.tanque.position.distance_to(donde) < 1900.0)
 	var uno := soltar(donde, 1, op.marea.VAGA, 0.0)
 	op.marea.meta[uno] = donde
 	op.marea.brio[uno] = 0.0
 	await hasta_cerca(donde, 760.0)
-	await mirar(donde, Color(0.60, 0.62, 0.58, 0.10), 300.0, 2.4)
+	await mirar(donde, Color(0.60, 0.62, 0.58, 0.20), 300.0, 2.4)
 	await habla("Hay un soldado ahí.", "mori")
 	await habla("Eso no es un soldado.", "acosta")
 	await volver()
@@ -71,14 +76,17 @@ func _guion() -> void:
 	var otros := soltar(op.tanque.position + Vector2(-330.0, -640.0), 7, op.marea.ATACA)
 	await hasta(func() -> bool: return op.marea.vivos[varios] + op.marea.vivos[otros] <= 0, 25.0)
 	orden = "ENTRA EN LA BASE"
+	goteo = 5
 	destino = _p("silencio")
 
 	# La horda cruza la base: aquí se aprende el motor.
 	await hasta_cerca(destino, 260.0)
+	goteo = 0
 	op.mandos.soltar()
-	var norte := _p("ronda")
-	var ronda := soltar(norte + Vector2(0.0, 1300.0), 60, op.marea.VAGA, 190.0)
-	op.marea.meta[ronda] = norte + Vector2(0.0, 1300.0)
+	# Cruza por la calle de delante, de derecha a izquierda.
+	var cruce := _p("ronda")
+	var ronda := soltar(cruce + Vector2(1150.0, 0.0), 60, op.marea.VAGA, 130.0)
+	op.marea.meta[ronda] = cruce + Vector2(800.0, 0.0)
 	op.marea.brio[ronda] = 0.5
 	op.sonido("chasquidos", 2.0)
 	await habla("Apaga el motor. Apágalo ya. Van hacia el ruido.", "mori")
@@ -86,12 +94,12 @@ func _guion() -> void:
 	orden = "APAGA EL MOTOR"
 	await leccion("apagar", "TOCA MOTOR PARA APAGAR EL TANQUE\nSe apagan el motor y las luces: no te oyen, pero ves poco.\nNo puedes avanzar; sí girar la torreta y disparar.")
 	await hasta(func() -> bool: return op.motor_parado)
-	await mirar(op.marea.centro[ronda], Color(0.34, 0.50, 0.26, 0.40), 620.0)
+	# La manada pasa por delante del tanque, y la cámara va con ella: los dos siempre a la vista.
+	await mirar((op.tanque.position + cruce) * 0.5, Color(0.44, 0.52, 0.40, 0.40), 900.0, 1.0)
 	op.marea.alertar(ronda, 0.4, 1.4)
-	await espera(1.6)
-	op.marea.meta[ronda] = norte + Vector2(200.0, -1300.0)
-	op.marea.brio[ronda] = 1.7
-	await espera(2.6)
+	op.marea.meta[ronda] = cruce + Vector2(-1500.0, 0.0)
+	op.marea.brio[ronda] = 4.0
+	await hasta(func() -> bool: return op.marea.vivos[ronda] <= 0 or op.marea.centro[ronda].x < cruce.x - 250.0, 9.0)
 	await habla("No nos vieron.", "wilk")
 	await habla("No tienen con qué.", "mori")
 	await volver()
@@ -99,6 +107,7 @@ func _guion() -> void:
 	await leccion("encender", "TOCA OTRA VEZ PARA ENCENDERLO\nLa palanca no lo arranca: solo este botón.")
 	await hasta(func() -> bool: return not op.motor_parado and op._arranca <= 0.0)
 	op.marea.olvidar(ronda)
+	goteo = 5
 
 	# El búnker: la puerta se abre a empujones, y dentro está lo que falta para el cañón.
 	orden = "LLEGA AL BÚNKER"

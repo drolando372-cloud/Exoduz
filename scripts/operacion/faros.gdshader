@@ -46,6 +46,6 @@ void fragment() {
 	vec2 costado = vec2(-frente.y, frente.x);
 	float faros = lampara(local - faro[0], normalize(frente - costado * 0.10)) + lampara(local - faro[1], normalize(frente + costado * 0.10));
 	float casco = pow(max(0.0, 1.0 - d / (cerca * 1.25)), 1.5);
-	vec3 color = (vec3(0.92, 0.84, 0.70) * reflector * 1.02 + vec3(0.92, 0.82, 0.64) * faros * (0.45 + 0.55 * come) * 0.62 + tras * (rescoldo(local - piloto[0]) + rescoldo(local - piloto[1])) * 0.22) * pulso * corriente + vec3(0.34, 0.37, 0.37) * casco * mix(1.15, 0.88, corriente);
+	vec3 color = (vec3(0.90, 0.89, 0.83) * reflector * 1.02 + vec3(0.90, 0.88, 0.80) * faros * (0.45 + 0.55 * come) * 0.62 + tras * (rescoldo(local - piloto[0]) + rescoldo(local - piloto[1])) * 0.22) * pulso * corriente + vec3(0.34, 0.37, 0.37) * casco * mix(1.15, 0.88, corriente);
 	COLOR = vec4(color * 0.588, COLOR.a);
 }

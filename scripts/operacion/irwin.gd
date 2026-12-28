@@ -144,6 +144,7 @@ func _ciudad() -> void:
 	for o: Dictionary in op.mundo.objetos:
 		if o.tipo == "bloque_roto" and o.vivo:
 			op._derribar(o)
+	goteo = 9
 	orden = "LLEGA A LAS ANTENAS"
 	destino = _p("antenas")
 	await hasta_cerca(destino, 900.0)

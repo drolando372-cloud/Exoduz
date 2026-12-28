@@ -26,7 +26,9 @@ const ZOOM_LEJOS := 0.42
 const ZOOM_ESCENA := 0.75
 const LATON := Color(0.80, 0.62, 0.30)
 const MIRA_MINIMA := 170.0
-const LUZ_FUEGO := Color(1.0, 0.60, 0.30, 0.85)
+# Casi blancas: tiñen el haz de los faros en cada disparo, y más rojas lo volvían rojo.
+const LUZ_FUEGO := Color(1.0, 0.82, 0.58, 0.85)
+const LUZ_BOCA := Color(1.0, 0.90, 0.72)
 const RECARGA_ARTILLERIA := 38.0
 const FUEGO := Color(1.0, 0.6, 0.25, 0.9)
 # Un vehículo caído vuelve a andar si te quedas a su lado estos segundos.
@@ -99,7 +101,7 @@ var ojos: Array[Dictionary] = []
 var ondas: Array[Dictionary] = []
 # Lo que recorre por segundo la onda de una grieta.
 const ONDA := 1100.0
-var estallido: Node2D
+var estallido: Node
 var impactos: MultiMeshInstance2D
 var _charcos: Node2D
 
@@ -188,9 +190,7 @@ func _ready() -> void:
 	estallido = Estallido.new()
 	estallido.op = self
 	restos = _particulas(lienzo, false, 0.6)
-	lienzo.add_child(estallido.piso)
-	lienzo.move_child(estallido.piso, mundo.get_index() + 1)
-	atmosfera.luz.add_child(estallido.lumbre)
+	add_child(estallido)
 	lienzo.move_child(restos, marea.cuerpos.get_index())
 	colosos = Colosos.new()
 	colosos.op = self
@@ -226,7 +226,7 @@ func _ready() -> void:
 	_charcos = Node2D.new()
 	_charcos.draw.connect(impactos.charcos.bind(_charcos))
 	lienzo.add_child(_charcos)
-	lienzo.move_child(_charcos, estallido.piso.get_index())
+	lienzo.move_child(_charcos, mundo.get_index() + 1)
 	humo = _particulas(lienzo, false, 1.0)
 	fuego = _particulas(lienzo, true, 1.0)
 	# El mismo fuego también se dibuja en la imagen de luz: por eso alumbra.
@@ -373,7 +373,6 @@ func _capas() -> void:
 	var mirada: ViewportTexture = atmosfera.vision.get_texture()
 	(marea.ascuas.material as ShaderMaterial).set_shader_parameter("vision", mirada)
 	capa_avisos.add_child(marea.ascuas)
-	capa_avisos.add_child(estallido)
 	var savia := Node2D.new()
 	var lumbre := ShaderMaterial.new()
 	lumbre.shader = load("res://scripts/operacion/savia.gdshader")
@@ -1146,7 +1145,7 @@ func _ametrallar(t: Node2D, delta: float) -> void:
 	colosos.golpear(desde, hasta, 4.0, float(v.mg_dano), 1, desde)
 	fuego.trazo(desde.lerp(hasta, 0.15), hasta, 11.0, 0.07, Color(1.0, 0.8, 0.45, 0.95))
 	fuego.soltar(desde, Vector2.ZERO, 20.0, 0.0, 0.05, FUEGO)
-	atmosfera.destello(desde + d * 30.0, 330.0, Color(LUZ_FUEGO, 0.42), 0.06, 0.0)
+	atmosfera.destello(desde + d * 30.0, 330.0, Color(LUZ_BOCA, 0.42), 0.06, 0.0)
 	if randf() < Calidad.efectos():
 		restos.soltar(desde - d * 26.0, (d.orthogonal() * randf_range(0.7, 1.3) - d * 0.4) * randf_range(170.0, 330.0), 4.6, 0.0, 22.0, LATON, restos.CASQUILLO)
 	if randf() < 0.4 * Calidad.efectos():
@@ -1182,7 +1181,7 @@ func _canon(t: Node2D) -> void:
 	t.ruido = minf(100.0, t.ruido + 15.0)
 	sonar(t.position, 60.0)
 	sonido(v.sonido, (3.0 if float(v.recarga) > 0.6 else -5.0) + _apagado(t), float(v.get("sonido_tono", 1.0)))
-	atmosfera.destello(boca + d * 60.0, 1050.0, Color(LUZ_FUEGO, 0.70), 0.20, 0.9)
+	atmosfera.destello(boca + d * 60.0, 1050.0, Color(LUZ_BOCA, 0.70), 0.20, 0.9)
 	atmosfera.apartar(boca + d * 80.0, 230.0)
 	fuego.soltar(boca + d * 20.0, Vector2.ZERO, 30.0, 420.0, 0.14, Color(1.0, 0.75, 0.5, 0.14), fuego.ONDA)
 	for i in tantas(9):
@@ -1290,10 +1289,26 @@ func romper(o: Dictionary) -> void:
 			_recoger(25)
 			sonido("golpe", 2.0, 0.8)
 			sacudida = maxf(sacudida, 8.0)
+		"fi_camion_cisterna":
+			explotar(o.p, 340.0, 320.0, false)
+			incendiar(o.p, 105.0, 26.0)
+			ruido = 100.0
 		"contenedor":
 			_recoger(35)
 			incendiar(o.p, 55.0, 9.0)
 			sonido("golpe", 2.0, 0.6)
+		_:
+			if mundo.es(o, "planta"):
+				# Cuanto más grande, más cae y más se oye.
+				var mide: float = Vector2(o.t).length()
+				sonido("golpe", lerpf(-5.0, 3.0, minf(1.0, mide / 400.0)), lerpf(1.1, 0.6, minf(1.0, mide / 400.0)))
+				sacudida = maxf(sacudida, mide * 0.022)
+				ruido = minf(100.0, ruido + mide * 0.03)
+				_desplomar(o.p, int(mide * 0.06))
+				if mide > 150.0:
+					impactos.desplomar(o.p, mide * 0.4)
+				if mundo.es(o, "tapa"):
+					_recoger(8)
 
 # Cascotes y polvo de algo que se viene abajo.
 func _desplomar(donde: Vector2, cuantos: int) -> void:
@@ -1352,9 +1367,9 @@ func _ambientar(delta: float) -> void:
 		densa = 1.40
 	elif mision.cerco:
 		densa = 0.85
-	if camara != Vector2.INF and acerca > 1.7:
-		# De cerca la bruma se aparta para que se vea a quién te presentan.
-		densa = 0.30
+	if camara != Vector2.INF:
+		# La bruma se aparta para que se vea a quién te presentan.
+		densa = 0.30 if acerca > 1.7 else 0.45
 		espesor = move_toward(espesor, densa, delta * 0.8)
 	espesor = move_toward(espesor, densa, delta * 0.16)
 	chasquido -= delta
@@ -1455,7 +1470,19 @@ func incendiar(donde: Vector2, radio: float, dura: float) -> void:
 		incendios.pop_front()
 	incendios.append({"p": donde, "r": radio, "t": dura, "dura": dura, "quema": 0.0})
 
+# Restos que llevan horas ardiendo: poca llama y una columna de humo. No hacen daño.
+func _humear(delta: float) -> void:
+	for f in mundo.fuegos:
+		var p := Vector2(f.x, f.y)
+		if not vista.grow(160.0).has_point(p):
+			continue
+		for n in tantas(delta * 13.0):
+			fuego.soltar(p + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * f.z * 0.6, Vector2(randf_range(-14, 14), -randf_range(16, 54)), f.z * randf_range(0.30, 0.50), -f.z * 0.22, randf_range(0.4, 0.9), Color(1.0, randf_range(0.42, 0.62), 0.16, 0.34), [fuego.HUMO, fuego.LLAMA].pick_random())
+		for n in tantas(delta * 3.5):
+			humo.soltar(p, Vector2(randf_range(10, 50), -80), f.z * 0.4, f.z * 0.5, randf_range(1.8, 3.4), Color(0.10, 0.095, 0.09, 0.40))
+
 func _arder(delta: float) -> void:
+	_humear(delta)
 	_charcos.queue_redraw()
 	for i in range(incendios.size() - 1, -1, -1):
 		var f := incendios[i]
@@ -1470,7 +1497,7 @@ func _arder(delta: float) -> void:
 		if f.quema <= 0.0:
 			f.quema = randf_range(0.10, 0.16)
 			# El parpadeo sale de encadenar destellos cortos de distinta fuerza.
-			atmosfera.destello(f.p + Vector2.from_angle(randf() * TAU) * r * 0.15, 300.0 + r * 5.0, Color(1.0, 0.52, 0.22, randf_range(0.34, 0.52) * fuerza), 0.26, 0.8)
+			atmosfera.destello(f.p + Vector2.from_angle(randf() * TAU) * r * 0.15, 300.0 + r * 5.0, Color(1.0, 0.72, 0.42, randf_range(0.30, 0.46) * fuerza), 0.26, 0.8)
 			marea.golpear(f.p, f.p, r * 0.9, 6.0, 24)
 		if not vista.grow(200.0).has_point(f.p):
 			continue

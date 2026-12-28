@@ -32,7 +32,7 @@ func _ready() -> void:
 	malla.mesh = forma
 	malla.instance_count = capacidad
 	malla.visible_instance_count = 0
-	malla.custom_aabb = AABB(Vector3(-4000, -4000, -10), Vector3(40000, 16000, 20))
+	malla.custom_aabb = AABB(Vector3(-8000, -8000, -10), Vector3(96000, 80000, 20))
 	multimesh = malla
 	_malla = malla.get_rid()
 

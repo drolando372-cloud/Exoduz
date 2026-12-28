@@ -46,6 +46,8 @@ var _lienzo: Node2D
 var _manchas: Node2D
 var _redonda: Texture2D
 var _reloj := 0.0
+# Cuándo se vio por última vez a una criatura.
+var visto := 0.0
 var _turno := 0
 
 func _ready() -> void:
@@ -331,9 +333,11 @@ func _anotar() -> void:
 		# Las que esperan escondidas no salen en el mapa.
 		if marea.modo[marea.grupo[k]] != marea.EMBOSCA and ve(p):
 			contacto(p, 90)
+			visto = op.tiempo
 	for c: Dictionary in op.colosos.lista:
 		if ve(c.p):
 			contacto(c.p, 255)
+			visto = op.tiempo
 
 func contacto(p: Vector2, fuerza: int) -> void:
 	var c := (p - zona.position) / CELDA
@@ -422,6 +426,8 @@ func _alumbrar(delta: float) -> void:
 				var puesto: float = op.energia_puesto()
 				f.e = f.base * puesto
 				f.ve = puesto
+			"fuego":
+				f.e = f.base * (0.82 + 0.10 * sin(t * 9.0 + f.p.x) + 0.08 * sin(t * 23.0 + f.p.y))
 			_:
 				# Algún reflector falla de vez en cuando.
 				var falla := 0.30 if f.clave == "farola" and sin(t * 1.7 + f.p.x) > 0.88 and fmod(t * 13.0, 1.0) > 0.5 else 1.0
@@ -464,10 +470,12 @@ func avanzar(delta: float) -> void:
 	_manchas.queue_redraw()
 	_tinta.set_shader_parameter("tiempo", op.tiempo)
 	_tinta.set_shader_parameter("bocas", op.manadas.bancos(delta))
+	_tinta.set_shader_parameter("pulsos", op.estallido.pulsos)
+	_tinta.set_shader_parameter("tragos", op.estallido.tragos)
 	_tinta.set_shader_parameter("vehiculos", op.lugares)
 	_tinta.set_shader_parameter("espesor", op.espesor)
 	_tinta.set_shader_parameter("brillo", 1.22 if op.principal.datos.luz == 1 else 1.0)
-	_tinta.set_shader_parameter("ambiente", Vector3(0.34, 0.375, 0.385) if op.principal.datos.luz == 1 else Vector3(0.105, 0.122, 0.130))
+	_tinta.set_shader_parameter("ambiente", Vector3(0.34, 0.375, 0.385) if op.principal.datos.luz == 1 else Vector3(0.130, 0.148, 0.156))
 
 func _abrir_ojos(m: Dictionary, k: float) -> void:
 	var t: Node2D = m.t

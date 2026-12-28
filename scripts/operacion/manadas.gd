@@ -55,7 +55,7 @@ func bancos(delta: float) -> PackedVector4Array:
 	var cerca: Array[Dictionary] = []
 	for f in _fuentes:
 		var viva: bool = late(f.o) if f.k < 1.0 else f.o.vivo
-		f.f = move_toward(f.f, (1.0 if f.k == 1.0 else 0.88) if viva else 0.0, delta * 0.35)
+		f.f = move_toward(f.f, (1.0 if f.k == 1.0 else 0.88) if viva else 0.0, delta * (0.35 if viva or f.k < 1.0 else 2.0))
 		if f.f > 0.0 and absf(f.p.x - ojo.x) < 2000.0 + f.r:
 			cerca.append(f)
 	cerca.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return ojo.distance_squared_to(a.p) < ojo.distance_squared_to(b.p))
@@ -121,6 +121,7 @@ func _encolar(boca: Vector2, cuantas: int, retraso: float, flanco: float, coloso
 
 func avanzar(delta: float) -> void:
 	_despertar()
+	_gotear()
 	if not sordas:
 		_sentir(delta)
 	_emitir(delta)
@@ -149,9 +150,53 @@ func _continuo(delta: float, cada: float, cuantas: int, tope: int) -> void:
 func prisa() -> float:
 	return 1.0 + maxf(0.0, op.bulla() - 25.0) / 30.0
 
-# Cuantos más vehículos, más horda: 60 % por cada uno que se suma.
+# Cuantos más vehículos, más horda: 60 % por cada uno que se suma. Y crece la mitad de lo que
+# mejoras el tuyo, hasta un cuarto más.
 func fuerza() -> float:
-	return 1.0 + 0.6 * (op.escuadra.size() - 1)
+	var sobra := (Piezas.poder(Guardado.piezas(op.principal.datos, op.tanque.v.id)) - 100) / 100.0
+	return (1.0 + 0.6 * (op.escuadra.size() - 1)) * (1.0 + minf(0.25, sobra * 0.5))
+
+# --- Nunca más de veinte segundos sin ver una ---
+
+# Tras cuántos segundos sin nadie a la vista sale un grupo, ya de camino hacia ti.
+const SIN_VER := 9.0
+var _gota := 0.0
+
+func _gotear() -> void:
+	var cuantas: int = op.mision.goteo
+	if cuantas <= 0 or op.escena or op.leccion.activa or op.mision.cerco:
+		# Después de una escena se empieza a contar de nuevo.
+		_gota = op.tiempo
+		return
+	if op.tiempo - maxf(op.atmosfera.visto, _gota) < SIN_VER or op.marea.cantidad > 1300:
+		return
+	var donde := _al_paso()
+	if donde == Vector2.INF:
+		return
+	# Si el primero no llega a verse, el siguiente sale pronto.
+	_gota = op.tiempo - SIN_VER + 5.0
+	var tanque: Vector2 = op.tanque.position
+	var n := maxi(3, int(cuantas * randf_range(0.7, 1.3) * fuerza()))
+	var g: int = op.marea.nueva_manada(op.marea.VAGA if sordas else op.marea.ATACA, tanque, 1.35)
+	if g < 0:
+		return
+	if sordas:
+		# Todavía no te atacan: cruzan por delante y se pierden.
+		var linea := (donde - tanque).normalized()
+		op.marea.meta[g] = tanque + linea.rotated(1.1 if randf() < 0.5 else -1.1) * 620.0
+	for k in n:
+		op.marea.nacer(donde + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * 90.0, VIDA, g)
+
+# Un sitio libre, fuera de la vista, por donde vas a pasar.
+func _al_paso() -> Vector2:
+	var tanque: Vector2 = op.tanque.position
+	var guia: Array = op.guia.punto(900.0)
+	var va: Vector2 = ((guia[0] as Vector2) - tanque).normalized() if not guia.is_empty() else op.tanque.frente()
+	for i in 24:
+		var p: Vector2 = tanque + va.rotated(randf_range(-0.9, 0.9) * (1.0 + i * 0.09)) * randf_range(900.0, 1300.0)
+		if op.mundo.rutas.libre(p) and not op.mundo.rutas.encerrado(p) and not op.atmosfera.ve(p):
+			return p
+	return Vector2.INF
 
 func _llevar_ritmo(delta: float) -> void:
 	reloj -= delta * (prisa() if ritmo == Ritmo.CALMA else 1.0)
@@ -417,12 +462,14 @@ func _despertar() -> void:
 		if not nido.hecho and lejos < 1900.0:
 			nido.hecho = true
 			var madre: Dictionary = nido.madre
-			if not madre.is_empty() and not late(madre):
+			# Cerrar una grieta limpia su contorno, no medio mapa.
+			var sellada: bool = not madre.is_empty() and not late(madre)
+			if sellada and nido.p.distance_to(madre.p) < 2400.0:
 				continue
 			var g: int = op.marea.nueva_manada(op.marea.DUERME if nido.duerme else op.marea.VAGA, nido.p, 1.0)
 			if g < 0:
 				continue
-			op.marea.raiz[g] = int(madre.get("clave", -1))
+			op.marea.raiz[g] = -1 if sellada else int(madre.get("clave", -1))
 			_casa[g] = {"p": nido.p, "t": randf_range(1.0, 6.0)}
 			for k in int(nido.n * fuerza()):
 				op.marea.nacer(nido.p + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * 190.0, VIDA, g)
