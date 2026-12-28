@@ -139,9 +139,9 @@ func _reventar(o: Dictionary) -> void:
 	soltar_onda(p, tope, r)
 	op.marea.golpear(p, p, r, 400.0, 4000)
 	op.explosion = Vector3(p.x, p.y, r * 1.1)
-	# Fogonazo casi blanco, luego un resplandor verde que tarda en irse.
-	op.atmosfera.destello(p, 2300.0 if jefe else 1700.0, Color(0.86, 1.0, 0.66, 1.0), 0.22)
-	op.atmosfera.destello(p, 2000.0 if jefe else 1400.0, Color(VERDE, 0.95), 2.2 if jefe else 1.5, 0.9)
+	# Apenas un parpadeo: el peso lo pone la tierra, no la luz.
+	op.atmosfera.destello(p, 2300.0 if jefe else 1700.0, Color(0.86, 1.0, 0.66, 0.22), 0.22)
+	op.atmosfera.destello(p, 2000.0 if jefe else 1400.0, Color(VERDE, 0.26), 2.2 if jefe else 1.5, 0.9)
 	op.atmosfera.apartar(p, r * 1.8)
 	op.sacudida = maxf(op.sacudida, 34.0 if jefe else 24.0)
 	op.zoom *= 0.90 if jefe else 0.94
@@ -149,7 +149,7 @@ func _reventar(o: Dictionary) -> void:
 	op.sonido("explosion", 5.0, 0.42 if jefe else 0.55)
 	op.sonido("rugido", 3.0, 0.42 if jefe else 0.5)
 	op.sonido("desgarro", 2.0, 0.55)
-	_llamarada(p, r * 0.62, 1.0)
+	_terrones(p, r)
 	for i in op.tantas(34 if jefe else 22):
 		var a := Vector2.from_angle(randf() * TAU)
 		op.restos.soltar(p + a * r * 0.25, a * r * randf_range(1.0, 3.4), randf_range(6.0, 20.0), 0.0, randf_range(6.0, 26.0), [Color(0.17, 0.17, 0.16), Color(0.24, 0.20, 0.17), Color(0.12, 0.20, 0.05)].pick_random(), op.restos.TERRON)
@@ -162,6 +162,15 @@ func _reventar(o: Dictionary) -> void:
 	if jefe:
 		for i in 5:
 			_luego.append({"p": p + Vector2.from_angle(TAU * i / 5.0 + randf()) * r * randf_range(0.35, 0.7), "r": 190.0, "t": 0.16 + i * 0.13})
+
+# Sin llamas: la boca escupe tierra, piedras y humo negro.
+func _terrones(p: Vector2, r: float) -> void:
+	for i in op.tantas(46):
+		var a := Vector2.from_angle(randf() * TAU)
+		op.restos.soltar(p + a * r * randf_range(0.05, 0.30), a * r * randf_range(0.8, 4.2), randf_range(5.0, 17.0), 0.0, randf_range(9.0, 30.0), [Color(0.13, 0.12, 0.10), Color(0.20, 0.17, 0.13), Color(0.09, 0.11, 0.05)].pick_random(), op.restos.TERRON)
+	for i in op.tantas(16):
+		var a := Vector2.from_angle(randf() * TAU)
+		op.humo.soltar(p + a * r * randf_range(0.0, 0.35), a * r * randf_range(0.15, 0.7), r * 0.26, r * 0.34, randf_range(1.6, 3.6), Color(0.075, 0.075, 0.06, 0.78))
 
 # Fogonazo a ras de suelo: núcleo claro, lenguas que se abren y chispas. El resto lo pinta la onda.
 func _llamarada(p: Vector2, r: float, fuerza: float) -> void:

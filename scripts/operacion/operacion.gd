@@ -147,6 +147,7 @@ var peor_en := 0.0
 # Qué estaba pasando en ese cuadro, para saber de dónde viene el tirón.
 var peor_por := ""
 var ajustando := 0
+var _grito := 0.0
 var _reloj_cuadro := 0
 var logica := 0.0
 var luces_ms := 0.0
@@ -617,8 +618,14 @@ func _process(delta: float) -> void:
 	mundo.rutas.avanzar(en_pie, atmosfera)
 	if not colosos.lista.is_empty():
 		mundo.rutas_anchas.avanzar(en_pie, atmosfera)
+	marea.acechan = not mision.cerco
 	marea.avanzar(delta, en_pie, 172.0, vista, mundo.rutas)
 	logica += (Time.get_ticks_usec() - antes) / 1000.0
+	_grito -= delta
+	if marea.acometidas > 24 and _grito <= 0.0:
+		_grito = 7.0
+		sonido("aullido", -7.0, randf_range(1.15, 1.35))
+	marea.acometidas = int(marea.acometidas * 0.8)
 	_polvareda()
 	pico_marea = maxi(pico_marea, marea.cantidad)
 	for t in en_pie:
@@ -1468,7 +1475,7 @@ func _dibujar_avisos() -> void:
 		avisos.draw_line(o.p - Vector2(9, 0), o.p + Vector2(9, 0), Color(Estilo.SODIO, 0.6), 3.0 * trazo)
 		avisos.draw_line(o.p - Vector2(0, 9), o.p + Vector2(0, 9), Color(Estilo.SODIO, 0.6), 3.0 * trazo)
 	for o in ojos:
-		var alfa := minf(1.0, o.t * 2.6) * (0.75 + 0.25 * sin(o.t * 30.0 + o.p.x))
+		var alfa := 0.30 * minf(1.0, o.t * 2.6) * (0.75 + 0.25 * sin(o.t * 30.0 + o.p.x))
 		for lado: float in [-1.0, 1.0]:
 			Trazo.disco(avisos, o.p + o.d * lado, 7.0 * trazo, Color(Estilo.VENENO, 0.30 * alfa))
 			Trazo.disco(avisos, o.p + o.d * lado, 2.3 * trazo, Color(0.86, 1.0, 0.62, alfa))

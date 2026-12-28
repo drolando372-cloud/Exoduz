@@ -47,5 +47,8 @@
  "escala": 0.335,
  "motor_tono": 0.84,
  "ruido": 1.25,
- "sonido_tono": 0.85
+ "sonido_tono": 0.85,
+ "faros": [[434, 183], [434, 331]],
+ "pilotos": [[48, 164], [48, 349]],
+ "orugas": [136, 377]
 }

@@ -1,5 +1,6 @@
 # Piloto automático para comprobar el juego sin manos: godot -- --prueba
 # --escala fotografía lugares fijos para comparar cámara y tamaños; con --claro, sin oscuridad.
+# --luces fotografía los cinco vehículos en varios giros, para ver dónde caen sus lámparas.
 # --rapido solo dibuja las capturas: una misión entera en un par de minutos.
 # --guardado comprueba que las partidas viejas se conviertan bien.
 # --pueblo va por el pueblo a la ida de la misión 2.
@@ -68,9 +69,13 @@ func _guion() -> void:
 		var lleva := ["brdm1", "t34_85m"] if datos.vehiculo == "brdm1" else ["brdm1"]
 		for id: String in lleva + (["m7", "m4a3e8"] if _hay("--tres") else []):
 			Guardado.agregar(datos, id)
-	datos.tutorial = 0 if _hay("--escala") else 1
+	datos.tutorial = 0 if _hay("--escala") or _hay("--luces") else 1
 	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto"))
 	principal.actual.invulnerable = _hay("--recorrido")
+	if _hay("--luces"):
+		await _luces(principal.actual)
+		get_tree().quit()
+		return
 	if _hay("--escala"):
 		await _medir_escala(principal.actual)
 		get_tree().quit()
@@ -134,6 +139,35 @@ func _medir_escala(op: Node) -> void:
 			print("ESCALA %s zoom=%.2f ordenes=%d proceso=%.1f ms" % [sitio[0], op.zoom, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
 			for otro: Node2D in otros:
 				otro.queue_free()
+
+func _luces(op: Node) -> void:
+	op.invulnerable = true
+	op.mision.set_process(false)
+	op.manadas.sordas = true
+	var centro := Vector2(9000.0, 1800.0)
+	var fila: Array[Node2D] = [op.tanque]
+	for datos in Datos.vehiculos().slice(1):
+		var otro: Node2D = op.Tanque.new()
+		otro.preparar(datos)
+		op.tanque.get_parent().add_child(otro)
+		op.atmosfera.mirar_por(otro)
+		fila.append(otro)
+	RenderingServer.render_loop_enabled = false
+	for giro: float in [0.0, 0.8, 2.4, 4.2]:
+		for i in 8:
+			op.escena = false
+			op.camara = centro + Vector2(0.0, 120.0)
+			op.zoom = 1.0
+			for k in fila.size():
+				fila[k].position = centro + Vector2(-560.0 + 280.0 * k, 0.0)
+				fila[k].rumbo = giro
+				fila[k].torre = giro + 1.0
+				fila[k].reversa = giro > 4.0
+				fila[k].queue_redraw()
+			await _espera(0.25)
+			RenderingServer.render_loop_enabled = i >= 6
+		await _capturar("giro_%d" % roundi(rad_to_deg(giro)))
+		RenderingServer.render_loop_enabled = false
 
 # Cada aliado: qué parte del tiempo va en reversa, cuánto se retrasa y cuántas veces choca.
 func _columna(op: Node) -> void:

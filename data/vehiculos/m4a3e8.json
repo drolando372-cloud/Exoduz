@@ -43,5 +43,8 @@
  "tarjeta": "tarjeta_m4",
  "sello": "m4",
  "plano": "plano_m4",
- "rama": "Medio"
+ "rama": "Medio",
+ "faros": [[427, 186], [427, 324]],
+ "pilotos": [[58, 167], [58, 340]],
+ "orugas": [142, 369]
 }
