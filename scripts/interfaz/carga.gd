@@ -3,10 +3,10 @@
 extends CanvasLayer
 
 signal lista
-const COMUNES := ["arcen", "asfalto", "tierra", "patio", "baranda_rota", "barrera_rota", "bloque_roto", "coloso_hoja", "coloso_luz", "rastrero_hoja", "copa_0", "copa_1", "copa_2", "copa_3", "crater", "derrumbe", "disco", "grieta", "grieta_brillo", "grieta_sellada", "grieta_chica", "isla", "isla_rota", "lluvia", "luz", "muro_recto", "panel_senal", "particulas", "pilar_redondo", "rodada", "ruido", "t_mando", "tocon", "zarpazo", "zanja", "escombro",
+const COMUNES := ["arcen", "asfalto", "tierra", "patio", "baranda_rota", "barrera_rota", "bloque_roto", "coloso_hoja", "coloso_luz", "rastrero_hoja", "copa_0", "copa_1", "copa_2", "copa_3", "crater", "derrumbe", "disco", "grieta", "grieta_brillo", "grieta_sellada", "grieta_chica", "isla", "isla_rota", "lluvia", "luz", "muro_recto", "panel_senal", "particulas", "pilar_redondo", "rodada", "ruido", "t_mando", "tocon", "zarpazo", "zanja", "escombro", "estallidos", "impactos", "heridas", "charco_fuego", "b_placa_fuego", "b_placa_salva", "b_placa_motor", "b_placa_orden", "b_fuego", "b_salva", "b_motor", "b_encender", "mapa_papel",
 	"raiz_0", "raiz_1", "raiz_2", "raiz_3", "raiz_4", "raiz_5", "maleza_0", "maleza_1", "maleza_2", "maleza_3", "maleza_4", "maleza_5", "maleza_7", "contenedor_0", "contenedor_1", "contenedor_2", "contenedor_3",
 	"i_rastrero", "i_coloso", "i_chatarra", "i_aleacion", "retrato_kern", "retrato_control", "retrato_vega", "retrato_nora", "retrato_wilk", "retrato_acosta", "retrato_mori", "clavo", "estacion", "t34_casco", "t34_torreta", "m4_casco", "m4_torreta"]
-const EFECTOS := ["criatura", "ascua", "savia", "particula", "oculto", "mapa", "herida", "faros", "mirada", "atmosfera", "suelo", "sombra", "onda"]
+const EFECTOS := ["criatura", "ascua", "savia", "particula", "lamina", "oculto", "mapa", "herida", "faros", "mirada", "atmosfera", "suelo", "sombra", "onda"]
 # Mientras alguien los guarde, no se vuelven a preparar.
 static var _efectos := {}
 var principal: Node
@@ -62,8 +62,8 @@ func _ready() -> void:
 	var suma: String = Misiones.ficha(principal.mision).get("suma", "")
 	for id in salen + ([suma] as Array[String] if suma != "" else [] as Array[String]):
 		var elegido := Datos.vehiculo(id)
-		for clave: String in ["casco", "torreta", "plano"]:
-			nombres[str(elegido[clave])] = true
+		for clave: String in ["casco", "torreta", "plano", "oruga"]:
+			nombres[str(elegido.get(clave, ""))] = true
 	for nombre: String in nombres:
 		if nombre != "" and ResourceLoader.exists("res://arte/%s.png" % nombre):
 			_faltan.append(nombre)

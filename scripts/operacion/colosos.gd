@@ -419,14 +419,27 @@ func _marcar_golpe(c: Dictionary, viene: Vector2, entra: bool, grande: bool) -> 
 	var p: Vector2 = c.p + viene * RADIO * 0.8
 	if entra:
 		for i in op.tantas(14 if grande else 2):
-			op.restos.soltar(p, viene.rotated(randf_range(-0.8, 0.8)) * randf_range(160.0, 520.0), randf_range(4.0, 10.0), 0.0, randf_range(6.0, 20.0), SAVIA, op.restos.TERRON)
+			op.restos.soltar(p, viene.rotated(randf_range(-0.8, 0.8)) * randf_range(160.0, 520.0), randf_range(4.0, 10.0), 0.0, randf_range(6.0, 20.0), Color(0.06, 0.075, 0.05), op.restos.TERRON)
 		if grande:
+			_abrir_herida(c, viene)
+			op.impactos.salpicar(p, viene, 62.0)
 			op.humo.soltar(p, viene * 90.0, 26.0, 60.0, 0.7, Color(0.20, 0.34, 0.08, 0.5))
 		return
 	for i in op.tantas(9 if grande else 0.8):
 		op.fuego.soltar(p, viene.rotated(randf_range(-1.1, 1.1)) * randf_range(180.0, 620.0), randf_range(2.5, 4.5), 0.0, randf_range(0.15, 0.4), Color(1.0, 0.82, 0.5), op.fuego.CHISPA)
 	if grande:
 		op.sonido("golpe", 2.0, 1.7)
+
+# La herida se queda en la carne, por el lado que miraba al disparo. Las últimas son peores.
+func _abrir_herida(c: Dictionary, viene: Vector2) -> void:
+	if not c.has("heridas"):
+		c["heridas"] = []
+	var lado := viene.rotated(-c.g)
+	var p := Vector2(lado.x * randf_range(20.0, 52.0), lado.y * randf_range(12.0, 30.0))
+	var cual := 3 if _herido(c) > 0.7 else randi() % 3
+	c.heridas.append([p, randf() * TAU, cual, randf_range(44.0, 58.0)])
+	if c.heridas.size() > 5:
+		c.heridas.pop_front()
 
 # Al borde de la muerte la luz le falla.
 func _parpadeo(c: Dictionary) -> float:
@@ -501,4 +514,7 @@ func _draw() -> void:
 		# Se ennegrece con cada herida.
 		tinte = tinte.darkened(0.42 * _herido(c))
 		draw_texture_rect_region(_tex, Rect2(-lado * 0.5, lado), trozo, tinte)
+		for h: Array in c.get("heridas", []):
+			draw_set_transform(c.p + h[0].rotated(c.g), c.g + h[1], Vector2.ONE)
+			draw_texture_rect_region(Datos.arte("heridas"), Rect2(-h[3] * 0.5, -h[3] * 0.5, h[3], h[3]), Rect2(h[2] * 192.0, 0.0, 192.0, 192.0), Color(0.82, 0.78, 0.76).darkened(0.2 * _herido(c)))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -8,6 +8,7 @@ const Tanque := preload("res://scripts/operacion/tanque.gd")
 const Colosos := preload("res://scripts/operacion/colosos.gd")
 const Estallido := preload("res://scripts/operacion/estallido.gd")
 const Particulas := preload("res://scripts/operacion/particulas.gd")
+const Impactos := preload("res://scripts/operacion/impactos.gd")
 const Atmosfera := preload("res://scripts/operacion/atmosfera.gd")
 const Rendimiento := preload("res://scripts/nucleo/rendimiento.gd")
 const Manadas := preload("res://scripts/operacion/manadas.gd")
@@ -99,6 +100,8 @@ var ondas: Array[Dictionary] = []
 # Lo que recorre por segundo la onda de una grieta.
 const ONDA := 1100.0
 var estallido: Node2D
+var impactos: MultiMeshInstance2D
+var _charcos: Node2D
 
 # Avanza el guion: solo suena mientras el juego corre, así las pausas no lo adelantan.
 signal cuadro(delta: float)
@@ -216,6 +219,14 @@ func _ready() -> void:
 	mundo.techos = Node2D.new()
 	mundo.techos.draw.connect(mundo.dibujar_techos)
 	lienzo.add_child(mundo.techos)
+	impactos = Impactos.new()
+	impactos.op = self
+	impactos.capacidad = 160
+	lienzo.add_child(impactos)
+	_charcos = Node2D.new()
+	_charcos.draw.connect(impactos.charcos.bind(_charcos))
+	lienzo.add_child(_charcos)
+	lienzo.move_child(_charcos, estallido.piso.get_index())
 	humo = _particulas(lienzo, false, 1.0)
 	fuego = _particulas(lienzo, true, 1.0)
 	# El mismo fuego también se dibuja en la imagen de luz: por eso alumbra.
@@ -605,7 +616,7 @@ func _process(delta: float) -> void:
 		envio_ms += RenderingServer.viewport_get_measured_render_time_cpu(marco.get_viewport_rid())
 	delta = minf(delta, 0.05)
 	tiempo += delta
-	for grupo: Node in [humo, fuego, restos]:
+	for grupo: Node in [humo, fuego, restos, impactos]:
 		grupo.reloj(tiempo)
 	_apuntar(delta)
 	_arrancar(delta)
@@ -1028,7 +1039,7 @@ func cayo_coloso(donde: Vector2, manada: int) -> void:
 	_recoger(20)
 	sonido("rugido", 0.0, 0.7)
 	sacudida = maxf(sacudida, 10.0)
-	mundo.marcar("crater", donde, 170.0)
+	impactos.manchar(donde, 250.0, 4)
 	for i in 10:
 		humo.soltar(donde, Vector2.from_angle(randf() * TAU) * 180.0, 24.0, 60.0, 0.9, Color(0.04, 0.05, 0.03, 0.72))
 
@@ -1176,6 +1187,7 @@ func _canon(t: Node2D) -> void:
 	for i in tantas(9):
 		fuego.soltar(boca, d.rotated(randf_range(-0.35, 0.35)) * randf_range(400.0, 1100.0), randf_range(3.0, 5.0), 0.0, randf_range(0.15, 0.4), Color(1.0, 0.78, 0.45), fuego.CHISPA)
 	restos.soltar(t.anillo() - d * 34.0, (-d + d.orthogonal() * randf_range(-0.5, 0.5)) * 240.0, 11.0, 0.0, 40.0, LATON, restos.CASQUILLO)
+	impactos.fogonazo(boca, d.angle(), 26.0 + fuerza * 1.3)
 	for i in 7:
 		fuego.soltar(boca + d * i * 9.0, d * 120.0, 34.0 - i * 3.0, 60.0, 0.12, FUEGO)
 		humo.soltar(boca + d * i * 8.0, d * randf_range(60.0, 260.0) + d.orthogonal() * randf_range(-50.0, 50.0), 16.0, 70.0, 0.9, Color(0.55, 0.54, 0.5, 0.35))
@@ -1188,21 +1200,19 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 		colosos.golpear(donde, donde, radio * 0.55, dano, penetracion, desde)
 		# Suena donde cae: sirve para llamarles la atención lejos de ti.
 		sonar(donde, 30.0 if desde != Vector2.INF else 60.0)
-	mundo.marcar("crater", donde, radio * 0.95)
+	impactos.estallar(donde, radio, desde)
 	atmosfera.destello(donde, minf(radio * 5.2, 1200.0), LUZ_FUEGO, 0.42)
+	# La bola de fuego sigue alumbrando un momento después del fogonazo.
+	atmosfera.destello(donde, radio * 2.6, Color(LUZ_FUEGO, 0.55), 0.95, 0.5)
 	atmosfera.apartar(donde, radio * 1.9)
 	var cerca := clampf(1.0 - donde.distance_to(tanque.position) / 1400.0, 0.1, 1.0)
 	sacudida = maxf(sacudida, radio * 0.09 * cerca)
 	sonido("explosion", lerpf(-14.0, 0.0, cerca), 150.0 / maxf(radio, 60.0) * 0.5 + 0.5)
 	fuego.soltar(donde, Vector2.ZERO, radio * 0.95, radio * 1.2, 0.10, Color(1.0, 0.66, 0.34, 0.6), fuego.BRILLO)
 	fuego.soltar(donde, Vector2.ZERO, radio * 0.6, radio * 6.5, 0.20, Color(1.0, 0.72, 0.48, 0.10), fuego.ONDA)
-	for i in 8:
+	for i in tantas(4):
 		var a := Vector2.from_angle(randf() * TAU)
-		var calor := randf()
-		fuego.soltar(donde + a * radio * randf_range(0.1, 0.4), a * radio * randf_range(1.0, 2.6), radio * randf_range(0.24, 0.42), radio * 0.7, randf_range(0.16, 0.46), Color(1.0, lerpf(0.30, 0.66, calor), lerpf(0.05, 0.22, calor), 0.5))
-	for i in tantas(12):
-		var a := Vector2.from_angle(randf() * TAU)
-		humo.soltar(donde + a * radio * 0.35, a * radio * randf_range(0.7, 1.6), radio * 0.34, radio * 0.42, randf_range(1.0, 2.8), Color(0.16, 0.15, 0.14, 0.62))
+		humo.soltar(donde + a * radio * 0.35, a * radio * randf_range(0.7, 1.6), radio * 0.34, radio * 0.42, randf_range(1.0, 2.8), Color(0.16, 0.15, 0.14, 0.45))
 	for i in tantas(16):
 		var a := Vector2.from_angle(randf() * TAU)
 		fuego.soltar(donde, a * radio * randf_range(3.0, 8.0), randf_range(3.0, 6.0), 0.0, randf_range(0.2, 0.6), Color(1.0, 0.76, 0.42), fuego.CHISPA)
@@ -1266,11 +1276,13 @@ func romper(o: Dictionary) -> void:
 			sacudida = maxf(sacudida, 9.0)
 			sonido("golpe", 3.0, 0.55)
 			_desplomar(o.p, 26)
+			impactos.desplomar(o.p, 150.0)
 		"auto", "auto_quemado", "sacos", "copa_0", "copa_1", "copa_2", "copa_3", "camion", "barrera", "baranda", "valla", "carpa", "t_carpa", "t_generador", "t_cajas", "t_camas":
 			sonido("golpe", -1.0, 0.85)
 			sacudida = maxf(sacudida, 5.0)
 			ruido = minf(100.0, ruido + 8.0)
 			_desplomar(o.p, 9)
+			impactos.desplomar(o.p, 80.0)
 		"ambulancia":
 			_recoger(25)
 			sonido("golpe", 2.0, 0.8)
@@ -1441,10 +1453,12 @@ func incendiar(donde: Vector2, radio: float, dura: float) -> void:
 	incendios.append({"p": donde, "r": radio, "t": dura, "dura": dura, "quema": 0.0})
 
 func _arder(delta: float) -> void:
+	_charcos.queue_redraw()
 	for i in range(incendios.size() - 1, -1, -1):
 		var f := incendios[i]
 		f.t -= delta
 		if f.t <= 0.0:
+			impactos.consumido(f)
 			incendios.remove_at(i)
 			continue
 		var fuerza: float = clampf(f.t / (f.dura * 0.4), 0.25, 1.0)

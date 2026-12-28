@@ -44,7 +44,8 @@
  "sello": "m4",
  "plano": "plano_m4",
  "rama": "Medio",
- "faros": [[427, 186], [427, 324]],
+ "faros": [[430, 172], [423, 323]],
  "pilotos": [[58, 167], [58, 340]],
- "orugas": [142, 369]
+ "oruga": "m4_oruga",
+ "orugas": [146, 366]
 }

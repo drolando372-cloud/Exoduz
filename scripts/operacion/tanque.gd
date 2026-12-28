@@ -25,6 +25,8 @@ var cinta := 0
 var recarga_mg := 0.0
 var _casco: Texture2D
 var _torreta: Texture2D
+# Tira de eslabones que corre por debajo del casco; las ruedas no llevan.
+var _oruga: Texture2D
 # Piezas mejoradas que se ven montadas: cañón, escape, placas y foco.
 var faros := true
 # De 0, todo apagado, a 1. Sin motor no hay corriente: se apagan faros y reflector.
@@ -65,6 +67,8 @@ func preparar(datos: Dictionary) -> void:
 	integridad = maxima
 	cinta = int(v.mg_cinta)
 	_casco = Datos.arte(v.casco)
+	_oruga = Datos.arte(v.oruga) if v.has("oruga") else null
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	var medio := _casco.get_size() * 0.5
 	lamparas.clear()
 	pilotos.clear()
@@ -183,6 +187,20 @@ func _pieza(textura: Texture2D, donde: Vector2, giro: float, pivote: Vector2, es
 	draw_set_transform(donde, giro, Vector2.ONE * escala)
 	draw_texture(textura, -textura.get_size() * 0.5 - pivote, color)
 
+# Los eslabones corren con la marcha y con el giro; el casco tapa casi todo y asoma el canto.
+func _orugas() -> void:
+	if _oruga == null:
+		return
+	draw_set_transform(Vector2.ZERO, rumbo, Vector2.ONE)
+	var largo := 494.0 * LARGO
+	var ancho := 56.0 * LARGO
+	var k := _oruga.get_height() / ancho
+	for borde in _bordes:
+		var lado := signf(borde)
+		var corrida := rodado - lado * giro_oruga * 3.0
+		var fuera := borde + lado * 11.0 * LARGO
+		draw_texture_rect_region(_oruga, Rect2(-largo * 0.5, minf(fuera, fuera - lado * ancho), largo, ancho), Rect2(fposmod(-corrida * k, _oruga.get_width()), 0.0, largo * k, _oruga.get_height()), Color(0.72, 0.70, 0.68))
+
 func _draw() -> void:
 	var sombra := Color(0, 0, 0, 0.5)
 	var eje := (Vector2(v.anillo[0], v.anillo[1]) * LARGO).rotated(rumbo)
@@ -190,15 +208,8 @@ func _draw() -> void:
 	var retroceso := -mira() * culatazo * float(v.retroceso) * 0.55
 	var mece := frente() * cabeceo * 5.0
 	_pieza(_casco, Vector2(5, 7) - mece * 0.7, rumbo, Vector2.ZERO, LARGO, sombra)
+	_orugas()
 	_pieza(_casco, retroceso * 0.25 + mece * 0.4, rumbo, Vector2.ZERO, LARGO, Color.WHITE)
-	# Eslabones que corren con la marcha y con el giro de cada oruga.
-	draw_set_transform(Vector2.ZERO, rumbo, Vector2.ONE)
-	for borde in _bordes:
-		var lado := signf(borde)
-		var corrida := fposmod(rodado - lado * giro_oruga * 3.0, 9.0)
-		for i in 16:
-			var x := -72.0 + i * 9.0 + corrida
-			draw_line(Vector2(x, borde - lado * 2.5), Vector2(x, borde + lado * 1.5), Color(0.05, 0.05, 0.05, 0.9), 4.0)
 	draw_set_transform(retroceso * 0.25 + mece * 0.4, rumbo, Vector2.ONE)
 	if _montadas[1] != null:
 		var humo: Texture2D = _montadas[1]

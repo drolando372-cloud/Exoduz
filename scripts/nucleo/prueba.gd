@@ -7,6 +7,7 @@
 # --escuadra repite la misión con el BRDM-1 al lado, le da órdenes y cambia de vehículo.
 # --tres, con la anterior, suma la artillería.
 # --columna mide cómo te siguen: sin horda, con vueltas, frenazos y edificios de por medio.
+# --efectos revienta cosas sobre cada suelo y hiere a un Coloso, foto a foto.
 # --saltar toca dos veces cada diálogo ya oído; pide una partida que ya haya jugado la misión.
 # --vistazo repasa los menús; --mision=nombre juega esa misión de principio a fin.
 extends Node
@@ -80,6 +81,10 @@ func _guion() -> void:
 		await _medir_escala(principal.actual)
 		get_tree().quit()
 		return
+	if _hay("--efectos"):
+		await _efectos(principal.actual)
+		get_tree().quit()
+		return
 	if _hay("--columna"):
 		await _columna(principal.actual)
 		get_tree().quit()
@@ -114,6 +119,40 @@ func _medir_escala(op: Node) -> void:
 		await _espera(0.5)
 		await _capturar(sitio[0])
 		print("ESCALA %s zoom=%.2f ordenes=%d proceso=%.1f ms" % [sitio[0], op.zoom, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
+
+# La misma explosión sobre tierra, asfalto y hormigón, un incendio, disparos y un Coloso herido.
+func _efectos(op: Node) -> void:
+	await _espera(1.0)
+	op.invulnerable = true
+	op.mision.set_process(false)
+	op.manadas.sordas = true
+	var centro := Vector2(9000, 1860)
+	if _hay("--claro"):
+		op.alumbrado = {"p": centro, "r": 2600.0, "c": Color(0.95, 0.97, 1.0, 0.75)}
+	_llevar(op, centro, 0.0)
+	RenderingServer.render_loop_enabled = false
+	await _espera(4.0)
+	RenderingServer.render_loop_enabled = true
+	op.camara = Vector2.INF
+	op.escena = false
+	var antes := Time.get_ticks_usec()
+	for i in 6:
+		op.explotar(centro + Vector2([300.0, 320.0, 420.0, 360.0, 760.0, 700.0][i], [-520.0, -170.0, 200.0, 420.0, -60.0, 480.0][i]), 155.0 if i % 2 == 0 else 175.0, 0.0, true, {}, centro)
+	print("EFECTOS seis explosiones: %d us" % (Time.get_ticks_usec() - antes))
+	for i in 6:
+		await _capturar("estalla_%d" % i)
+		await _espera([0.08, 0.10, 0.20, 0.40, 3.5, 0.1][i])
+	op.incendiar(centro + Vector2(300, 60), 105.0, 5.0)
+	op.colosos.nacer(centro + Vector2(330, -170), 900.0)
+	await _espera(1.0)
+	for i in 4:
+		var c: Vector2 = op.colosos.lista[0].p
+		op.colosos.golpear(c, c, 80.0, 150.0, 3, centro + Vector2(0.0, -200.0 + i * 130.0))
+	op.impactos.fogonazo(op.tanque.boca(), op.tanque.torre, 48.0)
+	await _espera(0.05)
+	await _capturar("arde")
+	await _espera(5.0)
+	await _capturar("quemado")
 
 func _luces(op: Node) -> void:
 	op.invulnerable = true
