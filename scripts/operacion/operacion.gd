@@ -1065,7 +1065,9 @@ func _ametrallar(t: Node2D, delta: float) -> void:
 	t.ametralla = 1.0 / float(v.mg_cadencia)
 	var d: Vector2 = t.mira()
 	var desde: Vector2 = t.anillo() + d * 44.0 + d.orthogonal() * 7.0
-	# Con el motor apagado calla hasta que los tiene encima: si no, te delataría.
+	# Con el motor apagado calla mientras no sepan dónde estás: si no, te delataría.
+	if motor_parado and not manadas.te_tienen():
+		return
 	var alcance := minf(float(v.mg_alcance), 260.0) if motor_parado else float(v.mg_alcance)
 	var blanco: Vector2 = marea.cercana(desde + d * alcance * 0.35, alcance * 0.35)
 	if blanco == Vector2.INF or absf(d.angle_to(blanco - desde)) > (0.42 if desde.distance_to(blanco) > 150.0 else 0.95) or not atmosfera.ve(blanco):
@@ -1131,6 +1133,7 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 	explosion = Vector3(donde.x, donde.y, radio + 10.0)
 	marea.golpear(donde, donde, radio, dano, 4000)
 	if dano > 0.0:
+		marea.espantar(donde, radio, radio * 1.9)
 		colosos.golpear(donde, donde, radio * 0.55, dano, penetracion, desde)
 		# Suena donde cae: sirve para llamarles la atención lejos de ti.
 		sonar(donde, 30.0 if desde != Vector2.INF else 60.0)

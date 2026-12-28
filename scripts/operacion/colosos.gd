@@ -65,14 +65,15 @@ func _sentir(c: Dictionary, delta: float) -> void:
 	var visto: Node2D = null
 	for t: Node2D in op.en_pie:
 		var lejos: float = t.position.distance_to(c.p)
-		if (lejos < 420.0 and op.atmosfera.sin_muros(c.p, t) or lejos < 900.0 and op.atmosfera.alumbra(c.p, t) == 2) and (visto == null or t == cerca):
+		# Apagado y sin luces, tiene que tenerte casi encima.
+		if (lejos < (190.0 if op.motor_parado else 420.0) and op.atmosfera.sin_muros(c.p, t) or lejos < 900.0 and not op.motor_parado and op.atmosfera.alumbra(c.p, t) == 2) and (visto == null or t == cerca):
 			visto = t
 	if visto != null:
 		_cerebro.saber(c, visto.position, 1.0)
 	else:
 		# La manada y los exploradores oyen por él.
 		for g: int in [c.manada, c.ojeo]:
-			if g >= 0 and marea.vivos[g] > 0 and marea.modo[g] == marea.ATACA and c.seguro < 0.7:
+			if g >= 0 and marea.vivos[g] > 0 and marea.modo[g] == marea.ATACA and marea.sabe[g] == 1 and c.seguro < 0.7:
 				_cerebro.saber(c, marea.centro[g], 0.7)
 
 func _rebano(c: Dictionary) -> float:
