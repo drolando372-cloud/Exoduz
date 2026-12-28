@@ -5,14 +5,17 @@ extends MultiMeshInstance2D
 enum { HUMO, HUMO_DENSO, BRILLO, LLAMA, CHISPA, CASQUILLO, TERRON, ONDA }
 var aditivo := false
 var capacidad := 300
+# La hoja de dibujos y el sombreador que la mueve.
+var hoja := "particulas"
+var sombreador := "particula"
 var ahora := 0.0
 var _turno := 0
 var _pintura: ShaderMaterial
 var _malla: RID
 
 func _ready() -> void:
-	texture = Datos.arte("particulas")
-	var base: Shader = load("res://scripts/operacion/particula.gdshader")
+	texture = Datos.arte(hoja)
+	var base: Shader = load("res://scripts/operacion/%s.gdshader" % sombreador)
 	if aditivo:
 		var propio := Shader.new()
 		propio.code = base.code.replace("blend_mix", "blend_add")
@@ -40,9 +43,12 @@ func reloj(valor: float) -> void:
 func soltar(donde: Vector2, velocidad: Vector2, tamano: float, crece: float, dura: float, color: Color, dibujo: int = -1) -> void:
 	if dibujo < 0:
 		dibujo = LLAMA if aditivo else (randi() & 1)
-	RenderingServer.multimesh_instance_set_transform_2d(_malla, _turno, Transform2D(velocidad, Vector2(ahora, dura), donde))
+	poner(donde, velocidad, Vector2(ahora, dura), color, Color(tamano, crece, randf() * TAU, float(dibujo)))
+
+func poner(donde: Vector2, velocidad: Vector2, tiempo: Vector2, color: Color, datos: Color) -> void:
+	RenderingServer.multimesh_instance_set_transform_2d(_malla, _turno, Transform2D(velocidad, tiempo, donde))
 	RenderingServer.multimesh_instance_set_color(_malla, _turno, color)
-	RenderingServer.multimesh_instance_set_custom_data(_malla, _turno, Color(tamano, crece, randf() * TAU, float(dibujo)))
+	RenderingServer.multimesh_instance_set_custom_data(_malla, _turno, datos)
 	_turno += 1
 	if _turno > multimesh.visible_instance_count:
 		multimesh.visible_instance_count = _turno

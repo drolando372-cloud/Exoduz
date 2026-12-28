@@ -545,8 +545,9 @@ func en_plano(imagen: Image, o: Dictionary, color: Color) -> void:
 
 # --- Marcas del suelo ---
 
-func marcar(tipo: String, donde: Vector2, ancho: float, fija: bool = false, giro: float = INF) -> void:
-	var m := {"tipo": tipo, "p": donde, "a": ancho, "g": giro if giro != INF else randf() * TAU}
+# `trozo` es la casilla cuando el dibujo es una hoja con varios.
+func marcar(tipo: String, donde: Vector2, ancho: float, fija: bool = false, giro: float = INF, trozo: Rect2 = Rect2(), tinte: Color = Color.WHITE) -> void:
+	var m := {"tipo": tipo, "p": donde, "a": ancho, "g": giro if giro != INF else randf() * TAU, "trozo": trozo, "tinte": tinte}
 	if fija:
 		_adornos.append(m)
 		return
@@ -715,6 +716,10 @@ func _draw() -> void:
 		for m in grupo:
 			if r.has_point(m.p):
 				var dibujo := Datos.arte(m.tipo)
+				if m.trozo.size.x > 0.0:
+					draw_set_transform(m.p, m.g, Vector2.ONE)
+					draw_texture_rect_region(dibujo, Rect2(-m.a * 0.5, -m.a * 0.5, m.a, m.a), m.trozo, m.tinte)
+					continue
 				_imagen(dibujo, m.p, m.g, Vector2(1.0, float(dibujo.get_height()) / dibujo.get_width()) * float(m.a))
 	_dibujar_sombras_altas()
 	var cerca := cercanos(r.get_center(), r.size.length() * 0.5).filter(func(o: Dictionary) -> bool: return vista.grow(o.r).has_point(o.p))
