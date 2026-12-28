@@ -1,9 +1,12 @@
-# Minimapa cuadrado; al tocarlo se abre el sector completo y el juego espera.
+# Minimapa sobre un papel doblado; al tocarlo se abre el sector completo y el juego espera.
 extends Control
 
 const Brillos := preload("res://scripts/operacion/brillos.gd")
 const LADO := 216.0
 const VISTA := 2700.0
+# Lápiz rojo para lo que se marca encima y tinta para quien lo lleva.
+const LAPIZ := Color(0.68, 0.17, 0.10)
+const TINTA := Color(0.09, 0.08, 0.06)
 var op: Node
 var abierto := false
 var _fondo: ColorRect
@@ -13,17 +16,13 @@ var _plano: Image
 var _textura: ImageTexture
 var _desde := Vector2.ZERO
 var _tramo := Vector2.ONE
-var _marco := StyleBoxFlat.new()
+var _papel: TextureRect
 var _sucio := false
 var _turno := 0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_marco.draw_center = false
-	_marco.set_border_width_all(2)
-	_marco.set_corner_radius_all(12)
-	_marco.border_color = Color(0.66, 0.71, 0.68, 0.9)
 	_plano = op.mundo.plano()
 	_textura = ImageTexture.create_from_image(_plano)
 	_pintura = ShaderMaterial.new()
@@ -36,6 +35,13 @@ func _ready() -> void:
 	_sombra.show_behind_parent = true
 	add_child(_sombra)
 	_sombra.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_papel = TextureRect.new()
+	_papel.texture = Datos.arte("mapa_papel")
+	_papel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_papel.modulate = Color(0.86, 0.85, 0.82)
+	_papel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_papel.show_behind_parent = true
+	add_child(_papel)
 	_fondo = ColorRect.new()
 	_fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fondo.material = _pintura
@@ -85,7 +91,10 @@ func _process(_delta: float) -> void:
 	_pintura.set_shader_parameter("desde", _desde)
 	_pintura.set_shader_parameter("tramo", _tramo)
 	_pintura.set_shader_parameter("lado", r.size)
-	_pintura.set_shader_parameter("esquina", 0.0 if abierto else 12.0)
+	# El papel sobra por los cuatro lados: 16 de cada 248 son sombra y borde roto.
+	var sobra := r.size * 16.0 / 216.0
+	_papel.position = r.position - sobra
+	_papel.size = r.size + sobra * 2.0
 	queue_redraw()
 
 func _punto(p: Vector2, r: Rect2) -> Vector2:
@@ -134,8 +143,8 @@ func _draw() -> void:
 			break
 		senda.append(p)
 	if senda.size() > 1:
-		Trazo.quebrada(self, senda, Color(0.04, 0.03, 0.02, 0.85), 7.0)
-		Trazo.quebrada(self, senda, Estilo.SODIO, 3.2)
+		Trazo.quebrada(self, senda, Color(0.84, 0.80, 0.66, 0.55), 6.5)
+		Trazo.quebrada(self, senda, LAPIZ, 3.4)
 	for hito: Array in op.hitos():
 		var p := _punto(hito[1], r)
 		var es_meta: bool = p.distance_to(meta) < 3.0
@@ -148,7 +157,7 @@ func _draw() -> void:
 			if abierto and hito[3] != "":
 				draw_string_outline(fuente, p + Vector2(-90, 34), hito[3], HORIZONTAL_ALIGNMENT_CENTER, 180, 18, 6, Color(0, 0, 0, 0.8))
 				draw_string(fuente, p + Vector2(-90, 34), hito[3], HORIZONTAL_ALIGNMENT_CENTER, 180, 18, Estilo.HUESO)
-	Trazo.arco(self, meta.clamp(dentro.position, dentro.end), 13.0 * k, 0.0, TAU, Estilo.SODIO, 2.5)
+	Trazo.arco(self, meta.clamp(dentro.position, dentro.end), 13.0 * k, 0.0, TAU, LAPIZ, 3.0)
 	for t: Node2D in op.escuadra:
 		var aqui := _punto(t.position, r)
 		if t != op.tanque and dentro.has_point(aqui):
@@ -158,19 +167,18 @@ func _draw() -> void:
 	var d: Vector2 = op.tanque.frente()
 	var mira: Vector2 = op.tanque.mira()
 	var ancho := mira.orthogonal() * 12.0 * k
-	Trazo.lamina(self, PackedVector2Array([yo, yo + mira * 40.0 * k + ancho, yo + mira * 40.0 * k - ancho]), Color(1.0, 0.95, 0.78, 0.22))
+	Trazo.lamina(self, PackedVector2Array([yo, yo + mira * 40.0 * k + ancho, yo + mira * 40.0 * k - ancho]), Color(1.0, 0.97, 0.84, 0.34))
 	var flecha := PackedVector2Array([yo + d * 14.0 * k, yo - d * 9.0 * k + d.orthogonal() * 9.0 * k, yo - d * 4.0 * k, yo - d * 9.0 * k - d.orthogonal() * 9.0 * k])
-	Trazo.lamina(self, PackedVector2Array([flecha[0], flecha[1], flecha[2]]), Color.WHITE)
-	Trazo.lamina(self, PackedVector2Array([flecha[0], flecha[2], flecha[3]]), Color.WHITE)
+	Trazo.lamina(self, PackedVector2Array([flecha[0], flecha[1], flecha[2]]), TINTA)
+	Trazo.lamina(self, PackedVector2Array([flecha[0], flecha[2], flecha[3]]), TINTA)
 	flecha.append(flecha[0])
-	Trazo.quebrada(self, flecha, Color(0, 0, 0, 0.9), 2.0)
+	Trazo.quebrada(self, flecha, Color(0.95, 0.92, 0.80, 0.95), 2.0)
 	if abierto:
-		draw_rect(r, Color(Estilo.GRIS, 0.8), false, 2.0)
 		draw_string(fuente, Vector2(r.position.x, r.position.y - 26), str(op.mundo.datos.nombre).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Estilo.HUESO)
 		draw_string(fuente, Vector2(r.position.x, r.position.y - 28), "Toca para volver", HORIZONTAL_ALIGNMENT_RIGHT, r.size.x, 20, Estilo.SODIO)
 		var x := r.position.x + 12.0
 		var y := r.end.y + 40.0
-		for dato: Array in [["ruta", "Tu camino", Estilo.SODIO], ["grieta", "Grieta", Estilo.VENENO], ["estacion", "Taller", Estilo.ROJO], ["puesto", "Puesto", Estilo.HUESO], ["horda", "Horda vista", Estilo.VENENO]]:
+		for dato: Array in [["ruta", "Tu camino", LAPIZ.lightened(0.15)], ["grieta", "Grieta", Estilo.VENENO], ["estacion", "Taller", Estilo.ROJO], ["puesto", "Puesto", Estilo.HUESO], ["horda", "Horda vista", Estilo.VENENO]]:
 			match dato[0]:
 				"ruta":
 					draw_line(Vector2(x - 10, y), Vector2(x + 12, y), dato[2], 4.0)
@@ -180,5 +188,3 @@ func _draw() -> void:
 					_icono(dato[0], Vector2(x, y), dato[2], 1.1)
 			draw_string(fuente, Vector2(x + 22, y + 7), dato[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Estilo.HUESO)
 			x += 48.0 + fuente.get_string_size(dato[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	else:
-		draw_style_box(_marco, r)

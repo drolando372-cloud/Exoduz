@@ -20,6 +20,9 @@ const LLAVE := 48.0
 const ORDEN := 40.0
 const ORDENES := ["SÍGUEME", "DEFIENDE", "ATACA"]
 const ESCALA_APUNTADO := 4.5
+# Pintura de los botones que recargan o están apagados, y la de los pulsados.
+const SECA := Color(0.50, 0.52, 0.46)
+const PULSADA := Color(1.0, 0.82, 0.52)
 var mover := Vector2.ZERO
 var apuntar := Vector2.ZERO
 var apuntando := false
@@ -211,41 +214,40 @@ func _levantar(dedo: int) -> void:
 		apuntando = false
 		apuntar = Vector2.ZERO
 
-func _boton(centro: Vector2, radio: float, nombre: String, parte: float, pulsado: bool, letra: int, icono: Callable) -> void:
-	var lista := parte >= 1.0
-	var tinta := Estilo.HUESO if lista else Estilo.GRIS
-	Trazo.disco(self, centro, radio, Color(0.03, 0.04, 0.04, 0.66) if not pulsado else Color(0.32, 0.20, 0.06, 0.8))
-	Trazo.arco(self, centro, radio - 9.0, 0.0, TAU, Color(1, 1, 1, 0.10), 1.5)
-	# Aro partido en dientes: se llena mientras recarga.
-	var dientes := 24
-	for i in dientes:
-		var a := -PI / 2.0 + TAU * i / dientes
-		var lleno := (i + 1.0) / dientes <= parte + 0.001
-		Trazo.arco(self, centro, radio, a + 0.035, a + TAU / dientes - 0.035, Color(Estilo.SODIO, 1.0 if lista else 0.8) if lleno else Color(1, 1, 1, 0.14), 7.0)
-	icono.call(centro - Vector2(0, radio * 0.20), radio * 0.34, tinta)
-	draw_string(ThemeDB.fallback_font, centro + Vector2(-radio, radio * 0.52), nombre, HORIZONTAL_ALIGNMENT_CENTER, radio * 2.0, letra, tinta)
+# Placa de camuflaje con el dibujo pintado a plantilla. La pintura sube mientras recarga,
+# se aclara al pulsar y queda en gris si está apagado.
+func _boton(centro: Vector2, radio: float, placa: String, pinta: String, parte: float, pulsado: bool) -> void:
+	var fondo := Datos.arte("b_placa_" + placa)
+	var pintura := Datos.arte("b_" + pinta)
+	# Las piezas están dibujadas al doble de su tamaño.
+	var t := fondo.get_size() * (0.475 if pulsado else 0.5)
+	var r := Rect2(centro - t * 0.5, t)
+	draw_texture_rect(fondo, r, false, Color(1.25, 1.15, 1.0) if pulsado else Color.WHITE)
+	if parte < 1.0:
+		# «ENCENDER» se tiene que leer: es lo que hay que tocar.
+		draw_texture_rect(pintura, r, false, Estilo.HUESO if pinta == "encender" else SECA)
+	if parte <= 0.0:
+		return
+	# La pintura ocupa de esquina a esquina de la placa, no todo el dibujo con su sombra.
+	var alto := radio * 1.96 * minf(parte, 1.0)
+	var trozo := Rect2(r.position.x, centro.y + radio * 0.98 - alto, t.x, alto)
+	var k := pintura.get_size() / t
+	var color := PULSADA if pulsado else Estilo.SODIO if parte >= 1.0 else Estilo.SODIO.darkened(0.22)
+	draw_texture_rect_region(pintura, trozo, Rect2((trozo.position - r.position) * k, trozo.size * k), color)
 
-# Proyectil de perfil: banda de cobre, cuerpo y ojiva.
-func _proyectil(p: Vector2, k: float, color: Color) -> void:
-	var cuerpo := PackedVector2Array([Vector2(-0.36, 1.0), Vector2(-0.36, -0.15), Vector2(-0.26, -0.62), Vector2(0.0, -1.05), Vector2(0.26, -0.62), Vector2(0.36, -0.15), Vector2(0.36, 1.0)])
-	for i in cuerpo.size():
-		cuerpo[i] = p + cuerpo[i] * k
-	Trazo.lamina(self, PackedVector2Array([cuerpo[0], cuerpo[1], cuerpo[5], cuerpo[6]]), color)
-	Trazo.lamina(self, PackedVector2Array([cuerpo[1], cuerpo[2], cuerpo[4], cuerpo[5]]), color)
-	Trazo.lamina(self, PackedVector2Array([cuerpo[2], cuerpo[3], cuerpo[4]]), color)
-	draw_rect(Rect2(p + Vector2(-0.46, 0.48) * k, Vector2(0.92, 0.18) * k), Estilo.SODIO)
+# La misma placa, en pequeño, para la escuadra, las órdenes y la pausa.
+func _placa(centro: Vector2, radio: float, viva: bool = false) -> void:
+	var fondo := Datos.arte("b_placa_orden")
+	var t := fondo.get_size() * 0.5 * radio / ORDEN
+	draw_texture_rect(fondo, Rect2(centro - t * 0.5, t), false, Color(1.7, 1.35, 0.85) if viva else Color(0.9, 0.9, 0.9))
 
-# Tres proyectiles que caen.
-func _salva(p: Vector2, k: float, color: Color) -> void:
-	for d: Vector2 in [Vector2(-0.95, 0.15), Vector2(0.0, -0.25), Vector2(0.95, 0.15)]:
-		var c := p + d * k
-		Trazo.lamina(self, PackedVector2Array([c + Vector2(-0.24, -0.7) * k, c + Vector2(0.24, -0.7) * k, c + Vector2(0.24, 0.25) * k, c + Vector2(-0.24, 0.25) * k]), color)
-		Trazo.lamina(self, PackedVector2Array([c + Vector2(0.24, 0.25) * k, c + Vector2(0.0, 0.8) * k, c + Vector2(-0.24, 0.25) * k]), color)
-
-# Llave de contacto: el aro abierto y la raya de encender.
-func _contacto(p: Vector2, k: float, color: Color) -> void:
-	Trazo.arco(self, p, k * 0.9, -PI / 2.0 + 0.6, TAU - PI / 2.0 - 0.6, color, 4.0)
-	draw_line(p + Vector2(0.0, -k * 1.15), p + Vector2(0.0, -k * 0.1), color, 4.0)
+# Recorre el borde de la placa desde arriba a la izquierda, en el sentido del reloj.
+func _canto(centro: Vector2, medio: float, parte: float, color: Color, ancho: float) -> void:
+	var esquinas := [Vector2(-medio, -medio), Vector2(medio, -medio), Vector2(medio, medio), Vector2(-medio, medio), Vector2(-medio, -medio)]
+	for i in 4:
+		var tramo := clampf(parte * 4.0 - i, 0.0, 1.0)
+		if tramo > 0.0:
+			draw_line(centro + esquinas[i], centro + esquinas[i].lerp(esquinas[i + 1], tramo), color, ancho)
 
 # Flecha tras un punto, escudo y diana.
 func _sena(cual: int, p: Vector2, k: float, color: Color) -> void:
@@ -271,21 +273,22 @@ func _escuadra() -> void:
 	for i in 3:
 		var p := _centro_escuadra(aliados.size() + i)
 		var puesta: bool = orden == i
-		var color := Estilo.SODIO if puesta else (Estilo.GRIS if sordos else Estilo.HUESO)
-		Trazo.disco(self, p, ORDEN, Color(0.32, 0.20, 0.06, 0.8) if puesta else Color(0.03, 0.04, 0.04, 0.66))
-		Trazo.arco(self, p, ORDEN, 0.0, TAU, Color(color, 0.9 if puesta else 0.35), 3.0)
+		var color := Color(1.0, 0.90, 0.68) if puesta else (Estilo.GRIS if sordos else Estilo.HUESO)
+		_placa(p, ORDEN, puesta)
+		if puesta:
+			_canto(p, ORDEN - 5.0, 1.0, color, 3.0)
 		_sena(i, p - Vector2(0, 7), 14.0, color)
 		_rotulo(fuente, p, ORDENES[i], color)
 
 func _companero(fuente: Font, c: Vector2, aliado: Dictionary) -> void:
 	var tinta: Color = Estilo.ROJO.lightened(0.2) if aliado.caido else Estilo.HUESO
-	Trazo.disco(self, c, ORDEN, Color(0.03, 0.04, 0.04, 0.72))
-	Trazo.arco(self, c, ORDEN, 0.0, TAU, Color(1, 1, 1, 0.14), 6.0)
-	# El aro es su vida; caído, lo que falta para ponerlo en marcha.
+	_placa(c, ORDEN)
+	_canto(c, ORDEN - 4.0, 1.0, Color(0, 0, 0, 0.45), 5.0)
+	# El borde es su vida; caído, lo que falta para ponerlo en marcha.
 	var parte: float = aliado.auxilio if aliado.caido else aliado.vida
 	if parte > 0.0:
 		var color: Color = Estilo.SODIO if aliado.caido else Estilo.HUESO.lerp(Estilo.ROJO, smoothstep(0.55, 0.15, parte))
-		Trazo.arco(self, c, ORDEN, -PI / 2.0, -PI / 2.0 + TAU * parte, color, 6.0)
+		_canto(c, ORDEN - 4.0, parte, color, 5.0)
 	var plano := Datos.arte(aliado.plano)
 	var t := Vector2(58.0, 58.0 * plano.get_height() / plano.get_width())
 	draw_texture_rect(plano, Rect2(c - t * 0.5 - Vector2(0, 7), t), false, tinta)
@@ -326,12 +329,12 @@ func _draw() -> void:
 		Trazo.arco(self, _origen[1], RADIO_MIRA, 0.0, TAU, Color(1, 1, 1, 0.22), 3.0)
 		Trazo.disco(self, _punto[1], 32.0, Color(1, 1, 1, 0.22))
 	if permite.artilleria:
-		_boton(_centro_artilleria(), BOTON, "SALVA", carga, marcando, 15, _salva)
+		_boton(_centro_artilleria(), BOTON, "salva", "salva", carga, marcando)
 	if permite.motor:
-		_boton(_centro_motor(), LLAVE, "ENCENDER" if apagado else "MOTOR", arranque if apagado and arranque < 1.0 else (0.0 if apagado else 1.0), insiste, 15, _contacto)
+		_boton(_centro_motor(), LLAVE, "motor", "encender" if apagado else "motor", arranque if apagado and arranque < 1.0 else (0.0 if apagado else 1.0), insiste)
 	if permite.canon and not al_soltar:
-		_boton(_centro_fuego(), FUEGO, "FUEGO", recarga, fuego, 24, _proyectil)
+		_boton(_centro_fuego(), FUEGO, "fuego", "fuego", recarga, fuego)
 	var p := _centro_pausa()
-	Trazo.disco(self, p, 34.0, Color(0.03, 0.04, 0.04, 0.6))
+	_placa(p, 34.0)
 	draw_rect(Rect2(p + Vector2(-11, -13), Vector2(7, 26)), Estilo.HUESO)
 	draw_rect(Rect2(p + Vector2(4, -13), Vector2(7, 26)), Estilo.HUESO)
