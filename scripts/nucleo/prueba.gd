@@ -410,11 +410,11 @@ func _ensenar(op: Node) -> void:
 		"fuego":
 			op.mandos.tiro = 0.5
 		"artilleria":
-			# Primero una salva mal tirada: la lección no debe darla por buena.
-			op._pedir_artilleria(Vector2(-700.0, 0.0))
-			if op.artilleria < op.RECARGA_ARTILLERIA:
-				print("LECCION salva lejos: FALLA")
-			op._pedir_artilleria(op.meta() - op.tanque.position)
+			if op.artilleria >= op.RECARGA_ARTILLERIA:
+				# Primero una salva mal tirada: la lección no debe darla por buena.
+				op._pedir_artilleria(Vector2(-700.0, 0.0))
+				print("LECCION salva lejos: ", "FALLA" if op.artilleria < op.RECARGA_ARTILLERIA else "bien")
+				op._pedir_artilleria(op.meta() - op.tanque.position)
 		"apagar", "encender":
 			op._llave()
 		_:
