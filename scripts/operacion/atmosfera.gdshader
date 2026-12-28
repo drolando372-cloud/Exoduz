@@ -78,7 +78,7 @@ void fragment() {
 	// Donde llega una lámpara la niebla se abre: la luz manda sobre lo que se distingue.
 	densa *= 1.0 - 0.42 * smoothstep(0.35, 1.05, dot(l, vec3(0.33)));
 	// La luz se queda en la niebla: el haz del reflector se ve como un cuerpo.
-	vec3 aire = vec3(0.56, 0.62, 0.64) * (ambiente * 1.35 + min(l, vec3(1.1)) * 0.56);
+	vec3 aire = vec3(0.56, 0.62, 0.64) * (ambiente * 1.0 + min(l, vec3(1.1)) * 0.40);
 	// Cerca de la grieta la niebla se aparta: el verde no se lava en blanco.
 	float brecha = smoothstep(0.25, 0.9, l.g - l.r * 1.4) * smoothstep(0.35, 0.65, 1.0 - l.r / max(l.g, 0.01));
 	densa *= 1.0 - 0.6 * brecha;
@@ -130,8 +130,8 @@ void fragment() {
 
 	// Ya explorado: terreno apagado bajo la niebla. Nunca visto: solo niebla cerrada.
 	float gris = dot(base, vec3(0.3, 0.59, 0.11));
-	vec3 cerrada = vec3(0.115, 0.134, 0.140) * (0.28 + 1.05 * jirones + 0.75 * bancos);
-	vec3 recuerdo = mix(mix(vec3(gris), base, 0.3) * vec3(0.24, 0.275, 0.30), cerrada * 1.25, clamp((0.30 + 0.45 * jirones * bancos) * espesor, 0.0, 0.8));
+	vec3 cerrada = vec3(0.050, 0.060, 0.064) * (0.28 + 1.05 * jirones + 0.75 * bancos);
+	vec3 recuerdo = mix(mix(vec3(gris), base, 0.3) * vec3(0.165, 0.190, 0.208), cerrada * 1.25, clamp((0.30 + 0.45 * jirones * bancos) * espesor, 0.0, 0.8));
 	vec3 nada = cerrada * (1.0 + 0.5 * hondo);
 	vec3 color = mix(mix(nada, recuerdo, visto) + vec3(0.20, 0.62, 0.05) * brasa * 0.45, vivo, ve);
 

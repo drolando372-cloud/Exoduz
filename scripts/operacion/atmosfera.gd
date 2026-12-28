@@ -466,7 +466,7 @@ func avanzar(delta: float) -> void:
 	_tinta.set_shader_parameter("vehiculos", op.lugares)
 	_tinta.set_shader_parameter("espesor", op.espesor)
 	_tinta.set_shader_parameter("brillo", 1.22 if op.principal.datos.luz == 1 else 1.0)
-	_tinta.set_shader_parameter("ambiente", Vector3(0.40, 0.44, 0.45) if op.principal.datos.luz == 1 else Vector3(0.165, 0.190, 0.202))
+	_tinta.set_shader_parameter("ambiente", Vector3(0.34, 0.375, 0.385) if op.principal.datos.luz == 1 else Vector3(0.105, 0.122, 0.130))
 
 func _abrir_ojos(m: Dictionary, k: float) -> void:
 	var t: Node2D = m.t
@@ -496,8 +496,14 @@ func _abrir_ojos(m: Dictionary, k: float) -> void:
 		nodo.queue_redraw()
 	var haz: ShaderMaterial = m.faros.material
 	haz.set_shader_parameter("lugar", t.position)
+	haz.set_shader_parameter("faro", _girar(t.lamparas, t.rumbo))
+	haz.set_shader_parameter("piloto", _girar(t.pilotos, t.rumbo))
+	haz.set_shader_parameter("tras", Vector3(0.9, 0.85, 0.75) if t.reversa else Vector3(1.0, 0.10, 0.05))
 	haz.set_shader_parameter("tiempo", op.tiempo)
 	haz.set_shader_parameter("pulso", _pulso)
+
+func _girar(puntos: PackedVector2Array, rumbo: float) -> PackedVector2Array:
+	return PackedVector2Array([puntos[0].rotated(rumbo), puntos[1].rotated(rumbo)])
 
 # La Neblina ahoga la corriente: los faros tiemblan siempre un poco y, cerca de una
 # grieta, se quedan casi apagados por un instante.

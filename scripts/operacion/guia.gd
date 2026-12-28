@@ -38,6 +38,10 @@ func despejado(a: Vector2, b: Vector2) -> bool:
 func libre(p: Vector2) -> bool:
 	return _campo.libre(p)
 
+# El hueco con ruta más cercano a un punto pegado a un muro.
+func calle(p: Vector2) -> Vector2:
+	return _campo.cercana_con_ruta(p)
+
 func soltar() -> void:
 	_ciego.free()
 
