@@ -142,6 +142,9 @@ var suma_delta := 0.0
 # se mide con el reloj, y el primer segundo no cuenta: arrastra la carga de la misión.
 var peor_ms := 0.0
 var peor_en := 0.0
+# Qué estaba pasando en ese cuadro, para saber de dónde viene el tirón.
+var peor_por := ""
+var ajustando := 0
 var _reloj_cuadro := 0
 var logica := 0.0
 var luces_ms := 0.0
@@ -177,6 +180,9 @@ func _ready() -> void:
 	estallido = Estallido.new()
 	estallido.op = self
 	restos = _particulas(lienzo, false, 0.6)
+	lienzo.add_child(estallido.piso)
+	lienzo.move_child(estallido.piso, mundo.get_index() + 1)
+	atmosfera.luz.add_child(estallido.lumbre)
 	lienzo.move_child(restos, marea.cuerpos.get_index())
 	colosos = Colosos.new()
 	colosos.op = self
@@ -553,6 +559,8 @@ func _process(delta: float) -> void:
 	if suma_delta > 1.0 and real > peor_ms:
 		peor_ms = real
 		peor_en = tiempo
+		peor_por = ", ajuste" if ajustando > 0 else ", estallido" if estallido.ocupado() else ""
+	ajustando -= 1
 	proceso_ms += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 	ordenes += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 	envio_ms += RenderingServer.get_frame_setup_time_cpu()
@@ -877,7 +885,7 @@ func _contacto(t: Node2D, delta: float) -> void:
 			for i in tantas(3):
 				var a := Vector2.from_angle(randf() * TAU)
 				fuego.trazo(t.position + a * 66.0 + a.orthogonal() * 26.0, t.position + a * 58.0 - a.orthogonal() * 26.0, 8.0, 0.16, Color(0.48, 1.0, 0.14, 0.85))
-			herir(0.74 * encima.x, marea.cercana(t.position, 110.0), false, t)
+			herir(0.62 * encima.x, marea.cercana(t.position, 110.0), false, t)
 
 # Reparar también borra las grietas de la silueta.
 func _parchar(t: Node2D, parte: float) -> void:
@@ -1064,7 +1072,9 @@ func _ametrallar(t: Node2D, delta: float) -> void:
 	t.ametralla = 1.0 / float(v.mg_cadencia)
 	var d: Vector2 = t.mira()
 	var desde: Vector2 = t.anillo() + d * 44.0 + d.orthogonal() * 7.0
-	# Con el motor apagado calla hasta que los tiene encima: si no, te delataría.
+	# Con el motor apagado calla mientras no sepan dónde estás: si no, te delataría.
+	if motor_parado and not manadas.te_tienen():
+		return
 	var alcance := minf(float(v.mg_alcance), 260.0) if motor_parado else float(v.mg_alcance)
 	var blanco: Vector2 = marea.cercana(desde + d * alcance * 0.35, alcance * 0.35)
 	if blanco == Vector2.INF or absf(d.angle_to(blanco - desde)) > (0.42 if desde.distance_to(blanco) > 150.0 else 0.95) or not atmosfera.ve(blanco):
@@ -1130,6 +1140,7 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 	explosion = Vector3(donde.x, donde.y, radio + 10.0)
 	marea.golpear(donde, donde, radio, dano, 4000)
 	if dano > 0.0:
+		marea.espantar(donde, radio, radio * 1.9)
 		colosos.golpear(donde, donde, radio * 0.55, dano, penetracion, desde)
 		# Suena donde cae: sirve para llamarles la atención lejos de ti.
 		sonar(donde, 30.0 if desde != Vector2.INF else 60.0)
@@ -1612,7 +1623,7 @@ func _mostrar(titulo: String, texto: String, opciones: Array, extra: Control = n
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 
 func resumen() -> String:
-	return "Calidad %s%s · Tiempo %d:%02d · Abatidos %d · Colosos %d\nMarea máxima %d · FPS medio %d · peor cuadro %d ms (a los %d:%02d) · lógica %.1f ms · visión %.1f ms\nProceso %.1f ms · envío %.1f ms · órdenes %d" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else "", int(tiempo) / 60, int(tiempo) % 60, muertes.rastrero, muertes.coloso, pico_marea, roundi(cuadros / maxf(suma_delta, 0.01)), roundi(peor_ms), int(peor_en) / 60, int(peor_en) % 60, logica / maxi(cuadros, 1), luces_ms / maxi(cuadros, 1), proceso_ms / maxi(cuadros, 1), envio_ms / maxi(cuadros, 1), int(ordenes / maxi(cuadros, 1))]
+	return "Calidad %s%s · Tiempo %d:%02d · Abatidos %d · Colosos %d\nMarea máxima %d · FPS medio %d · peor cuadro %d ms (a los %d:%02d%s) · lógica %.1f ms · visión %.1f ms\nProceso %.1f ms · envío %.1f ms · órdenes %d" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else "", int(tiempo) / 60, int(tiempo) % 60, muertes.rastrero, muertes.coloso, pico_marea, roundi(cuadros / maxf(suma_delta, 0.01)), roundi(peor_ms), int(peor_en) / 60, int(peor_en) % 60, peor_por, logica / maxi(cuadros, 1), luces_ms / maxi(cuadros, 1), proceso_ms / maxi(cuadros, 1), envio_ms / maxi(cuadros, 1), int(ordenes / maxi(cuadros, 1))]
 
 func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	terminado = true

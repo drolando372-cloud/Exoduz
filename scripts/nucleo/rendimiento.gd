@@ -29,6 +29,11 @@ func _process(_delta: float) -> void:
 	if _espera > 0.0:
 		_espera -= ms / 1000.0
 		return
+	if op.estallido.ocupado():
+		# Un estallido dura poco: no es motivo para bajar la calidad en plena onda.
+		_muestras.clear()
+		_suma = 0.0
+		return
 	_muestras.append(ms)
 	_suma += ms / 1000.0
 	if _suma < TRAMO * (3.0 if _midiendo else 1.0):
@@ -61,9 +66,14 @@ func _vigilar(lento: float) -> void:
 	if _malas >= 2 and Calidad.recorte < 4:
 		_malas = 0
 		Calidad.recorte += 1
-		op.atmosfera.medir()
+		_ajustar()
 	elif _buenas >= 8 and Calidad.recorte > 0 and _subidas < 2:
 		_buenas = 0
 		_subidas += 1
 		Calidad.recorte -= 1
-		op.atmosfera.medir()
+		_ajustar()
+
+# Cambiar el tamaño de todas las imágenes en el mismo cuadro da un tirón: de una en una no se nota.
+func _ajustar() -> void:
+	op.ajustando = 24
+	await op.atmosfera.medir_por_partes()

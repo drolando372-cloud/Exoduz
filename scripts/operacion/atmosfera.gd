@@ -176,6 +176,14 @@ func medir() -> void:
 	vision.size = Vector2i((ventana * 0.22).max(Vector2(64, 64)))
 	_tinta.set_shader_parameter("agua", Calidad.v("agua"))
 
+func medir_por_partes() -> void:
+	var medida := Vector2i((Vector2(get_tree().root.size) * Calidad.mundo()).max(Vector2(64, 64)))
+	escena.size = medida
+	for i in 6:
+		await get_tree().process_frame
+	mezcla.size = medida
+	velo.size = Vector2(medida)
+
 # Un ajuste cambió en la pausa: tamaños nuevos y sombras otra vez.
 func reajustar() -> void:
 	medir()

@@ -156,6 +156,7 @@ func avanzar(delta: float) -> void:
 	op.sonido("rugido", 3.0, 0.55)
 	op.atmosfera.destello(_boca.p, 1100.0, Color(0.42, 1.0, 0.10, 0.55), 1.1)
 	op.ondas.append({"p": _boca.p, "r": 60.0, "tope": 900.0, "clave": -99})
+	op.estallido.soltar_onda(_boca.p, 900.0, 0.0)
 	for g in op.marea.MANADAS:
 		if op.marea.vivos[g] > 0:
 			op.marea.alertar(g, 1.2, 2.6)

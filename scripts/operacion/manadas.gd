@@ -19,6 +19,8 @@ var _alarma := {}
 var _casa := {}
 # Manadas que ya te persiguieron de cerca y cuánto llevan sin oírte.
 var _rastro := {}
+# Cuánto llevan sin oír nada de un tanque apagado.
+var _mudo := {}
 # De qué grieta depende cada boca y cada nido.
 var _duenas: Array[Dictionary] = []
 # Neblina que sale de las grietas a la vista: lugar, alcance y fuerza.
@@ -206,6 +208,9 @@ func _sentir(delta: float) -> void:
 	for g: int in op.marea.provocadas:
 		if _tranquila(g):
 			detectar(g)
+		else:
+			_mudo.erase(g)
+			op.marea.sabe[g] = 1
 	op.marea.provocadas.clear()
 	_turno = (_turno + 1) % 6
 	var paso := delta * 6.0
@@ -221,12 +226,15 @@ func _sentir(delta: float) -> void:
 		var dormida: bool = op.marea.modo[g] == op.marea.DUERME
 		var luz: int = op.atmosfera.alumbra(donde, presa)
 		var sube := 0.0
-		if luz == 2:
+		if op.motor_parado:
+			# Apagado y a oscuras solo te descubren si casi te pisan.
+			sube = 4.0 if lejos < 130.0 else 0.0
+		elif luz == 2:
 			# Apuntarles con el faro es avisarles.
 			sube = 2.4
 		elif luz == 1 and lejos < 560.0:
 			sube = 1.3 if not dormida else 0.7
-		if lejos < 230.0:
+		if lejos < 230.0 and not op.motor_parado:
 			sube = 4.0
 		var alarma: float = clampf(float(_alarma.get(g, 0.0)) + (sube if sube > 0.0 else -0.4) * paso, 0.0, 1.0)
 		_alarma[g] = alarma
@@ -247,18 +255,21 @@ func _sentir(delta: float) -> void:
 			casa.t -= paso
 			if casa.t <= 0.0:
 				casa.t = randf_range(5.0, 11.0)
-				op.marea.meta[g] = casa.p + Vector2.from_angle(randf() * TAU) * randf_range(120.0, 330.0)
+				op.marea.meta[g] = _rincon(donde, casa.p)
 				op.marea.brio[g] = 1.0
 			_casa[g] = casa
 
 # Si te alejas en silencio y dejan de oírte, se quedan escuchando donde te perdieron.
 func _perseguir(g: int, paso: float) -> void:
-	if op.marea.vivos[g] <= 0 or op.marea.modo[g] != op.marea.ATACA:
+	if op.marea.vivos[g] <= 0 or op.marea.modo[g] != op.marea.ATACA and op.marea.modo[g] != op.marea.RODEA:
 		_rastro.erase(g)
+		_mudo.erase(g)
 		return
 	var donde: Vector2 = op.marea.centro[g]
 	var presa: Node2D = op.presa(donde)
 	var lejos: float = presa.position.distance_to(donde)
+	if _enmudecido(g, donde, presa, lejos, paso) or op.marea.modo[g] == op.marea.RODEA:
+		return
 	if lejos < 460.0:
 		_rastro[g] = 0.0
 	if not _rastro.has(g) or op.mision.cerco:
@@ -273,6 +284,48 @@ func _perseguir(g: int, paso: float) -> void:
 			op.tablero.anunciar("TE PERDIERON")
 	else:
 		_rastro[g] = 0.0
+
+# Con el motor apagado solo te delatan un disparo o un roce. A los dos segundos y medio dudan
+# y van a donde les pareció oírte; si allí no hay nadie, se dispersan.
+func _enmudecido(g: int, donde: Vector2, presa: Node2D, lejos: float, paso: float) -> bool:
+	var marea: Node = op.marea
+	if op.mision.cerco or not op.motor_parado or marea.toca[g] > 0.0 or op.tiempo - op.ultimo_tiro < 1.0:
+		_mudo.erase(g)
+		marea.sabe[g] = 1
+		return false
+	_mudo[g] = float(_mudo.get(g, 0.0)) + paso
+	if _mudo[g] < 2.5:
+		return true
+	if marea.sabe[g] == 1:
+		marea.sabe[g] = 0
+		# Lo recuerda mal, y se le va a un lado: pasa cerca de ti sin verte.
+		var linea := (presa.position - donde).normalized()
+		marea.cree[g] = presa.position + linea.orthogonal() * (1.0 if randf() < 0.5 else -1.0) * clampf(lejos, 470.0, 640.0) + linea * randf_range(-120.0, 160.0)
+	elif _mudo[g] > 14.0 or donde.distance_to(marea.cree[g]) < 170.0:
+		_mudo.erase(g)
+		_rastro.erase(g)
+		marea.sabe[g] = 1
+		marea.modo[g] = marea.VAGA
+		marea.brio[g] = 1.0
+		_casa[g] = {"p": donde + (donde - presa.position).limit_length(260.0), "t": 0.0}
+		op.tablero.anunciar("TE PERDIERON")
+	return true
+
+# Si alguna manada o algún Coloso cercano sabe dónde estás.
+func te_tienen() -> bool:
+	for g in op.marea.MANADAS:
+		if op.marea.vivos[g] > 0 and op.marea.sabe[g] == 1 and not _tranquila(g) and op.distancia(op.marea.centro[g]) < 700.0:
+			return true
+	return op.colosos.lista.any(func(c: Dictionary) -> bool: return c.seguro > 0.6 and op.distancia(c.p) < 700.0)
+
+# Un sitio cercano al que se pueda llegar andando recto.
+func _rincon(desde: Vector2, casa: Vector2) -> Vector2:
+	var sitio := casa
+	for i in 5:
+		sitio = casa + Vector2.from_angle(randf() * TAU) * randf_range(120.0, 330.0)
+		if op.mundo.rutas.libre(sitio) and op.mundo.rutas.despejado(desde, sitio):
+			return sitio
+	return casa
 
 # De 0 a 1: cuánta horda te está oyendo y a qué distancia. Es el murmullo que sube.
 func acecho() -> float:
@@ -291,6 +344,7 @@ func detectar(g: int) -> void:
 	_alarma.erase(g)
 	_casa.erase(g)
 	op.marea.modo[g] = op.marea.ATACA
+	op.marea.sabe[g] = 1
 	op.marea.brio[g] = randf_range(0.95, 1.15)
 	op.marea.alertar(g, 0.15, 0.95)
 	op.descubierto(g)
