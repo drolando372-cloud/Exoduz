@@ -93,7 +93,7 @@ func _guion() -> void:
 	await espera(1.8)
 	op.sonido("chasquidos", 2.0)
 	await mirar(norte, Color(0.34, 0.50, 0.26, 0.40), 620.0)
-	await habla("Mire al norte, entre la Neblina. Cada luz verde es uno de ellos, escuchando.")
+	await habla("Mire al norte, entre la Neblina. Esas sombras son ellos, escuchando.")
 	await habla("No ven. Lo buscan por el ruido: el motor, los disparos, todo los llama.")
 	op.marea.alertar(ronda, 0.4, 1.4)
 	await habla("Cuando lo oyen, usted oirá crecer un murmullo. Si crece, baje la marcha o prepárese.")
