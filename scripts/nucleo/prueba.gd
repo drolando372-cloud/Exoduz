@@ -1,6 +1,7 @@
 # Piloto automático para comprobar el juego sin manos: godot -- --prueba
 # --escala fotografía lugares fijos para comparar cámara y tamaños; con --claro, sin oscuridad.
 # --luces fotografía los cinco vehículos en varios giros, para ver dónde caen sus lámparas.
+# --tono mide el color del haz disparando, herido y junto a explosiones: nunca debe virar a rojo.
 # --rapido solo dibuja las capturas: una misión entera en un par de minutos.
 # --guardado comprueba que las partidas viejas se conviertan bien.
 # --pueblo va por el pueblo a la ida de la misión 2.
@@ -70,11 +71,15 @@ func _guion() -> void:
 		var lleva := ["brdm1", "t34_85m"] if datos.vehiculo == "brdm1" else ["brdm1"]
 		for id: String in lleva + (["m7", "m4a3e8"] if _hay("--tres") else []):
 			Guardado.agregar(datos, id)
-	datos.tutorial = 0 if _hay("--escala") or _hay("--luces") else 1
+	datos.tutorial = 0 if _hay("--escala") or _hay("--luces") or _hay("--tono") else 1
 	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto"))
 	principal.actual.invulnerable = _hay("--recorrido")
 	if _hay("--luces"):
 		await _luces(principal.actual)
+		get_tree().quit()
+		return
+	if _hay("--tono"):
+		await _tono(principal.actual)
 		get_tree().quit()
 		return
 	if _hay("--escala"):
@@ -182,6 +187,46 @@ func _luces(op: Node) -> void:
 			RenderingServer.render_loop_enabled = i >= 6
 		await _capturar("giro_%d" % roundi(rad_to_deg(giro)))
 		RenderingServer.render_loop_enabled = false
+
+# Lo que alumbran los faros se ve cálido, no rojo: el verde y el azul no bajan de cierta parte del rojo.
+func _tono(op: Node) -> void:
+	op.invulnerable = true
+	op.mision.set_process(false)
+	op.manadas.sordas = true
+	var peor := [9.0, 9.0]
+	for sitio: Array in [["cuartel", Vector2(37050, 20400), 1.57], ["campo", Vector2(37500, 8600), PI], ["avenida", Vector2(25600, 16100), PI], ["lago", Vector2(5500, 20500), PI / 2.0]]:
+		for caso: String in ["quieto", "ametralla", "canon", "explosion", "herido"]:
+			_llevar(op, sitio[1], sitio[2])
+			op.escena = false
+			op.camara = Vector2.INF
+			op.tanque.integridad = op.tanque.maxima * (0.2 if caso == "herido" else 1.0)
+			await _espera(1.6)
+			var d := Vector2.from_angle(sitio[2])
+			var p: Vector2 = op.tanque.position
+			# Se mide lo que se ve durante medio segundo de combate, no un cuadro suelto.
+			var suma := Vector3.ZERO
+			for i in 12:
+				match caso:
+					"ametralla":
+						op.atmosfera.destello(op.tanque.boca() + d * 30.0, 330.0, Color(op.LUZ_FUEGO, 0.42), 0.06, 0.0)
+					"canon":
+						if i % 6 == 0:
+							op.atmosfera.destello(op.tanque.boca() + d * 60.0, 1050.0, Color(op.LUZ_FUEGO, 0.70), 0.20, 0.9)
+					"explosion":
+						if i == 0:
+							op.explotar(p + d * 420.0, 150.0, 0.0, true)
+				await RenderingServer.frame_post_draw
+				var imagen := get_viewport().get_texture().get_image()
+				var aqui: Vector2 = Vector2(imagen.get_size()) * 0.5 + (p + d * 190.0 - op.ojo) * op.zoom * imagen.get_height() / get_viewport().get_visible_rect().size.y
+				for k in 81:
+					var c := imagen.get_pixelv(Vector2i(aqui) + Vector2i(k % 9 - 4, k / 9 - 4) * 5)
+					suma += Vector3(c.r, c.g, c.b)
+			var verde := suma.y / suma.x
+			var azul := suma.z / suma.x
+			peor = [minf(peor[0], verde), minf(peor[1], azul)]
+			print("TONO %s %s: rojo %.3f verde %.2f azul %.2f" % [sitio[0], caso, suma.x / 972.0, verde, azul])
+			await _capturar("%s_%s" % [sitio[0], caso])
+	print("TONO: %s" % ("bien" if peor[0] >= 0.80 and peor[1] >= 0.60 else "FALLA"))
 
 # Cada aliado: qué parte del tiempo va en reversa, cuánto se retrasa y cuántas veces choca.
 func _columna(op: Node) -> void:
