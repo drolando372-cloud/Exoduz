@@ -356,7 +356,8 @@ func _seguir_amenazas(delta: float) -> void:
 	var ahora := {}
 	var marea: Node = op.marea
 	for g in marea.MANADAS:
-		if marea.vivos[g] < 14 or (marea.modo[g] != marea.ATACA and marea.modo[g] != marea.RODEA):
+		# Las que dan la vuelta a oscuras no se anuncian hasta que entran.
+		if marea.papel[g] == marea.CIERRA or marea.vivos[g] < 14 or (marea.modo[g] != marea.ATACA and marea.modo[g] != marea.RODEA):
 			continue
 		var donde: Vector2 = marea.centro[g]
 		var lejos := tanque.distance_to(donde)

@@ -1361,7 +1361,7 @@ func _oir() -> void:
 	var ocultas: Array[int] = []
 	for g in marea.MANADAS:
 		var lejos: float = distancia(marea.centro[g])
-		if marea.vivos[g] > 12 and marea.modo[g] != marea.DUERME and lejos > 420.0 and lejos < 1500.0 and not atmosfera.ve(marea.centro[g]):
+		if marea.vivos[g] > 12 and marea.modo[g] != marea.DUERME and marea.modo[g] != marea.EMBOSCA and marea.papel[g] != marea.CIERRA and lejos > 420.0 and lejos < 1500.0 and not atmosfera.ve(marea.centro[g]):
 			ocultas.append(g)
 	if ocultas.is_empty():
 		return

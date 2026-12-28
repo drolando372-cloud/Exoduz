@@ -6,7 +6,9 @@ const CELDA := 32.0
 const LADO := 112
 const MANADAS := 64
 const DATO := 12
-enum { DUERME, RODEA, ATACA, VAGA }
+enum { DUERME, RODEA, ATACA, VAGA, EMBOSCA }
+# Qué le toca a una manada en la caza: llamar tu atención o cerrar por detrás.
+enum { NADIE, CEBO, CIERRA }
 # La hoja: cuadros del paso, y dónde empiezan ataque, sueño y muerte.
 const PASOS := 16
 const ZARPA := 16
@@ -36,6 +38,7 @@ var memoria := PackedFloat32Array()
 var vaiven := PackedFloat32Array()
 # Una fila por manada.
 var modo := PackedInt32Array()
+var papel := PackedInt32Array()
 var meta := PackedVector2Array()
 var brio := PackedFloat32Array()
 var vivos := PackedInt32Array()
@@ -95,6 +98,7 @@ func _ready() -> void:
 	cabeza.fill(-1)
 	memoria.resize(MAXIMO * DATO)
 	modo.resize(MANADAS)
+	papel.resize(MANADAS)
 	meta.resize(MANADAS)
 	brio.resize(MANADAS)
 	vivos.resize(MANADAS)
@@ -186,6 +190,7 @@ func nueva_manada(como: int, hacia: Vector2, rapidez: float) -> int:
 	for g in MANADAS:
 		if vivos[g] <= 0:
 			modo[g] = como
+			papel[g] = NADIE
 			meta[g] = hacia
 			brio[g] = rapidez
 			vivos[g] = 0
@@ -280,7 +285,8 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 	var dibujados := 0
 	for g in MANADAS:
 		toca[g] -= delta
-		var ardor: float = 0.0 if modo[g] == DUERME else (0.55 if modo[g] == VAGA else 1.0)
+		# Las que esperan o dan la vuelta van a oscuras.
+		var ardor: float = 0.0 if modo[g] == DUERME or modo[g] == EMBOSCA or papel[g] == CIERRA else (0.55 if modo[g] == VAGA else 1.0)
 		brasa[g] = move_toward(brasa[g], ardor, delta * (2.4 if ardor > brasa[g] else 0.5))
 	var lista: Variant = cantidad if entera else _presentes
 	var nuevos := PackedInt32Array()
@@ -310,12 +316,18 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 				vida[k] = 0.0
 				continue
 			var dir := hacia / maxf(lejos, 0.001)
+			var recto_a_ti := dir
 			var borde := 0.0
 			if bordea[k] > 0.0:
 				bordea[k] -= delta * 3.0
 				borde = 1.35 if k & 1 else -1.35
 			if m == DUERME:
 				vel[k] = Vector2.ZERO
+			elif m == EMBOSCA:
+				# Ni un movimiento: solo la cabeza te sigue.
+				vel[k] = Vector2.ZERO
+				var gira := cara[k].lerp(dir, 0.05)
+				cara[k] = gira.normalized() if gira.length_squared() > 0.01 else dir
 			elif susto[k] > 0.0:
 				# La explosión cayó al lado: salen disparadas hacia fuera antes de volver.
 				susto[k] -= delta * 3.0
@@ -366,7 +378,13 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 						var anda := andan[cual].length()
 						var delante := andan[cual] / maxf(anda, 1.0)
 						var huyes := recto.dot(delante) * smoothstep(50.0, 130.0, anda)
-						if acechan and k % 5 > 1 and acomete[k] <= 0.0 and huyes < 0.35 and lejos < 640.0:
+						if papel[g] == CEBO and acomete[k] <= 0.0 and huyes < 0.5:
+							# Se dejan ver delante del cañón: amagan, se retiran y vuelven a amagar.
+							var finta := 400.0 + 130.0 * vaiven[int(reloj * 6.0 + float((k % 4) * 8)) & 31]
+							var puesto := objetivo + miras[cual].rotated(float(k % 9 - 4) * 0.13) * finta - p
+							dir = puesto.normalized() if puesto.length_squared() > 900.0 else recto.orthogonal() * lado
+							prisa = 1.35
+						elif acechan and k % 5 > 1 and acomete[k] <= 0.0 and huyes < 0.35 and lejos < 640.0:
 							# Dos de cada cinco no se lanzan: dan vueltas en el borde de la luz, con los ojos
 							# puestos en ti, y entran a la vez cuando disparas o les das la espalda.
 							var ronda := 1.0 if g & 1 else -1.0
@@ -408,7 +426,11 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 				var tiron := (0.94 + 0.20 * vaiven[int(andar[k] * 64.0) & 31]) * prisa
 				if m == RODEA and lejos > 230.0 and sabe[g] == 1:
 					var ruta := meta[g] - p
-					if ruta.length_squared() > 8100.0:
+					if papel[g] == CIERRA:
+						ruta += Vector2(float((k * 37) % 23 - 11) * 9.0, float((k * 53) % 19 - 9) * 11.0)
+						dir = ruta.normalized().rotated(borde) if ruta.length_squared() > 1600.0 else recto_a_ti
+						tiron *= 1.35 if ruta.length_squared() > 1600.0 else 0.0
+					elif ruta.length_squared() > 8100.0:
 						dir = ruta.normalized().rotated(borde)
 						tiron *= 1.2
 				elif visto[k] == 1:
@@ -514,7 +536,7 @@ func golpear(a: Vector2, b: Vector2, radio: float, dano: float, limite: int) -> 
 					if dano > 0.0:
 						vida[k] -= dano
 						var suya := grupo[k]
-						if (modo[suya] == DUERME or modo[suya] == VAGA or sabe[suya] == 0) and not provocadas.has(suya):
+						if (modo[suya] == DUERME or modo[suya] == VAGA or modo[suya] == EMBOSCA or sabe[suya] == 0) and not provocadas.has(suya):
 							provocadas.append(suya)
 						if vida[k] <= 0.0:
 							bajas += 1
@@ -546,6 +568,14 @@ func alertar(g: int, minimo: float, maximo: float) -> void:
 	for k in cantidad:
 		if grupo[k] == g:
 			espera[k] = randf_range(minimo, maximo)
+			visto[k] = 1
+
+# Se lanzan todas a la vez, sin pararse a mirar.
+func acometer(g: int, dura: float) -> void:
+	for k in cantidad:
+		if grupo[k] == g:
+			acomete[k] = dura * randf_range(0.85, 1.1)
+			espera[k] = randf_range(0.0, 0.25)
 			visto[k] = 1
 
 # Sin su grieta se apagan: caen todos los de esas manadas dentro del círculo.
@@ -619,7 +649,7 @@ func sector(donde: Vector2, radio: float, mira: Vector2, despiertas: bool = fals
 	lejos.resize(16)
 	var salto := maxi(1, cantidad / 700)
 	for k in range(0, cantidad, salto):
-		if vida[k] <= 0.0 or (despiertas and (modo[grupo[k]] == DUERME or modo[grupo[k]] == VAGA)):
+		if vida[k] <= 0.0 or (despiertas and (modo[grupo[k]] == DUERME or modo[grupo[k]] == VAGA or modo[grupo[k]] == EMBOSCA)):
 			continue
 		var h := pos[k] - donde
 		var d := h.length()
