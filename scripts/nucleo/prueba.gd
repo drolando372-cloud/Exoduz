@@ -94,8 +94,10 @@ func _medir_escala(op: Node) -> void:
 	var sitios := [["base", Vector2(800, 1800), 0.0], ["recta", Vector2(9000, 1860), 0.0], ["deposito", Vector2(4250, 860), 0.0], ["puesto", Vector2(12060, 1965), 0.0], ["cura", Vector2(12050, 1650), 0.0]]
 	if principal.mision == "prologo":
 		sitios = [["base", Vector2(800, 1800), 0.0], ["columna", Vector2(4500, 1880), 0.0], ["gasolinera", Vector2(6760, 1130), -PI / 2.0], ["taller", Vector2(9300, 1330), -PI / 2.0]]
+	if principal.mision == "mision_2":
+		sitios = [["cruce", Vector2(2600, 5200), -PI / 2.0], ["atasco", Vector2(8600, 6010), 0.0], ["pueblo", Vector2(5300, 2600), 0.0], ["plaza", Vector2(5700, 2800), PI / 2.0], ["granja", Vector2(5900, 9560), 0.0], ["peaje", Vector2(11650, 6330), 0.0], ["garitas", Vector2(12330, 6165), PI], ["servicio", Vector2(13900, 5500), -PI / 2.0]]
 	for sitio: Array in sitios:
-		for fila in 2:
+		for fila in 1 if principal.mision == "mision_2" else 2:
 			var otros := []
 			if fila == 1:
 				# Tres vehículos en formación, como jugará la escuadra.

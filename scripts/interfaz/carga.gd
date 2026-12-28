@@ -44,6 +44,8 @@ func _ready() -> void:
 	for clave: String in ["objetos", "adornos"]:
 		for dato: Array in mapa.get(clave, []):
 			nombres[str(dato[0])] = true
+	if mapa.has("arboledas"):
+		nombres["n1_bosque"] = true
 	for dato: Array in mapa.get("techos", []):
 		nombres[str(dato[0])] = true
 		nombres[str(dato[1])] = true

@@ -37,6 +37,24 @@ const CLASES := {
 	"tienda": {"w": 214.0, "v": 0.0, "s": true, "tapa": true, "h": 115.0, "pared": Color(0.33, 0.33, 0.32), "c": 0.96},
 	"nave": {"w": 1024.0, "v": 0.0, "s": true, "tapa": true, "h": 205.0, "pared": Color(0.30, 0.30, 0.30), "c": 0.98},
 	"bulto": {"w": 100.0, "v": 0.0, "s": true, "h": 0.0},
+	"casa_0": {"w": 384.0, "v": 0.0, "s": true, "tapa": true, "h": 150.0, "pared": Color(0.42, 0.37, 0.30), "c": 0.98},
+	"casa_1": {"w": 384.0, "v": 0.0, "s": true, "tapa": true, "h": 130.0, "pared": Color(0.36, 0.33, 0.29), "c": 0.98},
+	"granero": {"w": 512.0, "v": 0.0, "s": true, "tapa": true, "h": 170.0, "pared": Color(0.29, 0.25, 0.21), "c": 0.98},
+	"capilla": {"w": 330.0, "v": 0.0, "s": true, "tapa": true, "h": 260.0, "pared": Color(0.42, 0.41, 0.38), "c": 0.98},
+	"oficina": {"w": 256.0, "v": 0.0, "s": true, "tapa": true, "h": 100.0, "pared": Color(0.36, 0.36, 0.35), "c": 0.98},
+	"coche_0": {"rueda": true, "w": 118.0, "v": 50.0, "s": true, "h": 36.0, "a": true},
+	"coche_1": {"rueda": true, "w": 118.0, "v": 50.0, "s": true, "h": 36.0, "a": true},
+	"coche_2": {"rueda": true, "w": 116.0, "v": 50.0, "s": true, "h": 36.0, "a": true},
+	"coche_3": {"rueda": true, "w": 120.0, "v": 50.0, "s": true, "h": 36.0, "a": true},
+	"coche_4": {"rueda": true, "w": 116.0, "v": 50.0, "s": true, "h": 36.0, "a": true},
+	"coche_5": {"rueda": true, "w": 108.0, "v": 50.0, "s": true, "h": 36.0, "a": true},
+	"coche_6": {"rueda": true, "w": 118.0, "v": 50.0, "s": true, "h": 36.0, "a": true},
+	"autobus": {"rueda": true, "w": 307.0, "v": 420.0, "s": true, "tapa": true, "h": 82.0},
+	"trailer": {"rueda": true, "w": 300.0, "v": 380.0, "s": true, "tapa": true, "h": 95.0},
+	"maderero": {"rueda": true, "w": 280.0, "v": 380.0, "s": true, "tapa": true, "h": 85.0},
+	"tractor": {"rueda": true, "w": 125.0, "v": 120.0, "s": true, "h": 60.0},
+	"pacas": {"w": 90.0, "v": 20.0, "s": true, "h": 34.0, "a": true},
+	"pozo": {"w": 64.0, "v": 0.0, "s": true, "h": 22.0, "para": true},
 	"farola": {"w": 135.0, "v": 0.0, "h": 230.0},
 	"baranda": {"w": 168.0, "v": 10.0, "s": true, "h": 7.0, "a": true},
 	"baranda_rota": {"w": 168.0, "v": 0.0, "h": 0.0},
@@ -71,6 +89,14 @@ var inicio := Vector2.ZERO
 var limite := Vector2.ZERO
 var patios: Array[Rect2] = []
 var accesos: Array[Rect2] = []
+# Calles y caminos que no son la autopista: {arte, tinte, ancho, linea, piezas}.
+var caminos: Array[Dictionary] = []
+# Celdas de calle asfaltada, para saber si se levanta polvo o agua.
+var _firme := {}
+# Material del campo abierto.
+var campo := "tierra"
+# Bosque cerrado dentro del mapa: ningún blindado pasa.
+var montes: Array[Rect2] = []
 var claros: Array[Rect2] = []
 var objetos: Array[Dictionary] = []
 var marcas: Array[Dictionary] = []
@@ -159,6 +185,9 @@ func _leer() -> void:
 	inicio = _v(datos.inicio)
 	patios = _rectos(datos.patios)
 	accesos = _rectos(datos.accesos)
+	campo = str(datos.get("campo", campo))
+	for c: Array in datos.get("caminos", []):
+		_trazar(c)
 	claros = _rectos(datos.claros)
 	var azar := RandomNumberGenerator.new()
 	azar.seed = 312
@@ -219,6 +248,56 @@ func _leer() -> void:
 			y += tramo
 	_sembrar(azar)
 
+# Calle con sus curvas: [material, ancho, puntos]. Se arma una vez, en piezas cortas, y
+# sus orillas se funden con el campo.
+func _trazar(c: Array) -> void:
+	var puntos := PackedVector2Array()
+	for p: Array in c[2]:
+		puntos.append(_v(p))
+	var linea := _suave(puntos)
+	var medio := float(c[1]) * 0.5
+	var calle := {"arte": c[0], "ancho": float(c[1]), "linea": linea, "piezas": []}
+	var asfalto: bool = c[0] != "tierra"
+	var orilla := 26.0 if asfalto else 90.0
+	var cortes: Array[PackedVector2Array] = []
+	for i in linea.size():
+		var d := (linea[mini(i + 1, linea.size() - 1)] - linea[maxi(i - 1, 0)]).normalized().orthogonal()
+		cortes.append(PackedVector2Array([linea[i] - d * (medio + orilla), linea[i] - d * medio, linea[i] + d * medio, linea[i] + d * (medio + orilla)]))
+		if asfalto and i > 0:
+			var tramo := linea[i] - linea[i - 1]
+			for a in range(0, ceili(tramo.length() / 25.0) + 1):
+				for b in range(-int(medio / 25.0), int(medio / 25.0) + 1):
+					_firme[Vector2i(((linea[i - 1] + tramo.normalized() * a * 25.0 + d * b * 25.0) / 50.0).floor())] = true
+	for desde in range(0, linea.size() - 1, 10):
+		var lista := PackedVector2Array()
+		var uvs := PackedVector2Array()
+		var colores := PackedColorArray()
+		var indices := PackedInt32Array()
+		var caja := Rect2(linea[desde], Vector2.ZERO)
+		for i in range(desde, mini(desde + 11, linea.size())):
+			var n := lista.size()
+			for k in 4:
+				lista.append(cortes[i][k])
+				uvs.append(cortes[i][k] / TEJA)
+				colores.append(Color(1, 1, 1, 1.0 if k == 1 or k == 2 else 0.0))
+				caja = caja.expand(cortes[i][k])
+			if n > 0:
+				for k in 3:
+					indices.append_array(PackedInt32Array([n - 4 + k, n - 3 + k, n + k, n - 3 + k, n + 1 + k, n + k]))
+		calle.piezas.append({"r": caja, "p": lista, "u": uvs, "c": colores, "i": indices})
+	caminos.append(calle)
+
+func _dibujar_caminos(r: Rect2) -> void:
+	var lienzo := pisos.get_canvas_item()
+	# Primero la tierra: donde se cruzan, el asfalto queda encima.
+	for asfalto: bool in [false, true]:
+		for calle in caminos:
+			if (calle.arte != "tierra") != asfalto:
+				continue
+			for m: Dictionary in calle.piezas:
+				if r.intersects(m.r):
+					RenderingServer.canvas_item_add_triangle_array(lienzo, m.i, m.p, m.c, m.u, PackedInt32Array(), PackedFloat32Array(), Datos.arte(calle.arte).get_rid())
+
 func _bulto(p: Vector2, giro: float, tamano: Vector2) -> void:
 	var o := _poner("bulto", p, giro)
 	o.t = tamano
@@ -251,6 +330,31 @@ func _sembrar(azar: RandomNumberGenerator) -> void:
 				var y := -30.0 + fila * 150.0 + azar.randf_range(-45.0, 45.0)
 				_bosque[azar.randi() % 4].append(Vector3(x + azar.randf_range(-60.0, 60.0), y if lado == 0 else alto - y, azar.randf() * TAU))
 		x += 168.0
+	if datos.has("arboledas"):
+		_arbolar(azar)
+
+# Bosque cerrado dentro del mapa y en los costados. Los blindados lo rodean; la horda sale de él.
+func _arbolar(azar: RandomNumberGenerator) -> void:
+	var lugares := _rectos(datos.arboledas)
+	for r in lugares:
+		montes.append(r.grow(-40.0))
+		_bulto(r.get_center(), 0.0, r.size)
+		objetos[-1]["monte"] = true
+	for x: float in [-390.0, largo - 10.0]:
+		lugares.append(Rect2(x, 0.0, 400.0, alto))
+	for r in lugares:
+		var y := r.position.y + 70.0
+		while y < r.end.y:
+			var x := r.position.x + 70.0
+			while x < r.end.x:
+				_bosque[azar.randi() % 4].append(Vector3(x + azar.randf_range(-60.0, 60.0), y + azar.randf_range(-60.0, 60.0), azar.randf() * TAU))
+				x += 175.0
+			y += 165.0
+	for i in 4:
+		# Se busca por `x`: cada lista tiene que ir de izquierda a derecha.
+		var fila := Array(_bosque[i])
+		fila.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x < b.x)
+		_bosque[i] = PackedVector3Array(fila)
 
 # Luces fijas: [lugar, radio, color, fuerza, cuánto deja ver, clave].
 func luces() -> Array:
@@ -262,7 +366,7 @@ func luces() -> Array:
 	return lista
 
 func en_asfalto(p: Vector2) -> bool:
-	if via.has_point(p):
+	if via.has_point(p) or _firme.has(Vector2i((p / 50.0).floor())):
 		return true
 	for r in patios:
 		if r.has_point(p):
@@ -277,6 +381,15 @@ func _limitar(p: Vector2, radio: float) -> Vector2:
 
 func _plano_base(imagen: Image) -> void:
 	_franja_plano(imagen, Rect2(0.0, limite.x, largo, limite.y - limite.x), CAMPO)
+	for r in datos.get("arboledas", []):
+		_franja_plano(imagen, Rect2(r[0], r[1], r[2], r[3]), Color(0.075, 0.10, 0.09))
+	for calle in caminos:
+		var medio: float = calle.ancho * 0.5
+		var tinta := FIRME if calle.arte != "tierra" else Color(0.25, 0.255, 0.215)
+		for i in calle.linea.size() - 1:
+			for k in 4:
+				var p: Vector2 = calle.linea[i].lerp(calle.linea[i + 1], k / 4.0)
+				_franja_plano(imagen, Rect2(p - Vector2(medio, medio) * 0.8, Vector2(medio, medio) * 1.6), tinta)
 	for r in patios + accesos:
 		_franja_plano(imagen, r, LOSA)
 	for r in claros:
@@ -285,11 +398,14 @@ func _plano_base(imagen: Image) -> void:
 
 func _dibujar_suelo() -> void:
 	var r := vista.grow(40.0)
-	_tapiz(suelo, "tierra", r)
+	_tapiz(suelo, campo, r)
+	for monte in montes:
+		_tapiz(suelo, "n1_bosque", monte.intersection(r))
 	_tapiz(suelo, "asfalto", via.intersection(r))
 
 func _dibujar_pisos() -> void:
 	var r := vista.grow(40.0)
+	_dibujar_caminos(r)
 	var x0 := maxf(via.position.x, r.position.x)
 	var x1 := minf(via.end.x, r.end.x)
 	if x1 > x0:
@@ -503,7 +619,7 @@ func _esquinas(p: Vector2, giro: float, medio: Vector2) -> PackedVector2Array:
 const PLANO := 12.5
 const MASA := Color(0.62, 0.64, 0.59)
 const CHICO := Color(0.50, 0.53, 0.50)
-const TINTAS := {"contenedor": MASA, "cisterna": CHICO, "camion": CHICO, "muro": Color(0.90, 0.89, 0.83), "bloque": Color(0.90, 0.89, 0.83), "bloque_roto": Color(0.86, 0.60, 0.34), "cabina": MASA, "bunker": MASA, "tienda": MASA, "nave": MASA, "resto_casco": CHICO, "resto_apc": CHICO, "resto_camion": CHICO, "resto_tanque": CHICO, "pilar": Color(0.80, 0.80, 0.75), "t_carpa": CHICO}
+const TINTAS := {"contenedor": MASA, "cisterna": CHICO, "camion": CHICO, "muro": Color(0.90, 0.89, 0.83), "bloque": Color(0.90, 0.89, 0.83), "bloque_roto": Color(0.86, 0.60, 0.34), "cabina": MASA, "bunker": MASA, "casa_0": MASA, "casa_1": MASA, "granero": MASA, "capilla": MASA, "oficina": MASA, "autobus": CHICO, "trailer": CHICO, "maderero": CHICO, "tienda": MASA, "nave": MASA, "resto_casco": CHICO, "resto_apc": CHICO, "resto_camion": CHICO, "resto_tanque": CHICO, "pilar": Color(0.80, 0.80, 0.75), "t_carpa": CHICO}
 
 const CAMPO := Color(0.135, 0.175, 0.16)
 const LOSA := Color(0.235, 0.29, 0.285)
@@ -530,7 +646,7 @@ func plano() -> Image:
 	for o in objetos:
 		if TINTAS.has(o.tipo):
 			en_plano(imagen, o, TINTAS[o.tipo])
-		elif o.tipo == "bulto" and Vector2(o.m).length() > 500.0:
+		elif o.tipo == "bulto" and not o.has("monte") and Vector2(o.m).length() > 500.0:
 			en_plano(imagen, o, MASA)
 	return imagen
 
