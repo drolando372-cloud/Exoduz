@@ -4,8 +4,8 @@ extends Control
 const Brillos := preload("res://scripts/operacion/brillos.gd")
 const LADO := 216.0
 const VISTA := 2700.0
-# Lápiz rojo para lo que se marca encima y tinta para quien lo lleva.
-const LAPIZ := Color(0.68, 0.17, 0.10)
+const Mision := preload("res://scripts/operacion/mision.gd")
+# Tinta para quien lo lleva; la ruta va del color del objetivo.
 const TINTA := Color(0.09, 0.08, 0.06)
 var op: Node
 var abierto := false
@@ -144,7 +144,7 @@ func _draw() -> void:
 		senda.append(p)
 	if senda.size() > 1:
 		Trazo.quebrada(self, senda, Color(0.84, 0.80, 0.66, 0.55), 6.5)
-		Trazo.quebrada(self, senda, LAPIZ, 3.4)
+		Trazo.quebrada(self, senda, (op.mision.tinte() as Color).darkened(0.18), 3.6)
 	for hito: Array in op.hitos():
 		var p := _punto(hito[1], r)
 		var es_meta: bool = p.distance_to(meta) < 3.0
@@ -157,7 +157,8 @@ func _draw() -> void:
 			if abierto and hito[3] != "":
 				draw_string_outline(fuente, p + Vector2(-90, 34), hito[3], HORIZONTAL_ALIGNMENT_CENTER, 180, 18, 6, Color(0, 0, 0, 0.8))
 				draw_string(fuente, p + Vector2(-90, 34), hito[3], HORIZONTAL_ALIGNMENT_CENTER, 180, 18, Estilo.HUESO)
-	Trazo.arco(self, meta.clamp(dentro.position, dentro.end), 13.0 * k, 0.0, TAU, LAPIZ, 3.0)
+	if op.meta() != Vector2.ZERO:
+		Trazo.arco(self, meta.clamp(dentro.position, dentro.end), 13.0 * k, 0.0, TAU, (op.mision.tinte() as Color).darkened(0.18), 3.4)
 	for t: Node2D in op.escuadra:
 		var aqui := _punto(t.position, r)
 		if t != op.tanque and dentro.has_point(aqui):
@@ -178,9 +179,9 @@ func _draw() -> void:
 		draw_string(fuente, Vector2(r.position.x, r.position.y - 28), "Toca para volver", HORIZONTAL_ALIGNMENT_RIGHT, r.size.x, 20, Estilo.SODIO)
 		var x := r.position.x + 12.0
 		var y := r.end.y + 40.0
-		for dato: Array in [["ruta", "Tu camino", LAPIZ.lightened(0.15)], ["grieta", "Grieta", Estilo.VENENO], ["estacion", "Taller", Estilo.ROJO], ["puesto", "Puesto", Estilo.HUESO], ["horda", "Horda vista", Estilo.VENENO]]:
+		for dato: Array in [["mira", "Ir a mirar", Mision.MIRAR], ["rescata", "Rescatar", Mision.RESCATAR], ["cierra", "Terminar o cerrar", Mision.CERRAR], ["grieta", "Grieta", Estilo.VENENO], ["estacion", "Taller", Estilo.ROJO], ["puesto", "Puesto", Estilo.HUESO], ["horda", "Horda vista", Estilo.VENENO]]:
 			match dato[0]:
-				"ruta":
+				"mira", "rescata", "cierra":
 					draw_line(Vector2(x - 10, y), Vector2(x + 12, y), dato[2], 4.0)
 				"horda":
 					Trazo.disco(self, Vector2(x, y), 9.0, Color(dato[2], 0.85))

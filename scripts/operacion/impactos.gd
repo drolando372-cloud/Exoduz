@@ -45,7 +45,7 @@ static func _casilla(cual: int, lado: float) -> Rect2:
 # Una explosión nuestra. `desde` es de dónde vino el proyectil: la tierra salta hacia delante.
 func estallar(donde: Vector2, radio: float, desde: Vector2 = Vector2.INF) -> void:
 	var grande := radio > 170.0
-	hoyo(donde, radio * (1.75 if grande else 1.45), grande)
+	hoyo(donde, radio * (1.6 if grande else 1.0), grande)
 	if not op.vista.grow(radio * 2.0).has_point(donde):
 		return
 	var polvo: Color = POLVO[suelo(donde)]

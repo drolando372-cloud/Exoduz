@@ -85,6 +85,7 @@ const BASE := {
 	"copa_3": {"w": 220.0, "v": 45.0, "s": true, "h": 250.0, "a": true, "c": 0.15, "tronco": true},
 	"tocon": {"w": 58.0, "v": 0.0, "h": 8.0},
 	"grieta": {"w": 480.0, "v": 2100.0, "h": 0.0},
+	"grieta_chica": {"w": 230.0, "v": 90.0, "h": 0.0},
 	"clavado": {"w": 270.0, "v": 0.0, "s": true, "para": true, "h": 60.0, "c": 0.90, "rueda": true},
 	"estacion": {"w": 250.0, "v": 0.0, "s": true, "h": 0.0, "c": 0.62}}
 static var CLASES: Dictionary = BASE.merged(Irwin.CLASES)
@@ -125,6 +126,18 @@ var objetos: Array[Dictionary] = []
 var marcas: Array[Dictionary] = []
 # Grietas pequeñas junto al bosque: de ahí sale la horda.
 var bocas: Array[Vector2] = []
+# Las que ya cerró una explosión: no echan nada más ni vuelven a brillar.
+var selladas: Array[bool] = []
+# Mapa con relieve: distancia a la roca, cuatro niveles por metro y 128 en la orilla.
+var _roca := PackedByteArray()
+var _lado_roca := 1.0
+var _cols_roca := 0
+var _filas_roca := 0
+var _pena := {"tipo": "bulto", "vivo": true, "solido": true, "vida": INF, "p": Vector2.ZERO, "g": 0.0, "m": Vector2.ZERO, "t": Vector2.ZERO}
+var lotes: Array[Rect2] = []
+var rayas: Array[Dictionary] = []
+# Donde se entra con el tanque: nombre y su planta.
+var edificios := {}
 # Rodadas de la columna que entró el primer día: marcan el camino de vuelta.
 var rodadas: Array[PackedVector2Array] = []
 # INF si el lugar no tiene puesto de control.
@@ -208,6 +221,20 @@ func _leer() -> void:
 	alto = float(datos.alto)
 	if largo > 30000.0:
 		grano = 25.0
+	if datos.has("distancias"):
+		var d: Dictionary = datos.distancias
+		_lado_roca = float(d.lado)
+		_cols_roca = int(d.columnas)
+		_filas_roca = int(d.filas)
+		_roca = _suelta(d.datos, _cols_roca * _filas_roca)
+		grano = 40.0
+	for l: Array in datos.get("lotes", []):
+		lotes.append(Rect2(l[0], l[1], l[2], l[3]))
+	for l: Array in datos.get("rayas", []):
+		var a := Vector2(l[0], l[1])
+		rayas.append({"a": a, "b": Vector2(l[2], l[3]), "pista": int(l[4]) == 1, "r": Rect2(a, Vector2.ZERO).expand(Vector2(l[2], l[3])).grow(40.0)})
+	for e: Array in datos.get("edificios", []):
+		edificios[e[0]] = Rect2(e[1], e[2], e[3], e[4])
 	centro = float(datos.centro)
 	medio_via = float(datos.medio)
 	via = Rect2(datos.via[0], centro - medio_via, float(datos.via[1]) - float(datos.via[0]), medio_via * 2.0)
@@ -236,8 +263,8 @@ func _leer() -> void:
 		grieta.vida = float(g[4])
 		grieta["total"] = float(g[4])
 		grieta["abre"] = 1.0
-		if int(g[2]) == 2:
-			# El Cerco no está cuando llegas: se abre delante de ti.
+		if int(g[2]) == 2 or g.size() > 5:
+			# No está cuando llegas: se abre delante de ti.
 			grieta["dormida"] = true
 			grieta.vivo = false
 			grieta.abre = 0.0
@@ -245,7 +272,7 @@ func _leer() -> void:
 			_enraizar(grieta.p, azar, float(g[3]) / 480.0)
 	for a: Array in datos.adornos:
 		marcar(a[0], _v([a[1], a[2]]), float(a[3]), true, float(a[4]) if a.size() > 4 else INF)
-	for c: Array in datos.objetos:
+	for c: Array in datos.objetos + datos.get("mas", []):
 		var p := Vector2(c[1], c[2])
 		var tipo: String = c[0]
 		if tipo == "zanja":
@@ -260,6 +287,10 @@ func _leer() -> void:
 	if not datos.estacion.is_empty():
 		var taller := _poner("estacion", _v(datos.estacion), -0.04)
 		taller["reserva"] = 0.5
+		if not _roca.is_empty():
+			# Aquí el taller es un edificio de verdad: se entra, y dentro repara.
+			taller.solido = false
+			taller["dentro"] = true
 	if not datos.puesto.is_empty():
 		puesto = _v(datos.puesto)
 	for linea: Array in datos.huellas:
@@ -269,12 +300,13 @@ func _leer() -> void:
 		rodadas.append(_suave(senda))
 	for b: Array in datos.brotes:
 		bocas.append(_v(b))
-		marcar("grieta_chica", _v(b), 230.0, true, azar.randf() * TAU)
+		selladas.append(false)
+		_poner("grieta_chica", _v(b), azar.randf() * TAU)["boca"] = bocas.size() - 1
 	for n: Array in datos.nidos:
 		nidos.append({"p": _v(n), "n": int(n[2]), "duerme": str(n[3]) == "duerme", "hecho": false})
 	for m: Array in datos.techos:
 		var arte := Datos.arte(m[0])
-		_techos.append({"arte": m[0], "cercha": m[1], "p": Vector2(m[2], m[3]), "g": float(m[4]), "t": Vector2(m[5], float(m[5]) * arte.get_height() / arte.get_width()), "k": float(ALTURAS.get(m[0], 154.0)) * INCLINA, "alfa": 1.0})
+		_techos.append({"arte": m[0], "cercha": m[1], "p": Vector2(m[2], m[3]), "g": float(m[4]), "t": Vector2(m[5], float(m[5]) * arte.get_height() / arte.get_width()), "k": 0.0 if m[1] == "casa" else float(ALTURAS.get(m[0], 154.0)) * INCLINA, "alfa": 1.0})
 	for p: Array in datos.puentes:
 		# Tramos encadenados: el dibujo se repite de arriba abajo.
 		var tramo: float = float(p[3]) * 1590.0 / 560.0
@@ -457,10 +489,51 @@ func luces() -> Array:
 		lista.append([Vector2(f.x, f.y), 330.0 + f.z * 4.0, Color(1.0, 0.70, 0.40), 0.40, 0.7, "fuego"])
 	return lista
 
+static func _suelta(texto: String, cuantos: int) -> PackedByteArray:
+	return Marshalls.base64_to_raw(texto).decompress(cuantos, FileAccess.COMPRESSION_DEFLATE)
+
+# A cuánto queda la roca, hasta 32 metros. Negativo: dentro de ella.
+func roca(p: Vector2) -> float:
+	if _roca.is_empty():
+		return 813.0
+	var q := p / _lado_roca - Vector2(0.5, 0.5)
+	var x := clampi(int(q.x), 0, _cols_roca - 2)
+	var y := clampi(int(q.y), 0, _filas_roca - 2)
+	var fx := clampf(q.x - x, 0.0, 1.0)
+	var fy := clampf(q.y - y, 0.0, 1.0)
+	var i := y * _cols_roca + x
+	return (lerpf(lerpf(_roca[i], _roca[i + 1], fx), lerpf(_roca[i + _cols_roca], _roca[i + _cols_roca + 1], fx), fy) - 128.0) * 6.4
+
+func con_relieve() -> bool:
+	return not _roca.is_empty()
+
+# Hasta dónde se llega desde `p` hacia `d` sin dar con la roca.
+func hasta_roca(p: Vector2, d: Vector2, lejos: float) -> float:
+	var va := 0.0
+	for i in 24:
+		var libre := roca(p + d * va)
+		if libre < 8.0:
+			break
+		va += maxf(libre * 0.95, 26.0)
+		if va >= lejos:
+			return lejos
+	return va
+
+# La rejilla de las rutas ya viene calculada: hacerlo aquí tardaría segundos.
+func reja(margen: float) -> PackedByteArray:
+	var clave := str(int(margen))
+	if not datos.has("rejas") or not datos.rejas.has(clave):
+		return PackedByteArray()
+	return _suelta(datos.rejas[clave], int(largo / Rutas.CELDA) * int(alto / Rutas.CELDA))
+
+# Una explosión pequeña basta: la boca se cierra y no vuelve a salir nada.
+func sellar_boca(o: Dictionary) -> void:
+	selladas[int(o.boca)] = true
+
 func en_asfalto(p: Vector2) -> bool:
 	if via.has_point(p) or _firme.has(Vector2i((p / 50.0).floor())):
 		return true
-	for r in patios:
+	for r in patios + lotes:
 		if r.has_point(p):
 			return true
 	return false
@@ -491,6 +564,8 @@ func _plano_base(imagen: Image) -> void:
 func _dibujar_suelo() -> void:
 	var r := vista.grow(40.0)
 	_tapiz(suelo, campo, r)
+	if not _roca.is_empty():
+		return
 	for monte in montes:
 		_tapiz(suelo, suelo_monte, monte.intersection(r))
 	_tapiz(suelo, "asfalto", via.intersection(r))
@@ -504,6 +579,14 @@ func _dibujar_pisos() -> void:
 		_arcen(x0, x1, via.position.y, -1.0)
 		_arcen(x0, x1, via.end.y, 1.0)
 		_carriles(x0, x1)
+	for losa in lotes:
+		_tapiz(pisos, "fi_asfalto", losa.intersection(r))
+	for l in rayas:
+		if r.intersects(l.r):
+			if l.pista:
+				pisos.draw_line(l.a, l.b, Color(0.30, 0.25, 0.19, 0.30), 30.0)
+			else:
+				pisos.draw_line(l.a, l.b, Color(0.84, 0.80, 0.70, 0.55), 4.5)
 	for losa in accesos:
 		_tapiz(pisos, "asfalto", losa.intersection(r))
 	for losa in patios:
@@ -558,7 +641,7 @@ func _dibujar_fondo() -> void:
 func _dibujar_sombras_altas() -> void:
 	for m in _techos:
 		if vista.grow(m.t.length() * 0.5).has_point(m.p):
-			_imagen(Datos.arte(m.arte), m.p + Vector2(46, 62), m.g, m.t, Color(0, 0, 0, 0.50 * lerpf(0.35, 1.0, m.alfa)))
+			_imagen(Datos.arte(m.arte), m.p + (Vector2(12, 18) if m.cercha == "casa" else Vector2(46, 62)), m.g, m.t, Color(0, 0, 0, 0.50 * lerpf(0.35, 1.0, m.alfa)))
 
 # Curva que pasa por los puntos, en tramos cortos.
 func _suave(puntos: PackedVector2Array) -> PackedVector2Array:
@@ -757,6 +840,12 @@ func _franja_plano(imagen: Image, r: Rect2, color: Color) -> void:
 	imagen.fill_rect(Rect2i(Vector2i(((r.position - zona.position) / grano).floor()), Vector2i((r.size / grano).ceil())), color)
 
 func plano() -> Image:
+	if not _roca.is_empty():
+		var hecho := Datos.arte("fi_plano").get_image()
+		if hecho.is_compressed():
+			hecho.decompress()
+		hecho.convert(Image.FORMAT_RGB8)
+		return hecho
 	var imagen := Image.create(int(zona.size.x / grano), int(zona.size.y / grano), false, Image.FORMAT_RGB8)
 	imagen.fill(Color(0.055, 0.07, 0.075))
 	_plano_base(imagen)
@@ -801,6 +890,11 @@ const APAGA := Color(0.82, 0.80, 0.79)
 var _adornos_cerca: Array[Dictionary] = []
 var _zona_adornos := Rect2()
 
+# Restos que quedan para siempre donde cayeron.
+func caer(arte: String, donde: Vector2, largo_dibujo: float, giro: float) -> void:
+	marcar(arte, donde, largo_dibujo, true, giro, Rect2(), Color(0.26, 0.23, 0.21))
+	_zona_adornos = Rect2()
+
 func pisar(donde: Vector2, giro: float) -> void:
 	if huellas.size() > 240:
 		huellas.pop_front()
@@ -815,6 +909,15 @@ func hundir(donde: Vector2, giro: float) -> void:
 
 func ajustar(p: Vector2, radio: float) -> Vector2:
 	p = _limitar(p, radio)
+	if not _roca.is_empty():
+		for i in 3:
+			var falta := radio - roca(p)
+			if falta <= 0.0:
+				break
+			var sale := Vector2(roca(p + Vector2(60, 0)) - roca(p - Vector2(60, 0)), roca(p + Vector2(0, 60)) - roca(p - Vector2(0, 60)))
+			if sale.length() < 1.0:
+				break
+			p += sale.normalized() * falta
 	for o: Dictionary in cercanos(p, 360.0):
 		if not o.vivo or not o.solido:
 			continue
@@ -848,6 +951,13 @@ func en_hoyo(p: Vector2, radio: float) -> bool:
 # Primer obstáculo que corta la línea de `a` a `b`: [cuánto avanzó de 0 a 1, objeto], o nada.
 func choque(a: Vector2, b: Vector2, grueso: float) -> Array:
 	var mejor := []
+	if not _roca.is_empty():
+		var tramo := a.distance_to(b)
+		if roca((a + b) * 0.5) < tramo * 0.5 + 30.0:
+			var hasta := hasta_roca(a, a.direction_to(b), tramo)
+			if hasta < tramo:
+				_pena.p = b
+				mejor = [hasta / maxf(tramo, 0.01), _pena]
 	for o: Dictionary in cercanos((a + b) * 0.5, a.distance_to(b) * 0.5 + 380.0):
 		if not o.vivo or not (es(o, "tapa") or es(o, "para") or o.has("para")):
 			continue
@@ -878,6 +988,17 @@ func toca(o: Dictionary, p: Vector2, radio: float) -> bool:
 
 # Material de suelo mojado; en calidad baja se dibuja la textura tal cual.
 func mojar(luz: Texture2D) -> void:
+	if not _roca.is_empty():
+		if suelo.material == null:
+			var tierra := ShaderMaterial.new()
+			tierra.shader = load("res://scripts/operacion/terreno.gdshader")
+			tierra.set_shader_parameter("monte", Datos.arte(suelo_monte))
+			tierra.set_shader_parameter("lago", Datos.arte("fi_lago"))
+			tierra.set_shader_parameter("relieve", Datos.arte(datos.relieve))
+			tierra.set_shader_parameter("ruido", Datos.arte("ruido"))
+			tierra.set_shader_parameter("tamano", Vector2(largo, alto))
+			suelo.material = tierra
+		return
 	if Calidad.v("agua") < 1.0:
 		suelo.material = null
 		pisos.material = null
@@ -945,7 +1066,7 @@ func _bloque(tipo: String, p: Vector2, giro: float, k: float) -> void:
 
 func dibujar(tiempo: float) -> void:
 	_tiempo = tiempo
-	if suelo.material != null:
+	if suelo.material != null and pisos.material != null:
 		for piso: Node2D in [suelo, pisos]:
 			(piso.material as ShaderMaterial).set_shader_parameter("tiempo", tiempo)
 	pisos.queue_redraw()
@@ -977,7 +1098,7 @@ func _draw() -> void:
 					draw_set_transform(m.p, m.g, Vector2.ONE)
 					draw_texture_rect_region(dibujo, Rect2(-m.a * 0.5, -m.a * 0.5, m.a, m.a), m.trozo, m.tinte)
 					continue
-				_imagen(dibujo, m.p, m.g, Vector2(1.0, float(dibujo.get_height()) / dibujo.get_width()) * float(m.a), APAGA if str(m.tipo).begins_with("fi_") else Color.WHITE)
+				_imagen(dibujo, m.p, m.g, Vector2(1.0, float(dibujo.get_height()) / dibujo.get_width()) * float(m.a), m.tinte if m.tinte != Color.WHITE else APAGA if str(m.tipo).begins_with("fi_") else Color.WHITE)
 	_dibujar_sombras_altas()
 	var cerca := cercanos(r.get_center(), r.size.length() * 0.5).filter(func(o: Dictionary) -> bool: return vista.grow(o.r).has_point(o.p))
 	# Lo plantado no se inclina: va primero, de arriba abajo, como se ven sus fachadas.
@@ -1039,7 +1160,7 @@ func _objeto(o: Dictionary) -> void:
 			# La boca se ciega poco a poco: antes cambiaba de dibujo de golpe.
 			_imagen(Datos.arte("grieta"), o.p, o.g, t * lerpf(1.10, 1.0, ease(hace / 0.8, 0.3)), Color(0.80, 0.82, 0.76, 1.0 - hace / 0.8))
 		return
-	if tipo == "bulto":
+	if tipo == "bulto" or o.has("dentro"):
 		return
 	if not o.vivo:
 		_resto(o)
@@ -1134,7 +1255,8 @@ func _resto(o: Dictionary) -> void:
 	if es(o, "planta"):
 		var queda: String = CLASES[o.tipo].get("resto", "")
 		if queda == "":
-			_imagen(Datos.arte(o.arte), o.p, o.g, t * Vector2(1.03, 0.92), Color(0.24, 0.22, 0.20))
+			# La mata aplastada se seca; lo demás se quema.
+			_imagen(Datos.arte(o.arte), o.p, o.g, t * Vector2(1.03, 0.92), Color(0.52, 0.47, 0.40, 0.9) if o.tipo.begins_with("fi_josue") else Color(0.24, 0.22, 0.20))
 		else:
 			var dibujo := Datos.arte(queda)
 			_imagen(dibujo, o.p, o.g, Vector2(1.0, float(dibujo.get_height()) / dibujo.get_width()) * t.x, o.tinte)
@@ -1178,11 +1300,15 @@ func dibujar_techos() -> void:
 			continue
 		var local: Vector2 = (quien - m.p).rotated(-m.g).abs()
 		var debajo: bool = local.x < m.t.x * 0.5 + 60.0 and local.y < m.t.y * 0.5 + 60.0
-		var cercha: bool = m.cercha != ""
-		m.alfa = move_toward(m.alfa, (0.0 if cercha else 0.16) if debajo else 1.0, 0.045)
+		var casa: bool = m.cercha == "casa"
+		var cercha: bool = m.cercha != "" and not casa
+		if casa:
+			# El techo de un edificio desaparece del todo solo cuando ya cruzaste la puerta.
+			debajo = local.x < m.t.x * 0.5 - 10.0 and local.y < m.t.y * 0.5 - 10.0
+		m.alfa = move_toward(m.alfa, (0.0 if cercha or casa else 0.16) if debajo else 1.0, 0.045)
 		techos.draw_set_transform(inclinado(m.p, m.k), m.g, Vector2.ONE * (1.0 + m.k))
 		var dibujo := Datos.arte(m.arte)
-		var tinte := Color(1, 1, 1, m.alfa) if cercha else Color(0.72, 0.72, 0.72, m.alfa)
+		var tinte := Color(1, 1, 1, m.alfa) if cercha or casa else Color(0.72, 0.72, 0.72, m.alfa)
 		techos.draw_texture_rect_region(dibujo, Rect2(-m.t * 0.5, m.t), Rect2(Vector2.ZERO, dibujo.get_size() * Vector2(1.0, float(m.get("parte", 1.0)))), tinte)
 		if cercha and m.alfa < 0.98:
 			techos.draw_texture_rect(Datos.arte(m.cercha), Rect2(-m.t * 0.5, m.t), false, Color(1, 1, 1, 0.8 * (1.0 - m.alfa)))

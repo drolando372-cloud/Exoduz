@@ -38,7 +38,10 @@ func preparar(mundo: Node2D) -> void:
 	campo.fill(NADA)
 	for paso in PASOS:
 		rumbos.append(Vector2(paso).normalized())
-	for y in filas:
+	var hecha: PackedByteArray = mundo.reja(margen)
+	if not hecha.is_empty():
+		solido = hecha
+	for y in (filas if hecha.is_empty() else 0):
 		for x in columnas:
 			if not mundo.dentro(origen + Vector2(x + 0.5, y + 0.5) * CELDA):
 				solido[y * columnas + x] = 1
@@ -131,10 +134,13 @@ func repartir(vista: Node) -> bool:
 # Con el cálculo a medias ya sirve si llegó hasta aquí: se usa mientras termina lo demás.
 func adelantar(p: Vector2) -> bool:
 	var c := _celda(p)
-	if c.x < 0 or c.y < 0 or c.x >= columnas or c.y >= filas or _nuevo[c.y * columnas + c.x] == NADA:
-		return false
-	campo = _nuevo.duplicate()
-	return true
+	# Pegado a un muro tu celda está cerrada: vale con que el cálculo llegue a la de al lado.
+	for y in range(maxi(0, c.y - 2), mini(filas, c.y + 3)):
+		for x in range(maxi(0, c.x - 2), mini(columnas, c.x + 3)):
+			if _nuevo[y * columnas + x] != NADA and despejado(p, origen + Vector2(x + 0.5, y + 0.5) * CELDA):
+				campo = _nuevo.duplicate()
+				return true
+	return false
 
 func _celda(p: Vector2) -> Vector2i:
 	return Vector2i(((p - origen) / CELDA).floor())
@@ -185,7 +191,7 @@ func _expandir(atmosfera: Node) -> void:
 			# En diagonal no se recorta la esquina de un muro.
 			if d > 3 and (solido[y * columnas + nx] != 0 or solido[ny * columnas + x] != 0):
 				continue
-			_nuevo[n] = DIRECTO + de if atmosfera.sin_muros(origen + Vector2(nx + 0.5, ny + 0.5) * CELDA, _quienes[de]) else VUELTA[d]
+			_nuevo[n] = DIRECTO + de if is_instance_valid(_quienes[de]) and atmosfera.sin_muros(origen + Vector2(nx + 0.5, ny + 0.5) * CELDA, _quienes[de]) else VUELTA[d]
 			_de[n] = de
 			_cola.append(n)
 

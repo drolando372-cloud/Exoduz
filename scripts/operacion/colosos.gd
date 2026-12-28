@@ -23,10 +23,17 @@ const PASOS := 16
 # Lo que avanza en un ciclo del paso. Cargando galopa: cada zancada cubre más.
 const ZANCADA := 82.4
 const GALOPE := 190.0
+# Aguantan el doble que antes: uno solo ya es un problema.
+const AGUANTE := 1.9
+# Lo que tarda en caer desde que lo matan.
+const DERRUMBE := 1.9
 const SAVIA := Color(0.16, 0.30, 0.06)
 var op: Node
 var lista: Array[Dictionary] = []
 # Sitios donde uno de ellos acabó mal: durante un rato todos los evitan.
+# Los que ya están muertos: se tambalean, caen y su cuerpo se queda.
+var muertos: Array[Dictionary] = []
+var _grune := 3.0
 var peligros: Array[Dictionary] = []
 var _tex: Texture2D
 var _cerebro := Cerebro.new()
@@ -40,8 +47,9 @@ func _ready() -> void:
 	_conductas = {"dormir": _dormir, "buscar": _buscar, "mandar": _mandar, "pastorear": _pastorear, "amagar": _amagar, "embestir": _embestir, "retirarse": _retirarse}
 
 func nacer(donde: Vector2, vida: float, manada: int = -1) -> void:
+	vida *= AGUANTE
 	var c := _cerebro.nuevo("buscar", OIDO, donde)
-	c.merge({"presa": op.presa(donde), "p": donde, "manada": manada, "g": 0.0, "vida": vida, "total": vida, "fase": "acecha", "t": 0.0, "d": Vector2.ZERO, "golpe": 0.0, "paso": randf() * TAU, "aire": randf() * TAU, "luz": 0.0,
+	c.merge({"presa": op.acosado(donde), "p": donde, "manada": manada, "g": 0.0, "vida": vida, "total": vida, "fase": "acecha", "t": 0.0, "d": Vector2.ZERO, "golpe": 0.0, "paso": randf() * TAU, "aire": randf() * TAU, "luz": 0.0,
 		"descansa": randf_range(2.0, 4.0), "ansia": 0.0, "fallos": 0, "amagos": 1, "ojeo": -1, "envio": 0.0, "curado": false, "sanando": false, "jadeo": 0.0, "brillo": 1.0})
 	lista.append(c)
 
@@ -50,14 +58,14 @@ func nacer(donde: Vector2, vida: float, manada: int = -1) -> void:
 # Con quién se mide ahora: el que tiene más cerca de donde cree que estás. Una vez que
 # se lanza no cambia de idea.
 func _elegir(c: Dictionary) -> Node2D:
-	if c.fase == "acecha" or c.presa.caido:
-		c.presa = op.presa(c.p if op.mision.cerco else c.cree)
+	if not is_instance_valid(c.presa) or c.fase == "acecha" or c.presa.caido:
+		c.presa = op.acosado(c.p if op.mision.cerco else c.cree)
 	return c.presa
 
 func _sentir(c: Dictionary, delta: float) -> void:
 	_cerebro.oir(c, op.ruidos, delta)
 	var marea: Node = op.marea
-	var cerca: Node2D = op.presa(c.p)
+	var cerca: Node2D = op.acosado(c.p)
 	if op.mision.cerco:
 		# Dentro del Cerco no hay dónde esconderse.
 		_cerebro.saber(c, cerca.position, 1.0)
@@ -148,6 +156,8 @@ func _refugio(c: Dictionary) -> Vector2:
 # --- Lo que hace ---
 
 func avanzar(delta: float) -> void:
+	_caer(delta)
+	_grunir(delta)
 	if op.escena:
 		# Mientras te lo presentan, respira en su sitio.
 		for c in lista:
@@ -178,11 +188,70 @@ func avanzar(delta: float) -> void:
 			_atacar(c, hacia, delta)
 		if c.golpe <= 0.0:
 			# Se lleva por delante a cualquiera, aunque no fuera a por él.
-			for t: Node2D in op.en_pie:
-				if t.position.distance_to(c.p) < RADIO + t.radio:
+			for t: Node2D in op.perseguidos:
+				if is_instance_valid(t) and t.position.distance_to(c.p) < RADIO + t.radio:
 					_chocar(c, t)
 					break
 	queue_redraw()
+
+# Se oye antes de verlo: un gruñido tan grave que se nota en la mano.
+func _grunir(delta: float) -> void:
+	_grune -= delta
+	if _grune > 0.0:
+		return
+	_grune = randf_range(2.6, 4.6)
+	var lejos := INF
+	for c in lista:
+		if c.hace != "dormir":
+			lejos = minf(lejos, op.tanque.position.distance_to(c.p))
+	if lejos < 2300.0:
+		var cerca := 1.0 - lejos / 2300.0
+		op.sonido("rugido", lerpf(-17.0, 1.0, cerca), lerpf(0.26, 0.36, cerca))
+		op.sacudida = maxf(op.sacudida, 4.5 * cerca)
+		if cerca > 0.3:
+			Input.vibrate_handheld(int(150.0 * cerca))
+
+func _matar(i: int) -> void:
+	var c := lista[i]
+	lista.remove_at(i)
+	op.cayo_coloso(c.p, c.manada)
+	c.muere = 0.0
+	c.cayo = false
+	c.luz = 1.0
+	c.fase = "muere"
+	muertos.append(c)
+	if muertos.size() > 14:
+		muertos.pop_front()
+
+# Primero no se lo cree: da dos pasos, sangra a chorros. Después, toneladas contra el suelo.
+func _caer(delta: float) -> void:
+	for c in muertos:
+		if c.cayo:
+			continue
+		c.muere += delta
+		c.luz = 0.5 + 0.5 * sin(c.muere * 40.0)
+		c.paso += delta * 2.2
+		c.g += sin(c.muere * 9.0) * delta * 0.9
+		c.p += Vector2.from_angle(c.g) * 26.0 * delta
+		for i in op.tantas(delta * 70.0):
+			op.restos.soltar(c.p, Vector2.from_angle(randf() * TAU) * randf_range(80.0, 420.0), randf_range(5.0, 12.0), 0.0, randf_range(8.0, 26.0), SAVIA, op.restos.TERRON)
+		if c.muere < DERRUMBE:
+			continue
+		c.cayo = true
+		c.luz = 0.0
+		var cerca: float = clampf(1.0 - op.tanque.position.distance_to(c.p) / 1700.0, 0.0, 1.0)
+		op.sacudida = maxf(op.sacudida, 30.0 * cerca)
+		Input.vibrate_handheld(int(380.0 * cerca))
+		op.sonido("explosion", lerpf(-14.0, 2.0, cerca), 0.36)
+		op.sonido("golpe", lerpf(-12.0, 4.0, cerca), 0.42)
+		op.estallido.soltar_onda(c.p, 620.0, 0.0)
+		op.marea.golpear(c.p, c.p, 120.0, 400.0, 60)
+		op.marea.espantar(c.p, 130.0, 420.0)
+		op.impactos.manchar(c.p, 330.0, 6)
+		for i in op.tantas(34):
+			var a := Vector2.from_angle(randf() * TAU)
+			op.humo.soltar(c.p + a * 70.0, a * randf_range(90.0, 330.0), 40.0, 70.0, randf_range(1.2, 2.8), Color(0.34, 0.30, 0.25, 0.42))
+			op.restos.soltar(c.p + a * 60.0, a * randf_range(120.0, 460.0), randf_range(4.0, 11.0), 0.0, randf_range(6.0, 22.0), Color(0.24, 0.21, 0.17), op.restos.TERRON)
 
 func _actuar(c: Dictionary, delta: float) -> void:
 	c.brillo = move_toward(c.brillo, 0.0 if c.hace == "dormir" else 1.0, delta * 0.7)
@@ -266,7 +335,7 @@ func _ir(c: Dictionary, sitio: Vector2, rapidez: float, basta: float, delta: flo
 	if va.length() > basta:
 		var por := va.normalized()
 		# El campo de rutas lleva hacia el vehículo más próximo: solo sirve si va hacia allí.
-		if por.dot((op.presa(c.p).position - c.p).normalized()) > 0.3:
+		if por.dot((op.acosado(c.p).position - c.p).normalized()) > 0.3:
 			por = op.mundo.rutas_anchas.rumbo(c.p, op.mundo.rutas.rumbo(c.p, por))
 		# Malherido cojea: una zancada sí y otra no.
 		var cojea := 0.62 + 0.30 * sin(c.paso * 0.5) if _herido(c) > 0.65 else 1.0
@@ -384,8 +453,7 @@ func apagar(donde: Vector2, radio: float, clave: int, todos: bool = false) -> vo
 	for i in range(lista.size() - 1, -1, -1):
 		var c := lista[i]
 		if (todos or c.manada >= 0 and op.marea.raiz[c.manada] == clave) and c.p.distance_to(donde) < radio:
-			op.cayo_coloso(c.p, c.manada)
-			lista.remove_at(i)
+			_matar(i)
 
 # `desde` es de dónde viene el disparo; sin él (artillería, barriles) cuenta como costado.
 # Lo que no penetra hace solo el 30 % del daño, salta en chispas y suena a seco.
@@ -411,8 +479,7 @@ func golpear(a: Vector2, b: Vector2, radio: float, dano: float, penetracion: int
 		if dano > 200.0:
 			temer(c.p)
 		if c.vida <= 0.0:
-			op.cayo_coloso(c.p, c.manada)
-			lista.remove_at(i)
+			_matar(i)
 	return golpes
 
 func _marcar_golpe(c: Dictionary, viene: Vector2, entra: bool, grande: bool) -> void:
@@ -497,6 +564,15 @@ func ojos(l: Node2D) -> void:
 func _draw() -> void:
 	var mancha := Datos.arte("luz")
 	var lado := Vector2(230.0, 201.0)
+	for c in muertos:
+		if not op.vista.grow(200.0).has_point(c.p):
+			continue
+		draw_set_transform(c.p, c.g, Vector2.ONE)
+		draw_texture_rect(mancha, Rect2(-lado * 0.8, lado * 1.6), false, Color(0, 0, 0, 0.8))
+		# Tumbado se ensancha y pierde el alto.
+		var hunde := clampf((float(c.muere) - DERRUMBE + 0.25) / 0.25, 0.0, 1.0)
+		draw_set_transform(c.p, c.g, Vector2(lerpf(1.0, 1.06, hunde), lerpf(1.0, 1.12, hunde)))
+		draw_texture_rect_region(_tex, Rect2(-lado * 0.5, lado), _cuadro(c), Color(0.62, 0.60, 0.57).lerp(Color(0.30, 0.29, 0.27), hunde).lerp(Color(0.95, 1.2, 0.7), c.luz * 0.6))
 	for c in lista:
 		var trozo := _cuadro(c)
 		# Va a ras de suelo: mancha ancha debajo y la silueta apenas corrida. Lejos, flotaría.

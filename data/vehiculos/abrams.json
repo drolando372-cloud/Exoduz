@@ -1,0 +1,73 @@
+{
+ "clase": "pesado",
+ "id": "abrams",
+ "nombre": "Abrams",
+ "nacion": "Estados Unidos",
+ "tier": 3,
+ "coste": 0,
+ "casco": "fi_tanque_casco",
+ "torreta": "fi_tanque_torreta",
+ "anillo": [
+  18.2,
+  -0.7
+ ],
+ "pivote": [
+  -62.8,
+  7.3
+ ],
+ "boca": 232,
+ "integridad": 1100,
+ "blindaje": 0.45,
+ "velocidad": 215,
+ "aceleracion": 130,
+ "giro": 1.4,
+ "giro_torreta": 2.3,
+ "embestida": 95,
+ "calibre": "120 mm",
+ "dano": 320,
+ "recarga": 1.9,
+ "alcance": 820,
+ "radio": 200,
+ "penetracion": 5,
+ "retroceso": 22,
+ "mg_dano": 24,
+ "mg_cadencia": 13,
+ "mg_alcance": 640,
+ "vision": 860,
+ "texto": "El tanque con el que empezó la noche.",
+ "motor": "motor_t34",
+ "sonido": "canon_m4",
+ "mg_cinta": 200,
+ "mg_recarga": 2.6,
+ "freno": 200,
+ "inercia_giro": 3.6,
+ "tarjeta": "",
+ "sello": "abrams",
+ "plano": "fi_tanque",
+ "rama": "Pesado",
+ "escala": 0.6667,
+ "motor_tono": 1.15,
+ "ruido": 1.2,
+ "sonido_tono": 0.72,
+ "faros": [
+  [
+   288,
+   34
+  ],
+  [
+   288,
+   111
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   34
+  ],
+  [
+   10,
+   111
+  ]
+ ],
+ "torre_escala": 1.0
+}

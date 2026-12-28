@@ -13,10 +13,11 @@ const AJUSTES := ["sonido", "luz", "calidad", "medida", "disparo"]
 # puestos: misiones que se retoman desde su puesto de control.
 # ordenes: ya te enseñaron a mandar la escuadra.
 # oidos: frases de radio ya escuchadas; esas se pueden saltar.
+# paginas: las que ya están en la libreta de Mori.
 # estrena: vehículo recién recibido que el taller todavía no te presentó.
 static func nuevo() -> Dictionary:
 	return {"version": VERSION, "chatarra": 0, "aleacion": 0, "xp": 0, "vehiculo": "t34_85m", "sonido": 1, "luz": 0, "calidad": 3, "medida": -1, "disparo": 0, "operaciones": 0, "completadas": 0, "bajas": 0,
-		"empezada": 0, "tutorial": 1, "ordenes": 0, "avance": 0, "estrena": "", "garaje": {}, "puestos": {}, "oidos": {}}
+		"empezada": 0, "tutorial": 1, "ordenes": 0, "avance": 0, "estrena": "", "garaje": {}, "puestos": {}, "oidos": {}, "paginas": {}}
 
 static func tiene(datos: Dictionary, vehiculo: String) -> bool:
 	return datos.garaje.has(vehiculo)
@@ -60,6 +61,7 @@ static func convertir(leido: Dictionary) -> Dictionary:
 			datos.garaje[vehiculo] = (garaje[vehiculo] as Array).map(func(n: Variant) -> int: return int(n))
 		datos.puestos = leido.get("puestos", {})
 		datos.oidos = leido.get("oidos", {})
+		datos.paginas = leido.get("paginas", {})
 	return datos
 
 static func _de_numeros(datos: Dictionary, leido: Dictionary) -> void:

@@ -73,6 +73,8 @@ var susto := PackedFloat32Array()
 var espanto := Vector2.ZERO
 # Las que acechan en el borde de la luz: cuánto les dura la acometida.
 var acomete := PackedFloat32Array()
+# A quién sigue cada una: se repasa de tanto en tanto, no en cada cuadro.
+var presa := PackedByteArray()
 # En El Cerco no hay acecho: allí empujan todas.
 var acechan := true
 # Cuántas acaban de lanzarse desde el borde: si son muchas, se oye.
@@ -116,6 +118,7 @@ func _ready() -> void:
 	susto.resize(MAXIMO)
 	bordea.resize(MAXIMO)
 	acomete.resize(MAXIMO)
+	presa.resize(MAXIMO)
 	vaiven.resize(32)
 	for i in 32:
 		vaiven[i] = sin(TAU * i / 32.0)
@@ -217,6 +220,7 @@ func nacer(donde: Vector2, aguante: float, g: int) -> void:
 	susto[cantidad] = 0.0
 	bordea[cantidad] = 0.0
 	acomete[cantidad] = 0.0
+	presa[cantidad] = 255
 	visto[cantidad] = 0
 	a_la_vista[cantidad] = 0
 	talla[cantidad] = randf_range(0.85, 1.2)
@@ -236,6 +240,7 @@ func _quitar(i: int) -> void:
 	susto[i] = susto[cantidad]
 	bordea[i] = bordea[cantidad]
 	acomete[i] = acomete[cantidad]
+	presa[i] = presa[cantidad]
 	visto[i] = visto[cantidad]
 	a_la_vista[i] = a_la_vista[cantidad]
 	talla[i] = talla[cantidad]
@@ -251,7 +256,7 @@ func activas() -> int:
 	return total
 
 # Cada criatura va por el vehículo que tiene más cerca.
-func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect2, rutas: RefCounted) -> void:
+func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect2, rutas: RefCounted, tuyos: int = 1) -> void:
 	var lugares := PackedVector2Array()
 	var medio := Vector2.ZERO
 	var miras := PackedVector2Array()
@@ -262,7 +267,8 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 		miras.append(t.mira())
 		andan.append(t.impulso)
 		listos.append(1 if t.recarga <= 0.05 else 0)
-		medio += t.position / vehiculos.size()
+		if lugares.size() <= tuyos:
+			medio += t.position / mini(tuyos, vehiculos.size())
 	var varios := vehiculos.size()
 	cuadro += 1
 	reloj += delta
@@ -297,10 +303,15 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 			continue
 		var p := pos[k]
 		var g := grupo[k]
-		var cual := 0
-		for j in range(1, varios):
-			if p.distance_squared_to(lugares[j]) < p.distance_squared_to(lugares[cual]):
-				cual = j
+		var cual := presa[k]
+		if varios == 1:
+			cual = 0
+		elif cual >= varios or (k + cuadro) % 9 == 0:
+			cual = 0
+			for j in range(1, varios):
+				if p.distance_squared_to(lugares[j]) < p.distance_squared_to(lugares[cual]):
+					cual = j
+			presa[k] = cual
 		var objetivo := lugares[cual]
 		var m := modo[g]
 		# La que estaba fuera de la vista recupera el cuadro que se saltó.

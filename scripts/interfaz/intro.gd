@@ -1,12 +1,11 @@
-# La introducción: cinco escenas, [imagen, frase, frase, sonido]. Cada toque adelanta una frase y se puede saltar.
+# La introducción: [imagen, frase, frase, sonido]. Cada toque adelanta una frase y se puede saltar.
 extends CanvasLayer
 
 const ESCENAS := [
-	[1, "Voss: «Aquí Control. Ejercicio nocturno, munición de fogueo. Buena caza a todos.»", "", "radio"],
-	[2, "Once segundos de un ruido grave, en todas las radios a la vez.", "Kern, en voz baja: «No. Otra vez no.»", "explosion"],
-	[3, "Las luces mueren una a una. La Neblina cubre los blindados.", "Acosta: «Se apagó todo. ¿Esto es parte del ejercicio?»", ""],
-	[4, "Mori: «Control, hay alguien en la calle.»", "Mori: «Control… no es de los nuestros.»", "chillido"],
-	[5, "Wilk: «¿Ese trasto todavía arranca?»", "Nora: «Mi abuelo decía que siempre arranca.»", "arranque"]]
+	[1, "Fort Irwin, desierto de Mojave. 13 de noviembre de 2031.", "Usted llegó hace tres días a mandar una tripulación que todavía no confía en usted.", ""],
+	[1, "Hoy le hacen la prueba de tiro. Hay dinero apostado.", "Ninguna apuesta es a su favor.", "radio"],
+	[2, "A cuarenta kilómetros, en las antenas de Goldstone, una mujer escucha el cielo desde hace once años.", "Esta tarde el cielo no dice nada. Ni siquiera hace ruido.", ""],
+	[2, "Kern: «¿Hola?»", "", "radio"]]
 const LETRAS := 27.0
 var principal: Node
 var _actual := -1

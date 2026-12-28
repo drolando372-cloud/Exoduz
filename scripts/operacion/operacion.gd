@@ -18,6 +18,9 @@ const Tablero := preload("res://scripts/interfaz/tablero.gd")
 const Mapa := preload("res://scripts/interfaz/mapa.gd")
 const Guia := preload("res://scripts/operacion/guia.gd")
 const Brillos := preload("res://scripts/operacion/brillos.gd")
+const Unidades := preload("res://scripts/operacion/unidades.gd")
+const Hallazgos := preload("res://scripts/operacion/hallazgos.gd")
+const Eleccion := preload("res://scripts/interfaz/eleccion.gd")
 const Escolta := preload("res://scripts/operacion/escolta.gd")
 # Cámara alta: caben tres vehículos y los edificios enteros. Se aleja más con la horda.
 const ZOOM_CERCA := 0.50
@@ -51,6 +54,17 @@ var lugares := PackedVector2Array([LEJISIMOS, LEJISIMOS, LEJISIMOS])
 # Cuándo disparaste el cañón por última vez: hasta entonces los aliados no abren fuego.
 var ultimo_tiro := -99.0
 var colosos: Node2D
+var unidades: Node
+# Todo lo que la horda persigue: la escuadra primero y detrás las unidades.
+var perseguidos: Array[Node2D] = []
+var hallazgos: Node2D
+# Abierta mientras se escoge el tanque del museo.
+var eleccion: Control
+# Calles con toda la luz encendida: la Horda no las aguanta. Lugar y radio.
+var refugios: Array[Vector3] = []
+var _ahuyenta := 0.0
+var _lamina: TextureRect
+var _capa: CanvasLayer
 var voces: RefCounted
 var manadas: Node
 var atmosfera: Node
@@ -74,6 +88,7 @@ var _corazon := 0.0
 var _blanco := false
 var _enojo := 0.0
 var _golpe_visto := 0.0
+var _final := 0.0
 var _lista_desde := 9.0
 var panel: PanelContainer
 var herida: ColorRect
@@ -85,6 +100,8 @@ var temblor := Vector2.ZERO
 var zoom := ZOOM_CERCA
 # Cuánto se agrandan miras y letreros para medir lo mismo en pantalla con la cámara lejos.
 var trazo := 1.0
+# Para las batallas grandes el guion abre más la vista: menos de 1 es más lejos.
+var amplia := 1.0
 var vista := Rect2()
 var incendios: Array[Dictionary] = []
 # Del vehículo que llevas al punto donde caerá su proyectil.
@@ -111,6 +128,9 @@ signal cuadro(delta: float)
 var escena := false
 var camara := Vector2.INF
 var alumbrado := {}
+var bengalas: Array[Dictionary] = []
+# Ventanas con luz: {p, k (cuánto alumbra)}.
+var ventanas: Array[Dictionary] = []
 # Cuánto se acerca la cámara en una escena.
 var acerca := 1.08
 var _alumbra := 0.0
@@ -216,6 +236,14 @@ func _ready() -> void:
 			t.escolta = Escolta.new(self, t)
 			tree_exiting.connect(t.escolta.soltar)
 	_repartir()
+	unidades = Unidades.new()
+	unidades.op = self
+	unidades.preparar(lienzo)
+	add_child(unidades)
+	hallazgos = Hallazgos.new()
+	hallazgos.op = self
+	lienzo.add_child(hallazgos)
+	lienzo.move_child(hallazgos, mundo.get_index() + 1)
 	mundo.techos = Node2D.new()
 	mundo.techos.draw.connect(mundo.dibujar_techos)
 	lienzo.add_child(mundo.techos)
@@ -337,6 +365,14 @@ func presa(p: Vector2) -> Node2D:
 			mejor = en_pie[i]
 	return mejor
 
+# Lo mismo, contando a las unidades que pelean a tu lado.
+func acosado(p: Vector2) -> Node2D:
+	var mejor := presa(p)
+	for u in unidades.blancos:
+		if is_instance_valid(u) and p.distance_squared_to(u.position) < p.distance_squared_to(mejor.position):
+			mejor = u
+	return mejor
+
 # Distancia de un sitio a la escuadra.
 func distancia(p: Vector2) -> float:
 	return p.distance_to(presa(p).position)
@@ -386,6 +422,7 @@ func _capas() -> void:
 	var capa := CanvasLayer.new()
 	capa.layer = 3
 	add_child(capa)
+	_capa = capa
 	herida = ColorRect.new()
 	herida.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	herida.color = Color(0.20, 0.02, 0.015, 0.0)
@@ -424,7 +461,7 @@ func en_pantalla(p: Vector2) -> Vector2:
 	return (p - ojo - temblor) * zoom + get_viewport_rect().size * 0.5
 
 func detenido() -> bool:
-	return panel.visible or mapa.abierto or (leccion.activa and not leccion.libre())
+	return panel.visible or mapa.abierto or eleccion != null or (leccion.activa and not leccion.libre())
 
 func _ver_mapa() -> void:
 	if terminado or panel.visible or leccion.activa:
@@ -486,6 +523,79 @@ func asegurar() -> void:
 	sonido("arranque")
 	manadas.calmar()
 
+# El guion guarda por dónde vas sin que tengas que buscar un puesto: `dato` es suyo.
+func guardar_punto(dato: Variant) -> void:
+	_guardar_botin(1.0)
+	principal.datos.puestos[principal.mision] = dato
+	Guardado.guardar(principal.datos)
+	tablero.anunciar("PUNTO DE CONTROL")
+
+# Cambia el vehículo que llevas por otro, en otro sitio.
+func relevar(id: String, donde: Vector2, rumbo: float) -> void:
+	var deja := tanque
+	var t := Tanque.new()
+	t.preparar(Piezas.montar(Datos.vehiculo(id), Guardado.piezas(principal.datos, id)))
+	t.position = donde
+	t.rumbo = rumbo
+	t.torre = rumbo
+	deja.add_sibling(t)
+	escuadra[escuadra.find(deja)] = t
+	tanque = t
+	atmosfera.olvidar(deja)
+	atmosfera.mirar_por(t)
+	deja.queue_free()
+	fijado = Vector2.INF
+	punteria = Vector2.from_angle(rumbo) * 420.0
+	principal.sonido.elegir_motor(t.v.motor, float(t.v.get("motor_tono", 1.0)))
+	perseguidos.clear()
+	_contar()
+
+# Quien quiera sacar un tanque del museo.
+func elegir_tanque() -> String:
+	eleccion = Eleccion.new()
+	_capa.add_child(eleccion)
+	mandos.soltar()
+	var cual: String = await eleccion.elegido
+	eleccion.queue_free()
+	eleccion = null
+	return cual
+
+# Una ilustración a pantalla completa: solo queda quien habla.
+func ilustrar(cual: String) -> void:
+	escena = true
+	mandos.visible = false
+	mapa.visible = false
+	tablero.solo_voz = true
+	if _lamina == null:
+		_lamina = TextureRect.new()
+		_lamina.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_lamina.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_lamina.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_capa.add_child(_lamina)
+		_capa.move_child(_lamina, 0)
+		_lamina.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_lamina.texture = load("res://arte/%s.jpg" % cual)
+	_lamina.modulate = Color(0, 0, 0)
+	_lamina.scale = Vector2.ONE
+	var entra := create_tween()
+	entra.tween_property(_lamina, "modulate", Color.WHITE, 0.9)
+
+func quitar_ilustracion() -> void:
+	if _lamina != null:
+		_lamina.queue_free()
+		_lamina = null
+	mandos.visible = true
+	mapa.visible = true
+	tablero.solo_voz = false
+	escena = false
+
+# Cuando lo que había que cuidar se pierde.
+func perder(titulo: String, texto: String) -> void:
+	if terminado:
+		return
+	_guardar_botin(0.5)
+	_terminar(titulo, texto, false)
+
 # Punto de control: el botín queda a salvo y desde aquí se reintenta.
 func _puesto() -> void:
 	_guardar_botin(1.0)
@@ -510,9 +620,10 @@ func ganar() -> void:
 	d.puestos.erase(principal.mision)
 	if primera:
 		d.avance = Misiones.lugar(principal.mision) + 1
-		if ficha.has("entrega") and not Guardado.tiene(d, ficha.entrega):
-			Guardado.agregar(d, ficha.entrega)
-			d.estrena = ficha.entrega
+		var nuevo := Misiones.premia(d, principal.mision)
+		if nuevo != "":
+			Guardado.agregar(d, nuevo)
+			d.estrena = nuevo
 	if principal.mision == "prologo":
 		d.tutorial = 0
 	_terminar(ficha.final[0], ficha.final[1 if primera else 2] + mision.parte(), true)
@@ -544,6 +655,7 @@ func _llave() -> void:
 		ruido = queda
 
 func _arrancar(delta: float) -> void:
+	mandos.modulate.a = move_toward(mandos.modulate.a, 0.0 if escena else 1.0, delta * 3.0)
 	mandos.insiste = motor_parado and not escena and _arranca <= 0.0 and mandos.mover != Vector2.ZERO
 	if mandos.insiste and not tablero.hablando():
 		_avisar("apagado", "El motor está apagado. Toque ENCENDER y espere a que prenda.")
@@ -627,16 +739,18 @@ func _process(delta: float) -> void:
 			t.escolta.avanzar(delta)
 			_mover(t, delta, t.escolta.mando)
 	_contar()
+	unidades.avanzar(delta)
+	perseguidos.assign(en_pie + unidades.blancos)
 	manadas.avanzar(delta)
 	_estaciones(delta)
 	_guiar(delta)
 	_medir_vista()
 	var antes := Time.get_ticks_usec()
-	mundo.rutas.avanzar(en_pie, atmosfera)
+	mundo.rutas.avanzar(perseguidos, atmosfera)
 	if not colosos.lista.is_empty():
-		mundo.rutas_anchas.avanzar(en_pie, atmosfera)
+		mundo.rutas_anchas.avanzar(perseguidos, atmosfera)
 	marea.acechan = not mision.cerco
-	marea.avanzar(delta, en_pie, 172.0, vista, mundo.rutas)
+	marea.avanzar(delta, perseguidos, 172.0, vista, mundo.rutas, en_pie.size())
 	logica += (Time.get_ticks_usec() - antes) / 1000.0
 	_grito -= delta
 	if marea.acometidas > 24 and _grito <= 0.0:
@@ -654,6 +768,11 @@ func _process(delta: float) -> void:
 		_abrir -= delta
 		if _abrir <= 0.0:
 			_puesto()
+	hallazgos.avanzar()
+	_ahuyentar(delta)
+	if _lamina != null:
+		_lamina.pivot_offset = _lamina.size * 0.5
+		_lamina.scale += Vector2.ONE * delta * 0.006
 	mision.avanzar(delta)
 	cuadro.emit(delta)
 	if terminado:
@@ -673,8 +792,24 @@ func _process(delta: float) -> void:
 		if t.integridad <= 0.0 and not t.caido:
 			_caer(t)
 	if tanque.caido:
+		# Se ve cómo estalla antes de contar lo perdido.
+		_final += delta
+		if _final < 2.6:
+			return
 		_guardar_botin(0.5)
 		_terminar("VEHÍCULO DESTRUIDO" if escuadra.size() == 1 else "ESCUADRA DESTRUIDA", "Perdió la mitad de lo que no había puesto a salvo.", false)
+
+# De lejos la luz los llama; una calle entera encendida les duele.
+func _ahuyentar(delta: float) -> void:
+	_ahuyenta -= delta
+	if _ahuyenta > 0.0 or refugios.is_empty():
+		return
+	_ahuyenta = 0.3
+	var cerca := refugios[0]
+	for r in refugios:
+		if tanque.position.distance_squared_to(Vector2(r.x, r.y)) < tanque.position.distance_squared_to(Vector2(cerca.x, cerca.y)):
+			cerca = r
+	marea.espantar(Vector2(cerca.x, cerca.y), cerca.z * 0.8, cerca.z)
 
 # --- Escuadra ---
 
@@ -685,7 +820,8 @@ func _caer(t: Node2D) -> void:
 	t.marcha = 0.0
 	t.impulso = Vector2.ZERO
 	t.faros = false
-	explotar(t.position, 200.0, 0.0, false)
+	unidades.estallar(t.position, t.v.get("clase", "medio") if not t.v.has("curvo") else "artilleria", t)
+	unidades.lanzar(t.v.torreta, t.position, 190.0, t.torre)
 	_contar()
 	if en_pie[0].caido:
 		return
@@ -832,7 +968,7 @@ func _mover(t: Node2D, delta: float, mando: Vector2) -> void:
 				romper(o)
 				t.marcha *= 0.72
 				t.impulso *= 0.8
-	t.position = mundo.ajustar(deseo, tope)
+	t.position = mundo.ajustar(unidades.separar(deseo, t.radio), tope)
 	if t.position.distance_to(deseo) > 0.4:
 		# Solo se pierde lo que empuja contra la pared: de refilón, el casco resbala.
 		var pared: Vector2 = (t.position - deseo).normalized()
@@ -864,8 +1000,8 @@ func _mover(t: Node2D, delta: float, mando: Vector2) -> void:
 
 # Dos vehículos no se pisan: el aliado se aparta y tú empujas al que estorba.
 func _separar(t: Node2D, deseo: Vector2) -> Vector2:
-	for o in escuadra + parados:
-		if o == t:
+	for o in escuadra + parados + unidades.lista:
+		if o == t or o in unidades.lista and (o.ficha.has("gente") or o.ficha.has("vuela") or o.caido):
 			continue
 		var hueco: Vector2 = deseo - o.position
 		var falta: float = t.radio + o.radio + 6.0 - hueco.length()
@@ -949,6 +1085,9 @@ func _parchar(t: Node2D, parte: float) -> void:
 # `seco`: un golpe de criatura grande, que ninguna misión suaviza. Sin `quien`, eres tú.
 func herir(dano: float, desde: Vector2 = Vector2.INF, seco: bool = false, quien: Node2D = null) -> void:
 	var t := tanque if quien == null else quien
+	if t is Unidades.Unidad:
+		t.herida(dano)
+		return
 	if escena or t.caido:
 		return
 	var real: float = dano * (1.0 - float(t.v.blindaje)) * (1.0 if seco else mision.dureza)
@@ -1036,8 +1175,8 @@ func cayo_coloso(donde: Vector2, manada: int) -> void:
 	manadas.descabezar(manada)
 	muertes.coloso += 1
 	_recoger(20)
-	sonido("rugido", 0.0, 0.7)
-	sacudida = maxf(sacudida, 10.0)
+	sonido("rugido", 3.0, 0.5)
+	sacudida = maxf(sacudida, 14.0)
 	impactos.manchar(donde, 250.0, 4)
 	for i in 10:
 		humo.soltar(donde, Vector2.from_angle(randf() * TAU) * 180.0, 24.0, 60.0, 0.9, Color(0.04, 0.05, 0.03, 0.72))
@@ -1177,7 +1316,7 @@ func _canon(t: Node2D) -> void:
 		ultimo_tiro = tiempo
 		sacudida = maxf(sacudida, fuerza * 0.7)
 		golpe_camara = -d * fuerza * 2.4
-		Input.vibrate_handheld(35)
+		Input.vibrate_handheld(55)
 	t.ruido = minf(100.0, t.ruido + 15.0)
 	sonar(t.position, 60.0)
 	sonido(v.sonido, (3.0 if float(v.recarga) > 0.6 else -5.0) + _apagado(t), float(v.get("sonido_tono", 1.0)))
@@ -1206,7 +1345,9 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 	atmosfera.destello(donde, radio * 2.6, Color(LUZ_FUEGO, 0.55), 0.95, 0.5)
 	atmosfera.apartar(donde, radio * 1.9)
 	var cerca := clampf(1.0 - donde.distance_to(tanque.position) / 1400.0, 0.1, 1.0)
-	sacudida = maxf(sacudida, radio * 0.09 * cerca)
+	sacudida = maxf(sacudida, radio * 0.19 * cerca)
+	if cerca > 0.35 and dano > 0.0:
+		Input.vibrate_handheld(int(clampf(radio * 0.75, 50.0, 260.0) * cerca))
 	sonido("explosion", lerpf(-14.0, 0.0, cerca), 150.0 / maxf(radio, 60.0) * 0.5 + 0.5)
 	fuego.soltar(donde, Vector2.ZERO, radio * 0.95, radio * 1.2, 0.10, Color(1.0, 0.66, 0.34, 0.6), fuego.BRILLO)
 	fuego.soltar(donde, Vector2.ZERO, radio * 0.6, radio * 6.5, 0.20, Color(1.0, 0.72, 0.48, 0.10), fuego.ONDA)
@@ -1242,7 +1383,8 @@ func cerrar(o: Dictionary) -> void:
 		guia.cerrar(o)
 
 func _derribar(o: Dictionary) -> void:
-	if mundo.corta_paso(o) or o.has("cerrado"):
+	# Solo se borra del plano lo que se pintó en él: si no, se comería los muros de al lado.
+	if mundo.frena(o):
 		guia.abrir(o)
 	mundo.derribar(o)
 	mapa.roto(o)
@@ -1251,6 +1393,7 @@ func _derribar(o: Dictionary) -> void:
 # La grieta ya reventó. Sin ella, lo que salió de su boca se desploma al pasar la onda.
 func sellar(o: Dictionary) -> void:
 	_derribar(o)
+	atmosfera.despejar(o.p)
 	_recoger(150)
 	botin.aleacion += 18
 	manadas.calmar()
@@ -1264,6 +1407,13 @@ func romper(o: Dictionary) -> void:
 		return
 	if o.tipo == "grieta":
 		estallido.iniciar(o)
+		return
+	if o.tipo == "grieta_chica":
+		o.vivo = false
+		mundo.sellar_boca(o)
+		_recoger(12)
+		estallido.cerrar_boca(o.p)
+		atmosfera.despejar(o.p, 700.0)
 		return
 	_derribar(o)
 	match o.tipo:
@@ -1402,6 +1552,8 @@ func _encuadrar(delta: float) -> void:
 	if mision.cerco or not colosos.lista.is_empty():
 		amenaza = maxf(amenaza, 0.85)
 	var deseado: float = lerpf(ZOOM_CERCA, ZOOM_LEJOS, amenaza) if camara == Vector2.INF else ZOOM_ESCENA * acerca
+	if camara == Vector2.INF:
+		deseado *= amplia
 	zoom = lerpf(zoom, deseado, 1.0 - exp((-0.9 if camara == Vector2.INF and not escena else -2.4) * delta))
 	# Mira hacia donde apuntas para que siempre se vea el impacto.
 	var delante: Vector2 = punteria * (0.36 if sin_apuntar < 2.5 else 0.24)
@@ -1415,9 +1567,33 @@ func _encuadrar(delta: float) -> void:
 		# Una claridad sin dueño: deja ver lo que se está contando.
 		_alumbra = 0.22
 		atmosfera.destello(alumbrado.p, alumbrado.r, alumbrado.c, 0.66, 0.99)
+		if alumbrado.has("aparta"):
+			# Lo que se presenta de verdad: la niebla se abre para enseñarlo.
+			atmosfera.apartar(alumbrado.p, alumbrado.r * 0.9)
+	_caen_bengalas(delta)
 	temblor = golpe_camara + Vector2(randf_range(-sacudida, sacudida), randf_range(-sacudida, sacudida))
 	atmosfera.encuadrar(ojo + temblor, zoom)
 	capa_avisos.transform = Transform2D(0.0, Vector2.ONE * zoom, 0.0, get_viewport_rect().size * 0.5 - (ojo + temblor) * zoom)
+
+# Bengala de paracaídas: baja despacio y enseña lo que la niebla tapa.
+func bengala(p: Vector2, dura: float = 11.0, radio: float = 1100.0) -> void:
+	bengalas.append({"p": p, "t": 0.0, "dura": dura, "r": radio, "luz": 0.0})
+	sonido("canon_m4", -16.0, 1.6)
+
+func _caen_bengalas(delta: float) -> void:
+	for i in range(bengalas.size() - 1, -1, -1):
+		var b := bengalas[i]
+		b.t += delta
+		b.p += Vector2(14.0, 9.0) * delta
+		b.luz -= delta
+		var k := clampf(b.t * 1.6, 0.0, 1.0) * clampf((b.dura - b.t) / 2.2, 0.0, 1.0)
+		if b.luz <= 0.0:
+			b.luz = 0.1
+			atmosfera.destello(b.p, b.r * (0.75 + 0.25 * k), Color(1.0, 0.88, 0.70, 0.52 * k * randf_range(0.82, 1.0)), 0.32, 0.99 * k)
+			fuego.soltar(b.p, Vector2(0, -20), 16.0, -4.0, 0.22, Color(1.0, 0.95, 0.82, 0.9 * k), fuego.BRILLO)
+			humo.soltar(b.p, Vector2(-18, -46), 10.0, 26.0, 1.8, Color(0.62, 0.60, 0.56, 0.22 * k))
+		if b.t >= b.dura:
+			bengalas.remove_at(i)
 
 # La vista no se sale del mapa: más allá del bosque no hay nada que enseñar.
 func _encajar(p: Vector2) -> Vector2:
@@ -1530,11 +1706,39 @@ func _dibujar_avisos() -> void:
 		for lado: float in [-1.0, 1.0]:
 			Trazo.disco(avisos, o.p + o.d * lado, 7.0 * trazo, Color(Estilo.VENENO, 0.30 * alfa))
 			Trazo.disco(avisos, o.p + o.d * lado, 2.3 * trazo, Color(0.86, 1.0, 0.62, alfa))
+	hallazgos.brillar(avisos)
+	_dibujar_ventanas()
+	_dibujar_meta()
 	_dibujar_escuadra()
 	_dibujar_frente()
 	_dibujar_mira()
 	if mandos.marcando:
 		_mira_artilleria(tanque.position + mandos.marca)
+
+# Una casa con gente se ve desde lejos: es lo único encendido en la calle.
+func _dibujar_ventanas() -> void:
+	for v in ventanas:
+		if v.k <= 0.0 or not vista.grow(200.0).has_point(v.p):
+			continue
+		for i in 5:
+			Trazo.disco(avisos, v.p, 34.0 + i * 30.0, Color(1.0, 0.70, 0.34, 0.055 * v.k))
+		for lado: float in [-46.0, 0.0, 46.0]:
+			# La luz cae de la ventana a la calle y se abre.
+			var p: Vector2 = v.p + Vector2(lado, 0)
+			var fuerte := Color(1.0, 0.86, 0.56, 0.85 * v.k)
+			var nada := Color(1.0, 0.72, 0.36, 0.0)
+			avisos.draw_polygon(PackedVector2Array([p + Vector2(-11, 0), p + Vector2(11, 0), p + Vector2(24 + lado * 0.3, 92), p + Vector2(-24 + lado * 0.3, 92)]), PackedColorArray([Color(fuerte, 0.6 * v.k), Color(fuerte, 0.6 * v.k), nada, nada]))
+			avisos.draw_rect(Rect2(p + Vector2(-11, -7), Vector2(22, 8)), fuerte)
+
+# El aro que marca en el suelo adónde lleva la flecha.
+func _dibujar_meta() -> void:
+	var p := meta()
+	if escena or p == Vector2.ZERO or objetivo() == "" or not vista.grow(200.0).has_point(p):
+		return
+	var late := 0.5 + 0.5 * sin(tiempo * 3.0)
+	var color: Color = mision.tinte()
+	Trazo.arco(avisos, p, 92.0 + 8.0 * late, 0.0, TAU, Color(0.02, 0.02, 0.02, 0.45), 10.0)
+	Trazo.arco(avisos, p, 92.0 + 8.0 * late, 0.0, TAU, Color(color, 0.55 + 0.35 * late), 5.0)
 
 func _raya(a: Vector2, b: Vector2, color: Color, ancho: float = 5.0) -> void:
 	# Filo oscuro debajo: se lee igual sobre barro, luz o sangre.
@@ -1717,7 +1921,7 @@ func _mostrar(titulo: String, texto: String, opciones: Array, extra: Control = n
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 
 func resumen() -> String:
-	return "Calidad %s%s · Tiempo %d:%02d · Abatidos %d · Colosos %d\nMarea máxima %d · FPS medio %d · peor cuadro %d ms (a los %d:%02d%s) · lógica %.1f ms · visión %.1f ms\nProceso %.1f ms · envío %.1f ms · órdenes %d" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else "", int(tiempo) / 60, int(tiempo) % 60, muertes.rastrero, muertes.coloso, pico_marea, roundi(cuadros / maxf(suma_delta, 0.01)), roundi(peor_ms), int(peor_en) / 60, int(peor_en) % 60, peor_por, logica / maxi(cuadros, 1), luces_ms / maxi(cuadros, 1), proceso_ms / maxi(cuadros, 1), envio_ms / maxi(cuadros, 1), int(ordenes / maxi(cuadros, 1))]
+	return "Calidad %s%s · Tiempo %d:%02d · %s %d · %s %d\nMarea máxima %d · FPS medio %d · peor cuadro %d ms (a los %d:%02d%s) · lógica %.1f ms · visión %.1f ms\nProceso %.1f ms · envío %.1f ms · órdenes %d" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else "", int(tiempo) / 60, int(tiempo) % 60, Horda.varios("rastrero"), muertes.rastrero, Horda.varios("coloso"), muertes.coloso, pico_marea, roundi(cuadros / maxf(suma_delta, 0.01)), roundi(peor_ms), int(peor_en) / 60, int(peor_en) % 60, peor_por, logica / maxi(cuadros, 1), luces_ms / maxi(cuadros, 1), proceso_ms / maxi(cuadros, 1), envio_ms / maxi(cuadros, 1), int(ordenes / maxi(cuadros, 1))]
 
 func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	terminado = true
@@ -1739,7 +1943,7 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	var opciones := [["IR AL TALLER", principal.hangar, true]]
 	if not victoria:
 		if d.puestos.has(principal.mision):
-			opciones = [["REINTENTAR DESDE EL PUESTO", principal.desplegar.bind(principal.mision, true), true], ["Ir al taller a mejorar", principal.hangar, false]]
+			opciones = [["SEGUIR DESDE EL ÚLTIMO PUNTO", principal.desplegar.bind(principal.mision, true), true], ["Ir al taller a mejorar", principal.hangar, false]]
 		else:
 			opciones.append(["Repetir", principal.desplegar.bind(principal.mision, false), false])
 	_mostrar(titulo, "%s\n\nObtiene %d de chatarra, %d de aleación y %d de experiencia.\n\n%s" % [texto, asegurado.chatarra, asegurado.aleacion, xp, resumen()], opciones)

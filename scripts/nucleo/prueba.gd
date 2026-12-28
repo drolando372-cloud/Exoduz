@@ -18,6 +18,7 @@ var principal: Node
 var _t := 0.0
 var _foto := 0
 var _proxima := 0.0
+# Segundos de juego antes de dar la prueba por terminada; --limite=N los cambia.
 var _limite := 600.0
 var _ancla := Vector2.ZERO
 var _reloj := 0.0
@@ -73,7 +74,12 @@ func _guion() -> void:
 		for id: String in lleva + (["m7", "m4a3e8"] if _hay("--tres") else []):
 			Guardado.agregar(datos, id)
 	datos.tutorial = 0 if _hay("--escala") or _hay("--luces") or _hay("--tono") or _hay("--onda") else 1
-	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto"))
+	_limite = float(_dato("limite", "600"))
+	# --etapa=N retoma desde ese punto de control del guion.
+	var etapa := int(_dato("etapa", "0"))
+	if etapa > 0:
+		principal.datos.puestos[_dato("mision", "prologo")] = {"etapa": etapa, "ruiz": 4, "doctor": true, "salvados": 37, "tina": true, "tanque": Datos.VEHICULOS[int(_dato("vehiculo", "0"))]}
+	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto") or etapa > 0)
 	principal.actual.invulnerable = _hay("--recorrido")
 	if _hay("--luces"):
 		await _luces(principal.actual)
@@ -111,7 +117,9 @@ func _medir_escala(op: Node) -> void:
 	if principal.mision == "mision_2":
 		sitios = [["cruce", Vector2(3600, 7100), -PI / 2.0], ["atasco", Vector2(13000, 8010), 0.0], ["pueblo", Vector2(6500, 4300), 0.0], ["plaza", Vector2(7900, 4330), PI / 2.0], ["aserradero", Vector2(11500, 6560), 0.0], ["granja", Vector2(6000, 12450), 0.0], ["peaje", Vector2(17650, 8330), 0.0], ["garitas", Vector2(18330, 8165), PI], ["servicio", Vector2(19900, 7500), -PI / 2.0]]
 	if Misiones.mapa(principal.mision) == "irwin":
-		sitios = [["museo", Vector2(42500, 28900), 1.57], ["desfile", Vector2(41350, 26500), -2.05], ["museo_este", Vector2(44900, 28300), 0.0], ["barracones", Vector2(40400, 19300), -1.57], ["mando", Vector2(39300, 22100), PI], ["bunker", Vector2(37250, 20400), 1.57], ["patio", Vector2(34300, 18300), PI], ["corredor", Vector2(36000, 14900), -1.57], ["campo", Vector2(34900, 11400), PI], ["formacion", Vector2(35400, 8600), 0.0], ["campo_este", Vector2(38400, 7400), -1.57], ["campo_oeste", Vector2(28800, 7100), PI], ["cauce", Vector2(33400, 26000), 2.2], ["cauce_sur", Vector2(28300, 28250), PI], ["cauce_oeste", Vector2(25100, 25200), -1.57], ["plaza", Vector2(29500, 16100), PI], ["avenida", Vector2(25600, 16100), PI], ["calle", Vector2(23755, 14060), -1.57], ["ciudad_sur", Vector2(21000, 18180), PI], ["cerco", Vector2(22500, 16100), PI], ["salida", Vector2(15600, 15600), -2.4], ["antena", Vector2(13300, 8700), PI], ["control", Vector2(14600, 9700), 0.0], ["lago_seco", Vector2(11000, 11300), PI]]
+		sitios = [["museo", Vector2(53504, 34048), -1.57], ["museo_dentro", Vector2(53504, 33126), 0], ["nora", Vector2(55296, 33024), 1.57], ["muro_oeste", Vector2(51328, 34432), 3.1], ["desfile", Vector2(55296, 35840), 0], ["avenida", Vector2(52736, 25600), -1.57], ["avenida_norte", Vector2(52608, 20224), 1.57], ["barracones", Vector2(49920, 25600), 0], ["parque", Vector2(47232, 24320), 0], ["garajes", Vector2(44313, 23936), -1.57], ["hospital", Vector2(47360, 20480), 0], ["hangar", Vector2(50432, 20480), -1.57], ["campo_tiro", Vector2(54528, 11264), 3.14], ["linea", Vector2(54528, 10291), -1.57], ["blancos", Vector2(52736, 6656), -1.57], ["acampada", Vector2(58368, 6144), 0], ["deposito_este", Vector2(41523, 33484), 3.14], ["deposito_dentro", Vector2(40320, 33075), 3.14], ["deposito_patio", Vector2(38400, 31616), -1.57], ["cauce", Vector2(39552, 28160), -1.57], ["cauce_norte", Vector2(38144, 23040), -1.57], ["cruce", Vector2(37376, 17664), 3.14], ["puente", Vector2(32128, 16768), 3.14], ["loma", Vector2(30848, 19584), -1.57], ["canon", Vector2(29184, 12032), -1.57], ["tunel", Vector2(24576, 8832), 3.14], ["ciudad_tunel", Vector2(20480, 12800), 1.57], ["ciudad_plaza", Vector2(17280, 17664), 1.57], ["ciudad_calle", Vector2(14336, 16384), 3.14], ["ciudad_sur", Vector2(16640, 21760), 1.57], ["autos", Vector2(21324, 14592), -1.57], ["lago", Vector2(20480, 28928), 0], ["lago_norte", Vector2(25600, 30720), 0], ["salida", Vector2(23040, 38400), 1.57], ["paso_oeste", Vector2(8192, 16640), 3.14], ["goldstone", Vector2(6400, 8832), -1.57], ["goldstone_antena", Vector2(7680, 5120), 0], ["goldstone_norte", Vector2(4096, 5120), 0]]
+		if _dato("zonas", "") != "":
+			sitios = sitios.filter(func(s: Array) -> bool: return s[0] in _dato("zonas", "").split(","))
 	for sitio: Array in sitios:
 		_llevar(op, sitio[1], sitio[2])
 		if _hay("--claro"):
@@ -368,14 +376,19 @@ func _partidas() -> void:
 func _interfaz() -> void:
 	var datos: Dictionary = principal.datos
 	await _capturar("portada")
-	principal.actual._elegir()
-	await _espera(0.5)
-	await _capturar("eleccion")
+	datos.empezada = 1
+	datos.paginas = {"linea": 1, "minuto": 1}
+	principal.menu()
+	await _espera(0.3)
+	await _capturar("portada_empezada")
+	principal.actual._leer()
+	await _espera(0.3)
+	await _capturar("libreta")
 	principal.intro()
-	for i in 9:
+	for i in 7:
 		await _espera(3.6)
 		await _capturar("intro_%d" % (i + 1))
-		if i < 8:
+		if i < 6:
 			principal.actual._seguir()
 	datos.empezada = 1
 	datos.avance = 1
@@ -520,6 +533,12 @@ func _process(delta: float) -> void:
 		_seguida[a] = _seguida.get(a, 0.0) + delta if a.marcha < -25.0 else 0.0
 		_reversa[2] = maxf(_reversa[2], _seguida[a])
 	var t: Node2D = op.tanque
+	if op.eleccion != null:
+		_mirada += delta
+		if _mirada > 1.0:
+			_mirada = -1e9
+			_elegir(op)
+		return
 	if op.leccion.activa:
 		_calma = op.tiempo
 		_ensenar(op)
@@ -589,10 +608,18 @@ func _process(delta: float) -> void:
 	elif ahora.begins_with("ROMPE"):
 		freno = 400.0
 	elif ahora.begins_with("DISPARA"):
-		fijo = m._p("dormidos")
-		freno = 520.0
-	elif ahora.begins_with("AGUANTA") or ahora.begins_with("APUNTA"):
+		fijo = op.meta()
 		freno = 99999.0
+	elif ahora.begins_with("ESCOLTA"):
+		freno = 330.0
+	elif ahora.begins_with("DEFIENDE") or ahora.begins_with("LIMPIA"):
+		freno = 260.0
+	elif ahora.begins_with("AGUANTA") or ahora.begins_with("APUNTA") or op.meta() == Vector2.ZERO:
+		freno = 99999.0
+	if ahora.begins_with("NO TOQUES"):
+		_soltar(op)
+		op.mandos.mover = Vector2.ZERO
+		return
 	var mando := Vector2.ZERO
 	if meta.length() > freno:
 		var guia: Array = op.guia.punto(170.0) if op.derribado() == null else []
@@ -604,7 +631,7 @@ func _process(delta: float) -> void:
 			if t.position.distance_to(_ancla) < 40.0:
 				_rodeo = 1.4
 				_vuelta = -_vuelta
-				print("TRABADO en ", t.position.round(), " ", ahora)
+				print("TRABADO en ", t.position.round(), " ", ahora, " guía ", op.guia.punto(170.0))
 			_ancla = t.position
 		if _rodeo > 0.0:
 			mando = mando.rotated(1.9 * _vuelta)
@@ -648,6 +675,14 @@ func _parte(op: Node) -> String:
 		lineas.append("%s%s vida=%d a %d orden=%d%s" % ["* " if t == op.tanque else "", t.v.nombre, int(t.integridad), int(t.position.distance_to(op.tanque.position)), t.escolta.orden, " CAÍDO" if t.caido else ""])
 	return " | ".join(lineas)
 
+# En el museo se lleva el vehículo que pidió la prueba.
+func _elegir(op: Node) -> void:
+	await _capturar("eleccion")
+	if op.eleccion._fichas.has(Datos.VEHICULOS[int(_dato("vehiculo", "0"))]):
+		op.eleccion._marcar(Datos.VEHICULOS[int(_dato("vehiculo", "0"))])
+	_mirada = 0.0
+	op.eleccion.confirmar()
+
 # Mira la lección un momento y hace lo que pide.
 var _mirada := 0.0
 var _vista := ""
@@ -668,6 +703,7 @@ func _ensenar(op: Node) -> void:
 			op.mandos.mover = Vector2.RIGHT
 		"apuntar":
 			_tirar(op, op.leccion._objetivo() - op.tanque.position)
+			op.mandos.fuego = false
 		"fuego":
 			op.mandos.tiro = 0.5
 		"artilleria":

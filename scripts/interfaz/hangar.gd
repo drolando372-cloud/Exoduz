@@ -503,8 +503,12 @@ func _misiones(medida: Vector2) -> void:
 	var datos: Dictionary = principal.datos
 	var lista := VBoxContainer.new()
 	lista.add_theme_constant_override("separation", 12)
-	lista.custom_minimum_size.x = medida.x - 80.0
-	_poner(lista, Vector2(40, 104))
+	lista.custom_minimum_size.x = medida.x - 100.0
+	var rollo := ScrollContainer.new()
+	rollo.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rollo.custom_minimum_size = Vector2(medida.x - 80.0, medida.y - 116.0)
+	rollo.add_child(lista)
+	_poner(rollo, Vector2(40, 104))
 	for i in Misiones.CAMPANA.size():
 		var ficha: Dictionary = Misiones.CAMPANA[i]
 		var hecha := Misiones.superada(datos, ficha.id)
@@ -535,7 +539,9 @@ func _renglon(titulo: String, texto: String, botones: Array, hecha: bool, espera
 	textos.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fila.add_child(textos)
 	textos.add_child(Estilo.texto(titulo + ("  ·  Completada" if hecha else ""), 27, Estilo.HUESO if not botones.is_empty() else Estilo.GRIS))
-	textos.add_child(Estilo.texto(texto, 20, Estilo.GRIS))
+	var cuerpo := Estilo.texto(texto, 20, Estilo.GRIS)
+	cuerpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	textos.add_child(cuerpo)
 	if botones.is_empty():
 		var aviso := Estilo.texto(espera, 22, Estilo.GRIS)
 		aviso.size_flags_vertical = Control.SIZE_SHRINK_CENTER

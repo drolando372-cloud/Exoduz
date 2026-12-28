@@ -25,6 +25,11 @@ uniform vec4 bocas[4];
 // Ondas del estallido: lugar, radio del frente y fuerza. Y grietas a punto de reventar.
 uniform vec4 pulsos[4];
 uniform vec4 tragos[2];
+// Donde ya se cerró una grieta: lugar, radio y cuánto se aclaró.
+uniform vec4 despejes[4];
+// Pleno día al este del muro de niebla que avanza.
+uniform float dia = 0.0;
+uniform float muro = -1000000.0;
 
 float latido(float t) {
 	float f = mod(t, 1.7);
@@ -120,13 +125,20 @@ void fragment() {
 	// A la vista: el mundo con su luz y la bruma por delante.
 	vec3 vivo = base * (ambiente + l);
 	float cerca = min(distance(mundo, vehiculos[0]), min(distance(mundo, vehiculos[1]), distance(mundo, vehiculos[2])));
-	float lejos = smoothstep(300.0, 1300.0, cerca);
-	float densa = espesor * (0.20 + 0.58 * jirones + 0.62 * bancos * (0.40 + 0.60 * jirones)) * mix(0.48, 1.22, lejos);
-	densa = clamp(densa * (1.0 - m.g * 0.80), 0.0, 0.92);
-	// Donde llega una lámpara la niebla se abre: la luz manda sobre lo que se distingue.
-	densa *= 1.0 - 0.42 * smoothstep(0.35, 1.05, dot(l, vec3(0.33)));
+	float lejos = smoothstep(150.0, 620.0, cerca);
+	float claro = 0.0;
+	for (int i = 0; i < 4; i++) {
+		if (despejes[i].z > 1.0) {
+			claro = max(claro, despejes[i].w * (1.0 - smoothstep(0.55, 1.0, distance(mundo, despejes[i].xy) / despejes[i].z + 0.25 * (0.5 - n))));
+		}
+	}
+	// Cerrada de punta a punta y siempre en movimiento: sin luz no se distingue nada.
+	float densa = espesor * (0.66 + 0.36 * jirones + 0.22 * bancos) * mix(0.42, 1.0, lejos);
+	densa = clamp(densa * (1.0 - m.g * 0.72) * (1.0 - 0.75 * claro), 0.0, 0.97);
+	// Solo la luz la abre: el haz de un faro, un fuego, una lámpara. Y aun ahí pasan jirones.
+	densa *= 1.0 - 0.80 * smoothstep(0.05, 0.42, dot(l, vec3(0.33))) * (1.0 - 0.42 * jirones);
 	// La luz se queda en la niebla: el haz del reflector se ve como un cuerpo.
-	vec3 aire = vec3(0.56, 0.62, 0.64) * (ambiente * 1.0 + min(l, vec3(1.1)) * 0.40);
+	vec3 aire = vec3(0.56, 0.62, 0.64) * ((0.10 + 0.17 * jirones + 0.10 * bancos) * vec3(0.86, 1.0, 1.04) * (ambiente.r / 0.09) + min(l, vec3(1.1)) * 0.55);
 	// Cerca de la grieta la niebla se aparta: el verde no se lava en blanco.
 	float brecha = smoothstep(0.25, 0.9, l.g - l.r * 1.4) * smoothstep(0.35, 0.65, 1.0 - l.r / max(l.g, 0.01));
 	densa *= 1.0 - 0.6 * brecha;
@@ -178,18 +190,30 @@ void fragment() {
 
 	// Ya explorado: terreno apagado bajo la niebla. Nunca visto: solo niebla cerrada.
 	float gris = dot(base, vec3(0.3, 0.59, 0.11));
-	vec3 cerrada = vec3(0.050, 0.060, 0.064) * (0.28 + 1.05 * jirones + 0.75 * bancos);
-	vec3 recuerdo = mix(mix(vec3(gris), base, 0.3) * vec3(0.165, 0.190, 0.208), cerrada * 1.25, clamp((0.30 + 0.45 * jirones * bancos) * espesor, 0.0, 0.8));
+	vec3 cerrada = vec3(0.098, 0.114, 0.118) * (0.58 + 0.78 * jirones + 0.50 * bancos);
+	vec3 recuerdo = mix(mix(vec3(gris), base, 0.3) * vec3(0.165, 0.190, 0.208), cerrada * 1.25, clamp((0.74 + 0.30 * jirones) * espesor, 0.0, 0.95) * (1.0 - 0.7 * claro));
 	vec3 nada = cerrada * (1.0 + 0.5 * hondo);
 	vec3 color = mix(mix(nada, recuerdo, visto) + vec3(0.20, 0.62, 0.05) * brasa * 0.45, vivo, ve);
 
 	// La niebla deja pasar resplandores aunque no se vea de dónde vienen.
-	color += l * (0.07 + 0.17 * jirones) * (1.0 - ve);
+	color += l * (0.11 + 0.24 * jirones) * (1.0 - ve);
 	// Lo que no es luz de lámpara (grieta, neón) tiñe la niebla con su propio color.
 	float vivo_color = (max(l.r, max(l.g, l.b)) - min(l.r, min(l.g, l.b))) / max(max(l.r, max(l.g, l.b)), 0.01);
 	color += l * smoothstep(0.70, 0.95, vivo_color) * (0.04 + 0.08 * jirones) * (1.0 - garganta);
 	color += l * l * 0.028 * (1.0 - garganta);
-	if (agua > 0.5) {
+	if (dia > 0.001) {
+		// El muro llega rodando: arriba le da el sol, al pie es de noche.
+		float rueda = texture(ruido, mundo / vec2(1500.0, 900.0) + vec2(-tiempo * 0.05, tiempo * 0.012)).r * 0.62
+			+ texture(ruido, mundo / 420.0 + vec2(-tiempo * 0.09, -tiempo * 0.02)).r * 0.38;
+		float fuera = mundo.x - muro + (rueda - 0.5) * 1500.0;
+		float sol = smoothstep(0.0, 260.0, fuera) * dia;
+		vec3 abierto = base * vec3(1.16, 1.08, 0.94) + base * l * 0.25;
+		// Sombra que el muro echa por delante.
+		abierto *= mix(0.45, 1.0, smoothstep(150.0, 1500.0, fuera));
+		vec3 cresta = vec3(0.42, 0.40, 0.36) * (0.45 + 0.9 * rueda) * smoothstep(-900.0, 60.0, fuera);
+		color = mix(mix(color, max(color, cresta), dia), abierto, sol);
+	}
+	if (agua > 0.5 && dia < 0.5) {
 		float gota = texture(lluvia, mundo / 620.0 + vec2(tiempo * 0.45, -tiempo * 2.3)).r;
 		color += (l * 0.16 + ambiente * 0.10) * gota * ve;
 	}

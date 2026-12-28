@@ -3,7 +3,7 @@ extends Node
 
 const Caza := preload("res://scripts/operacion/caza.gd")
 enum Ritmo { CALMA, AVISO, OLEADA }
-const VIDA := 20.0
+const VIDA := 28.0
 
 var op: Node
 var ritmo := Ritmo.CALMA
@@ -50,11 +50,11 @@ func bancos(delta: float) -> PackedVector4Array:
 			if o.tipo == "grieta":
 				_fuentes.append({"p": o.p, "r": maxf(560.0, float(o.t.x) * 1.05), "f": 1.0 if o.vivo else 0.0, "o": o, "k": 1.0})
 		for i in op.mundo.bocas.size():
-			_fuentes.append({"p": op.mundo.bocas[i], "r": 330.0, "f": 0.88 if late(_duenas[i]) else 0.0, "o": _duenas[i], "k": 0.4})
+			_fuentes.append({"p": op.mundo.bocas[i], "r": 330.0, "f": 0.88 if boca_viva(i) else 0.0, "o": _duenas[i], "k": 0.4, "i": i})
 	var ojo: Vector2 = op.ojo
 	var cerca: Array[Dictionary] = []
 	for f in _fuentes:
-		var viva: bool = late(f.o) if f.k < 1.0 else f.o.vivo
+		var viva: bool = boca_viva(f.i) if f.k < 1.0 else f.o.vivo
 		f.f = move_toward(f.f, (1.0 if f.k == 1.0 else 0.88) if viva else 0.0, delta * (0.35 if viva or f.k < 1.0 else 2.0))
 		if f.f > 0.0 and absf(f.p.x - ojo.x) < 2000.0 + f.r:
 			cerca.append(f)
@@ -95,7 +95,7 @@ func es_suya(i: int, grieta: Dictionary) -> bool:
 	return is_same(_duenas[i], grieta)
 
 func boca_viva(i: int) -> bool:
-	return late(_duenas[i])
+	return not op.mundo.selladas[i] and (_duenas[i].is_empty() or late(_duenas[i]))
 
 func _bocas(minimo: float, maximo: float) -> Array[Vector2]:
 	var lista: Array[Vector2] = []
@@ -201,7 +201,7 @@ func _al_paso() -> Vector2:
 func _llevar_ritmo(delta: float) -> void:
 	reloj -= delta * (prisa() if ritmo == Ritmo.CALMA else 1.0)
 	if ritmo == Ritmo.CALMA and op.bulla() > 80.0 and reloj > 0.0:
-		op._avisar("ruido", "Baje el ruido, Blindado Uno. Los está llamando a todos.")
+		op._avisar("ruido", "Baje el ruido. Los está llamando a todos.")
 	match ritmo:
 		Ritmo.CALMA:
 			if reloj > 0.0:

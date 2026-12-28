@@ -42,21 +42,74 @@ func _ready() -> void:
 	_retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_retrato.custom_minimum_size = Vector2(76, 76)
 	fila.add_child(_retrato)
+	_retrato.draw.connect(_interferir)
+	var letras := VBoxContainer.new()
+	letras.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	letras.add_theme_constant_override("separation", 0)
+	fila.add_child(letras)
+	_quien = Estilo.texto("", 17, Estilo.SODIO)
+	letras.add_child(_quien)
 	_radio = Estilo.texto("", 22, Estilo.HUESO)
 	_radio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_radio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_radio.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_radio.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	fila.add_child(_radio)
+	letras.add_child(_radio)
 	_pista = Estilo.texto("2 toques:\nsaltar", 15, Estilo.GRIS)
 	_pista.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_pista.size_flags_vertical = Control.SIZE_SHRINK_END
 	fila.add_child(_pista)
 
+# Quién habla. Los que llegan por radio se ven más grandes: son una cara al otro lado de la niebla.
+const VOCES := {
+	"wilk": "WILK · CONDUCTOR", "acosta": "ACOSTA · ARTILLERO", "mori": "MORI · RADIO", "comandante": "COMANDANTE", "nora": "NORA", "kern": "DOCTORA KERN · GOLDSTONE",
+	"control": "CORONEL VOSS · CONTROL", "tina": "TINA, 9 AÑOS", "tina_puerta": "TINA, 9 AÑOS", "andres": "ANDRÉS", "marisol": "MARISOL · AUTOBÚS", "ruiz": "SARGENTO RUIZ",
+	"ibarra": "DOCTOR IBARRA", "vega": "SARGENTO VEGA", "radio": "RADIO", "sargento": "SARGENTO DEL CAMPO", "blindado": "BLINDADO DOS", "soldado": "SOLDADO", "pena": "SOLDADO PEÑA", "chofer": "CHOFER", "hombre": "UN HOMBRE"}
+const LEJOS := ["kern", "control", "tina", "tina_puerta", "marisol", "ruiz", "ibarra", "andres"]
+# Desde la primera batalla la tripulación ya no tiene la misma cara.
+const MARCADOS := ["wilk", "acosta", "mori"]
+var marcados := false
+var _quien: Label
+# Señal cortada: la cara se queda quieta y nadie dice qué pasó.
+var _congelada := 0.0
+var _al_aire := ""
+
+func cortar(segundos: float = 3.5) -> void:
+	_congelada = segundos
+	_resto = maxf(_resto, segundos)
+	op.sonido("radio", 0.0, 0.5)
+
+func _interferir() -> void:
+	if not _al_aire in LEJOS:
+		return
+	var t := _retrato.size
+	for i in range(0, int(t.y), 4):
+		_retrato.draw_rect(Rect2(0, i, t.x, 1.5), Color(0, 0, 0, 0.22))
+	# Cuanto más espesa la niebla, más se rompe la imagen.
+	var rota: float = 0.9 if _congelada > 0.0 else clampf(op.espesor - 0.55, 0.08, 0.8)
+	for i in 6:
+		if randf() < rota * 0.5:
+			var y := randf() * t.y
+			_retrato.draw_rect(Rect2(0, y, t.x, randf_range(1.0, 7.0)), Color(0.72, 0.80, 0.82, randf_range(0.08, 0.35)))
+	_retrato.draw_rect(Rect2(Vector2.ZERO, t), Color(Estilo.SODIO, 0.55), false, 2.0)
+
+func _poner_cara(quien: String) -> void:
+	_al_aire = quien
+	var cara := quien + "_despues" if marcados and quien in MARCADOS else quien
+	_retrato.visible = ResourceLoader.exists("res://arte/retrato_%s.png" % cara)
+	if _retrato.visible:
+		_retrato.texture = Datos.arte("retrato_" + cara)
+	var lejos := quien in LEJOS
+	_retrato.custom_minimum_size = Vector2(142, 156) if lejos else Vector2(84, 92)
+	_placa.offset_top = -190.0 if lejos else -128.0
+	_retrato.modulate = Color(0.86, 0.95, 1.0) if lejos else Color.WHITE
+	_quien.text = VOCES.get(quien, "")
+	_quien.visible = _quien.text != ""
+
 # Los mensajes hacen cola: cada uno se queda lo que se tarda en leerlo.
 var _cola: Array[Array] = []
 
-func radio(mensaje: String, quien: String = "kern", del_guion: bool = false) -> void:
+func radio(mensaje: String, quien: String = "mori", del_guion: bool = false) -> void:
 	_cola.append([mensaje, quien, del_guion])
 
 # La misión pasó a otra cosa: lo que el guion aún no dijo ya no viene al caso, y lo que está
@@ -129,7 +182,7 @@ func _atender() -> void:
 	_actual = dato[0]
 	_del_guion = dato[2]
 	_pista.visible = _oido
-	_retrato.texture = Datos.arte("retrato_" + str(dato[1]))
+	_poner_cara(str(dato[1]))
 	_radio.text = dato[0]
 	_radio.visible_ratio = 0.0
 	_resto = 1.9 + str(dato[0]).length() * 0.052
@@ -143,9 +196,14 @@ func _process(delta: float) -> void:
 	_alerta -= delta
 	_resto -= delta
 	_atender()
+	_retrato.queue_redraw()
+	_congelada -= delta
+	if _congelada > 0.0:
+		_retrato.modulate = Color(0.45, 0.48, 0.50)
 	_radio.visible_ratio = minf(1.0, _radio.visible_ratio + delta * 42.0 / maxf(1.0, _radio.text.length()))
 	_placa.modulate.a = clampf(_resto * 3.0, 0.0, 1.0)
 	_objetivo.text = op.objetivo()
+	_objetivo.add_theme_color_override("font_color", Estilo.HUESO.lerp(op.mision.tinte(), 0.55))
 	_seguir_amenazas(delta)
 	_ubicar(delta)
 	_sacude = maxf(0.0, _sacude - delta * 3.0)
@@ -156,8 +214,8 @@ func _process(delta: float) -> void:
 # --- Parte de guerra: vida, botín y lo que ya mataste ---
 
 const ALTO := 96.0
-# Icono de cada Hueco; solo aparece después de matar al primero.
-const HUECOS := [["rastrero", "i_rastrero"], ["coloso", "i_coloso"]]
+# Icono de cada criatura; solo aparece después de matar al primero.
+const CONTADAS := [["rastrero", "i_rastrero"], ["coloso", "i_coloso"]]
 var _ancho := 0.0
 var _sacude := 0.0
 var _destello := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
@@ -192,7 +250,7 @@ func _dibujar_parte(fuente: Font) -> void:
 	var t: Node2D = op.tanque
 	var vida: float = t.integridad / t.maxima
 	var muertos := []
-	for dato: Array in HUECOS:
+	for dato: Array in CONTADAS:
 		if int(op.muertes[dato[0]]) > 0:
 			muertos.append(dato)
 	var meta_ancho := 420.0 + (150.0 if not muertos.is_empty() else 0.0)
@@ -308,7 +366,13 @@ func _dibujar_rotulo(fuente: Font) -> void:
 	var p := Vector2((size.x - ancho) * 0.5, size.y * 0.21)
 	_escribir(fuente, p, _rotulo.left(letras) + ("_" if letras < _rotulo.length() or fposmod(_escrito, 0.5) < 0.25 else ""), 30, Color(Estilo.HUESO, alfa))
 
+# Durante una ilustración no hay instrumentos.
+var solo_voz := false
+
 func _draw() -> void:
+	_objetivo.visible = not solo_voz
+	if solo_voz:
+		return
 	var t: Node2D = op.tanque
 	var fuente := ThemeDB.fallback_font
 	_dibujar_parte(fuente)
@@ -339,23 +403,20 @@ func _dibujar_flecha() -> void:
 	var d := _rumbo
 	var centro: Vector2 = op.en_pantalla(t.position)
 	var r: float = maxf(262.0 * op.zoom, 140.0)
-	# Si la mira pasa por ahí, la marca se aparta a un segundo plano.
+	# Si la mira pasa por ahí, la flecha se aparta a un segundo plano.
 	var junto: float = (centro + d * r).distance_to(op.en_pantalla(t.position + op.punteria))
-	var alfa := 0.3 if op.sin_apuntar < 1.0 and junto < 90.0 else 0.85
-	# Marca de brújula grabada: un tramo de limbo, tres rayas y un índice pequeño.
-	var a := d.angle()
-	var tinta := Color(Estilo.SODIO, alfa)
-	var filo := Color(0.02, 0.02, 0.02, alfa * 0.75)
-	Trazo.arco(self, centro, r, a - 0.20, a + 0.20, filo, 7.0)
-	Trazo.arco(self, centro, r, a - 0.20, a + 0.20, tinta, 3.0)
-	for lado: float in [-0.20, 0.20]:
-		var e := Vector2.from_angle(a + lado)
-		draw_line(centro + e * (r - 9.0), centro + e * (r + 1.0), tinta, 3.0)
-	var punta := centro + d * (r + 24.0)
+	var alfa := 0.35 if op.sin_apuntar < 1.0 and junto < 90.0 else 0.95
+	var tinta := Color(op.mision.tinte(), alfa)
+	var filo := Color(0.02, 0.02, 0.02, alfa * 0.8)
 	var n := d.orthogonal()
-	Trazo.lamina(self, PackedVector2Array([punta + d * 5.0, punta - d * 21.0 + n * 16.0, punta - d * 21.0 - n * 16.0]), filo)
-	Trazo.lamina(self, PackedVector2Array([punta, punta - d * 18.0 + n * 12.0, punta - d * 18.0 - n * 12.0]), tinta)
-	var letra := "%d m" % roundi(op.guia.largo / 25.0)
+	var punta := centro + d * (r + 16.0 + 5.0 * sin(op.tiempo * 4.0))
+	# Una sola punta de flecha, con una muesca detrás.
+	for capa: Array in [[4.0, filo], [0.0, tinta]]:
+		var g: float = capa[0]
+		var cola := punta - d * 20.0
+		Trazo.lamina(self, PackedVector2Array([punta + d * g * 1.6, punta - d * (32.0 + g) + n * (21.0 + g), cola]), capa[1])
+		Trazo.lamina(self, PackedVector2Array([punta + d * g * 1.6, cola, punta - d * (32.0 + g) - n * (21.0 + g)]), capa[1])
+	var letra := "%d m" % roundi(op.guia.largo / 25.6)
 	var sitio := centro + d * (r + 46.0) + Vector2(-50, 7)
 	draw_string_outline(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 19, 6, filo)
 	draw_string(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 19, tinta)
