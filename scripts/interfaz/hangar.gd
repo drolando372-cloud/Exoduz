@@ -519,7 +519,10 @@ func _misiones(medida: Vector2) -> void:
 
 func _compania(id: String) -> String:
 	var salen := Misiones.escuadra(principal.datos, id)
-	return "" if salen.size() < 2 else " Sales con el %s y el %s." % [Datos.vehiculo(salen[0]).nombre, Datos.vehiculo(salen[1]).nombre]
+	if salen.size() < 2:
+		return ""
+	var nombres := salen.map(func(cual: String) -> String: return "el " + str(Datos.vehiculo(cual).nombre))
+	return "\nSales con %s y %s." % [", ".join(nombres.slice(0, -1)), nombres[-1]]
 
 func _renglon(titulo: String, texto: String, botones: Array, hecha: bool, espera: String) -> PanelContainer:
 	var ficha := PanelContainer.new()

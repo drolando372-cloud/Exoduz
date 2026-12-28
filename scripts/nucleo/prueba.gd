@@ -3,6 +3,7 @@
 # --rapido solo dibuja las capturas: una misión entera en un par de minutos.
 # --guardado comprueba que las partidas viejas se conviertan bien.
 # --escuadra repite la misión con el BRDM-1 al lado, le da órdenes y cambia de vehículo.
+# --tres, con la anterior, suma la artillería.
 # --saltar toca dos veces cada diálogo ya oído; pide una partida que ya haya jugado la misión.
 # --vistazo repasa los menús; --mision=nombre juega esa misión de principio a fin.
 extends Node
@@ -53,9 +54,9 @@ func _guion() -> void:
 	datos.garaje[datos.vehiculo] = cuatro
 	if _hay("--escuadra"):
 		datos.avance = Misiones.lugar(_dato("mision", "prologo")) + 1
-		for id: String in ["brdm1", "t34_85m"]:
-			if datos.vehiculo == "brdm1" or id == "brdm1":
-				Guardado.agregar(datos, id)
+		var lleva := ["brdm1", "t34_85m"] if datos.vehiculo == "brdm1" else ["brdm1"]
+		for id: String in lleva + (["m7", "m4a3e8"] if _hay("--tres") else []):
+			Guardado.agregar(datos, id)
 	datos.tutorial = 0 if _hay("--escala") else 1
 	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto"))
 	principal.actual.invulnerable = _hay("--recorrido")
@@ -311,8 +312,8 @@ func _process(delta: float) -> void:
 	if ahora.begins_with("CIERRA"):
 		fijo = op.meta()
 		freno = 540.0
-	elif op.companero() != null and op.companero().caido:
-		meta = op.companero().position - t.position
+	elif op.derribado() != null:
+		meta = op.derribado().position - t.position
 		freno = 150.0
 	elif ahora.begins_with("DERRIBA") and not op.colosos.lista.is_empty():
 		meta = op.colosos.lista[0].p - t.position
@@ -326,7 +327,7 @@ func _process(delta: float) -> void:
 		freno = 99999.0
 	var mando := Vector2.ZERO
 	if meta.length() > freno:
-		var guia: Array = op.guia.punto(170.0) if op.companero() == null or not op.companero().caido else []
+		var guia: Array = op.guia.punto(170.0) if op.derribado() == null else []
 		mando = ((guia[0] as Vector2) - t.position).normalized() if not guia.is_empty() else meta.normalized()
 		_reloj += delta
 		_rodeo -= delta
@@ -370,8 +371,8 @@ func _turnar(op: Node) -> void:
 		1: op.mandar(op.Escolta.Orden.DEFIENDE)
 		2: op.mandar(op.Escolta.Orden.SIGUE)
 		3: op.mandar(op.Escolta.Orden.ATACA)
-		5: op.cambiar()
-		6: (op.tanque if _toca > 7 else op.companero()).integridad = 0.0
+		5: op.cambiar(op.escuadra.size() - 2)
+		6: (op.tanque if _toca > 7 else op.aliados()[0]).integridad = 0.0
 
 func _parte(op: Node) -> String:
 	var lineas := []

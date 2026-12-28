@@ -41,6 +41,8 @@ var ultima_huella := Vector2.ZERO
 var escolta: RefCounted
 # Un aliado que se queda atrás corre algo más de lo que da su motor.
 var prisa := 1.0
+# Un trecho largo no se hace en reversa: da la vuelta aunque tarde.
+var de_frente := false
 # Sin integridad queda parado; `auxilio` va de 0 a 1 mientras otro lo pone en marcha.
 var caido := false
 var auxilio := 0.0
@@ -81,10 +83,10 @@ func _embragar(mando: Vector2) -> void:
 	_ultimo = mando
 	var atras := absf(angle_difference(rumbo, mando.angle()))
 	if mando.length() < 0.36 or absf(salto) > 1.3:
-		reversa = atras > (1.75 if reversa else 2.0)
+		reversa = not de_frente and atras > (1.75 if reversa else 2.0)
 		_falta = angle_difference(rumbo + (PI if reversa else 0.0), mando.angle())
 		return
-	if reversa and atras < 0.6:
+	if reversa and (atras < 0.6 or de_frente):
 		reversa = false
 	var corta := angle_difference(rumbo + (PI if reversa else 0.0), mando.angle())
 	# Lo que falta por girar conserva su sentido aunque pase de media vuelta.

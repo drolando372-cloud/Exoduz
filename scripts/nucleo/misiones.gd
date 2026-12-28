@@ -12,7 +12,7 @@ const CAMPANA := [
 		"final": ["A SALVO", "Su escuadra ya tiene un taller. Con lo que recogió alcanza para la primera mejora.", "De vuelta en el taller."]},
 	{"id": "mision_1", "lista": true, "rotulo": "MISIÓN 1", "nombre": "El Corredor",
 		"texto": "Llega al puesto de control y abre la salida.",
-		"premio": [600, 20], "repetir": [100, 8], "entrega": "brdm1", "escuadra": 2, "escolta": true,
+		"premio": [600, 20], "repetir": [100, 8], "entrega": "brdm1", "escuadra": 3, "escolta": true,
 		"final": ["CERCO ROTO", "La salida está abierta. Con lo que quedó de la columna, su taller levantó un vehículo ligero: el BRDM-1.", "La salida sigue abierta."]},
 	{"id": "mision_2", "lista": false, "rotulo": "MISIÓN 2", "nombre": "El peaje",
 		"texto": "Alguien sigue vivo en una garita. Sales con dos vehículos y vuelves con tres."},
@@ -34,14 +34,14 @@ static func ficha(id: String) -> Dictionary:
 static func superada(datos: Dictionary, id: String) -> bool:
 	return int(datos.avance) > lugar(id)
 
-# Los vehículos que salen: el elegido y, a su lado, el ligero. Si el elegido es el
-# ligero, lo acompaña el primero de los otros que tengas.
+# Los vehículos que salen: el elegido, el ligero y la artillería. El sitio del que falte
+# o del que ya elegiste lo ocupa el primero de los otros que tengas.
 static func escuadra(datos: Dictionary, id: String) -> Array[String]:
 	var salen: Array[String] = [str(datos.vehiculo)]
 	var cual := ficha(id)
 	if cual.has("escolta") and not superada(datos, id):
 		return salen
-	var orden := ["brdm1"] + Datos.VEHICULOS
+	var orden := ["brdm1", "m7"] + Datos.VEHICULOS
 	for otro: String in orden:
 		if salen.size() < int(cual.get("escuadra", 1)) and Guardado.tiene(datos, otro) and not salen.has(otro):
 			salen.append(otro)

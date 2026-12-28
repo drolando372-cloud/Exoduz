@@ -201,6 +201,7 @@ func _ready() -> void:
 		if escuadra.size() > 1:
 			t.escolta = Escolta.new(self, t)
 			tree_exiting.connect(t.escolta.soltar)
+	_repartir()
 	mundo.techos = Node2D.new()
 	mundo.techos.draw.connect(mundo.dibujar_techos)
 	lienzo.add_child(mundo.techos)
@@ -239,11 +240,13 @@ func _ready() -> void:
 		tiempo = 9.0
 	mision.empezar(principal.desde_puesto)
 
-# Tú delante y los demás a los lados, un poco atrás.
+# Tú delante, los demás a los lados y la artillería detrás.
 func _formar(donde: Vector2) -> void:
 	for i in escuadra.size():
-		var lado := 0.0 if i == 0 else 170.0 * (1.0 if i == 1 else -1.0)
-		escuadra[i].position = mundo.ajustar(donde - Vector2(150.0 if i > 0 else 0.0, 0.0) + Vector2(0.0, lado), escuadra[i].radio)
+		var sitio := Vector2.ZERO
+		if i > 0:
+			sitio = Vector2(-300.0, 0.0) if escuadra[i].v.has("curvo") else Vector2(-150.0, 170.0 if i == 1 else -170.0)
+		escuadra[i].position = mundo.ajustar(donde + sitio, escuadra[i].radio)
 	_contar()
 
 func _contar() -> void:
@@ -254,6 +257,23 @@ func _contar() -> void:
 			en_pie.append(escuadra[i])
 	if en_pie.is_empty():
 		en_pie.append(tanque)
+
+# Los que no llevas tú, en el orden de sus botones.
+func aliados() -> Array[Node2D]:
+	var otros: Array[Node2D] = []
+	var yo := escuadra.find(tanque)
+	for i in range(1, escuadra.size()):
+		otros.append(escuadra[(yo + i) % escuadra.size()])
+	return otros
+
+# Con dos a tu lado, cada uno se queda en el costado que ya tenía.
+func _repartir() -> void:
+	var lados := aliados().filter(func(t: Node2D) -> bool: return not t.v.has("curvo"))
+	if lados.size() < 2:
+		return
+	lados.sort_custom(func(a: Node2D, b: Node2D) -> bool: return tanque.to_local(a.position).rotated(-tanque.rumbo).y < tanque.to_local(b.position).rotated(-tanque.rumbo).y)
+	lados[0].escolta.al_costado(-1.0)
+	lados[1].escolta.al_costado(1.0)
 
 # El vehículo en pie más próximo a un sitio.
 func presa(p: Vector2) -> Node2D:
@@ -637,6 +657,7 @@ func _conducir(t: Node2D) -> void:
 	var deja := tanque
 	tanque = t
 	tanque.prisa = 1.0
+	tanque.de_frente = false
 	mandos.soltar()
 	fijado = Vector2.INF
 	espera_tiro = 0.0
@@ -644,12 +665,14 @@ func _conducir(t: Node2D) -> void:
 	if deja.escolta != null:
 		deja.escolta.mandar(Escolta.Orden.SIGUE)
 	principal.sonido.elegir_motor(t.v.motor, float(t.v.get("motor_tono", 1.0)))
+	_repartir()
 
-# Pasas al siguiente vehículo que pueda andar; el que dejas te sigue.
-func cambiar() -> void:
-	if escena or terminado or detenido() or en_pie.size() < 2:
+# Pasas al vehículo de ese botón, si puede andar; el que dejas te sigue.
+func cambiar(cual: int = 0) -> void:
+	var otros := aliados()
+	if escena or terminado or detenido() or cual >= otros.size() or otros[cual].caido:
 		return
-	_conducir(en_pie[(en_pie.find(tanque) + 1) % en_pie.size()])
+	_conducir(otros[cual])
 	sonido("recarga", -4.0)
 	tablero.anunciar(str(tanque.v.nombre).to_upper())
 
@@ -672,9 +695,12 @@ func orden() -> int:
 			return t.escolta.orden
 	return -1
 
-# El aliado que enseña el tablero: el siguiente al que llevas.
-func companero() -> Node2D:
-	return null if escuadra.size() < 2 else escuadra[(escuadra.find(tanque) + 1) % escuadra.size()]
+# Alguien a quien ir a levantar, o nada.
+func derribado() -> Node2D:
+	for t in escuadra:
+		if t.caido:
+			return t
+	return null
 
 func _guiar(delta: float) -> void:
 	guia.avanzar(delta, tanque.position, meta())
@@ -871,6 +897,8 @@ func herir(dano: float, desde: Vector2 = Vector2.INF, seco: bool = false, quien:
 	t.lados[lado] = minf(1.0, t.lados[lado] + real / t.maxima * 1.6)
 	if not invulnerable:
 		t.integridad = maxf(t.maxima * mision.piso, t.integridad - real)
+	if t.v.has("curvo") and t.integridad < t.maxima * 0.7:
+		_avisar("cubre", "Van a por el %s. No deje que se le acerquen." % t.v.nombre)
 	if t != tanque:
 		t.escolta.herido()
 		sonido("golpe", (0.0 if dano > 20.0 else -12.0) + _apagado(t), 0.7 if dano > 20.0 else 1.4)
@@ -957,9 +985,11 @@ func cayo_coloso(donde: Vector2, manada: int) -> void:
 
 func _armas(delta: float) -> void:
 	var v: Dictionary = tanque.v
-	var otro := companero()
-	if otro != null:
-		mandos.aliado = {"plano": otro.v.plano, "vida": snappedf(otro.integridad / otro.maxima, 0.02), "orden": orden(), "caido": otro.caido, "auxilio": snappedf(otro.auxilio, 0.02)}
+	var otros := []
+	for t in aliados():
+		otros.append({"nombre": str(t.v.nombre).get_slice(" ", 0), "plano": t.v.plano, "vida": snappedf(t.integridad / t.maxima, 0.02), "caido": t.caido, "auxilio": snappedf(t.auxilio, 0.02)})
+	mandos.aliados = otros
+	mandos.orden = orden()
 	mandos.reversa = tanque.reversa
 	mandos.apagado = motor_parado
 	mandos.arranque = 1.0 - _arranca / 0.9 if _arranca > 0.0 else 1.0
