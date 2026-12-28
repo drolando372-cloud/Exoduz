@@ -98,6 +98,10 @@ func _encanonado(c: Dictionary) -> bool:
 func _a_tiro(c: Dictionary) -> bool:
 	if c.seguro < 0.6 or c.descansa > 0.0 or _ocupados() >= TURNOS or not op.atmosfera.sin_muros(c.p, c.presa):
 		return false
+	# Mide el hueco con los hombros: no se lanza por donde no cabe.
+	var ancho: Vector2 = (c.presa.position - c.p).normalized().orthogonal() * RADIO * 0.8
+	if not op.atmosfera.sin_muros(c.p + ancho, c.presa) or not op.atmosfera.sin_muros(c.p - ancho, c.presa):
+		return false
 	# Tras dos fallos deja de tirarse desde lejos.
 	return c.p.distance_to(c.presa.position) < (SALTO if c.fallos < 2 else 380.0)
 
@@ -197,7 +201,8 @@ func _actuar(c: Dictionary, delta: float) -> void:
 			c.cree = c.p
 		"pastorear":
 			_empujar_manada(c)
-			_ir(c, _puesto_de_pastor(c), 110.0, 50.0, delta)
+			# Si te le escapas aprieta el paso para no perder a la manada.
+			_ir(c, _puesto_de_pastor(c), 110.0 if c.p.distance_to(c.cree) < 900.0 else 175.0, 50.0, delta)
 		"retirarse":
 			_curarse(c, delta)
 		"amagar":
@@ -216,6 +221,8 @@ func _puesto_de_pastor(c: Dictionary) -> Vector2:
 		var suya: Vector2 = op.marea.centro[c.manada] - tu
 		if suya.length() > 160.0:
 			aleja = suya.normalized()
+	# No se planta: va y viene a tu alrededor buscándote el costado.
+	aleja = aleja.rotated(0.55 * sin(c.aire * 0.17))
 	# Si se le agotó la paciencia, se acerca aunque la manada siga entera.
 	var sitio := tu + aleja * (PASTOREO if entera and c.ansia < 6.0 else ACOSO)
 	for z in peligros:
