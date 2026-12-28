@@ -3,6 +3,8 @@ extends Node2D
 
 # Unidades del mundo por punto del dibujo.
 var LARGO := 0.31
+# Escala de la torreta respecto al casco: las piezas más viejas se dibujaron un poco mayores.
+var _torre := 0.9
 var v: Dictionary
 var maxima := 1.0
 var integridad := 1.0
@@ -63,6 +65,7 @@ var _bordes := PackedFloat32Array()
 func preparar(datos: Dictionary) -> void:
 	v = datos
 	LARGO = float(v.get("escala", 0.31))
+	_torre = float(v.get("torre_escala", 0.9))
 	maxima = float(v.integridad)
 	integridad = maxima
 	cinta = int(v.mg_cinta)
@@ -95,7 +98,7 @@ func anillo() -> Vector2:
 	return position + (Vector2(v.anillo[0], v.anillo[1]) * LARGO).rotated(rumbo)
 
 func boca() -> Vector2:
-	return anillo() + mira() * float(v.boca) * LARGO * 0.9
+	return anillo() + mira() * float(v.boca) * LARGO * _torre
 
 # La marcha se elige al empujar la palanca, no mientras la giras: dar la vuelta con el
 # pulgar hace que el casco lo siga la vuelta entera, y solo entra la reversa si la palanca
@@ -230,11 +233,11 @@ func _draw() -> void:
 			Trazo.halo(self, p, 6.0, Color(1.0, 0.95, 0.85, 0.6) if reversa else Color(1.0, 0.12, 0.06, 0.6))
 			Trazo.disco(self, p, 1.6, Color(1.0, 0.95, 0.85) if reversa else Color(1.0, 0.22, 0.12))
 	eje += mece
-	_pieza(_torreta, eje + retroceso + Vector2(5, 6), torre, pivote, LARGO * 0.9, sombra)
-	_pieza(_torreta, eje + retroceso, torre, pivote, LARGO * 0.9, Color.WHITE)
+	_pieza(_torreta, eje + retroceso + Vector2(5, 6), torre, pivote, LARGO * _torre, sombra)
+	_pieza(_torreta, eje + retroceso, torre, pivote, LARGO * _torre, Color.WHITE)
 	if _montadas[0] != null:
 		var tubo: Texture2D = _montadas[0]
-		var fin := float(v.boca) * LARGO * 0.9 * (1.03 if int(v.piezas[0]) == 1 else 1.10)
+		var fin := float(v.boca) * LARGO * _torre * (1.03 if int(v.piezas[0]) == 1 else 1.10)
 		var largo := fin - 44.0
 		draw_set_transform(eje + retroceso, torre, Vector2.ONE)
 		draw_texture_rect(tubo, Rect2(44.0, -largo * 0.5 * tubo.get_height() / tubo.get_width(), largo, largo * tubo.get_height() / tubo.get_width()), false)

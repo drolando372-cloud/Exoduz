@@ -5,16 +5,17 @@ class_name Misiones
 # premio y repetir: chatarra y aleación al terminarla la primera vez y las siguientes.
 # escuadra: con cuántos vehículos se sale, si los tienes. `escolta` es solo al repetirla.
 # suma: vehículo que se une a mitad de la misión. escuadra_repetir: cuántos salen después.
+# empieza: el vehículo que presta la misión, sea cual sea el tuyo.
 # entrega: vehículo que se recibe. Sin `lista`, solo tiene ficha en el taller.
 const CAMPANA := [
-	{"id": "prologo", "lista": true, "rotulo": "PRÓLOGO", "nombre": "Lo único que arranca", "mapa": "irwin", "guion": "irwin_prologo",
-		"texto": "Fort Irwin, primera noche. Saca el tanque del museo y cierra tu primera grieta.",
+	{"id": "prologo", "lista": true, "rotulo": "PRÓLOGO", "nombre": "El último sol", "mapa": "irwin", "guion": "irwin_prologo", "empieza": "abrams",
+		"texto": "Fort Irwin, 13 de noviembre, 16:51. Tarde clara, prueba de tiro. Faltan veintiún minutos.",
 		"premio": [320, 0], "repetir": [40, 0],
-		"final": ["A SALVO", "Su escuadra ya tiene un taller. Con lo que recogió alcanza para la primera mejora.", "De vuelta en el taller."]},
-	{"id": "mision_1", "lista": true, "rotulo": "MISIÓN 1", "nombre": "Fort Irwin", "mapa": "irwin", "guion": "irwin",
-		"texto": "Cruza la base apagada por la ruta que quieras y llega a las antenas de Goldstone.",
-		"premio": [600, 20], "repetir": [20, 8], "entrega": "brdm1", "escuadra": 3, "escolta": true,
-		"final": ["CERCO ROTO", "La doctora Kern está a salvo. Con lo que quedó en la base, su taller levantó un vehículo ligero: el BRDM-1.", "Fort Irwin vuelve a quedar en silencio."]},
+		"final": ["LA PRIMERA QUE SE CIERRA", "Una grieta se puede cerrar. En el museo hay sesenta personas y un taller.", "La luz del museo sigue encendida."]},
+	{"id": "mision_1", "lista": true, "rotulo": "MISIÓN 1", "nombre": "La noche más larga", "mapa": "irwin", "guion": "irwin",
+		"texto": "Son las nueve de la noche. Lo que siga en la base al amanecer ya no va a existir. Crúzala hasta Goldstone y saca a quien puedas.",
+		"premio": [600, 6], "repetir": [20, 2], "entrega": "brdm1", "escuadra": 3, "escolta": true,
+		"final": ["ES EL MISMO MINUTO", "La doctora Kern está con ustedes. Entre lo que quedó en la base, Nora levantó otro vehículo para la escuadra.", "Fort Irwin vuelve a quedar en silencio."]},
 	{"id": "vegas", "lista": false, "rotulo": "MISIÓN 2", "nombre": "La ciudad de la luz",
 		"texto": "Las Vegas encendida es una muralla. Algo hecho de tanques muertos viene por el desierto."},
 	{"id": "hoover", "lista": false, "rotulo": "MISIÓN 3", "nombre": "La presa",
@@ -51,8 +52,10 @@ static func superada(datos: Dictionary, id: String) -> bool:
 # Los vehículos que salen: el elegido, el ligero y la artillería. El sitio del que falte
 # o del que ya elegiste lo ocupa el primero de los otros que tengas.
 static func escuadra(datos: Dictionary, id: String) -> Array[String]:
-	var salen: Array[String] = [str(datos.vehiculo)]
 	var cual := ficha(id)
+	var salen: Array[String] = [str(cual.get("empieza", datos.vehiculo))]
+	if cual.has("empieza"):
+		return salen
 	if cual.has("escolta") and not superada(datos, id):
 		return salen
 	var cuantos := int(cual.get("escuadra_repetir" if superada(datos, id) else "escuadra", cual.get("escuadra", 1)))
@@ -61,6 +64,16 @@ static func escuadra(datos: Dictionary, id: String) -> Array[String]:
 		if salen.size() < cuantos and Guardado.tiene(datos, otro) and not salen.has(otro):
 			salen.append(otro)
 	return salen
+
+# Lo que se recibe al superarla. Si ya lo tienes, el primero de los que te falten.
+static func premia(datos: Dictionary, id: String) -> String:
+	var cual := ficha(id)
+	if not cual.has("entrega"):
+		return ""
+	for otro: String in [str(cual.entrega), "m4a3e8", "t34_85m"]:
+		if not Guardado.tiene(datos, otro):
+			return otro
+	return ""
 
 # La que toca jugar ahora, o nada si ya superaste todas las que existen.
 static func siguiente(datos: Dictionary) -> Dictionary:

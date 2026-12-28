@@ -54,7 +54,7 @@ func _guion() -> void:
 	op.escena = true
 	await espera(1.2)
 	await habla("Buenos días, si a esto se le puede llamar día. La salida ya no está donde estaba.")
-	await habla("Anoche la Neblina avanzó y el borde se fue con ella. Habrá que buscar otro camino.")
+	await habla("Anoche la niebla avanzó y el borde se fue con ella. Habrá que buscar otro camino.")
 	await habla("La columna que siguieron dejó una radio encendida en el peaje. Tráiganme esa radio.", "control")
 	await habla("¿Queda alguien vivo allí, coronel?")
 	await habla("La radio, doctora. Es lo que necesito.", "control")
@@ -64,7 +64,7 @@ func _guion() -> void:
 	destino = _p("barrera")
 	await hasta_x(2300.0)
 	oleadas = true
-	dice("Más adelante hay un cruce. Por la autopista es recto, pero está llena de coches y de Huecos.")
+	dice("Más adelante hay un cruce. Por la autopista es recto, pero está llena de coches y de la Horda.")
 	dice("Al norte hay un pueblo, y alguien encendió linternas. Al sur, una granja. Usted elige.")
 	await hasta_x(7600.0)
 	dice("…bajen la voz… Aquí la sargento Vega. Sigo en la garita del peaje.", "vega")

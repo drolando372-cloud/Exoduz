@@ -57,12 +57,25 @@ func cerrar(o: Dictionary) -> void:
 	_destino = Vector2.INF
 
 func avanzar(delta: float, desde: Vector2, meta: Vector2) -> void:
+	# Sin destino no hay flecha ni línea en el mapa.
+	if meta == Vector2.ZERO:
+		senda = PackedVector2Array()
+		largo = 0.0
+		_destino = Vector2.INF
+		return
+	# A la vista y cerca no hace falta plano: si el destino se mueve, el plano llega tarde.
+	if desde.distance_to(meta) < 2400.0 and _campo.despejado(desde, meta):
+		senda = PackedVector2Array([desde, meta])
+		largo = desde.distance_to(meta)
+		return
 	if meta.distance_to(_destino) > 90.0 and not _calculando:
 		_destino = meta
 		_calculando = true
 		_adelantado = false
 		_campo.empezar(meta)
 	if _calculando:
+		# Hasta que la flecha sabe por dónde ir, se le da prisa.
+		_campo.por_cuadro = 340 if _adelantado else 1100
 		_calculando = not _campo.repartir(_ciego)
 		# En un mapa enorme no se espera a tenerlo entero.
 		if _calculando and not _adelantado:

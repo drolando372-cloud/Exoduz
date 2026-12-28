@@ -2,6 +2,11 @@
 # Cada misión es un guion que se lee de arriba abajo en su propio archivo.
 extends Node
 
+# Un color por clase de objetivo, en la flecha, el aro del suelo y el mapa.
+const MIRAR := Color("f0c23a")
+const RESCATAR := Color("58c46a")
+const CERRAR := Color("e2492f")
+
 var op: Node
 # Lo que toca hacer y adónde lleva la flecha.
 var orden := ""
@@ -23,6 +28,15 @@ var guardia := [120, 80]
 var dureza := 1.0
 var piso := 0.0
 var _hecho := {}
+
+# Amarillo: ir a mirar. Verde: rescatar. Rojo: terminar con algo o cerrarlo.
+func tinte() -> Color:
+	var verbo := orden.get_slice(" ", 0)
+	if verbo in ["CIERRA", "DERRIBA", "AGUANTA", "DEFIENDE", "LIMPIA", "DISPARA", "ELIMINA", "APÚNTALE"]:
+		return CERRAR
+	if verbo in ["RESCATA", "ESCOLTA", "RECOGE", "AYUDA", "SUBE", "ENTREGA"]:
+		return RESCATAR
+	return MIRAR
 
 func empezar(_desde_puesto: bool) -> void:
 	pass
@@ -47,6 +61,45 @@ func jefe() -> Dictionary:
 	return {}
 
 # --- Herramientas del guion ---
+
+# Metros del plano a unidades del juego.
+static func m(x: float, y: float) -> Vector2:
+	return Vector2(x, y) * 25.6
+
+static func camino(puntos: Array) -> PackedVector2Array:
+	var lista := PackedVector2Array()
+	for p: Array in puntos:
+		lista.append(m(p[0], p[1]))
+	return lista
+
+func aliado(tipo: String, x: float, y: float, giro: float = 0.0, artes: Array = [], cuantos: int = 0) -> Node2D:
+	return op.unidades.crear(tipo, m(x, y), giro, artes, cuantos)
+
+# Por dónde se quedó la partida, si el guion guardó algo.
+func guardado(clave: String, por: Variant) -> Variant:
+	var dato: Variant = op.principal.datos.puestos.get(op.principal.mision)
+	return dato.get(clave, por) if dato is Dictionary and op.principal.desde_puesto else por
+
+func colocar(p: Vector2, rumbo: float) -> void:
+	op.mundo.datos["rumbo"] = rumbo
+	op._formar(p)
+	op.punteria = Vector2.from_angle(rumbo) * 420.0
+	op.ojo = op.tanque.position
+
+# Toda la que hay suelta se va hacia un sitio, sin buscar pelea.
+func marchar(hacia: Vector2, brio: float, cruzando: bool = false) -> void:
+	var t: Vector2 = op.tanque.position
+	for g in op.marea.MANADAS:
+		if op.marea.vivos[g] <= 0:
+			continue
+		op.marea.modo[g] = op.marea.VAGA
+		op.marea.meta[g] = t + (t - op.marea.centro[g]).normalized() * 2200.0 if cruzando else hacia
+		op.marea.brio[g] = brio
+
+func vaciar() -> void:
+	for g in op.marea.MANADAS:
+		if op.marea.vivos[g] > 0:
+			op.marea.olvidar(g)
 
 func _p(clave: String) -> Vector2:
 	return op.mundo._v(op.mundo.datos.pasos[clave])

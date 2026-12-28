@@ -7,10 +7,11 @@ const RAYOS := 180
 const PASO := TAU / RAYOS
 const CELDA := 50.0
 const BORDE := 46.0
-const CERCA := 1000.0
-const FRENTE := 960.0
+# Sin luz no se ve: unos pocos metros alrededor y lo que barren los faros.
+const CERCA := 520.0
+const FRENTE := 900.0
 # Con el tanque apagado solo queda lo que se adivina por las mirillas.
-const PENUMBRA := 430.0
+const PENUMBRA := 300.0
 const LEJOS := 1.6
 # Ver más lejos no te delata desde más lejos: la horda nota el faro a la distancia de siempre.
 const DELATA := 1.32
@@ -49,6 +50,14 @@ var _reloj := 0.0
 # Cuándo se vio por última vez a una criatura.
 var visto := 0.0
 var _turno := 0
+# Lo que la niebla ahoga los faros: 0 nada, 1 llegan a la mitad.
+var ahogo := 0.0
+var _ahogo := 0.0
+# Zonas que se aclaran despacio al cerrar su grieta: lugar, radio y cuánto.
+var despejes: Array[Vector4] = []
+# Pleno día antes de que llegue la niebla. `muro` es hasta dónde avanzó, de oeste a este.
+var dia := 0.0
+var muro := -1e6
 
 func _ready() -> void:
 	_redonda = Datos.arte("luz")
@@ -130,6 +139,7 @@ func preparar() -> void:
 	_imagen = Image.create_from_data(columnas, filas, false, Image.FORMAT_RGB8, bytes)
 	memoria = ImageTexture.create_from_image(_imagen)
 	_tinta.set_shader_parameter("memoria", memoria)
+	medir()
 	_tinta.set_shader_parameter("zona_origen", zona.position)
 	_tinta.set_shader_parameter("zona_tamano", Vector2(columnas, filas) * CELDA)
 	for l: Array in op.mundo.luces():
@@ -156,14 +166,22 @@ func mirar_por(t: Node2D) -> void:
 	_miradas.append(m)
 	revelar(t.position, 900.0)
 
+# Dejó de ser de los tuyos: ni alumbra ni se ve por sus ojos.
+func olvidar(t: Node2D) -> void:
+	for i in range(_miradas.size() - 1, -1, -1):
+		if _miradas[i].t == t:
+			_miradas[i].ojos.queue_free()
+			_miradas[i].faros.queue_free()
+			_miradas.remove_at(i)
+
 func _alcance(t: Node2D) -> float:
-	return lerpf(PENUMBRA, float(t.v.vision) * LEJOS, t.corriente)
+	return lerpf(PENUMBRA, float(t.v.vision) * LEJOS * (1.0 - 0.45 * _ahogo), t.corriente)
 
 func _cerca(t: Node2D) -> float:
 	return lerpf(PENUMBRA, CERCA, t.corriente)
 
 func _frente(t: Node2D) -> float:
-	return FRENTE * t.corriente
+	return FRENTE * t.corriente * (1.0 - 0.4 * _ahogo)
 
 func _foco(p: Vector2, r: float, color: Color, fuerza: float, ve: float, clave: String, objeto: Dictionary = {}) -> void:
 	focos.append({"p": p, "r": r, "c": color, "e": fuerza, "base": fuerza, "ve": ve, "ve0": ve, "clave": clave, "o": objeto, "malla": {}, "hecha": false})
@@ -176,7 +194,7 @@ func medir() -> void:
 	velo.size = Vector2(escena.size)
 	luz.size = Vector2i((ventana * Calidad.v("luz")).max(Vector2(64, 64)))
 	vision.size = Vector2i((ventana * 0.22).max(Vector2(64, 64)))
-	_tinta.set_shader_parameter("agua", Calidad.v("agua"))
+	_tinta.set_shader_parameter("agua", 0.0 if op.mundo != null and op.mundo.con_relieve() else Calidad.v("agua"))
 
 func medir_por_partes() -> void:
 	var medida := Vector2i((Vector2(get_tree().root.size) * Calidad.mundo()).max(Vector2(64, 64)))
@@ -232,10 +250,20 @@ func rayos(desde: Vector2, lejos: float, inclina: bool = false, alto: float = 0.
 			var den := _dirs[r].cross(lado)
 			if den > 0.0001:
 				libre[r] = minf(libre[r], giro / den)
+	if op.mundo.roca(desde) < lejos:
+		# La ladera se alcanza a ver un poco por dentro: es lo que se reconoce como pared.
+		for r in range(0, RAYOS, 3):
+			var tope: float = op.mundo.hasta_roca(desde, _dirs[r], lejos)
+			if tope < lejos:
+				for k in [RAYOS - 1, 0, 1]:
+					var i: int = (r + k) % RAYOS
+					libre[i] = minf(libre[i], tope + 110.0)
 	return libre
 
 # Lo que ve un vehículo lo ve toda la escuadra.
 func ve(p: Vector2) -> bool:
+	if dia > 0.5 and p.x > muro:
+		return true
 	for t: Node2D in op.en_pie:
 		var h: Vector2 = p - t.position
 		var d := h.length()
@@ -269,6 +297,16 @@ func alumbra(p: Vector2, t: Node2D) -> int:
 	if d > t.libre[posmod(roundi(h.angle() / PASO), RAYOS)] + 60.0:
 		return 0
 	return 2 if d < float(t.v.vision) * DELATA and h.dot(t.mira()) > d * 0.94 else 1
+
+# Cerrada la grieta, el aire se va limpiando alrededor.
+func despejar(p: Vector2, radio: float = 1536.0) -> void:
+	despejes.append(Vector4(p.x, p.y, radio, 0.0))
+
+# La lámpara de una unidad: el que la crea la va moviendo.
+func acompanar(p: Vector2, radio: float) -> Dictionary:
+	_foco(p, radio, Color(1.0, 0.93, 0.80), 0.42, 0.9, "unidad")
+	focos[-1].hecha = true
+	return focos[-1]
 
 func revelar(donde: Vector2, radio: float) -> void:
 	_circulo(donde, radio, func(o: int, k: float) -> void:
@@ -464,6 +502,17 @@ func avanzar(delta: float) -> void:
 	var k := 1.0 - exp(-15.0 * delta)
 	_alumbrar(delta)
 	_titilar(delta)
+	_ahogo = move_toward(_ahogo, maxf(ahogo, _cerca_de_grieta()), delta * 0.5)
+	var claras := PackedVector4Array()
+	for i in despejes.size():
+		despejes[i].w = minf(1.0, despejes[i].w + delta / 20.0)
+		if op.vista.grow(despejes[i].z).has_point(Vector2(despejes[i].x, despejes[i].y)) and claras.size() < 4:
+			claras.append(despejes[i])
+	while claras.size() < 4:
+		claras.append(Vector4.ZERO)
+	_tinta.set_shader_parameter("despejes", claras)
+	_tinta.set_shader_parameter("dia", dia)
+	_tinta.set_shader_parameter("muro", muro)
 	for m in _miradas:
 		_abrir_ojos(m, k)
 	_lienzo.queue_redraw()
@@ -475,7 +524,7 @@ func avanzar(delta: float) -> void:
 	_tinta.set_shader_parameter("vehiculos", op.lugares)
 	_tinta.set_shader_parameter("espesor", op.espesor)
 	_tinta.set_shader_parameter("brillo", 1.22 if op.principal.datos.luz == 1 else 1.0)
-	_tinta.set_shader_parameter("ambiente", Vector3(0.34, 0.375, 0.385) if op.principal.datos.luz == 1 else Vector3(0.130, 0.148, 0.156))
+	_tinta.set_shader_parameter("ambiente", Vector3(0.20, 0.225, 0.235) if op.principal.datos.luz == 1 else Vector3(0.090, 0.104, 0.112))
 
 func _abrir_ojos(m: Dictionary, k: float) -> void:
 	var t: Node2D = m.t
@@ -519,6 +568,12 @@ func _girar(puntos: PackedVector2Array, rumbo: float) -> PackedVector2Array:
 var _pulso := 1.0
 var _bajon := 0.0
 var _calma := 2.0
+
+func _cerca_de_grieta() -> float:
+	var k := 0.0
+	for g: Dictionary in op.grietas(0):
+		k = maxf(k, float(g.abre) * smoothstep(2600.0, 1100.0, op.tanque.position.distance_to(g.p)))
+	return k
 
 func _titilar(delta: float) -> void:
 	var cerca := 0.0

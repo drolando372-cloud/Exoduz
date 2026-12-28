@@ -134,6 +134,14 @@ func _reventar(o: Dictionary) -> void:
 		for i in 5:
 			_luego.append({"p": p + Vector2.from_angle(TAU * i / 5.0 + randf()) * r * randf_range(0.35, 0.7), "r": 190.0, "t": 0.16 + i * 0.13})
 
+# Una boca pequeña cede de un tiro: onda corta, sin herir a nadie.
+func cerrar_boca(p: Vector2) -> void:
+	op.marea.golpear(p, p, 230.0, 200.0, 200)
+	op.sacudida = maxf(op.sacudida, 11.0)
+	Input.vibrate_handheld(140)
+	op.sonido("desgarro", -2.0, 0.9)
+	soltar_onda(p, 900.0, 0.0)
+
 func _brote(p: Vector2, r: float) -> void:
 	op.marea.golpear(p, p, r, 200.0, 200)
 	if not op.vista.grow(r * 2.0).has_point(p):
