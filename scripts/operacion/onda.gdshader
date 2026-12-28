@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode blend_premul_alpha, unshaded;
-// Una grieta que estalla, dibujada en el suelo: el fogonazo se aplasta hasta donde hace daño,
-// del borde de la boca salen fisuras que corren con la onda, y todo se enfría detrás.
+// Una grieta que estalla: el suelo revienta y una ola de tierra opaca corre desde la boca.
+// Debajo quedan fisuras con un hilo verde y el círculo del daño, negro.
 // Color del vértice: r, hasta dónde llega (0 = todavía está cargando); g, radio del daño;
 // b, semilla; a, segundos desde el estallido (o cuánto lleva cargado).
 // `capa`: 0, sobre el suelo; 1, en la imagen de luz; 2, resplandor a través de la niebla.
@@ -47,10 +47,6 @@ void fragment() {
 	float giro = atan(lugar.y, lugar.x) / VUELTA + 0.5;
 	// En unidades del mundo: así tuercen igual cerca que lejos.
 	float tuerce = ancho * 330.0 + fino * 75.0;
-	// Rayas que van de dentro afuera: dicen de dónde viene el golpe.
-	float abre = giro + ancho * 0.05;
-	float rayas = smoothstep(0.34, 0.68, texture(ruido, vec2(abre * 9.0, d / 2100.0 + dato.b)).r * 0.55 + texture(ruido, vec2(abre * 23.0, d / 900.0 - dato.b)).r * 0.45);
-	rayas = mix(0.55, rayas, smoothstep(0.10, 0.45, d / max(dano, 1.0)));
 	vec2 raja = rajas(d, giro, 13.0, dano * 0.16, max(dato.r * 0.75, dano), tuerce);
 	if (!carga) {
 		raja = max(raja, rajas(d, giro, 29.0, dano * 0.8, dato.r * 0.8, tuerce));
@@ -60,6 +56,7 @@ void fragment() {
 	vec3 claro = vec3(0.66, 1.0, 0.36);
 	vec3 brilla = vec3(0.0);
 	float quemado = 0.0;
+	vec4 opaco = vec4(0.0);
 	if (carga) {
 		// La energía corre por las rajas hacia la boca; el borde marca hasta dónde dolerá.
 		float k = dato.a;
@@ -69,26 +66,40 @@ void fragment() {
 		float filo = abs(d + fino * 14.0 - dano);
 		brilla += claro * (1.0 - smoothstep(2.0, 9.0, filo)) * (0.30 + 0.45 * k);
 		brilla += verde * smoothstep(dano * 0.55, dano, d) * step(d, dano) * 0.10 * k;
+		brilla *= 0.55;
 	} else {
-		float queda = 1.0 - smoothstep(dato.r * 0.55, dato.r, d);
-		// El frente: un golpe de presión a ras de suelo, roto en rayas.
-		float frente = paso + ancho * 0.10 + fino * 0.05;
-		float golpe = smoothstep(0.0, 0.016, frente) * exp(-max(frente, 0.0) * 13.0) * (0.22 + 0.95 * rayas) * (0.25 + 0.75 * queda);
-		float calor = step(0.0, paso) * (exp(-max(paso, 0.0) / 1.5) + 1.2 * exp(-max(paso, 0.0) * 7.0));
-		brilla = claro * golpe * 0.95 + mix(verde, claro, clamp(calor * 0.6, 0.0, 1.0)) * (raja.x * 1.1 + raja.y * 0.34) * calor;
-		// Dentro del círculo del daño, el fuego se aplasta contra el suelo y lo deja negro.
-		float dentro = 1.0 - smoothstep(dano * 0.86, dano * 1.04, d + ancho * 150.0 + fino * 60.0);
-		float llega = smoothstep(0.0, 0.03, paso);
-		float fuego = dentro * llega * (exp(-dato.a * 5.0) * 0.35 + exp(-max(paso, 0.0) * 5.5) * 0.75) * (0.55 + 0.9 * (fino + 0.5));
-		brilla += mix(verde, claro, fuego * rayas) * fuego * (0.16 + 1.15 * rayas * rayas);
-		quemado = dentro * llega * (0.45 + 0.35 * rayas) * (1.0 - smoothstep(4.0, 7.5, dato.a));
-		quemado = max(quemado, raja.x * step(0.0, paso) * 0.75 * (1.0 - smoothstep(3.5, 7.5, dato.a)));
+		float edad = max(paso, 0.0);
+		float calor = step(0.0, paso) * exp(-edad / 1.3);
+		float queda = 1.0 - smoothstep(dato.r * 0.45, dato.r, d);
+		// Las grietas del suelo son negras; solo al fondo queda un hilo verde que se apaga.
+		vec3 hilo = mix(verde, claro, calor * 0.35) * smoothstep(0.35, 1.0, raja.x) * calor * 0.60 + verde * raja.y * calor * 0.07;
+		float negro = raja.x * step(0.0, paso) * 0.92;
+		float dentro = 1.0 - smoothstep(dano * 0.80, dano * 1.02, d + ancho * 190.0 + fino * 90.0);
+		float seca = 1.0 - smoothstep(4.5, 7.5, dato.a);
+		// Un muro de tierra que rueda hacia fuera, espeso delante y deshilachado detrás.
+		// Penachos que salen del centro, y dos muestras giradas: el ruido, derecho, hace columnas.
+		vec2 sale = normalize(lugar + 0.01) * dato.a;
+		vec2 gira = vec2(lugar.x * 0.62 - lugar.y * 0.78, lugar.x * 0.78 + lugar.y * 0.62);
+		vec2 cruza = vec2(-lugar.y, lugar.x);
+		float penacho = texture(ruido, vec2(giro * 7.0 + ancho * 0.12, d / 1500.0 - dato.a * 0.45 + dato.b)).r;
+		float bulto = mix(texture(ruido, gira / 520.0 - sale * 0.35 + dato.b).r, penacho, smoothstep(120.0, 420.0, d) * 0.70);
+		float menudo = texture(ruido, cruza / 610.0 - sale * 0.4).r * 0.40 + texture(ruido, gira.yx / 270.0 - sale * 0.7).r * 0.25;
+		menudo += texture(ruido, vec2(giro * 17.0 + ancho * 0.3, d / 640.0 - dato.a * 0.9)).r * 0.35;
+		float frente = paso + ancho * 0.10 + (penacho - 0.5) * 0.22 + fino * 0.04;
+		float muro = smoothstep(0.0, 0.05, frente) * exp(-max(frente, 0.0) * mix(3.4, 4.8, clamp(d / dato.r, 0.0, 1.0)));
+		float polvo = clamp(muro * (0.45 + 2.2 * smoothstep(0.38, 0.60, bulto * 0.5 + menudo * 0.5)), 0.0, 1.0) * (0.25 + 0.75 * queda);
+		vec3 tierra = mix(vec3(0.045, 0.042, 0.034), vec3(0.250, 0.230, 0.185), smoothstep(0.38, 0.62, menudo * 0.7 + bulto * 0.3));
+		tierra += verde * 0.10 * exp(-d / (dano * 0.9)) * exp(-dato.a * 1.6);
+		opaco = vec4(tierra * polvo, polvo) * 0.94;
+		quemado = max(dentro * step(0.0, paso) * (0.66 + 0.24 * bulto) * seca, negro * seca);
+		brilla = hilo;
 	}
 	if (capa == 1) {
-		COLOR = vec4(brilla * 0.50, 0.0);
-	} else if (capa == 2) {
 		COLOR = vec4(brilla * 0.30, 0.0);
+	} else if (capa == 2) {
+		// El polvo pasa por encima de todo; lo demás se queda en el suelo.
+		COLOR = vec4(brilla * 0.12 + opaco.rgb * 0.80, opaco.a * 0.80);
 	} else {
-		COLOR = vec4(brilla, quemado);
+		COLOR = vec4(brilla, quemado) * (1.0 - opaco.a) + opaco;
 	}
 }

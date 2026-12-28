@@ -51,6 +51,10 @@ var _atras := 0.0
 var _desvio := 0.0
 var _mira := 0.0
 var _frena := 1.0
+# Lo sólido que tiene cerca, y por dónde vino: para salir de un rincón deshace su camino.
+var _muros: Array[Dictionary] = []
+var _pisadas := PackedVector2Array()
+var _fallos := 0
 # Por dónde pasaste: si se queda muy atrás, reaparece en tu rastro, fuera de la vista.
 var _rastro := PackedVector2Array()
 
@@ -148,6 +152,10 @@ func _volver(aviso: String) -> void:
 
 func _anotar_rastro() -> void:
 	var tu: Vector2 = op.tanque.position
+	if _pisadas.is_empty() or _pisadas[-1].distance_to(t.position) > 40.0:
+		_pisadas.append(t.position)
+		if _pisadas.size() > 14:
+			_pisadas.remove_at(0)
 	if _rastro.is_empty() or _rastro[-1].distance_to(tu) > 90.0:
 		_rastro.append(tu)
 		if _rastro.size() > 40:
@@ -204,16 +212,46 @@ func _conducir(delta: float) -> void:
 			mando = _sentido * 0.12
 		return
 	mando = _sortear(va.limit_length(1.0), delta)
-	_atasco += delta
-	if _atasco > 1.4:
+	# Girar en el sitio no es estar atascado: dar media vuelta cuesta casi dos segundos.
+	var cruzado := absf(angle_difference(t.rumbo + (PI if t.reversa else 0.0), mando.angle())) > 0.7
+	_atasco += delta * (0.35 if cruzado else 1.0)
+	if _atasco > 1.2:
 		_atasco = 0.0
 		if t.position.distance_to(_ancla) < 34.0:
-			_zafa = 1.1
+			_fallos += 1
+			_zafa = 1.0
 			_lado = -_lado
+			_desvio = 0.0
+			_atras = 0.0
+			t.de_frente = false
+			if _fallos > 2 and not op.vista.grow(150.0).has_point(t.position):
+				_alcanzar()
+				_fallos = 0
+		else:
+			_fallos = 0
 		_ancla = t.position
 	_zafa -= delta
 	if _zafa > 0.0:
-		mando = mando.rotated(2.0 * _lado)
+		mando = _deshacer()
+
+# Vuelve por donde vino, marcha atrás. Si ya lo intentó, prueba el hueco más abierto.
+func _deshacer() -> Vector2:
+	if _fallos % 2 == 1:
+		for i in range(_pisadas.size() - 1, -1, -1):
+			var hacia := _pisadas[i] - t.position
+			if hacia.length() > 110.0:
+				if _limpio(hacia.normalized(), 90.0):
+					return hacia.normalized()
+				break
+	var mejor: Vector2 = -t.frente()
+	var largo := 0.0
+	for i in 12:
+		var d := Vector2.from_angle(t.rumbo + PI + TAU * i / 12.0 * _lado)
+		for hasta: float in [80.0, 160.0, 260.0]:
+			if hasta > largo and _limpio(d, hasta):
+				largo = hasta
+				mejor = d
+	return mejor
 
 # De frente siempre, salvo para retirarse de lo que tiene delante, zafarse o recolocarse un poco.
 func _engranar(delta: float, va: Vector2, huye: bool) -> void:
@@ -226,22 +264,49 @@ func _sortear(va: Vector2, delta: float) -> Vector2:
 	_mira -= delta
 	if _mira <= 0.0:
 		_mira = 0.12
+		_ver_muros()
 		var hasta: float = t.radio + 60.0 + absf(t.marcha) * 0.55
+		var antes := _desvio
 		_desvio = 0.0
 		_frena = 0.5
-		for giro: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.5, -1.5]:
-			# Mejor por el lado que ya llevaba.
-			var prueba: float = giro * _lado
-			if _pasa(va.normalized().rotated(prueba), hasta):
-				_desvio = prueba
-				_frena = 1.0
+		# Mejor por el lado que ya llevaba: si cambia de idea a cada paso, gira en el sitio.
+		var lado := signf(antes) if antes != 0.0 else _lado
+		for ronda in 2:
+			for giro: float in [0.0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.5, -1.5]:
+				var prueba: float = giro * lado
+				# Si no hay salida limpia, un coche o un árbol se aplastan.
+				if _pasa(va.normalized().rotated(prueba), hasta if ronda == 0 else hasta * 0.6, ronda == 1):
+					_desvio = prueba
+					_frena = 1.0
+					break
+			if _frena == 1.0:
 				break
+		# Entre dos salidas parecidas se queda con la que ya había empezado.
+		if antes != 0.0 and antes != _desvio and absf(antes) - absf(_desvio) < 0.45 and _pasa(va.normalized().rotated(antes), hasta, false):
+			_desvio = antes
+			_frena = 1.0
 	# Sin salida limpia va a media marcha.
 	return va.rotated(_desvio) * _frena
 
-func _pasa(d: Vector2, hasta: float) -> bool:
-	# Pegado a un muro ya está fuera de lo libre: ahí solo cuentan los vehículos.
-	if _guia.libre(t.position) and not _guia.despejado(t.position, t.position + d * hasta):
+func _ver_muros() -> void:
+	_muros.clear()
+	for o: Dictionary in op.mundo.cercanos(t.position, 420.0):
+		if o.vivo and o.solido and not op.mundo.es(o, "a"):
+			_muros.append(o)
+
+# Si el casco cabe de verdad por ahí. La cuadrícula de rutas es gruesa y deja rozar las esquinas.
+func _limpio(d: Vector2, hasta: float) -> bool:
+	for i in range(1, ceili(hasta / 28.0) + 1):
+		var p: Vector2 = t.position + d * minf(hasta, i * 28.0)
+		for o in _muros:
+			if op.mundo.toca(o, p, t.radio - 5.0):
+				return false
+		if op.mundo.en_hoyo(p, t.radio):
+			return false
+	return true
+
+func _pasa(d: Vector2, hasta: float, aplasta: bool) -> bool:
+	if not _limpio(d, hasta):
 		return false
 	for o: Node2D in op.escuadra:
 		if o == t:
@@ -251,6 +316,8 @@ func _pasa(d: Vector2, hasta: float) -> bool:
 		var frente := suyo.dot(d)
 		if frente > 0.0 and frente < hasta + o.radio and absf(suyo.dot(d.orthogonal())) < t.radio + o.radio + 14.0:
 			return false
+	if aplasta:
+		return true
 	for o: Dictionary in op.mundo.cercanos(t.position + d * hasta * 0.6, 260.0):
 		if o.vivo and o.solido and op.mundo.es(o, "a") and op.mundo.toca(o, t.position + d * hasta * 0.6, t.radio):
 			return false
@@ -318,9 +385,21 @@ func _acoso() -> Vector2:
 	return op.marea.sector(suya.position, CORDON, (t.position - suya.position).normalized(), true)
 
 func _camino(destino: Vector2, delta: float) -> Vector2:
-	if t.position.distance_to(destino) < 900.0 and _guia.libre(t.position) and _guia.despejado(t.position, destino):
-		return (destino - t.position).normalized()
+	var recto := destino - t.position
+	if recto.length() < 900.0 and _guia.libre(t.position) and _guia.despejado(t.position, destino) and _limpio(recto.normalized(), minf(recto.length(), 330.0)):
+		return recto.normalized()
 	_guia.avanzar(delta, t.position, destino)
+	# Apunta al punto más lejano de la ruta al que llega sin cortar la esquina.
+	for lejos: float in [PASO * 1.5, PASO, PASO * 0.7, PASO * 0.45]:
+		var paso: Array = _guia.punto(lejos)
+		if not paso.is_empty():
+			var hacia: Vector2 = paso[0] - t.position
+			if _limpio(hacia.normalized(), hacia.length()):
+				return hacia.normalized()
+	# Pegado a un muro: primero se despega hacia la calle.
+	var calle := _guia.calle(t.position)
+	if calle != Vector2.INF and calle.distance_to(t.position) > 12.0:
+		return (calle - t.position).normalized()
 	var paso: Array = _guia.punto(PASO)
 	return ((paso[0] if not paso.is_empty() else destino) - t.position).normalized()
 
