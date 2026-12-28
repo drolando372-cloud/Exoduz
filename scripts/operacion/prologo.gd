@@ -59,7 +59,7 @@ func _guion() -> void:
 	await hasta(caidos(uno), 25.0)
 	await espera(0.8)
 	if op.muertes.rastrero > 0:
-		await leccion("bajas", "LO QUE HAS DERRIBADO\nCada criatura aparece aquí la primera vez que la matas")
+		await leccion("bajas", "LO QUE HAS DERRIBADO\nCada criatura que derribes se suma a su contador")
 	dice("Vienen más. Usted apunte; la ametralladora hace el resto.")
 	orden = "AGUANTA"
 	await espera(1.6)
