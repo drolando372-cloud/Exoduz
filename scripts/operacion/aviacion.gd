@@ -5,8 +5,6 @@ extends Node2D
 const ALTURA := Vector2(150, 210)
 var op: Node
 # {a, b, c, d: curva; t: cuánto lleva; dura; p, g, lado: inclinación; tiro, cohete}
-# Contorno del avión de ataque: ala recta, dos motores atrás y cola doble.
-const AVION := [Vector2(172, 0), Vector2(150, -13), Vector2(44, -17), Vector2(30, -176), Vector2(-14, -180), Vector2(-22, -20), Vector2(-46, -22), Vector2(-52, -46), Vector2(-112, -44), Vector2(-116, -20), Vector2(-138, -16), Vector2(-142, -66), Vector2(-172, -64), Vector2(-170, 64), Vector2(-142, 66), Vector2(-138, 16), Vector2(-116, 20), Vector2(-112, 44), Vector2(-52, 46), Vector2(-46, 22), Vector2(-22, 20), Vector2(-14, 180), Vector2(30, 176), Vector2(44, 17), Vector2(150, 13)]
 var naves: Array[Dictionary] = []
 var cohetes: Array[Dictionary] = []
 var aviones: Array[Dictionary] = []
@@ -68,7 +66,7 @@ func avanzar(delta: float) -> void:
 		op.fuego.soltar(c.p, Vector2.ZERO, 17.0, 0.0, 0.05, Color(1.0, 0.75, 0.4, 0.9), op.fuego.BRILLO)
 		if c.t >= c.dura:
 			cohetes.remove_at(i)
-			op.explotar(c.b, 118.0, 170.0, true, {}, c.a)
+			op.explotar(c.b, 66.0, 170.0, true, {}, c.a, 3, false, 78.0)
 	for i in range(aviones.size() - 1, -1, -1):
 		var a := aviones[i]
 		a.t += delta
@@ -80,7 +78,7 @@ func avanzar(delta: float) -> void:
 		if _bombas[i].t <= 0.0:
 			var p: Vector2 = _bombas[i].p
 			_bombas.remove_at(i)
-			op.explotar(p, 250.0, 420.0, true)
+			op.explotar(p, 250.0, 420.0, true, {}, Vector2.INF, 3, false, 330.0)
 			if _bombas.size() % 3 == 0:
 				op.estallido.soltar_onda(p, 1300.0, 0.0)
 			if randf() < 0.55:
@@ -121,9 +119,8 @@ func _dibujar_sombras() -> void:
 			_sombras.draw_texture_rect(Datos.arte("disco"), Rect2(-212, -212, 424, 424), false, Color(0, 0, 0, 0.13))
 	for a in aviones:
 		# Ala recta y dos motores atrás: la sombra cruza antes que el ruido.
-		_sombras.draw_set_transform(a.p, a.d.angle(), Vector2.ONE * 1.5)
-		var negro := Color(0, 0, 0, 0.42)
-		_sombras.draw_colored_polygon(PackedVector2Array(AVION), negro)
+		_sombras.draw_set_transform(a.p, a.d.angle(), Vector2.ONE * 1.25)
+		_sombras.draw_texture_rect(Datos.arte("alto_avion"), Rect2(-211, -227, 422, 454), false, Color(0, 0, 0, 0.42))
 	_sombras.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _dibujar() -> void:
@@ -144,4 +141,8 @@ func _dibujar() -> void:
 		draw_set_transform(n.p, n.g, Vector2.ONE)
 		if fmod(op.tiempo, 1.0) < 0.12:
 			Trazo.halo(self, Vector2(-250, 0), 34.0, Color(1.0, 0.25, 0.15, 0.9))
+	for a in aviones:
+		# Muy por encima: su sombra va lejos de él.
+		draw_set_transform(a.p - ALTURA * 1.6, a.d.angle(), Vector2.ONE * 1.45)
+		draw_texture_rect(Datos.arte("alto_avion"), Rect2(-211, -227, 422, 454), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

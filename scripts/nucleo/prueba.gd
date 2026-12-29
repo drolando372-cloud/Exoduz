@@ -219,19 +219,49 @@ func _tono(op: Node) -> void:
 
 # La escena sin niebla, momento a momento: choques, horda encima, aviones y la muerte propia.
 func _escena(op: Node) -> void:
+	# --tanque=m26 la repite con otro vehículo.
+	for dato in OS.get_cmdline_user_args():
+		if dato.begins_with("--tanque=") and Misiones.tanque_prueba != dato.get_slice("=", 1):
+			Misiones.tanque_prueba = dato.get_slice("=", 1)
+			await principal.desplegar(principal.mision)
+			await _espera(3.0)
+			op = principal.actual
 	RenderingServer.render_loop_enabled = false
 	op.invulnerable = true
 	var m: Callable = op.mision.m
 	await _espera(1.5)
-	for tramo: Array in [["auto", m.call(2075, 447), -PI / 2.0, 14], ["arbol", m.call(2101, 440), -PI / 2.0, 9]]:
+	# --solo=via,carril,armas recorre solo eso.
+	var solo := ""
+	for dato in OS.get_cmdline_user_args():
+		if dato.begins_with("--solo="):
+			solo = dato
+	for tramo: Array in [["via", m.call(1953, 455), 0.0, 24], ["taller", m.call(2047, 459), -PI / 2.0, 10], ["carril", m.call(2068, 456), -PI / 2.0, 20], ["agua", m.call(2162, 452), -PI / 2.0, 9]]:
+		if solo != "" and not solo.contains(tramo[0]):
+			continue
 		_llevar(op, tramo[1], tramo[2])
 		op.camara = Vector2.INF
 		op.mandos.mover = Vector2.from_angle(tramo[2])
 		for i in tramo[3]:
+			op.mandos.fuego = tramo[0] == "carril" and i % 6 == 3
 			await _espera(0.32)
 			if i > 1:
 				await _capturar("%s_%d" % [tramo[0], i])
 	op.mandos.mover = Vector2.ZERO
+	# Cada arma contra el mismo suelo vacío, detrás de la línea.
+	_llevar(op, m.call(2008, 470), PI / 2.0)
+	op.camara = m.call(2008, 477)
+	for arma: String in ["brdm1", "m4a3e8", "m26", "abrams", "m7"]:
+		if solo != "" and not solo.contains("armas"):
+			break
+		op.explotar(m.call(2008, 480), op.ALCANCES[arma][0] * 25.6, 0.0, true, {}, m.call(2008, 470), 3, false, op.ALCANCES[arma][1] * 25.6)
+		for i in 4:
+			await _espera([0.06, 0.14, 0.35, 0.7][i])
+			await _capturar("arma_%s_%d" % [arma, i])
+		await _espera(3.5)
+	op.camara = Vector2.INF
+	if solo != "" and not solo.contains("resto"):
+		get_tree().quit()
+		return
 	_llevar(op, m.call(2080, 404), -PI / 2.0)
 	await _espera(28.0)
 	for i in 5:

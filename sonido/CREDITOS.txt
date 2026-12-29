@@ -1,0 +1,3 @@
+Disparos, explosiones y ametralladoras de la escena de prueba (tiro_*, estalla_*, rafaga_*, coaxial_*):
+hechos a partir de grabaciones CC0 1.0 (dominio público, uso comercial libre y sin obligación de crédito)
+de los paquetes de npm game-sound-effects (opengameart, freesound) y media-cut-workbench-sounds-sfx.

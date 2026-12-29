@@ -54,7 +54,9 @@ func _capa(sombreador: String, ancla: Vector2) -> MultiMeshInstance2D:
 # `radio` es el del charco de fuego en el suelo; `dura`, en segundos.
 func prender(p: Vector2, radio: float, dura: float = 300.0) -> void:
 	for f in lista:
-		if f.p.distance_to(p) < 60.0:
+		# Dos fuegos pegados son uno: se dibuja la mitad y se ve igual.
+		if f.p.distance_to(p) < 60.0 + f.r * 0.5:
+			f.r = maxf(f.r, radio)
 			f.t = maxf(f.t, dura)
 			f.dura = maxf(f.dura, dura)
 			return
@@ -74,6 +76,7 @@ func _apagar(i: int) -> void:
 func avanzar(delta: float) -> void:
 	var n := 0
 	var m := 0
+	var columnas := int([7, 14, 20][Calidad.nivel])
 	var cerca := INF
 	_quema -= delta
 	var toca := _quema <= 0.0
@@ -101,12 +104,14 @@ func avanzar(delta: float) -> void:
 			_llamas.multimesh.set_instance_transform_2d(m, Transform2D(Vector2(ancho * talla, 0), Vector2(0, alto * talla), f.p + Vector2(l.x, l.y) * f.r))
 			_llamas.multimesh.set_instance_custom_data(m, Color(fposmod(f.s + l.x * 0.37 + l.y, 1.0), vivo, 0, 0))
 			m += 1
+		for q in op.tantas(delta * 5.0 * vivo):
+			op.fuego.soltar(f.p + Vector2(randf_range(-0.5, 0.5) * f.r, -f.r), Vector2(randf_range(-30, 130), -randf_range(90, 280)), randf_range(2.0, 4.0), -0.8, randf_range(1.0, 2.4), Color(1.0, 0.6, 0.25), op.fuego.BRILLO)
+		if f.r < 30.0 or n >= columnas:
+			continue
 		_humos.multimesh.set_instance_transform_2d(n, Transform2D(Vector2(f.r * 7.0, 0), Vector2(0, f.r * 13.5), f.p + Vector2(0, -f.r * 0.5)))
 		# Con poca llama el humo sigue: se consume después que el fuego.
 		_humos.multimesh.set_instance_custom_data(n, Color(fposmod(f.s * 7.0, 1.0), minf(1.0, f.k * f.t / 25.0), 0, 0))
 		n += 1
-		for q in op.tantas(delta * 5.0 * vivo):
-			op.fuego.soltar(f.p + Vector2(randf_range(-0.5, 0.5) * f.r, -f.r), Vector2(randf_range(-30, 130), -randf_range(90, 280)), randf_range(2.0, 4.0), -0.8, randf_range(1.0, 2.4), Color(1.0, 0.6, 0.25), op.fuego.BRILLO)
 	_llamas.multimesh.visible_instance_count = m
 	_humos.multimesh.visible_instance_count = n
 	for capa: MultiMeshInstance2D in [_llamas, _humos]:

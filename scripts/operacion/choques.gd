@@ -102,7 +102,7 @@ func reventar(o: Dictionary, desde: Vector2) -> bool:
 		o["quemado"] = true
 		_empujar(o, d * 260.0, randf_range(-3.0, 3.0))
 		op.impactos.vidrio(o.p, 90.0)
-		op.explotar(o.p, 95.0, 90.0, true)
+		op.explotar(o.p, 95.0, 90.0, true, {}, Vector2.INF, 3, false, 125.0)
 		op.hogueras.prender(o.p, 44.0, 280.0)
 		op.sonido("aplasta", 0.0, 0.9)
 		return true

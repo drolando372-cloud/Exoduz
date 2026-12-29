@@ -126,7 +126,7 @@ func rafaga(u: Node2D, desde: Vector2, hasta: Vector2, dano: float) -> void:
 func canonazo(u: Node2D, hasta: Vector2) -> void:
 	var boca: Vector2 = u.position + u.mira() * 165.0
 	var tiro: Array = u.ficha.tiro
-	op.proyectiles.append({"p": boca, "sale": u.position, "v": {"dano": tiro[0], "radio": tiro[1], "penetracion": 3}, "d": (hasta - boca).normalized(), "r": maxf(60.0, boca.distance_to(hasta)), "ajeno": true})
+	op.proyectiles.append({"p": boca, "sale": u.position, "v": {"dano": tiro[0], "radio": tiro[1], "penetracion": 3, "id": "aliado"}, "d": (hasta - boca).normalized(), "r": maxf(60.0, boca.distance_to(hasta)), "ajeno": true})
 	if not op.vista.grow(600.0).has_point(boca):
 		return
 	var cerca: float = clampf(1.0 - boca.distance_to(op.tanque.position) / 1500.0, 0.0, 1.0)
@@ -170,7 +170,7 @@ func estallar(p: Vector2, clase: String, quien: Node2D = null, segundo: bool = f
 	var c: Array = CLASES.get(clase, CLASES.medio)
 	var r := float(c[0]) * METRO
 	var cerca: float = clampf(1.0 - p.distance_to(op.tanque.position) / 1900.0, 0.0, 1.0)
-	op.explotar(p, r * 0.72, 0.0, true)
+	op.explotar(p, r * 0.72, 0.0, true, {}, Vector2.INF, 3, false, r * 1.15 if op.abierto else 0.0)
 	op.marea.golpear(p, p, r, 9000.0, 4000)
 	op.explosion = Vector3(p.x, p.y, r * 1.15)
 	op.marea.espantar(p, r, r * 2.2)
