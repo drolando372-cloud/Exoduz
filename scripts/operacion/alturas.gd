@@ -19,6 +19,10 @@ var torres: Array[Dictionary] = []
 var portones: Array[Dictionary] = []
 var cajas: Array[Dictionary] = []
 var viaductos: Array[Dictionary] = []
+# Muros gruesos de piedra {r, h}, el portón de acero y quién vigila desde arriba {p, h, quien, g, pose}.
+var murallas: Array[Dictionary] = []
+var acero := {}
+var vigias: Array[Dictionary] = []
 # Suelo de lo que se ve al levantar un techo; va debajo de los vehículos.
 var _suelos: Node2D
 var _sombras: Node2D
@@ -148,6 +152,47 @@ func viaducto(x: float, y0: float, y1: float, ancho: float, rampa: float, alto: 
 	for y: float in [y0 + rampa * 0.5, y1 - rampa * 0.5]:
 		_solido(Vector2(x, y), 0.0, Vector2(ancho, rampa))
 
+# Muralla de `a` a `b`, recta. Se dibuja por tramos: la vista solo cubre uno o dos.
+func muralla(a: Vector2, b: Vector2, grueso: float, alto: float, firme: bool = true) -> void:
+	var largo := a.distance_to(b)
+	var n := maxi(1, roundi(largo / 218.0))
+	var d := (b - a) / n
+	for i in n:
+		var p := a + d * (i + 0.5)
+		var t := Vector2(maxf(absf(d.x), grueso), maxf(absf(d.y), grueso))
+		murallas.append({"r": Rect2(p - t * 0.5, t), "h": alto})
+		if firme:
+			_solido(p, 0.0, t)
+
+# Dos hojas entre `a` y `b`: abre va de 0 a 1 y cae, de 0 (en pie) a 1 (en el suelo).
+func porton_acero(a: Vector2, b: Vector2, alto: float) -> void:
+	acero = {"a": a, "b": b, "h": alto, "abre": 0.0, "cae": 0.0, "golpe": 0.0, "tope": {}}
+	cerrar_porton()
+
+func cerrar_porton() -> void:
+	_solido((acero.a + acero.b) * 0.5, 0.0, Vector2(acero.a.distance_to(acero.b), 46.0))
+	acero.tope = op.mundo.objetos[-1]
+	op.guia.cerrar(acero.tope)
+
+func abrir_porton() -> void:
+	if not acero.tope.is_empty():
+		op.guia.abrir(acero.tope)
+		quitar(acero.tope, false)
+		acero.tope = {}
+
+# Una pieza del mapa que esta historia no tiene, o que ahora se dibuja de otra manera.
+func quitar(o: Dictionary, busca: bool = true) -> void:
+	if not o.vivo or not o.solido:
+		o["dentro"] = true
+		return
+	if busca and op.mundo.frena(o):
+		op.guia.abrir(o)
+	if op.mundo.corta_paso(o):
+		op.mundo.rutas.pintar(op.mundo, o, -1)
+		op.mundo.rutas_anchas.pintar(op.mundo, o, -1)
+	o.solido = false
+	o["dentro"] = true
+
 func _solido(p: Vector2, giro: float, tamano: Vector2) -> void:
 	var antes: int = op.mundo.objetos.size()
 	op.mundo._bulto(p, giro, tamano)
@@ -184,6 +229,11 @@ func avanzar(delta: float) -> void:
 	for c in cajas:
 		if c.abre:
 			c.a = move_toward(c.a, 0.0 if (c.r as Rect2).grow(18.0).has_point(_yo) else 1.0, paso)
+	for u in vigias:
+		if u.has("arma"):
+			u.arma = maxf(0.0, u.arma - delta)
+	if not acero.is_empty():
+		acero.golpe = maxf(0.0, acero.golpe - delta * 3.4)
 	for v in viaductos:
 		var bajo: bool = absf(_yo.x - v.x) < v.w * 0.5 + 95.0 and _yo.y > v.y0 and _yo.y < v.y1
 		v.a = move_toward(v.a, 0.34 if bajo else 1.0, paso)
@@ -273,6 +323,9 @@ func _dibujar_sombras() -> void:
 			for q in [Vector2(-5, -3), Vector2(5, 2), Vector2(0, 6)]:
 				_lamina(l, Datos.arte(c.arte), c.p + _cae * c.h + q, c.g + _mece(c), c.t * 1.05, Color(tinta, tinta.a * 0.40))
 	l.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for c in murallas:
+		if _se_ve((c.r as Rect2).get_center(), 160.0):
+			_sombra_caja(l, c.r, _cae * c.h, tinta)
 	for t in torres:
 		if _se_ve(t.p, t.w):
 			for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
@@ -302,6 +355,14 @@ func _dibujar_sombras() -> void:
 		var lado: float = x1 if q.x > 0.0 else x0
 		l.draw_primitive(PackedVector2Array([Vector2(lado, v.y0), Vector2(lado, a) + q, Vector2(lado, a)]), PackedColorArray([losa]), PackedVector2Array())
 		l.draw_primitive(PackedVector2Array([Vector2(lado, b), Vector2(lado, b) + q, Vector2(lado, v.y1)]), PackedColorArray([losa]), PackedVector2Array())
+
+func _sombra_caja(l: Node2D, r: Rect2, q: Vector2, tinta: Color) -> void:
+	var x: float = r.end.x if q.x > 0.0 else r.position.x
+	var y: float = r.end.y if q.y > 0.0 else r.position.y
+	var x2: float = r.position.x if q.x > 0.0 else r.end.x
+	var y2: float = r.position.y if q.y > 0.0 else r.end.y
+	# Un solo contorno: así no se oscurece dos veces donde se cruzan los costados.
+	l.draw_colored_polygon(PackedVector2Array([Vector2(x, y2), Vector2(x, y2) + q, Vector2(x, y) + q, Vector2(x2, y) + q, Vector2(x2, y), Vector2(x, y)]), tinta)
 
 # --- Suelos bajo techo ---
 
@@ -509,12 +570,99 @@ func _pared(a: Vector2, b: Vector2, c: Vector2, d: Vector2, color: Color) -> voi
 	var abajo := Color(color.r * 0.45, color.g * 0.45, color.b * 0.47, color.a)
 	draw_primitive(PackedVector2Array([a, b, c, d]), PackedColorArray([abajo, abajo, color, color]), PackedVector2Array())
 
+# --- Muralla ---
+
+const PIEDRA := 205.0
+func _cara(l: Node2D, a: Vector2, b: Vector2, h: float, claro: float) -> void:
+	var u0 := (a.x + a.y) / PIEDRA
+	var u1 := (b.x + b.y) / PIEDRA
+	var c := Color(claro, claro * 0.98, claro * 0.95)
+	var s := Color(claro * 0.55, claro * 0.54, claro * 0.55)
+	l.draw_primitive(PackedVector2Array([a, b, _alto(b, h), _alto(a, h)]), PackedColorArray([s, s, c, c]), PackedVector2Array([Vector2(u0, h / 102.0), Vector2(u1, h / 102.0), Vector2(u1, 0), Vector2(u0, 0)]), Datos.arte("muralla"))
+
+func _caja_piedra(l: Node2D, r: Rect2, h: float) -> void:
+	var a := _alto(r.position, h)
+	var b := _alto(r.end, h)
+	var ne := Vector2(r.end.x, r.position.y)
+	var so := Vector2(r.position.x, r.end.y)
+	if a.x > r.position.x:
+		_cara(l, r.position, so, h, 0.62)
+	if b.x < r.end.x:
+		_cara(l, ne, r.end, h, 0.52)
+	if a.y > r.position.y:
+		_cara(l, r.position, ne, h, 0.46)
+	if b.y < r.end.y:
+		_cara(l, so, r.end, h, 0.86)
+
+func _tapa_piedra(l: Node2D, r: Rect2, h: float) -> void:
+	var dibujo := Datos.arte("muralla")
+	var a := _alto(r.position, h)
+	var b := _alto(r.end, h)
+	var uv := PackedVector2Array([r.position / PIEDRA, Vector2(r.end.x, r.position.y) / PIEDRA, r.end / PIEDRA, Vector2(r.position.x, r.end.y) / PIEDRA])
+	l.draw_primitive(PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]), PackedColorArray([Color(1.12, 1.08, 1.0)]), uv, dibujo)
+	# El paso de ronda, hundido entre los dos pretiles.
+	var m := r.grow_individual(-13.0 if r.size.x < r.size.y or r.size.x < 200.0 else 0.0, -13.0 if r.size.x >= r.size.y or r.size.y < 200.0 else 0.0, -13.0 if r.size.x < r.size.y or r.size.x < 200.0 else 0.0, -13.0 if r.size.x >= r.size.y or r.size.y < 200.0 else 0.0)
+	a = _alto(m.position, h - 16.0)
+	b = _alto(m.end, h - 16.0)
+	l.draw_primitive(PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]), PackedColorArray([Color(0.66, 0.63, 0.60)]), uv, dibujo)
+
+func _dibujar_murallas() -> void:
+	var l := _losas
+	var cerca := murallas.filter(func(c: Dictionary) -> bool: return _se_ve((c.r as Rect2).get_center(), 160.0))
+	for c: Dictionary in cerca:
+		_caja_piedra(l, c.r, c.h)
+	if not acero.is_empty() and acero.cae < 1.0 and _se_ve(acero.a, 260.0):
+		_hojas(l)
+	for c: Dictionary in cerca:
+		_tapa_piedra(l, c.r, c.h)
+	for u in vigias:
+		if not _se_ve(u.p, 60.0):
+			continue
+		var p := _alto(u.p, u.h)
+		Figuras.poner(l, u.quien, p, u.g, Figuras.QUIETO, 0.0, op.tiempo + u.p.x, u.get("pose", ""))
+		if u.has("arma"):
+			# Ametralladora pesada sobre su trípode, y el fogonazo cuando tira.
+			var d := Vector2.from_angle(u.g)
+			l.draw_line(p + d * 13.0, p + d * 50.0, Color(0.07, 0.07, 0.08), 6.0)
+			l.draw_line(p + d * 13.0, p + d * 27.0, Color(0.17, 0.18, 0.17), 13.0)
+			for q: float in [-0.7, 0.7]:
+				l.draw_line(p + d * 24.0, p + d.rotated(q) * 40.0, Color(0.10, 0.10, 0.10), 3.0)
+			if u.arma > 0.0:
+				Trazo.halo(l, p + d * 60.0, randf_range(18.0, 34.0), Color(1.0, 0.78, 0.42, 0.95))
+
+func _hojas(l: Node2D) -> void:
+	var medio: Vector2 = (acero.a + acero.b) * 0.5
+	var h: float = acero.h
+	# Al vencerse, el borde de arriba baja hacia adentro (el sur).
+	var cae: float = clampf(acero.cae + 0.10 * acero.golpe, 0.0, 1.0) * PI * 0.5
+	for lado: float in [-1.0, 1.0]:
+		var fijo: Vector2 = acero.a if lado < 0.0 else acero.b
+		var corre: Vector2 = (fijo - medio) * acero.abre
+		var a: Vector2 = fijo + corre
+		var b: Vector2 = medio + corre
+		var arriba := func(p: Vector2, k: float) -> Vector2: return _alto(p + Vector2(0, sin(cae) * h * k), cos(cae) * h * k)
+		var claro := 0.30 + 0.25 * sin(cae)
+		var c := Color(claro, claro * 1.04, claro * 1.06)
+		l.draw_primitive(PackedVector2Array([a, b, arriba.call(b, 1.0), arriba.call(a, 1.0)]), PackedColorArray([c * 0.6 + Color(0, 0, 0, 0.4), c * 0.6 + Color(0, 0, 0, 0.4), c, c]), PackedVector2Array())
+		for i in 6:
+			var q := a.lerp(b, i / 5.0)
+			l.draw_line(q, arriba.call(q, 1.0), Color(0.12, 0.13, 0.14), 7.0)
+			l.draw_line(q + Vector2(2, 0), arriba.call(q, 1.0) + Vector2(2, 0), Color(0.42, 0.44, 0.44, 0.8), 2.0)
+		for k: float in [0.08, 0.5, 0.95]:
+			l.draw_line(arriba.call(a, k), arriba.call(b, k), Color(0.15, 0.16, 0.17), 9.0)
+		var canto := 15.0
+		var p0: Vector2 = arriba.call(a, 1.0)
+		var p1: Vector2 = arriba.call(b, 1.0)
+		l.draw_line(p0, p1, Color(0.10, 0.10, 0.11), canto + 4.0)
+		l.draw_line(p0, p1, Color(0.46, 0.47, 0.46), canto - 2.0)
+
 # --- Viaducto ---
 
 func _altura(v: Dictionary, y: float) -> float:
 	return v.h * smoothstep(0.0, 1.0, minf(y - v.y0, v.y1 - y) / v.rampa)
 
 func _dibujar_viaductos() -> void:
+	_dibujar_murallas()
 	var l := _losas
 	var dibujo := Datos.arte("fi_puente")
 	for v in viaductos:

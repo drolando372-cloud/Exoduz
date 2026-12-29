@@ -22,6 +22,9 @@ static func vehiculos() -> Array[Dictionary]:
 # Se conservan en memoria: una textura dibujada a mano no puede liberarse.
 static var _arte := {}
 
+static func foto(nombre: String) -> Texture2D:
+	return load("res://arte/%s.jpg" % nombre)
+
 static func arte(nombre: String) -> Texture2D:
 	if not _arte.has(nombre):
 		_arte[nombre] = load("res://arte/%s.png" % nombre)

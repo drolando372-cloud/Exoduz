@@ -647,6 +647,18 @@ func _process(delta: float) -> void:
 			_mirada = -1e9
 			_elegir(op)
 		return
+	if op.panel.visible:
+		# Una pregunta del guion: se lee y se contesta la primera.
+		_mirada += delta
+		if _mirada > 1.0:
+			_mirada = -1e9
+			await _capturar("pregunta")
+			_mirada = 0.0
+			for hijo: Node in op.panel.get_child(0).get_children():
+				if hijo is Button:
+					hijo.pressed.emit()
+					break
+		return
 	if op.leccion.activa:
 		_calma = op.tiempo
 		_ensenar(op)
@@ -685,7 +697,7 @@ func _process(delta: float) -> void:
 				_capturar("gente")
 				break
 	if op.tiempo > _proxima:
-		_proxima = op.tiempo + 12.0
+		_proxima = op.tiempo + float(_dato("cada", "12"))
 		var jefe: Dictionary = m.jefe()
 		print("t=%d %s x=%d vida=%d dano=%d marea=%d bajas=%d ruido=%d colosos=%d activas=%d jefe=%d" % [int(op.tiempo), ahora, int(t.position.x), int(t.integridad), int(op.dano_total), op.marea.cantidad, op.muertes.rastrero, int(op.ruido), op.colosos.lista.size(), op.marea.activas(), int(float(jefe.get("parte", -0.01)) * 100.0)])
 		_capturar("t%03d" % int(op.tiempo))
@@ -704,25 +716,25 @@ func _process(delta: float) -> void:
 	var meta: Vector2 = op.meta() - t.position
 	var fijo: Vector2 = op.marca
 	var freno := 60.0
-	if ahora.begins_with("CIERRA"):
+	if ahora.begins_with("CIERR"):
 		fijo = op.meta()
 		freno = 540.0
 	elif op.derribado() != null:
 		meta = op.derribado().position - t.position
 		freno = 150.0
-	elif ahora.begins_with("DERRIBA") and not op.colosos.lista.is_empty():
+	elif ahora.begins_with("DERRIB") and not op.colosos.lista.is_empty():
 		meta = op.colosos.lista[0].p - t.position
 		freno = 430.0
-	elif ahora.begins_with("ROMPE"):
+	elif ahora.begins_with("ABRA UNA") or ahora.begins_with("ROMPE"):
 		freno = 400.0
-	elif ahora.begins_with("DISPARA"):
+	elif ahora.begins_with("DISPAR"):
 		fijo = op.meta()
 		freno = 99999.0
-	elif ahora.begins_with("ESCOLTA"):
+	elif ahora.begins_with("ESCOLT") and op.meta().distance_to(t.position) < 5000.0:
 		freno = 330.0
-	elif ahora.begins_with("DEFIENDE") or ahora.begins_with("LIMPIA"):
+	elif ahora.begins_with("DEFIEND") or ahora.begins_with("LIMPI") or ahora.begins_with("PROTEJA") or ahora.begins_with("MANTENGA"):
 		freno = 260.0
-	elif ahora.begins_with("AGUANTA") or ahora.begins_with("APUNTA") or op.meta() == Vector2.ZERO:
+	elif ahora.begins_with("AGUANT") or ahora.begins_with("MARQUE") or ahora.begins_with("APUNTA") or op.meta() == Vector2.ZERO:
 		freno = 99999.0
 	if ahora.begins_with("NO TOQUES"):
 		_soltar(op)
@@ -743,7 +755,7 @@ func _process(delta: float) -> void:
 			_ancla = t.position
 		if _rodeo > 0.0:
 			mando = mando.rotated(1.9 * _vuelta)
-	elif ahora.begins_with("CIERRA") or ahora.begins_with("DERRIBA"):
+	elif ahora.begins_with("CIERR") or ahora.begins_with("DERRIB"):
 		# Da vueltas alrededor sin quedarse quieto.
 		mando = meta.orthogonal().normalized() * 0.9 * _vuelta
 		_reloj += delta
@@ -819,7 +831,7 @@ func _ensenar(op: Node) -> void:
 				# Primero una salva mal tirada: la lección no debe darla por buena.
 				op._pedir_artilleria(Vector2(-700.0, 0.0))
 				print("LECCION salva lejos: ", "FALLA" if op.artilleria < op.RECARGA_ARTILLERIA else "bien")
-				op._pedir_artilleria(op.meta() - op.tanque.position)
+				op._pedir_artilleria(op.leccion._objetivo() - op.tanque.position)
 		"apagar", "encender":
 			op._llave()
 		_:

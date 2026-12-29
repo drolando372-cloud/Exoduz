@@ -1,40 +1,49 @@
-# Prólogo: el último sol. Del campo de tiro al museo, en el mejor tanque del mundo y después
-# en el único que arranca. Cada lección espera a que la hagas.
-extends "res://scripts/operacion/mision.gd"
+# Prólogo: el último ejercicio, once segundos, la línea, la avenida y el museo. Todo ocurre en el
+# mapa; la cámara va y viene sin que cambie el dibujo. Sigue el guion aprobado escena por escena.
+extends "res://scripts/operacion/campo_prueba.gd"
 
-const NORTE := -PI / 2.0
-# Los de la línea, de oeste a este. El hueco de 2080 es el tuyo.
-const TANQUES := [[7, 1880], [6, 1930], [5, 1980], [4, 2030], [2, 2130], [3, 2180]]
-const BLINDADOS := [1905, 1955, 2005, 2055, 2105, 2155]
-const PELOTONES := [1896, 1946, 1996, 2052, 2108]
+# Los siete de la línea, de oeste a este; el hueco de 2080 es el suyo.
+const TANQUES := [[7, 1880], [6, 1930], [5, 1980], [4, 2030], [3, 2130], [2, 2180]]
 const PUESTO := Vector2(2080, 402)
-const AUTOBUS := [[2059, 762], [2059, 1190], [2050, 1196], [2001, 1197], [1950, 1224], [1942, 1240], [1942, 1315], [1954, 1325], [2020, 1322], [2042, 1312]]
+const RUTA_BUS := [[2059, 762], [2059, 1190], [2047.5, 1215], [2047.5, 1256], [2052, 1300], [2068, 1319], [2104, 1319]]
+const GRIETA_LINEA := Vector2(2080, 349)
 
-var _grieta := {}
-var _brilla := 6.0
-var _tanques := {}
-var _blindados: Array[Node2D] = []
-var _pelotones: Array[Node2D] = []
-var _halcones: Array[Node2D] = []
+var _boca := {}
+var _brecha := {}
+var _numeros := {}
 var _bus: Node2D
-var _soldados: Array[Node2D] = []
-# La batalla: cuántas a la vez y hasta cuándo.
-var _tope := 0
-var _vierte := 0.0
-var _apagados := 0.0
+var _dispara := false
+# La batalla: qué puerta se golpea, si el muro tira y cuánto falta para el siguiente golpe.
+var _golpean := 0.0
+var _golpe_en := 0.0
+var _muro_tira := false
+# El ciclo de la grieta del patio: abierta del todo solo mientras deja salir a uno.
+var _ciclo := -1.0
+var _intacta := 0.0
+var _musica_radio := 0.0
+var _obus := {}
 
 func empezar(_desde_puesto: bool) -> void:
-	guardia = [90, 60]
-	dureza = 0.45
-	piso = 0.35
-	goteo = 0
-	op.manadas.sordas = true
+	dureza = 0.42
+	piso = 0.34
 	op.permite.canon = false
 	op.permite.artilleria = false
-	op.permite.motor = false
-	op.avisos_dados["apagado"] = true
-	_grieta = op.especiales.filter(func(o: Dictionary) -> bool: return o.tipo == "grieta")[0]
-	_guion(int(guardado("etapa", 1)))
+	for o: Dictionary in op.especiales:
+		if o.tipo == "grieta":
+			if o.grupo == 1:
+				_boca = o
+			else:
+				_brecha = o
+	var i := 0
+	for a: Array in ARBOLES:
+		var o: Dictionary = op.mundo._poner(a[0], m(a[1], a[2]), a[3], float(a[4]))
+		op.mundo._archivar(o)
+		op.alturas.copa(o, COPAS[a[0]] if i % 3 > 0 or a[0] != "fi_josue_alto" else "alto_copa_josue", a[4], a[5])
+		i += 1
+	_levantar()
+	_patio()
+	cielo_abierto()
+	_historia(int(guardado("etapa", 1)))
 
 func trecho() -> float:
 	return 0.05
@@ -42,701 +51,941 @@ func trecho() -> float:
 func parte() -> String:
 	return ""
 
-func _guion(etapa: int) -> void:
+func _historia(etapa: int) -> void:
 	if etapa <= 1:
-		await _campo_de_tiro()
-		await _las_17_12()
-		await _hombre()
-		await _linea()
-	else:
-		op.tablero.marcados = true
-		_restos()
+		await _ejercicio()
+		await _once_segundos()
 	if etapa <= 2:
-		await _silencio(etapa == 2)
-		await _lo_que_queda()
+		await _la_linea(etapa == 2)
 	if etapa <= 3:
-		await _unica_luz(etapa == 3)
-		await _museo()
-	await _puerta(etapa == 4)
+		await _la_avenida(etapa == 3)
+		await _el_museo()
+	await _la_entrada(etapa == 4)
 
-# --- 1. Campo de tiro ---
+func _hora(cual: float) -> void:
+	op.atmosfera.noche = cual
+	op.atmosfera.hora = cual
+
+# --- 1. El último ejercicio ---
 
 func _formar_linea() -> void:
 	for dato: Array in TANQUES:
-		_tanques[dato[0]] = aliado("tanque", dato[1], 402, NORTE)
+		_numeros[dato[0]] = _en_linea("tanque", dato[1], 402)
 	for x: int in BLINDADOS:
-		_blindados.append(aliado("blindado", x, 426, NORTE))
+		_blindados.append(_en_linea("blindado", x, 418))
 	for x: int in PELOTONES:
-		_pelotones.append(aliado("peloton", x, 396, NORTE, [], 6))
-	for x: int in [2255, 2300]:
-		var h := aliado("helicoptero", x, 375, NORTE)
-		_halcones.append(h)
+		_pelotones.append(_en_linea("peloton", x, 408, 6))
 	for u: Node2D in op.unidades.lista:
 		u.intocable = true
 		u.callada = true
-		u.vigila = u.position + Vector2(0, -900)
 
 func _blanco(x: float, y: float) -> Dictionary:
 	var o: Dictionary = op.mundo._poner("fi_blancos", m(x, y))
 	op.mundo._archivar(o)
 	return o
 
-func _campo_de_tiro() -> void:
-	op.atmosfera.dia = 1.0
-	op.escena = true
+func _ejercicio() -> void:
 	_formar_linea()
-	var blancos := [_blanco(2080, 379.5), _blanco(2064, 382), _blanco(2096, 382)]
-	op.camara = m(2090, 430)
-	op.acerca = 0.62
-	op.ojo = m(2060, 440)
-	op.tablero.anunciar("FORT IRWIN, CALIFORNIA · 16:51")
-	_volar_en_ronda()
-	_tirar_al_blanco()
-	await espera(3.2)
-	await habla("Veinte dólares a que el nuevo no le da ni al desierto.", "acosta")
+	var blancos := [_blanco(2080, 378), _blanco(2063, 380), _blanco(2097, 380)]
+	op.cine(true)
+	op.tablero.anunciar("FORT IRWIN, CALIFORNIA · 16:30")
+	_practicar()
+	dice("Blindado Uno, aquí Control. Último ejercicio de la jornada. Ocupe su puesto en la línea. Cambio.", "control")
+	dice("Motor en temperatura. Cuando ordene, capitán.", "wilk")
+	await viaje(m(1985, 640), 0.115, m(2040, 470), 0.17, 5.0)
+	await viaje(m(2040, 470), 0.17, op.tanque.position, 0.52, 6.5)
 	await volver()
-	dice("Con calma. Suelte el freno y deje que ruede.", "wilk")
-	orden = "VE A TU PUESTO EN LA LÍNEA"
+	orden = "VAYA A SU PUESTO"
 	destino = m(PUESTO.x, PUESTO.y)
-	await leccion("mover", "ARRASTRA PARA CONDUCIR\nEl tanque va hacia donde empujas la palanca")
+	await leccion("mover", "ARRASTRE PARA CONDUCIR\nEl tanque va hacia donde empuja la palanca")
 	await hasta(func() -> bool: return op.tanque.position.distance_to(op.mundo.inicio) > 420.0)
-	await leccion("orden", "LO QUE TOCA HACER\nAquí lo lees, y la flecha te lleva. Amarilla, ir a mirar.\nVerde, rescatar. Roja, terminar con algo.")
-	await leccion("mapa", "ESTE ES TU MAPA\nTú eres la flecha negra. Tócalo cuando quieras verlo entero.")
+	await leccion("orden", "SU ORDEN\nAquí lee lo que toca hacer. La flecha amarilla lo lleva.")
+	await leccion("mapa", "SU MAPA\nTóquelo cuando quiera ver todo el lugar.")
 	await hasta_cerca(destino, 110.0)
-	orden = "APUNTA AL BLANCO"
-	destino = blancos[0].p
 	op.permite.canon = true
+	destino = blancos[0].p
+	orden = "DISPARE A LOS BLANCOS"
+	dice("Blanco al frente, ochocientos metros. Cañón cargado.", "acosta")
 	if blancos[0].vivo:
-		await leccion("apuntar", "ARRASTRA PARA APUNTAR\nLa torreta gira despacio: espera a que llegue al círculo.", func() -> Vector2: return blancos[0].p)
-	orden = "DISPARA A LOS BLANCOS"
+		await leccion("apuntar", "ARRASTRE PARA APUNTAR\nLa torreta gira despacio: espere a que llegue al círculo.", func() -> Vector2: return blancos[0].p)
 	op.apuntar_a(blancos[0].p)
-	await leccion("fuego", "TOCA FUEGO\nEl proyectil cae donde está la mira")
-	# Nadie corre: la prueba dura lo que tú tardes.
+	await leccion("fuego", "TOQUE FUEGO\nEl proyectil cae donde está la mira")
 	await hasta(func() -> bool: return blancos.any(func(o: Dictionary) -> bool: return not o.vivo))
-	await espera(0.7)
-	dice("Acosta me debe veinte.", "mori")
+	await espera(0.5)
+	dice("Impacto. Blanco destruido.", "acosta")
+	await leccion("texto", "LA AMETRALLADORA\nDispara sola hacia donde usted apunta.\nEl cañón es para lo grande y para los montones.")
 	await hasta(func() -> bool:
 		var quedan := blancos.filter(func(o: Dictionary) -> bool: return o.vivo)
 		if not quedan.is_empty():
 			destino = quedan[0].p
 		return quedan.is_empty())
+	destino = Vector2.ZERO
+	orden = ""
 	await espera(1.0)
-	await habla("Fue el viento.", "acosta")
-
-func _volar_en_ronda() -> void:
-	_halcones[0].ir(camino([[2240, 330], [2000, 300], [1850, 360], [2050, 440], [2255, 400], [2260, 330], [1980, 310], [1900, 380]]), 0.8)
-	_halcones[1].ir(camino([[2280, 440], [2100, 450], [1900, 430], [1880, 330], [2120, 300], [2260, 380]]), 0.7)
+	await habla("Control, Blindado Uno. Tres blancos, tres impactos. Cambio.", "mori")
+	await habla("Recibido, Blindado Uno. Buen tiro. Aseguren las armas y regresen a la base.", "control")
 
 # Los de al lado también practican.
-func _tirar_al_blanco() -> void:
-	while op.atmosfera.dia > 0.5 and op.atmosfera.muro < 0.0 and not op.terminado:
-		await espera(randf_range(1.3, 2.8) if not op.escena else 1.5)
-		if op.atmosfera.muro < 0.0 and op.atmosfera.dia > 0.5:
-			var u: Node2D = _tanques.values().pick_random()
-			op.unidades.canonazo(u, u.position + Vector2(randf_range(-90, 90), -1650))
+func _practicar() -> void:
+	_dispara = true
+	while _dispara and not op.terminado:
+		await espera(randf_range(1.2, 2.6))
+		if _dispara and not op.tablero.salta_todo:
+			var u: Node2D = _numeros.values().pick_random()
+			op.unidades.canonazo(u, u.position + Vector2(randf_range(-90, 90), -880))
+		else:
+			await op.cuadro
 
-# --- 2. Las 17:12 ---
+# --- 2. Once segundos ---
 
-func _las_17_12() -> void:
-	orden = ""
-	op.escena = true
-	op.mandos.soltar()
-	op.atmosfera.muro = -5e5
-	op.tablero.anunciar("17:12")
+# El sonido de todas las radios: no se corta aunque la cámara cambie de lugar.
+func _suena(si: bool) -> void:
+	_musica_radio = 0.01 if si else 0.0
+
+func _once_segundos() -> void:
+	_dispara = false
+	op.permite.canon = false
+	op.cine(true)
+	op.camara = op.tanque.position
+	op.acerca = 0.95
 	op.principal.sonido.musica(0.0)
-	var va := 0.0
-	var toca := 0.0
-	while va < 11.0:
-		var delta: float = await op.cuadro
-		va += delta
-		toca -= delta
-		op.sacudida = maxf(op.sacudida, lerpf(3.0, 13.0, sin(va / 11.0 * PI)))
-		if toca <= 0.0:
-			toca = 0.42
-			op.sonido("desgarro", 3.0, 0.32)
-			op.sonido("rugido", 2.0, 0.22)
-			op.sonido("explosion", -6.0, 0.25)
-			Input.vibrate_handheld(400)
+	op.atmosfera.pasar_a(0.24, 40.0)
+	op.tablero.anunciar("17:12")
+	_suena(true)
+	await espera(2.4)
+	await _el_anillo()
+	_suena(false)
+	op.pantalla.cerrar()
 	op.sacudida = 0.0
-	await espera(2.6)
-	await habla("Salió de todas las radios a la vez. Hasta de las apagadas.", "mori")
-	op.camara = m(1965, 395)
-	op.acerca = 0.58
-	for h in _halcones:
-		h.ir(camino([[2120, 385], [2150, 380]]), 0.5)
-	# Un muro de seiscientos metros cruza el desierto en menos de un minuto.
-	var desde := 1690.0 * 25.6
-	op.atmosfera.muro = desde
-	dice("Al oeste. Eso no es polvo.", "wilk")
-	var tope := 34.0
-	va = 0.0
-	while va < tope:
-		va += await op.cuadro
-		op.atmosfera.muro = lerpf(desde, 2420.0 * 25.6, va / tope)
-		if op.atmosfera.muro > 1950.0 * 25.6 and op.camara.x < 2050.0 * 25.6:
-			op.camara = m(2085, 398)
-			dice("Se está tragando el sol.", "acosta")
-	op.atmosfera.dia = 0.0
-	op.apagar_motor(true)
-	op.sonido("apagado", 0.0, 0.8)
-	await espera(1.0)
-	await habla("Se ahogó el motor. Sin motor no hay faros. Enciéndalo usted, el botón es ese.", "wilk")
-	await volver()
-	op.permite.motor = true
-	orden = "ENCIENDE EL MOTOR"
-	destino = Vector2.ZERO
-	await leccion("encender", "TOCA MOTOR PARA ENCENDERLO\nCon el motor vuelven los faros. Sin luz no se ve nada.")
-	await hasta(func() -> bool: return not op.motor_parado and op._arranca <= 0.0)
 	await espera(1.4)
+	# Después del silencio, el temblor.
+	for i in 5:
+		op.sacudida = 9.0
+		op.sonido("golpe", -2.0, 0.32)
+		Input.vibrate_handheld(180)
+		await espera(0.35)
+	await habla("Capitán, eso entró por todas las frecuencias a la vez. También por la radio que está apagada.", "mori")
+	await _nueve_luces()
+	await _ciudades()
+	await _el_primero()
 
-# --- 3. El hombre entre los blancos ---
-
-func _hombre() -> void:
-	orden = ""
-	var donde := m(2080, 367)
-	var figura := aliado("gente", 2080, 367, PI / 2.0, ["hombre"])
-	figura.intocable = true
-	figura.oculta = true
-	figura.vigila = donde + Vector2(400, -200)
-	var siluetas := []
-	for i in 10:
-		siluetas.append(_blanco(2050 + i * 6.7, 357.0 - 3.0 * (i % 2)))
-	await mirar(donde, Color(0.66, 0.70, 0.64, 0.34), 560.0, 1.7)
-	await habla("¡Alto el fuego! ¡Hay una persona en el campo de tiro!", "sargento")
-	await habla("¿De dónde salió? Ahí no había nadie.", "acosta")
-	var soldado := aliado("peloton", 2072, 393, NORTE, ["soldado_linterna"])
-	soldado.intocable = true
-	soldado.oculta = true
-	soldado.callada = true
-	soldado.ir(camino([[2075, 386], [2077, 373], [2079.4, 370]]), 0.75)
-	op.camara = m(2079, 370)
-	await hasta(func() -> bool: return soldado.llego(), 14.0)
-	await habla("Oiga, amigo. ¿Está herido?", "soldado")
-	# No se mueve. Cuando él habla, gira la cabeza.
-	figura.vigila = soldado.position
-	op.sonido("chasquidos", -4.0, 0.6)
-	await espera(1.6)
-	dice("Las siluetas de atrás. Se están cayendo solas.", "mori")
-	op.camara = m(2080, 362)
-	op.acerca = 1.1
-	for i in siluetas.size():
-		await espera(0.55 if i < 3 else 0.16)
-		if siluetas[i].vivo:
-			op.romper(siluetas[i])
-	await espera(0.5)
-	op.unidades.quitar(soldado)
-	op.unidades.quitar(figura)
-	op.alumbrado = {}
-	op.sonido("chillido", 3.0, 0.7)
-	op.sonido("aullido", 3.0, 0.8)
-	op.sacudida = 9.0
+func _el_anillo() -> void:
+	var p: Control = op.pantalla
+	var ancho: float = maxf(p.size.x / 1344.0, p.size.y / 756.0)
+	p.abrir("fondo_anillo", 28.0, Vector2(672, 378), ancho, Vector2(0.10, 0.12))
+	op.tablero.anunciar("CÁRPATOS · 03:12")
+	# Sentados mirando a sus pantallas, en las sillas que ya están dibujadas.
+	for s: Array in [["tecnico", 262, 206, 2.7, "escribe"], ["cientifico", 238, 318, 3.3, "escribe"], ["cientifica", 377, 221, 2.7, "escribe"], ["tecnico", 345, 320, 3.2, "escribe"], ["cientifico", 459, 318, 3.2, "escribe"],
+			["cientifico", 240, 447, 3.1, "escribe"], ["tecnico", 268, 563, 2.6, "escribe"], ["cientifica", 354, 448, 3.1, "escribe"], ["cientifico", 480, 497, 2.7, "escribe"], ["tecnico", 372, 122, 1.4, "escribe"]]:
+		p.persona(s[0], Vector2(s[1], s[2]), s[3], s[4])
+	var el: Dictionary = p.persona("cientifico", Vector2(505, 376), 0.0, "senala")
+	var ella: Dictionary = p.persona("cientifica", Vector2(486, 250), 0.35, "")
+	p.persona("oficinista", Vector2(512, 462), 0.3, "bebe")
+	# Dos técnicos caminan por la pasarela de la máquina.
+	for s: Array in [[700, 180, 30.0], [860, 580, -26.0]]:
+		var g: Dictionary = p.persona("tecnico", Vector2(s[0], s[1]), 0.0)
+		g.v = Vector2(s[2], 0)
+	await espera(2.2)
+	await _acercar(Vector2(470, 350), ancho * 1.55, 2.6)
+	await habla("Campo estable al noventa y ocho por ciento. Subiendo a potencia máxima.", "operador")
+	ella.v = Vector2(26, 120).normalized() * 48.0
+	ella["hasta"] = Vector2(500, 336)
 	await espera(1.2)
-	await volver()
+	ella.pose = "alto"
+	await habla("Espere. El receptor ya registró la prueba. Completa. Once segundos exactos.", "operadora")
+	el.pose = ""
+	el.g = -1.4
+	await habla("No puede ser. Todavía no la hemos empezado.", "operador")
+	await _acercar(Vector2(760, 378), ancho * 1.12, 1.6)
+	# Se va la luz; cuando vuelve, no hay nadie, y en la máquina falta el suelo.
+	op.sonido("apagado", 4.0, 0.6)
+	p.luz = 0.0
+	op.sacudida = 14.0
+	Input.vibrate_handheld(500)
+	await espera(1.5)
+	p.gente.clear()
+	p.partir(Vector2(937, 380), 128.0)
+	p.grieta.abre = 0.99
+	for k: float in [0.5, 0.0, 0.7, 0.15]:
+		p.luz = k
+		op.sonido("toque", -4.0, 0.5)
+		await espera(0.12)
+	p.luz = 0.82
+	op.sacudida = 0.0
+	await _acercar(Vector2(330, 360), ancho * 1.6, 3.4)
+	await espera(0.6)
+	await _acercar(Vector2(937, 380), ancho * 1.9, 3.2)
+	await espera(1.0)
 
-# --- 4. La línea de tiro ---
+func _acercar(a: Vector2, z: float, dura: float) -> void:
+	var p: Control = op.pantalla
+	var de: Vector2 = p.foco
+	var z0: float = p.zoom
+	var va := 0.0
+	while va < dura and not op.tablero.salta_todo:
+		va += await op.cuadro
+		var k := smoothstep(0.0, 1.0, minf(1.0, va / dura))
+		p.foco = de.lerp(a, k)
+		p.zoom = lerpf(z0, z, k)
 
-func avanzar(delta: float) -> void:
-	_apagar_barrio(delta)
-	if _tope <= 0:
-		return
-	_vierte -= delta
-	if _vierte > 0.0 or op.marea.cantidad > _tope:
-		return
-	_vierte = 0.42 if _tope > 700 else 0.8
-	_brilla -= _vierte
-	if _brilla <= 0.0:
-		# Cada bengala enseña cuántos son.
-		_brilla = 5.0
-		op.bengala(m(clampf(op.tanque.position.x / 25.6 + randf_range(-16, 16), 1900, 2200), 372), 12.0, 1250.0)
-	# Por el norte y por el oeste, siempre desde donde no llega ninguna luz.
-	var p := m(randf_range(1850, 2215), randf_range(338, 350)) if randf() < 0.68 else m(1822, randf_range(360, 450))
-	if randf() < 0.4:
-		p = m(clampf(op.tanque.position.x / 25.6 + randf_range(-30, 30), 1850, 2215), 346)
-	var g := soltar(p, 58 if _tope > 700 else 34, op.marea.ATACA, 190.0)
-	if g >= 0:
-		op.marea.brio[g] = 1.3
+func _nueve_luces() -> void:
+	# Bajan de los blindados y miran hacia arriba.
+	for x: float in [2074, 2087]:
+		persona("wilk" if x < 2080 else "acosta", x, 405, -PI / 2.0)
+	persona("mori", 2080, 395.5, -PI / 2.0, "telefono")
+	for u in _pelotones:
+		u.vigila = u.position + Vector2(260, -240)
+	op.camara = m(2080, 403)
+	op.acerca = 1.15
+	await espera(1.6)
+	op.pantalla.llamar(Datos.foto("cine_luces"), "Aiko Mori · grabando", true, 380.0)
+	op.sonido("toque")
+	await habla("Control, tenemos luces sobre el campo de tiro. Cuento nueve. ¿Hay aviones nuestros en la zona?", "acosta")
+	await habla("Negativo, Blindado Uno. El radar no muestra nada.", "control")
+	await habla("Mi hermana me está escribiendo desde Tokio. Dice que allá también están.", "mori")
+	op.pantalla.colgar()
+	await espera(0.4)
 
-func _linea() -> void:
+func _ciudades() -> void:
+	var p: Control = op.pantalla
+	var todos := ["oficinista", "abrigo", "estudiante", "abuela", "gorra", "madre", "joven", "hombre", "nino", "anciano"]
+	var ancho: float = maxf(p.size.x / 1024.0, p.size.y / 505.0)
+	for c: Array in [["fondo_tokio", "TOKIO · 10:12", Vector2(500, 275), 1.0, [Rect2(385, 100, 260, 340), Rect2(300, 215, 420, 110)], 105, todos],
+			["fondo_paris", "PARÍS · 02:12", Vector2(330, 408), 0.55, [Rect2(275, 30, 90, 440), Rect2(275, 380, 460, 90), Rect2(650, 60, 80, 380)], 60, ["abrigo", "oficinista", "estudiante", "madre", "joven", "anciano"]],
+			["fondo_rio", "RÍO DE JANEIRO · 22:12", Vector2(515, 130), 0.62, [Rect2(150, 60, 740, 150), Rect2(60, 215, 900, 40)], 90, ["playera", "playero", "gorra", "joven", "nino", "playera", "playero"]],
+			["fondo_nueva_york", "NUEVA YORK · 20:12", Vector2(495, 235), 0.66, [Rect2(380, 175, 210, 130), Rect2(20, 200, 960, 100), Rect2(170, 330, 130, 120)], 85, todos + ["policia"]]]:
+		p.abrir(c[0], 10.5, c[2] + Vector2(20, 0), ancho * 1.12, Vector2(0.55, 0.35))
+		p.luz = c[3]
+		p.multitud(c[4], c[5], c[6], 7, "telefono")
+		op.tablero.anunciar(c[1])
+		await _acercar(c[2] + Vector2(10, 0), ancho * 1.2, 1.2)
+		p.partir(c[2], 118.0)
+		op.sonido("desgarro", 5.0, 0.62)
+		op.sonido("estalla_lejos", 2.0, 0.7)
+		op.sonido("multitud", 0.0)
+		Input.vibrate_handheld(300)
+		op.sacudida = 26.0
+		await _acercar(c[2], ancho * 1.05, 2.3)
+	p.cerrar()
+
+func _el_primero() -> void:
+	op.tablero.anunciar("FORT IRWIN · 17:14")
+	op.camara = Vector2(m(2080, 372))
+	op.suave = 0.45
+	op.acerca = 0.92
+	await espera(1.6)
+	var boca := m(GRIETA_LINEA.x, GRIETA_LINEA.y)
+	op.camara = boca + Vector2(0, 90)
+	op.sonido("desgarro", 5.0, 0.6)
+	await op.abrir_grieta(_brecha, 2.6)
+	op.suave = 1.0
+	await espera(1.2)
+	var g: int = op.marea.nueva_manada(op.marea.VAGA, boca, 0.4)
+	op.marea.nacer(boca, op.manadas.VIDA, g)
+	op.marea.brio[g] = 0.45
+	op.marea.meta[g] = boca + Vector2(0, 260)
+	op.sonido("garras", 0.0, 0.8)
+	op.acerca = 1.35
+	await espera(2.0)
+	# Mira a cada tanque, uno por uno.
+	for x: float in [-120.0, 90.0, 0.0]:
+		op.marea.meta[g] = boca + Vector2(x, 270)
+		op.sonido("chasquidos", -4.0, 0.8)
+		await espera(0.9)
+	var el := aliado("peloton", 2078, 392, NORTE, ["soldado"])
+	el.intocable = true
+	el.callada = true
+	el.oculta = true
+	el.ir(camino([[2078, 368]]), 1.1)
+	op.camara = m(2079, 364)
+	await espera(2.8)
+	el.pose = "alto"
+	op.marea.meta[g] = boca + Vector2(0, 260)
+	await habla("¡Alto ahí! ¡Las manos donde pueda verlas!", "soldado")
+	op.marea.brio[g] = 5.0
+	op.marea.meta[g] = el.position
+	op.sonido("chillido", 4.0, 0.9)
+	await espera(0.55)
+	op.sonido("muerte", 2.0, 1.1)
+	op.sacudida = 12.0
+	Input.vibrate_handheld(250)
+	el.intocable = false
+	el.herida(99999.0)
+	await espera(0.7)
 	for u: Node2D in op.unidades.lista:
 		u.callada = false
-	_halcones[0].ir(camino([[1960, 385]]))
-	_halcones[1].ir(camino([[2150, 383]]))
-	op.manadas.sordas = false
-	op.permite.canon = true
-	op.amplia = 0.8
-	cerco = true
-	orden = "AGUANTA LA LÍNEA"
-	destino = Vector2.ZERO
-	_tope = 420
-	soltar(m(2075, 352), 60, op.marea.ATACA, 200.0)
-	soltar(m(1990, 350), 60, op.marea.ATACA, 200.0)
-	op.bengala(m(2076, 366), 16.0)
-	await espera(2.0)
-	await leccion("apuntar", "APUNTA HACIA ELLOS\nLa ametralladora dispara sola a lo que tenga delante.\nFUEGO es para los montones.", _mas_cercana)
-	await espera(9.0)
-	dice("¡Los estamos parando! ¡Los estamos parando!", "acosta")
-	await espera(12.0)
-	dice("Siete, aquí. Seis, aquí. Cinco, aquí.", "radio")
-	dice("Si se le pegan, empuje hacia atrás sin dejar de tirar. Y cuide los costados.", "wilk")
-	await espera(22.0)
-	# Los huecos se llenan antes de que se vaya el humo.
-	_tope = 900
-	op.sonido("aullido", 3.0, 0.62)
-	await _se_llena()
-	await espera(9.0)
-	_tope = 1300 if Calidad.nivel > 0 else 1000
-	for p in _pelotones:
-		p.intocable = false
-	await _cae(_tanques[6])
-	dice("Siete, aquí. Seis. Seis, conteste.", "radio")
-	await espera(4.0)
-	await _cae(_blindados[1])
-	await espera(3.0)
-	await _cae(_tanques[7])
-	_tope = 1700 if Calidad.nivel > 0 else 1200
-	await espera(2.6)
-	await _cae(_halcones[0])
-	await espera(2.4)
-	dice("Cinco, aquí. ¡Los tengo encima! Los ten…", "radio")
-	await _cae(_blindados[0])
-	await espera(2.0)
-	await _cae(_tanques[5])
-	op.tablero.cortar(1.6)
-	await espera(2.8)
-	await _cae(_blindados[5])
-	await espera(1.6)
-	await _cae(_tanques[3])
-	await espera(1.4)
-	await _cae(_blindados[2])
-	await _cae(_halcones[1])
-	await espera(2.4)
-	dice("Dos, aquí.", "radio")
-	await _cae(_blindados[4])
-	await espera(2.6)
-	# El de al lado. El último golpe es el tuyo.
-	await _cae(_blindados[3])
-	await _cae(_tanques[4])
-	await espera(3.0)
-	op.sacudida = 46.0
-	Input.vibrate_handheld(600)
-	op.sonido("explosion", 5.0, 0.5)
-	op._golpe_visto = 1.0
+	op.marea.brio[g] = 1.0
+	op.marea.modo[g] = op.marea.ATACA
+	await habla("¡Hombre caído! ¡Hombre caído!", "acosta")
+	await habla("A todas las unidades: esto no es un ejercicio. Carguen munición de guerra y formen en la línea.", "control")
+	_guardar(2)
 
-# Las bengalas enseñan todo el norte a la vez: no hay suelo, hay Horda.
-func _se_llena() -> void:
+func _guardar(etapa: int, mas: Dictionary = {}) -> void:
+	var dato := {"etapa": etapa}
+	dato.merge(mas)
+	op.guardar_punto(dato)
+
+# --- 3. Mantener la línea ---
+
+func _la_linea(retoma: bool) -> void:
+	# Los que bajaron ya están otra vez adentro.
+	for u: Node2D in op.unidades.lista.duplicate():
+		if u.tipo == "gente":
+			op.unidades.quitar(u)
+	if retoma:
+		_formar_linea()
+		_hora(0.24)
+		colocar(m(PUESTO.x, PUESTO.y), NORTE)
+		_brecha.erase("dormida")
+		_brecha.vivo = true
+		_brecha.abre = 1.0
+	for u: Node2D in op.unidades.lista:
+		u.callada = false
+	op.atmosfera.pasar_a(1.0, 34.0)
+	await volver()
+	op.tablero.anunciar("17:30")
+	op.permite.canon = true
+	orden = "MANTENGA SU PUESTO"
+	destino = m(PUESTO.x, PUESTO.y)
+	cerco = true
+	_tope = 170
+	soltar(m(2070, 344), 60, op.marea.ATACA, 220.0)
+	soltar(m(2110, 340), 50, op.marea.ATACA, 220.0)
+	dice("A todas las unidades: nadie abandona la línea. Artillería en camino, diez segundos.", "control")
+	await espera(9.0)
+	# 1. La nube de polvo y la artillería.
+	_tope = 420
+	op.permite.artilleria = true
+	op.artilleria = op.RECARGA_ARTILLERIA
+	var ahi := func() -> Vector2: return m(clampf(op.tanque.position.x / 25.6, 2050, 2110), 372)
+	orden = "MARQUE DÓNDE CAE LA ARTILLERÍA"
+	await leccion("artilleria", "MANTENGA SALVA Y ARRASTRE\nSuelte cuando el círculo esté sobre la marca", ahi)
+	dice("Artillería, Blindado Uno. Coordenadas enviadas. Fuego de eficacia.", "mori")
+	var c: Vector2 = ahi.call()
+	for i in 12:
+		_obuses.append({"p": c + Vector2(randfn(0.0, 420.0), randfn(0.0, 150.0) - 60.0), "t": 1.8 + i * 0.24 + randf() * 0.2, "silba": false})
+	orden = "MANTENGA SU PUESTO"
+	await espera(9.0)
+	# 2. Los siete a la vez.
+	_tope = 760
+	dice("¡Contacto en todo el frente! ¡Fuego a discreción!", "acosta")
+	for ronda in 3:
+		for u: Variant in _numeros.values():
+			if is_instance_valid(u) and not u.caido:
+				op.unidades.canonazo(u, u.position + Vector2(randf_range(-160, 160), randf_range(-780, -560)))
+		op.sacudida = maxf(op.sacudida, 12.0)
+		await espera(2.6)
+	await espera(7.0)
+	# 3. Las bengalas: cuántos son.
+	op.sonido("aullido", 3.0, 0.62)
+	for x: int in [1950, 2030, 2080, 2130, 2205]:
+		op.bengala(m(x, 356), 17.0, 1700.0)
+	_tope = 1900 if Calidad.nivel > 0 else 1300
+	var baja := 0.0
+	while baja < 5.0:
+		var delta: float = await op.cuadro
+		baja += delta
+		op.amplia = lerpf(1.0, 0.52, smoothstep(0.0, 5.0, baja))
+	dice("Control, no puedo darle un número. Llegan hasta las montañas.", "mori")
+	dice("Repita, Blindado Uno.", "control")
+	dice("Hasta las montañas, señor.", "mori")
+	await espera(11.0)
+	baja = 0.0
+	while baja < 3.0:
+		var delta: float = await op.cuadro
+		baja += delta
+		op.amplia = lerpf(0.52, 0.86, smoothstep(0.0, 3.0, baja))
+	# 4. Los aviones y el muro de fuego.
+	op.aviacion.bombardeo(m(op.tanque.position.x / 25.6, 366), true)
+	await espera(0.8)
+	op.aviacion.bombardeo(m(op.tanque.position.x / 25.6, 354), false)
+	await espera(1.6)
+	for i in 13:
+		op.hogueras.prender(m(1998 + i * 14 + randf_range(-3, 3), 366 + randf_range(-4, 4)), randf_range(52.0, 84.0), 26.0)
+	await espera(6.0)
+	for u in _pelotones:
+		if is_instance_valid(u):
+			u.intocable = false
+	await _cae(_numeros[6])
+	dice("Blindado Seis, aquí Blindado Siete. Responda. Blindado Seis, responda.", "radio")
+	await espera(4.0)
+	await _cae(_blindados[0])
+	await espera(3.0)
+	await _cae(_numeros[7])
+	op.tablero.cortar(1.4)
+	await espera(3.0)
+	await _cae(_numeros[2])
+	await _cae(_blindados[4])
+	# 5. Una columna que no pelea.
+	await _la_columna()
+	await _cae(_numeros[5])
+	await _cae(_blindados[1])
+	dice("Último proyectil en la recámara, capitán. Después de este no tenemos nada.", "acosta")
+	var tiros: float = op.espera_tiro
+	await hasta(func() -> bool:
+		var antes := tiros
+		tiros = op.espera_tiro
+		return tiros > antes + 0.2, 9.0)
+	op.permite.canon = false
+	await _cae(_numeros[4])
+	await _cae(_blindados[3])
+	await espera(2.0)
+	dice("Control a todas las unidades: la línea está rota. Repliéguense a la base. Que Dios los acompañe.", "control")
+	orden = "REPLIÉGUESE A LA BASE"
+	destino = m(2069, 470)
+	await hasta(func() -> bool: return op.tanque.position.y > 428.0 * 25.6, 22.0)
+	op.cine(true)
+	op.pantalla.fundir(true, 1.2)
+	await espera(1.6)
+	_tope = 0
+	cerco = false
+	vaciar()
+	op.colosos.lista.clear()
+	op.amplia = 1.0
+	op.unidades.limpiar()
+
+func _la_columna() -> void:
+	# Pasan de largo entre la infantería y van derecho a la munición, detrás de la línea.
+	var g := soltar(m(2200, 362), 150, op.marea.VAGA, 170.0)
+	if g < 0:
+		return
+	op.marea.brio[g] = 1.9
+	op.marea.meta[g] = m(2160, 412)
+	await op.cuadro
+	op.camara = m(2160, 396)
 	op.escena = true
 	op.mandos.soltar()
-	var medio := clampf(op.tanque.position.x / 25.6, 2010.0, 2150.0)
-	var mil := Calidad.nivel > 0
-	for fila in 2:
-		for i in 6:
-			var g := soltar(m(medio - 50 + i * 20, 352 - fila * 9), 95 if mil else 60, op.marea.VAGA, 260.0)
-			if g >= 0:
-				op.marea.meta[g] = m(medio - 50 + i * 20, 410)
-				op.marea.brio[g] = 0.95
-	op.camara = m(medio, 372)
-	op.acerca = 0.5
-	op.alumbrado = {"p": m(medio, 364), "c": Color(1.0, 0.88, 0.70, 0.62), "r": 1900.0, "aparta": true}
-	for x: int in [-34, 0, 34]:
-		op.bengala(m(medio + x, 362), 13.0, 1500.0)
-	await espera(1.6)
-	await habla("Detrás de esos hay más. Detrás hay muchos más.", "mori")
-	await espera(1.8)
-	for g in op.marea.MANADAS:
-		if op.marea.vivos[g] > 0 and op.marea.modo[g] == op.marea.VAGA:
-			op.marea.modo[g] = op.marea.ATACA
-			op.marea.brio[g] = 1.2
-	await volver()
+	op.acerca = 0.66
+	var quien := aliado("peloton", 2166, 411, NORTE, [], 6)
+	quien.intocable = true
+	quien.oculta = true
+	quien.callada = true
+	await hasta(func() -> bool: return op.marea.centro[g].distance_to(m(2160, 412)) < 260.0, 7.0)
+	op.marea.meta[g] = m(2124, 441)
+	dice("Pasaron al lado de la infantería y no la tocaron.", "wilk")
+	op.camara = m(2134, 428)
+	await hasta(func() -> bool: return op.marea.centro[g].distance_to(m(2124, 441)) < 330.0, 7.0)
+	await espera(1.2)
+	dice("Fueron directo a la munición. Sabían dónde estaba.", "mori")
+	for i in 7:
+		var p := m(2122 + randf_range(-13, 13), 441 + randf_range(-7, 7))
+		op.unidades.estallar(p, "artilleria" if i % 3 == 0 else "medio")
+		op.hogueras.prender(p, randf_range(50.0, 90.0), 60.0)
+		op.sacudida = 34.0
+		await espera(0.34)
+	await espera(2.2)
+	op.camara = Vector2.INF
+	op.escena = false
 
-func _mas_cercana() -> Vector2:
-	return op.marea.cercana(op.tanque.position, 1500.0)
-
-func _cae(u: Node2D) -> void:
+func _cae(u: Variant) -> void:
 	if not is_instance_valid(u) or u.caido:
 		return
 	u.intocable = false
 	u.herida(99999.0)
 	await espera(0.6)
 
-# Lo mismo que dejó la batalla, para quien retoma después de ella.
-func _restos() -> void:
-	var azar := RandomNumberGenerator.new()
-	azar.seed = 17
-	for dato: Array in TANQUES:
-		_arde("fi_tanque_casco", dato[1], 402, 202.0, azar)
-		op.mundo.caer("fi_tanque_torreta", m(dato[1] + azar.randf_range(-7, 7), 402 + azar.randf_range(-8, 8)), 230.0, azar.randf() * TAU)
-	for x: int in BLINDADOS:
-		_arde("fi_oruga_infanteria", x, 426, 177.0, azar)
+# --- 4. La avenida ---
 
-func _arde(arte: String, x: float, y: float, largo: float, azar: RandomNumberGenerator) -> void:
-	var p := m(x, y)
-	op.mundo.caer(arte, p, largo, NORTE + azar.randf_range(-0.2, 0.2))
-	op.mundo.fuegos.append(Vector3(p.x, p.y, 34.0))
-	op.atmosfera._foco(p, 430.0, Color(1.0, 0.70, 0.40), 0.40, 0.7, "fuego")
-
-# --- 5. El silencio ---
-
-func _silencio(retoma: bool) -> void:
-	_tope = 0
-	cerco = false
-	op.guardar_punto({"etapa": 2})
+func _la_avenida(retoma: bool) -> void:
+	_hora(1.0)
 	op.escena = true
-	op.tablero.marcados = false
-	orden = ""
-	destino = Vector2.ZERO
+	if not retoma:
+		_guardar(3)
+	colocar(m(2020, 690), PI / 2.0)
+	op.tanque.integridad = maxf(op.tanque.integridad, op.tanque.maxima * 0.62)
 	op.permite.canon = false
-	op.permite.motor = false
-	op.manadas.sordas = true
-	op.apagar_motor(true)
-	op.amplia = 1.0
-	dureza = 0.0
-	if retoma:
-		colocar(m(PUESTO.x, PUESTO.y), NORTE)
-		_tanques[2] = aliado("tanque", 2130, 402, NORTE)
-		for i in 9:
-			var a := m(PUESTO.x, PUESTO.y) + Vector2.from_angle(-PI + i * PI / 8.0) * randf_range(420.0, 760.0)
-			soltar(a, 55, op.marea.VAGA, 220.0)
-	for u: Node2D in _pelotones:
-		if is_instance_valid(u):
-			u.intocable = false
-			u.herida(9999.0)
-	var dos: Node2D = _tanques[2]
-	dos.intocable = true
-	dos.callada = true
-	op.tanque.integridad = op.tanque.maxima * 0.36
-	marchar(Vector2.ZERO, 0.6, true)
-	op.ilustrar("cine_6")
-	await espera(1.4)
-	op.tablero.cambiar_tema()
-	await habla("¿Está muerto el…?", "acosta")
-	await habla("Silencio.", "comandante")
-	await espera(2.2)
-	op.quitar_ilustracion()
-	orden = "NO TOQUES NADA"
-	# El resplandor de lo que arde: se les ve pasar por encima.
-	op.alumbrado = {"p": op.tanque.position, "c": Color(0.95, 0.62, 0.40, 0.34), "r": 760.0}
-	marchar(Vector2.ZERO, 1.7, true)
-	var va := 0.0
-	var toco := 0.0
-	var dicho := 0
-	var roza := 0.0
-	var voltean := false
-	while va < 34.0:
-		var delta: float = await op.cuadro
-		va += delta
-		roza -= delta
-		if roza <= 0.0:
-			roza = randf_range(0.5, 1.4)
-			marchar(Vector2.ZERO, 1.7, true) if va < 17.0 else marchar(dos.position if va < 25.0 else m(2110, 700), 2.4)
-			op.sonido("golpe", -9.0, randf_range(1.3, 1.8))
-			op.sonido("chasquidos", -5.0, randf_range(0.7, 1.1))
-			op.sacudida = maxf(op.sacudida, 2.6)
-			Input.vibrate_handheld(35)
-		if dicho < 3 and va > [5.0, 10.5, 16.0][dicho]:
-			dice(["Uno, ¿me oye?", "Uno, conteste.", "Uno, por favor."][dicho], "blindado")
-			dicho += 1
-		if va > 24.0 and is_instance_valid(dos) and dos.agoniza < 0.0:
-			dos.intocable = false
-			dos.herida(99999.0)
-		if op.mandos.apuntando or op.mandos.mover.length() > 0.3:
-			toco += delta
-			if not voltean:
-				voltean = true
-				_voltear()
-		elif voltean and toco < 1.0:
-			voltean = false
-		if toco > 2.4:
-			await _delatado()
-			return
-	orden = ""
-	await espera(3.0)
-	marchar(m(2110, 900), 3.0)
-	await espera(5.0)
-	op.alumbrado = {}
-	vaciar()
-
-# Los más cercanos se detienen y giran la cabeza.
-func _voltear() -> void:
-	op.sonido("chillido", -6.0, 0.6)
-	op.tablero.anunciar("NO TE MUEVAS")
-	for g in op.marea.MANADAS:
-		if op.marea.vivos[g] > 0 and op.marea.centro[g].distance_to(op.tanque.position) < 900.0:
-			op.marea.alertar(g, 0.9, 1.9)
-
-func _delatado() -> void:
-	op.alumbrado = {}
-	orden = ""
-	op.escena = true
-	for g in op.marea.MANADAS:
-		if op.marea.vivos[g] > 0:
-			op.marea.modo[g] = op.marea.ATACA
-	op.sonido("aullido", 4.0, 1.1)
-	for i in 5:
-		op.sacudida = 24.0
-		op._golpe_visto = 1.0
-		op.sonido("golpe", 4.0, 0.7)
-		await espera(0.4)
-	op.principal.desplegar.call_deferred("prologo", true)
-	# Este guion ya no sigue: la escena vuelve a empezar desde el golpe.
-	await hasta(func() -> bool: return false)
-
-# --- 6. Lo que queda ---
-
-func _lo_que_queda() -> void:
-	op.escena = true
-	op.tablero.marcados = true
-	op.atmosfera.ahogo = 0.30
-	await espera(1.0)
-	op.sonido("arranque", -4.0, 0.8)
-	op.sacudida = 3.0
-	await espera(1.8)
-	op.sonido("arranque", -3.0, 0.9)
-	op.sacudida = 3.0
-	await espera(1.6)
-	await habla("Una más. Despacio.", "wilk")
-	op.escena = false
-	op.permite.motor = true
-	orden = "ENCIENDE EL MOTOR"
-	await leccion("encender", "TOCA MOTOR\nEllos cazan por el ruido: apagado, no te oyen.\nPero apagado tampoco ves ni avanzas.")
-	await hasta(func() -> bool: return not op.motor_parado and op._arranca <= 0.0)
-	dureza = 0.4
-	op.permite.motor = true
-	for dato: Array in [[2064, 412], [2048, 432], [2030, 446], [2016, 470], [2024, 505], [2018, 560], [2023, 620]]:
-		op.hallazgos.poner("chatarra", m(dato[0], dato[1]), 9)
-	op.hallazgos.poner("pagina", m(2021, 535), 0, "linea")
-	orden = "AVANZA ENTRE LO QUE QUEDA"
-	destino = m(2020, 460)
-	var antes: int = int(op.botin.chatarra) + op.asegurado.chatarra
-	await hasta(func() -> bool: return int(op.botin.chatarra) + op.asegurado.chatarra > antes or op.tanque.position.distance_to(destino) < 200.0)
-	await leccion("botin", "LO QUE RECOGES\nPasa por encima de la chatarra: con ella mejoras el tanque.")
-	dice("Le debía veinte dólares al de Blindado Cuatro.", "acosta")
-	dice("Ya no.", "mori")
-	await hasta_cerca(destino, 260.0)
-	destino = m(2020, 700)
-	await hasta_cerca(m(2020, 540), 260.0)
-	# Una radio tirada en la arena.
-	dice("A todas las unidades: enciendan luces y sirenas. Reagrúpense.", "control")
-	await hasta_cerca(m(2020, 640), 260.0)
-	op.sonido("aullido", -12.0, 0.45)
-	dice("Una bocina. En la base.", "wilk")
-	await hasta_cerca(destino, 300.0)
-
-# --- 7. La única luz ---
-
-func _unica_luz(retoma: bool) -> void:
-	op.guardar_punto({"etapa": 3})
-	op.atmosfera.ahogo = 0.0
-	op.permite.canon = false
-	op.permite.motor = true
-	op.avisos_dados.erase("apagado")
-	piso = 0.18
-	dureza = 0.4
-	if retoma:
-		colocar(m(2020, 690), PI / 2.0)
-		op.tanque.integridad = op.tanque.maxima * 0.4
+	op.permite.artilleria = false
+	piso = 0.20
+	dureza = 0.45
+	_incendiar_base()
+	_gente_del_museo()
 	_bus = aliado("autobus", 2040, 738, 0.8)
 	_bus.maxima = 7500.0
 	_bus.vida = 7500.0
 	_bus.callada = true
 	_bus.oculta = true
-	orden = "AYUDA AL AUTOBÚS"
-	destino = _bus.position
-	await hasta_cerca(_bus.position, 420.0)
-	await habla("Llevo veintidós niños. Si freno, me lo dice usted, porque yo no pienso frenar.", "marisol")
-	dice("El cañón está doblado. Solo queda la ametralladora.", "acosta")
-	op.manadas.sordas = false
+	op.cine(true)
+	op.pantalla.fundir(true, 0.01)
+	await espera(0.2)
+	op.pantalla.fundir(false, 1.4)
+	op.tablero.anunciar("LA BASE · 17:50")
+	op.sonido("telefono", -2.0)
+	dice("Mensaje abierto para toda la base, desde el museo: «Tengo muros de piedra, munición y un tanque en servicio. Traigan a los heridos. Whitlock».", "mori")
+	await viaje(m(2055, 960), 0.16, m(2034, 712), 0.50, 7.5)
+	await hasta(func() -> bool: return not op.tablero.hablando(), 6.0)
+	await habla("¡Por favor, no me dejen atrás! ¡Traigo veintidós niños de la escuela!", "marisol")
+	await habla("La vemos, señora. No se detenga. Nosotros vamos delante.", "acosta")
+	await volver()
 	_bus.oculta = false
-	_bus.ir(camino(AUTOBUS), 0.72)
-	orden = "ESCOLTA EL AUTOBÚS AL MUSEO"
-	for dato: Array in [[2004, 900, 26], [2116, 1040, 34]]:
-		var g := soltar(m(dato[0], dato[1]), dato[2], op.marea.VAGA, 120.0)
-		op.marea.meta[g] = m(2060, dato[1])
+	_bus.ir(camino(RUTA_BUS), 0.60)
+	orden = "ABRA PASO AL AUTOBÚS"
+	for dato: Array in [[2050, 905, 40], [2066, 1010, 55], [2052, 1110, 60]]:
+		var g := soltar(m(dato[0], dato[1]), dato[2], op.marea.VAGA, 170.0)
+		if g >= 0:
+			op.marea.meta[g] = m(2059, dato[1] - 20)
+			op.marea.brio[g] = 0.5
 	var va := 0.0
 	var sale := 5.0
-	var cuantos := 12
+	var cuantos := 16
 	var dicho := 0
-	var avisado := false
+	var ventanas := false
+	var subidos := false
+	var chatarra := false
 	while not _bus.llego():
 		var delta: float = await op.cuadro
 		va += delta
 		sale -= delta
 		if not is_instance_valid(_bus) or _bus.caido or _bus.agoniza >= 0.0:
-			op.perder("EL AUTOBÚS NO LLEGÓ", "Los veintidós iban atrás.")
+			op.perder("EL AUTOBÚS NO LLEGÓ", "Marisol traía veintidós niños.")
 			await hasta(func() -> bool: return false)
-		# La flecha es el autobús: si te quedas atrás, afloja, y si te adelantas, te alcanza.
 		var separado: float = op.distancia(_bus.position)
-		_bus.velocidad = 0.85 if separado < 900.0 else 0.4
-		destino = _bus.position
-		if not avisado and _bus.vida < _bus.maxima * 0.5:
-			avisado = true
-			dice("¡Se me suben por las ventanas! ¡Quítemelos!", "marisol")
-		if sale <= 0.0 and op.marea.cantidad < 260 and separado < 1300.0:
-			# Detrás salen cada vez más.
-			sale = 8.0
-			cuantos = mini(70, cuantos + 7)
+		_bus.velocidad = (0.98 if _bus.position.y < 1120.0 * 25.6 else 1.15) if separado < 900.0 else 0.4
+		# Hay que ir delante: la flecha marca la avenida, no el autobús.
+		destino = m(2059, minf(1190.0, _bus.position.y / 25.6 + 24.0)) if dicho < 3 else m(2050, 1300)
+		for g in op.marea.MANADAS:
+			if op.marea.vivos[g] > 0 and op.marea.modo[g] == op.marea.VAGA and op.marea.centro[g].distance_to(op.tanque.position) < 800.0:
+				op.marea.modo[g] = op.marea.ATACA
+				op.marea.brio[g] = 1.3
+		if not ventanas and _bus.vida < _bus.maxima * 0.72 or not ventanas and va > 42.0:
+			ventanas = true
+			dice("¡Están rompiendo las ventanas! ¡Agáchense, mis amores, al piso, todos al piso!", "marisol")
+		if not subidos and op.trepadores.cuantos(op.tanque) >= 5:
+			subidos = true
+			dice("Los tengo encima del casco. Estamos perdiendo velocidad.", "wilk")
+			await leccion("texto", "SE LE SUBEN AL CASCO\nMientras más lleve encima, más lo frenan.\nNo se quede quieto: gire, péguese a un muro o deje que la ametralladora lo limpie.")
+		if not chatarra and int(op.botin.chatarra) > 4 and va > 14.0:
+			chatarra = true
+			dice("Recoja ese blindaje, capitán. Con eso puedo mantenernos en marcha.", "wilk")
+			await leccion("botin", "CHATARRA\nLa dejan los que caen. Pase por encima:\ncon ella se repara y se mejora el tanque.")
+		if sale <= 0.0 and op.marea.cantidad < (420 if Calidad.nivel > 0 else 300) and separado < 1300.0:
+			sale = 6.5
+			cuantos = mini(80, cuantos + 8)
 			var lado: float = [-1.0, 1.0, 0.0].pick_random()
-			var p: Vector2 = _bus.position - _bus.frente() * (900.0 if lado == 0.0 else 520.0) + _bus.frente().orthogonal() * lado * 760.0
+			var p: Vector2 = _bus.position + (Vector2(0, -950) if lado == 0.0 else Vector2(lado * 820.0, 260.0))
 			var g := soltar(p if op.mundo.rutas.libre(p) else _bus.position + Vector2(0, -950), cuantos, op.marea.ATACA, 130.0)
 			if g >= 0:
 				op.marea.brio[g] = 1.35
-		if dicho == 0 and _bus.position.y > 880.0 * 25.6:
+		if dicho == 0 and _bus.position.y > 900.0 * 25.6:
 			dicho = 1
-			dice("Los que encendieron las sirenas ya no contestan.", "mori")
-		elif dicho == 1 and _bus.position.y > 1090.0 * 25.6:
+			_estalla_al_lado(m(2030, 960))
+		elif dicho == 1 and _bus.position.y > 1035.0 * 25.6:
 			dicho = 2
-			dice("Ahí adelante. Una luz.", "wilk")
+			_muro_tira = true
+			dice("Vehículos en la avenida, aquí Whitlock, desde el museo. Les abro el portón veinte segundos. El muro los cubre. No se detengan.", "nora")
+		elif dicho == 2 and _bus.position.y > 1105.0 * 25.6:
+			dicho = 3
+			orden = "ENTRE AL MUSEO"
+			_abrir_hojas()
+			_obus_del_muro()
+	orden = "ENTRE AL MUSEO"
+	destino = m(2050, 1292)
+	await hasta(func() -> bool: return op.tanque.position.y > 1248.0 * 25.6, 60.0)
+	if op.tanque.position.y < 1244.0 * 25.6:
+		op.perder("EL PORTÓN SE CERRÓ", "Nora no pudo esperar más. Había gente adentro.")
+		await hasta(func() -> bool: return false)
 	_bus.intocable = true
 	_bus.oculta = true
-	op.tablero.cambiar_tema()
 
-# La horda apaga la base barrio por barrio, detrás del autobús.
-func _apagar_barrio(delta: float) -> void:
-	if not is_instance_valid(_bus):
-		return
-	_apagados -= delta
-	if _apagados > 0.0:
-		return
-	_apagados = 0.5
-	for f in op.atmosfera.focos:
-		if f.clave == "farola" and f.base > 0.0 and f.p.y < _bus.position.y - 140.0:
-			f.base = 0.0
-			f.e = 0.0
-			f.ve = 0.0
-			op.sonido("apagado", -9.0, 1.3)
+func _abrir_hojas() -> void:
+	op.sonido("reja", 3.0)
+	op.alturas.abrir_porton()
+	while op.alturas.acero.abre < 1.0:
+		op.alturas.acero.abre = minf(1.0, op.alturas.acero.abre + (await op.cuadro) / 2.4)
 
-# --- 8. El museo ---
+func _incendiar_base() -> void:
+	for p: Array in [[2036, 742], [2082, 830], [2028, 880], [2086, 968], [2030, 1010], [2090, 1085], [2026, 1140], [2094, 1165]]:
+		op.hogueras.prender(m(p[0], p[1]), randf_range(60.0, 105.0), 400.0)
+
+func _estalla_al_lado(p: Vector2) -> void:
+	for i in 3:
+		op.unidades.estallar(p + Vector2(randf_range(-160, 160), randf_range(-120, 120)), "medio")
+		op.hogueras.prender(p, 80.0, 90.0)
+		await espera(0.5)
+
+# El obús tira por encima de usted mientras alguien siga en la avenida.
+func _obus_del_muro() -> void:
+	while _muro_tira and not op.terminado:
+		if op.marea.cantidad > 20 and op.distancia(_obus.p) < 2600.0:
+			var c := Vector2.INF
+			for g in op.marea.MANADAS:
+				var q: Vector2 = op.marea.centro[g]
+				if op.marea.vivos[g] > 14 and q.y < 1205.0 * 25.6 and q.distance_to(op.tanque.position) > 420.0 and (not is_instance_valid(_bus) or q.distance_to(_bus.position) > 420.0) and q.distance_to(_obus.p) < 3400.0:
+					c = q
+			if c.is_finite():
+				var boca: Vector2 = _obus.p + Vector2(0, -150)
+				op.impactos.fogonazo(boca, NORTE, 60.0)
+				op.atmosfera.destello(boca, 900.0, Color(1.0, 0.88, 0.66, 0.7), 0.2, 0.9)
+				op.sonido("tiro_120", 0.0, 0.72)
+				op.sacudida = maxf(op.sacudida, 9.0)
+				_obuses.append({"p": c, "t": 1.1, "silba": false})
+		await espera(4.2)
+
+# --- 5. El museo ---
+
+# Lo que hay dentro de los muros esta noche.
+func _patio() -> void:
+	fuerte(false)
+	op.alturas.porton_acero(m(PORTON[0], PORTON[2]), m(PORTON[1], PORTON[2]), 150.0)
+	limpiar(2028, 1238, 2186, 1360, ["fi_josue", "fi_roca", "fi_cactus", "fi_pena", "fi_autobus", "fi_tanque_abierto"])
+	limpiar(1998, 1250, 2030, 1262, ["fi_tienda"])
+	_obus = op.mundo._poner("fi_obus", m(2026, 1257), NORTE)
+	op.mundo._archivar(_obus)
 
 func _gente_del_museo() -> void:
-	var artes := ["madre", "nino", "joven", "hombre", "anciano", "nino"]
-	for dato: Array in [[2070, 1287, 6], [2079, 1297, 7], [2084, 1286, 6], [2092, 1294, 5], [2099, 1286, 7], [2104, 1299, 6], [2110, 1290, 7], [2095, 1300, 4], [2068, 1298, 4]]:
+	var artes := ["madre", "nino", "joven", "hombre", "anciano", "nino", "abuela", "gorra"]
+	for dato: Array in [[2070, 1287, 6], [2084, 1286, 6], [2099, 1286, 7], [2110, 1290, 6]]:
 		var quienes := []
 		for i in int(dato[2]):
 			quienes.append(artes[(i + int(dato[0])) % artes.size()])
 		var u := aliado("gente", dato[0], dato[1], PI / 2.0, quienes)
 		u.intocable = true
 		u.oculta = true
+	for p: Array in [["policia", 2036, 1250, 0.4], ["joven", 2028, 1266, -1.4], ["soldado", 2058, 1250, 2.8]]:
+		persona(p[0], p[1], p[2], p[3])
 
-func _museo() -> void:
-	orden = "LLEGA A LA PUERTA DEL MUSEO"
-	destino = m(2090, 1332)
-	_gente_del_museo()
-	await hasta_cerca(destino, 170.0)
+func _el_museo() -> void:
 	orden = ""
-	op.escena = true
-	op.mandos.soltar()
-	op.manadas.sordas = true
-	_alejar()
-	op.sacudida = 8.0
+	destino = Vector2.ZERO
+	op.cine(true)
+	op.sonido("reja", 4.0, 0.85)
+	op.camara = m(2047.5, 1246)
+	op.acerca = 0.92
+	var va := 0.0
+	while va < 0.9:
+		va += await op.cuadro
+		op.alturas.acero.abre = clampf(1.0 - va / 0.9, 0.0, 1.0)
+	op.alturas.cerrar_porton()
+	op.sonido("golpe", 5.0, 0.4)
+	op.sacudida = 12.0
+	# Los que venían pegados se estrellan contra el acero.
+	for g in op.marea.MANADAS:
+		if op.marea.vivos[g] > 0 and op.marea.centro[g].y > 1236.0 * 25.6:
+			op.marea.olvidar(g)
+	soltar(m(2047, 1212), 70, op.marea.ATACA, 130.0)
+	soltar(m(2040, 1190), 90, op.marea.ATACA, 200.0)
+	for i in 3:
+		op.sonido("aplasta", 2.0, 0.6)
+		op.alturas.acero.golpe = 1.0
+		await espera(0.4)
+	_golpean = 1.0
+	op.tablero.anunciar("EL MUSEO · 18:15")
+	# El tanque llega al centro del patio y ahí se queda.
+	var fin := m(2084, 1337)
+	op.camara = m(2084, 1330)
+	op.acerca = 1.1
+	op.tanque.position = op.tanque.position.lerp(fin, 0.75)
+	var de: Vector2 = op.tanque.position
+	op.tanque.rumbo = (fin - de).angle()
+	op.tanque.torre = op.tanque.rumbo
+	va = 0.0
+	while va < 2.6:
+		va += await op.cuadro
+		op.tanque.position = de.lerp(fin, sin(minf(1.0, va / 2.6) * PI * 0.5))
+		if randf() < 0.5:
+			op.humo.soltar(op.tanque.position - op.tanque.position.direction_to(fin) * 80.0, Vector2(randf_range(-30, 60), -90), 36.0, 70.0, randf_range(2.0, 4.0), Color(0.08, 0.075, 0.07, 0.6))
 	op.apagar_motor(true)
-	for i in 14:
-		op.humo.soltar(op.tanque.position, Vector2(randf_range(-30, 60), -90), 36.0, 70.0, randf_range(2.0, 4.0), Color(0.08, 0.075, 0.07, 0.6))
-	await espera(1.2)
-	await habla("Ya no va a prender. Llegó hasta donde pudo.", "wilk")
-	await mirar(m(2090, 1291), Color(1.0, 0.82, 0.55, 0.42), 900.0, 1.35)
-	await habla("Pasen, pasen. El generador es viejo, pero es mío.", "nora")
-	await habla("Ya me sé los nombres. Los veintidós.", "marisol")
-	op.ilustrar("cine_5")
-	await espera(1.5)
-	await habla("No son los mejores. Son los que quedan.", "nora")
-	await habla("Señora, eso es más viejo que mi abuelo.", "acosta")
-	await habla("Y arranca. ¿Su abuelo arranca?", "nora")
+	op.sonido("apagado", 0.0, 0.8)
+	_humea(op.tanque.position, 30.0)
+	await habla("El motor murió, capitán. No lo puedo levantar.", "wilk")
+	# Los niños bajan en fila, agarrados de la cuerda.
+	op.camara = m(2098, 1314)
+	op.acerca = 1.5
+	var marisol := persona("marisol", 2097, 1312.5, -0.6)
+	for i in 3:
+		var fila := aliado("gente", 2106 + i * 3.0, 1315, PI, range(8 if i == 0 else 7).map(func(_k: int) -> String: return "nino"))
+		fila.intocable = true
+		fila.oculta = true
+		for k in fila.gente.size():
+			fila.gente[k].d = Vector2(-k * 27.0, 3.0 * sin(k * 2.0))
+			fila.gente[k].p = fila.position + Vector2(k * 14.0, 0)
+		fila.ir(camino([[2093, 1312.5], [2090, 1307], [2089.5, 1300], [2080 + i * 7, 1293]]), 0.95 - i * 0.16)
+	await espera(3.0)
+	marisol.pose = "senala"
+	await habla("Veintidós. Están los veintidós.", "marisol")
+	# La tripulación baja y Nora cruza el patio con las llaves.
+	var wilk := persona("wilk", 2081.5, 1332.8, -1.2)
+	var acosta := persona("acosta", 2084.5, 1331.6, -1.4)
+	var mori := persona("mori", 2087.3, 1332.4, -1.8)
+	var nora := persona("nora", 2091, 1308, PI / 2.0)
+	nora.ir(camino([[2090, 1313], [2085.5, 1328.2]]), 0.62)
+	op.camara = m(2085, 1328)
+	op.acerca = 1.75
+	await hasta(func() -> bool: return nora.llego(), 11.0)
+	nora.vigila = op.tanque.position
+	await espera(1.0)
+	nora.vigila = acosta.position
+	for u: Node2D in [wilk, acosta, mori]:
+		u.vigila = nora.position
+	await habla("Sargento primero Whitlock, retirada. Ese portón aguanta diez minutos. ¿Cuántos quedan de su compañía?", "nora")
+	await habla("Los que está viendo.", "acosta")
+	op.camara = m(2050, 1355)
+	op.acerca = 0.85
+	op.suave = 0.5
+	await habla("Entonces escuchen. Estos tanques los mantuve yo, treinta años, para que nadie olvidara a quienes murieron adentro. Nunca quise volver a ver uno en combate.", "nora")
+	op.suave = 1.0
+	op.camara = m(2085, 1328)
+	op.acerca = 1.75
+	nora.pose = "ofrece"
+	await habla("Tienen combustible y tienen munición. Escoja uno, capitán. Cuando ese portón caiga, lo quiero a usted del otro lado.", "nora")
+	op.tablero.salta_todo = false
+	op._salto.visible = false
 	var cual: String = await op.elegir_tanque()
 	var datos: Dictionary = op.principal.datos
 	if not Misiones.superada(datos, "prologo"):
-		# La primera vez es tuyo. Si repites el prólogo, solo te lo prestan.
+		# La primera vez es suyo. Si repite el prólogo, solo se lo prestan.
 		datos.garaje.clear()
 		Guardado.agregar(datos, cual)
 		datos.vehiculo = cual
-	op.guardar_punto({"etapa": 4, "tanque": cual})
-	op.mundo.caer("fi_tanque", op.tanque.position, 230.0, op.tanque.rumbo)
+	_guardar(4, {"tanque": cual})
+	for u: Node2D in [wilk, acosta, mori, nora, marisol]:
+		op.unidades.quitar(u)
+	_casco_muerto()
 	_sacar(cual)
-	op.quitar_ilustracion()
 
-func _alejar() -> void:
-	for g in op.marea.MANADAS:
-		if op.marea.vivos[g] > 0:
-			op.marea.olvidar(g)
+func _casco_muerto() -> void:
+	var o: Dictionary = op.mundo._poner("fi_tanque", m(2084, 1337), 0.25)
+	op.mundo._archivar(o)
+	_humea(o.p, 60.0)
+
+func _humea(p: Vector2, dura: float) -> void:
+	while dura > 0.0 and not op.terminado:
+		dura -= await op.cuadro
+		if randf() < 0.25:
+			op.humo.soltar(p + Vector2(randf_range(-40, 40), randf_range(-20, 20)), Vector2(randf_range(10, 40), -70), 26.0, 60.0, randf_range(1.6, 3.2), Color(0.09, 0.085, 0.08, 0.5))
 
 func _sacar(cual: String) -> void:
-	op.relevar(cual, m(2106, 1334), PI)
+	op.relevar(cual, m(2118, 1341), 0.0)
 	op.ojo = op.tanque.position
 	op.camara = Vector2.INF
 	op.alumbrado = {}
 	op.apagar_motor(false)
 
-# --- 9. La puerta ---
-
-func _puerta(retoma: bool) -> void:
+func _la_entrada(retoma: bool) -> void:
 	if retoma:
+		_hora(1.0)
 		_gente_del_museo()
-		_bus = aliado("autobus", 2042, 1312, PI / 2.0)
+		_bus = aliado("autobus", 2104, 1319, 0.0)
+		_bus.intocable = true
+		_bus.oculta = true
+		_casco_muerto()
+		_golpean = 1.0
+		_muro_tira = true
+		_obus_del_muro()
 		_sacar(str(guardado("tanque", op.principal.datos.vehiculo)))
-	_bus.intocable = true
-	_bus.oculta = true
-	op.escena = false
-	op.permite.canon = true
-	op.permite.motor = true
-	op.tablero.marcados = true
-	piso = 0.15
-	dureza = 0.55
-	for dato: Array in [[1976, 1314], [1973, 1325], [1976, 1336]]:
-		var u := aliado("peloton", dato[0], dato[1], PI, [], 3)
-		u.vigila = m(1900, dato[1])
-		_soldados.append(u)
-	op.sonido("arranque", 0.0, 0.8)
-	await habla("¡Arrancó! No me lo creo.", "wilk")
-	dice("Yo sí. Llevo veinte años diciéndolo.", "nora")
-	await espera(2.0)
-	op.manadas.sordas = false
-	orden = "DEFIENDE LA BRECHA DEL MURO"
-	destino = m(1992, 1326)
-	dice("Es una sola lámpara. Primero la rodean. Cuando sean cientos, la van a cruzar.", "mori")
-	soltar(m(1904, 1326), 60, op.marea.ATACA, 170.0)
-	await espera(7.0)
-	soltar(m(1900, 1345), 80, op.marea.ATACA, 190.0)
-	await espera(10.0)
-	soltar(m(1902, 1300), 90, op.marea.RODEA, 190.0)
-	soltar(m(1896, 1326), 70, op.marea.ATACA, 190.0)
-	await hasta(func() -> bool: return op.marea.cantidad < 45, 40.0)
-
-	# El taller de Nora.
-	op.tanque.integridad = minf(op.tanque.integridad, op.tanque.maxima * 0.62)
-	var taller: Dictionary = op.especiales.filter(func(o: Dictionary) -> bool: return o.tipo == "estacion")[0]
-	orden = "REPARA EN EL TALLER DE NORA"
-	destino = taller.p
-	dice("Tráigalo a mi taller, al lado del museo. Entre con todo y tanque.", "nora")
-	await leccion("vida", "ESTE ES TU TANQUE\nAquí ves cuánto le queda. El costado rojo es por donde te golpean.\nDentro de un taller se repara solo.")
-	await hasta(func() -> bool: return op.tanque.position.distance_to(taller.p) < 210.0)
-	await hasta(func() -> bool: return op.tanque.integridad > op.tanque.maxima * 0.93 or taller.reserva <= 0.0, 16.0)
-
-	# La primera grieta.
-	op.sacudida = 7.0
-	op.sonido("desgarro", 0.0, 0.7)
-	await mirar(_grieta.p, Color(0.55, 0.60, 0.50, 0.30), 640.0, 1.0)
-	dice("El suelo está latiendo.", "acosta")
-	await op.abrir_grieta(_grieta, 3.4)
-	await habla("Tengo los obuses de las ceremonias. Dígame dónde.", "nora")
 	await volver()
-	op.permite.artilleria = true
-	op.artilleria = op.RECARGA_ARTILLERIA
-	orden = "CIERRA LA GRIETA"
-	destino = _grieta.p
-	await hasta(func() -> bool: return op.tanque.position.distance_to(_grieta.p) < 1150.0 or not _grieta.vivo)
-	if _grieta.vivo:
-		await leccion("artilleria", "MANTÉN SALVA Y ARRASTRA\nSuelta cuando el círculo esté encima de la grieta", func() -> Vector2: return _grieta.p if _grieta.vivo else Vector2.INF)
-	_grieta.erase("guardia")
-	await hasta(sellada(1))
+	op.permite.canon = true
+	piso = 0.15
+	dureza = 0.5
+	op.sonido("arranque", 0.0, 0.8)
+	# El taller, con la chatarra que trae.
+	op.tanque.integridad = minf(op.tanque.integridad, op.tanque.maxima * 0.55)
+	var taller: Dictionary = op.especiales.filter(func(o: Dictionary) -> bool: return o.tipo == "estacion")[0]
+	for o: Dictionary in op.mundo.cercanos(m(2160, 1299), 200.0):
+		if o.tipo == "fi_porton_cerrado" and o.vivo:
+			op.alturas.quitar(o)
+	orden = "ENTRE AL TALLER"
+	destino = taller.p
+	dice("Lleva años parado. Éntrelo a la fosa y lo dejo listo antes de que caiga ese portón.", "nora")
+	await leccion("vida", "SU TANQUE\nAquí ve cuánto le queda. El costado rojo es por donde lo golpean.\nDentro de un taller se repara con chatarra.")
+	await hasta(func() -> bool: return op.tanque.position.distance_to(taller.p) < 190.0)
+	await hasta(func() -> bool: return op.tanque.integridad > op.tanque.maxima * 0.95 or taller.reserva <= 0.0, 16.0)
+	taller.reserva = maxf(taller.reserva, 0.5)
+	orden = "DEFIENDA LA ENTRADA"
+	destino = m(2049, 1270)
+	for y: Array in [[2036, 1262], [2060, 1262]]:
+		var u := aliado("peloton", y[0], y[1], NORTE, [], 5)
+		u.vigila = m(2047, 1200)
+		u.vida *= 2.0
+		u.maxima = u.vida
+	await hasta(func() -> bool: return op.tanque.position.distance_to(destino) < 620.0, 40.0)
+	await _cae_el_porton()
+	for tanda: Array in [[90, 1186, 1.2, 9.0], [120, 1180, 1.25, 11.0], [150, 1178, 1.35, 9.0], [150, 1172, 1.4, 14.0]]:
+		for i in 2:
+			var g := soltar(m(2047 + randf_range(-9, 9), tanda[1] - i * 14), int(tanda[0] * (0.55 if Calidad.nivel > 0 else 0.4)), op.marea.ATACA, 210.0)
+			if g >= 0:
+				op.marea.brio[g] = tanda[2]
+		await espera(tanda[3])
+	await hasta(func() -> bool: return op.marea.cantidad < 90, 26.0)
+	# De pronto se van, todos a la vez.
 	orden = ""
-	op.tablero.cambiar_tema()
-	await espera(3.4)
-	await habla("Cayeron todos. Cerró eso y cayeron todos.", "acosta")
+	destino = Vector2.ZERO
+	op.sonido("aullido", 4.0, 0.55)
+	marchar(m(2059, 1080), 2.0)
 	op.escena = true
 	op.mandos.soltar()
-	op.camara = m(2045, 1150)
-	op.acerca = 0.5
-	op.alumbrado = {"p": m(2045, 1150), "c": Color(1.0, 0.62, 0.34, 0.5), "r": 2600.0}
-	op.atmosfera.despejar(m(2045, 1150), 2600.0)
-	await habla("Se aclaró. Capitán, mire la base.", "mori")
-	dice("…hay alguien en el hospital… por favor, si alguien oye… somos seis… somos diecinueve…", "radio")
-	await espera(6.5)
+	op.camara = m(2050, 1222)
+	op.acerca = 0.72
+	await habla("¿Se van?", "acosta")
+	await habla("No. Están esperando algo.", "wilk")
+	_muro_tira = false
+	vaciar()
+	op.camara = _boca.p
+	op.acerca = 0.9
+	op.sacudida = 8.0
+	op.sonido("desgarro", 4.0, 0.7)
+	await op.abrir_grieta(_boca, 2.8)
+	op.sonido("multitud", 2.0)
+	await habla("¡No pudieron pasar por la entrada, así que abrieron otra adentro!", "mori")
+	_intacta = float(_boca.vida)
+	_ciclo = 0.0
+	op.camara = Vector2.INF
+	op.escena = false
+	orden = "CIERRE LA GRIETA"
+	destino = _boca.p
+	dice("¡Capitán, la grieta se abre del todo cada vez que sale uno! ¡Ese es el momento! ¡Dispárele al centro!", "mori")
+	await hasta(sellada(1))
+	_ciclo = -1.0
+	orden = ""
+	destino = Vector2.ZERO
+	op.tablero.cambiar_tema()
+	await espera(0.9)
+	op.marea.golpear(_boca.p, _boca.p, 9000.0, 99999.0, 5000)
+	await espera(2.4)
+	await habla("Grieta cerrada. Capitán... cayeron todos. Todos a la vez.", "acosta")
+	await habla("Control, Blindado Uno. Se pueden cerrar. Repito: se pueden cerrar. Tengo la grabación.", "mori")
+	await habla("Envíela por todos los canales, Blindado Uno. El mundo entero necesita verla.", "control")
+	op.hallazgos.poner("aleacion", _boca.p + Vector2(0, 210), 3)
+	orden = "RECOJA LA ALEACIÓN"
+	destino = _boca.p + Vector2(0, 210)
+	var antes: int = int(op.botin.aleacion) + op.asegurado.aleacion
+	await hasta(func() -> bool: return int(op.botin.aleacion) + op.asegurado.aleacion > antes, 60.0)
+	orden = ""
+	destino = Vector2.ZERO
+	await leccion("botin", "ALEACIÓN\nQueda donde se cierra una grieta.\nEs lo que piden las mejores piezas.")
+	await habla("Cuarenta años entre blindados y nunca toqué un metal así. Está tibio.", "nora")
+	await _dos_mejoras()
+	await _alba_del_museo()
 	op.ganar()
+
+func _cae_el_porton() -> void:
+	op.cine(true)
+	op._salto.visible = false
+	op.camara = m(2047.5, 1240)
+	op.acerca = 1.0
+	_golpean = 0.0
+	await espera(0.8)
+	for i in 4:
+		op.alturas.acero.golpe = 1.4
+		op.sonido("golpe", 5.0, 0.4)
+		op.sonido("reja", -2.0, 0.7)
+		op.sacudida = 14.0 + i * 5.0
+		Input.vibrate_handheld(200)
+		await espera(0.62 - i * 0.08)
+	op.alturas.abrir_porton()
+	var a: Dictionary = op.alturas.acero
+	op.sonido("topetazo", 4.0, 0.5)
+	while a.cae < 1.0:
+		a.cae = minf(1.0, a.cae + (await op.cuadro) * (0.8 + a.cae * 3.4))
+	op.sonido("explosion", 2.0, 0.5)
+	op.sacudida = 40.0
+	Input.vibrate_handheld(500)
+	op.mundo.marcar("fi_porton_roto", m(2047.5, 1239.4), 236.0, true, 0.0, Rect2(), Color(0.72, 0.72, 0.72))
+	op.mundo._zona_adornos = Rect2()
+	for i in op.tantas(46):
+		op.humo.soltar(m(2047.5 + randf_range(-6, 6), 1240), Vector2(randf_range(-160, 160), randf_range(-60, 190)), 40.0, 90.0, randf_range(1.4, 3.0), Color(0.42, 0.37, 0.30, 0.45))
+	await espera(0.7)
+	await volver()
+
+func _dos_mejoras() -> void:
+	var datos: Dictionary = op.principal.datos
+	var id: String = op.tanque.v.id if op.tanque.v.has("id") else datos.vehiculo
+	if Misiones.superada(datos, "prologo") or not Guardado.tiene(datos, id):
+		return
+	var cual: int = await op.preguntar("EL TALLER DE NORA", "«Con esto le hago una mejora, no dos. Escoja usted, capitán.»\n\nCada tanque tiene su árbol: arma, motor, blindaje y mira. Las demás las consigue después, en el taller.",
+		["Arma reforzada · " + Piezas.efecto(0, 1), "Placas soldadas · " + Piezas.efecto(2, 1)])
+	Guardado.poner_pieza(datos, id, [0, 2][cual], 1)
+	Guardado.guardar(datos)
+	op.sonido("taller", 0.0)
+	op.tablero.anunciar("MEJORA INSTALADA")
+	await espera(2.0)
+
+# La cámara sube despacio: el patio, los muros, la avenida ardiendo y el museo en pie.
+func _alba_del_museo() -> void:
+	op.cine(true)
+	await viaje(op.ojo, op.zoom, m(2075, 1262), 0.17, 6.0)
+	op.pantalla.fundir(true, 1.4)
+	await espera(1.7)
+
+# --- Cada cuadro ---
+
+func avanzar(delta: float) -> void:
+	op.alturas.avanzar(delta)
+	_verter(delta)
+	_caen_obuses(delta)
+	if _muro_tira:
+		tirar_del_muro(delta)
+	if _musica_radio > 0.0:
+		_musica_radio -= delta
+		if _musica_radio <= 0.0:
+			_musica_radio = 0.42
+			op.sonido("desgarro", 1.0, 0.32)
+			op.sonido("rugido", -2.0, 0.24)
+			op.sonido("radio", 2.0, 0.4)
+			op.sacudida = maxf(op.sacudida, 5.0)
+			Input.vibrate_handheld(300)
+	if _golpean > 0.0:
+		_golpe_en -= delta
+		if _golpe_en <= 0.0:
+			_golpe_en = randf_range(0.7, 1.7)
+			op.alturas.acero.golpe = randf_range(0.5, 1.0)
+			var lejos: float = op.distancia(m(2047.5, 1236))
+			op.sonido("golpe", 1.0 - lejos / 260.0, randf_range(0.42, 0.55))
+			op.sacudida = maxf(op.sacudida, 3.0)
+			if op.marea.cantidad < 120:
+				soltar(m(2047 + randf_range(-10, 10), 1196), 14, op.marea.ATACA, 90.0)
+			for i in 3:
+				op.humo.soltar(m(2047.5 + randf_range(-9, 9), 1239), Vector2(randf_range(-20, 20), 40), 14.0, 40.0, 1.4, Color(0.46, 0.41, 0.33, 0.35))
+	if _ciclo >= 0.0 and _boca.vivo:
+		_latir(delta)
+
+# La horda de la línea nace en el horizonte y en la grieta.
+func _verter(delta: float) -> void:
+	_vierte -= delta
+	if _tope <= 0 or _vierte > 0.0 or op.marea.cantidad >= mini(_tope, op.marea.MAXIMO - 130):
+		return
+	_vierte = 0.16 if _tope >= 900 else 0.40
+	var eje := clampf(op.tanque.position.x / 25.6, 1960.0, 2170.0)
+	var x := clampf(eje + randfn(0.0, 24.0), 1868.0, 2232.0) if randf() < 0.7 else randf_range(1868.0, 2232.0)
+	var g := soltar(m(x, randf_range(334.0, 344.0)), 104 if _tope >= 900 else 58, op.marea.ATACA, 230.0)
+	if g >= 0:
+		op.marea.brio[g] = randf_range(1.15, 1.5)
+
+func _caen_obuses(delta: float) -> void:
+	for i in range(_obuses.size() - 1, -1, -1):
+		var o := _obuses[i]
+		o.t -= delta
+		if o.t < 1.15 and not o.silba:
+			o.silba = true
+			op.sonido("silbido", -7.0 - clampf(op.distancia(o.p) / 300.0, 0.0, 10.0), randf_range(0.88, 1.15))
+		if o.t <= 0.0:
+			_obuses.remove_at(i)
+			op.explotar(o.p, 180.0, 280.0, true, {}, Vector2.INF, 3, false, 215.0)
+	if op.atmosfera.noche > 0.4 and _tope > 0:
+		_luz -= delta
+		if _luz <= 0.0:
+			_luz = 7.5
+			op.bengala(m(clampf(op.tanque.position.x / 25.6 + randf_range(-34, 34), 1880, 2220), randf_range(362, 378)), 16.0, 1350.0)
+
+# Casi cerrada aguanta todo; al abrirse para soltar uno, enseña el centro y ahí se le hace daño.
+func _latir(delta: float) -> void:
+	_ciclo += delta
+	var k := fposmod(_ciclo, 4.2)
+	var abre := 0.52
+	if k < 0.5:
+		abre = lerpf(0.52, 1.0, ease(k / 0.5, 0.4))
+	elif k < 2.3:
+		abre = 1.0 + 0.03 * sin(_ciclo * 30.0)
+	elif k < 2.8:
+		abre = lerpf(1.0, 0.52, (k - 2.3) / 0.5)
+	_boca.abre = abre
+	if abre < 0.9:
+		_boca.vida = maxf(_boca.vida, _intacta)
+	else:
+		_intacta = _boca.vida
+	if k < delta and op.marea.cantidad < 260:
+		op.sonido("aullido", 0.0, 0.7)
+		op.sacudida = maxf(op.sacudida, 7.0)
+	if k > 0.5 and k < 2.3 and op.marea.cantidad < 260 and randf() < delta * 9.0:
+		var g := soltar(_boca.p, 2, op.marea.ATACA, 30.0)
+		if g >= 0:
+			op.marea.brio[g] = 1.3

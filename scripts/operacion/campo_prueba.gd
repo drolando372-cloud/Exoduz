@@ -16,7 +16,6 @@ const COPAS := {"fi_josue_alto": "alto_copa_mezquite", "fi_josue_joven": "alto_c
 const CARRILES := [1935, 1968, 2016, 2069, 2100, 2147, 2190]
 
 var hora := 0.0
-var _suelta := -1
 var _tanques: Array = []
 var _blindados: Array = []
 var _pelotones: Array = []
@@ -108,12 +107,6 @@ func _en_linea(tipo: String, x: float, y: float, cuantos: int = 0) -> Node2D:
 	u.vida *= 2.2 if cuantos > 0 else 1.6
 	u.maxima = u.vida
 	return u
-
-# La manada de los que caen vivos de un casco: siempre hay una.
-func manada_suelta() -> int:
-	if _suelta < 0 or op.marea.vivos[_suelta] <= 0:
-		_suelta = op.marea.nueva_manada(op.marea.ATACA, op.tanque.position, 1.2)
-	return maxi(0, _suelta)
 
 func _guion() -> void:
 	op.tablero.anunciar("FORT IRWIN, CAMPO DE TIRO")

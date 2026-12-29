@@ -28,6 +28,7 @@ const Hogueras := preload("res://scripts/operacion/hogueras.gd")
 const Trepadores := preload("res://scripts/operacion/trepadores.gd")
 const Aviacion := preload("res://scripts/operacion/aviacion.gd")
 const Choques := preload("res://scripts/operacion/choques.gd")
+const Pantalla := preload("res://scripts/operacion/pantalla.gd")
 # Cámara alta: caben tres vehículos y los edificios enteros. Se aleja más con la horda.
 const ZOOM_CERCA := 0.50
 const ZOOM_LEJOS := 0.42
@@ -161,6 +162,10 @@ var bengalas: Array[Dictionary] = []
 var ventanas: Array[Dictionary] = []
 # Cuánto se acerca la cámara en una escena.
 var acerca := 1.08
+# Cuánto se apura la cámara al ir de un sitio a otro.
+var suave := 1.0
+var pantalla: Control
+var _salto: Button
 var _alumbra := 0.0
 # Lo que ya aprendiste a usar.
 var permite := {"canon": true, "artilleria": true, "motor": true}
@@ -542,6 +547,12 @@ func _capas() -> void:
 	herida.material = borde
 	capa.add_child(herida)
 	herida.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pantalla = Pantalla.new()
+	pantalla.op = self
+	capa.add_child(pantalla)
+	var tapa: Control = pantalla.tapa()
+	capa.add_child(tapa)
+	tapa.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	tablero = Tablero.new()
 	tablero.op = self
 	capa.add_child(tablero)
@@ -560,6 +571,16 @@ func _capas() -> void:
 	mandos.motor.connect(_llave)
 	mandos.cambiar.connect(cambiar)
 	mandos.mandar.connect(mandar)
+	_salto = Estilo.boton("SALTAR", func() -> void:
+		tablero.salta_todo = true
+		_salto.visible = false, false)
+	_salto.visible = false
+	capa.add_child(_salto)
+	_salto.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_salto.offset_left = -190.0
+	_salto.offset_right = -36.0
+	_salto.offset_top = 18.0
+	_salto.offset_bottom = 66.0
 	panel = PanelContainer.new()
 	panel.visible = false
 	panel.add_theme_stylebox_override("panel", Estilo.caja(Color(0.04, 0.05, 0.05, 0.94), Color(Estilo.GRIS, 0.5)))
@@ -670,6 +691,29 @@ func elegir_tanque() -> String:
 	eleccion.queue_free()
 	eleccion = null
 	return cual
+
+# Escena contada con la cámara: fuera mandos y mapa, quedan la voz y el botón de saltar.
+func cine(si: bool) -> void:
+	escena = si
+	mandos.visible = not si
+	mapa.visible = not si
+	tablero.solo_voz = si
+	tablero.salta_todo = false
+	mandos.soltar()
+	_salto.visible = si
+
+# Una pregunta corta: el juego espera la respuesta. Cada opción es [rótulo, lo que devuelve].
+func preguntar(titulo: String, texto: String, opciones: Array) -> int:
+	var dio := [-1]
+	var botones := []
+	for i in opciones.size():
+		botones.append([opciones[i], func() -> void: dio[0] = i, i == 0])
+	principal.sonido.motor(-1.0)
+	_mostrar(titulo, texto, botones)
+	while dio[0] < 0:
+		await get_tree().process_frame
+	_cerrar_panel()
+	return dio[0]
 
 # Una ilustración a pantalla completa: solo queda quien habla.
 func ilustrar(cual: String) -> void:
@@ -933,7 +977,7 @@ func _ahuyentar(delta: float) -> void:
 # --- Escuadra ---
 
 func _caer(t: Node2D) -> void:
-	if abierto:
+	if abierto and not escuadra.any(func(otro: Node2D) -> bool: return otro != t and not otro.caido):
 		_morir(t)
 		return
 	t.caido = true
@@ -1011,7 +1055,7 @@ func _morir(t: Node2D) -> void:
 # Al lado de un compañero caído, su tripulación lo arregla mientras tú la cubres.
 func _auxiliar(delta: float) -> void:
 	for t in escuadra:
-		if not t.caido or abierto:
+		if not t.caido or t.deshecho:
 			continue
 		if randf() < delta * 9.0:
 			humo.soltar(t.position + Vector2(randf_range(-30, 30), randf_range(-20, 20)), Vector2(randf_range(10, 50), -80), 26.0, 44.0, randf_range(1.4, 2.6), Color(0.09, 0.085, 0.08, 0.5))
@@ -1942,11 +1986,11 @@ func _encuadrar(delta: float) -> void:
 	var deseado: float = lerpf(ZOOM_CERCA, ZOOM_LEJOS, amenaza) if camara == Vector2.INF else ZOOM_ESCENA * acerca
 	if camara == Vector2.INF:
 		deseado *= amplia
-	zoom = lerpf(zoom, deseado, 1.0 - exp((-0.9 if camara == Vector2.INF and not escena else -2.4) * delta))
+	zoom = lerpf(zoom, deseado, 1.0 - exp((-0.9 if camara == Vector2.INF and not escena else -2.4) * suave * delta))
 	# Mira hacia donde apuntas para que siempre se vea el impacto.
 	var delante: Vector2 = punteria * (0.36 if sin_apuntar < 2.5 else 0.24)
 	if camara != Vector2.INF:
-		ojo = ojo.lerp(camara, 1.0 - exp(-2.6 * delta))
+		ojo = ojo.lerp(camara, 1.0 - exp(-2.6 * suave * delta))
 	else:
 		ojo = ojo.lerp(_encajar(tanque.position + delante), 1.0 - exp(-3.2 * delta))
 	trazo = maxf(1.0, 0.70 / zoom)

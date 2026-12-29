@@ -23,7 +23,7 @@ func _ready() -> void:
 	columna.offset_right = -80.0
 	columna.offset_top = 18.0
 	columna.offset_bottom = -18.0
-	columna.add_child(Estilo.texto("«No son los mejores. Son los que quedan.»", 30))
+	columna.add_child(Estilo.texto("ELIJA SU TANQUE", 30))
 	for rama: Array in RAMAS:
 		var fila := HBoxContainer.new()
 		fila.add_theme_constant_override("separation", 14)
@@ -44,7 +44,7 @@ func _ready() -> void:
 	_dato.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_dato.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pie.add_child(_dato)
-	var boton := Estilo.boton("QUITARLE LA LONA", confirmar, true)
+	var boton := Estilo.boton("ESTE", confirmar, true)
 	boton.custom_minimum_size = Vector2(380, 76)
 	pie.add_child(boton)
 	_marcar(cual)

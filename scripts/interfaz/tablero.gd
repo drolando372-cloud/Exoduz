@@ -63,9 +63,9 @@ func _ready() -> void:
 # Quién habla. Los que llegan por radio se ven más grandes: son una cara al otro lado de la niebla.
 const VOCES := {
 	"wilk": "WILK · CONDUCTOR", "acosta": "ACOSTA · ARTILLERO", "mori": "MORI · RADIO", "comandante": "COMANDANTE", "nora": "NORA", "kern": "DOCTORA KERN · GOLDSTONE",
-	"control": "CORONEL VOSS · CONTROL", "tina": "TINA, 9 AÑOS", "tina_puerta": "TINA, 9 AÑOS", "andres": "ANDRÉS", "marisol": "MARISOL · AUTOBÚS", "ruiz": "SARGENTO RUIZ",
+	"control": "CORONEL VOSS · CONTROL", "operador": "OPERADOR", "operadora": "OPERADORA", "conductor": "CONDUCTOR", "piloto": "PILOTO · HALCÓN UNO", "halcon": "HALCÓN UNO", "tina": "TINA, 9 AÑOS", "tina_puerta": "TINA, 9 AÑOS", "andres": "ANDRÉS", "marisol": "MARISOL · AUTOBÚS", "ruiz": "SARGENTO RUIZ",
 	"ibarra": "DOCTOR IBARRA", "vega": "SARGENTO VEGA", "radio": "RADIO", "sargento": "SARGENTO DEL CAMPO", "blindado": "BLINDADO DOS", "soldado": "SOLDADO", "pena": "SOLDADO PEÑA", "chofer": "CHOFER", "hombre": "UN HOMBRE"}
-const LEJOS := ["kern", "control", "tina", "tina_puerta", "marisol", "ruiz", "ibarra", "andres"]
+const LEJOS := ["pena", "conductor", "piloto", "kern", "control", "tina", "tina_puerta", "marisol", "ruiz", "ibarra", "andres"]
 # Desde la primera batalla la tripulación ya no tiene la misma cara.
 const MARCADOS := ["wilk", "acosta", "mori"]
 var marcados := false
@@ -128,6 +128,8 @@ func hablando() -> bool:
 # que quede de ella, hasta la primera frase nueva.
 const DOBLE := 0.45
 var saltando := false
+# Se pidió saltar la escena entera: nadie habla ni espera hasta que termine.
+var salta_todo := false
 var _actual := ""
 var _del_guion := false
 var _oido := false
@@ -169,6 +171,11 @@ func _anotar() -> void:
 		_actual = ""
 
 func _atender() -> void:
+	if salta_todo:
+		_cola.clear()
+		_resto = 0.0
+		_actual = ""
+		return
 	_anotar()
 	if not op.escena:
 		saltando = false
@@ -372,6 +379,7 @@ var solo_voz := false
 func _draw() -> void:
 	_objetivo.visible = not solo_voz
 	if solo_voz:
+		_dibujar_rotulo(ThemeDB.fallback_font)
 		return
 	var t: Node2D = op.tanque
 	var fuente := ThemeDB.fallback_font
