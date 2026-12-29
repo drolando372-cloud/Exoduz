@@ -18,6 +18,8 @@ uniform vec4 pulsos[4];
 uniform vec4 tragos[2];
 // Un instante en blanco: algo enorme estalló encima.
 uniform float ciega = 0.0;
+// Cuánto polvo hay en el aire; 0 no lo calcula.
+uniform float aire = 0.0;
 
 void fragment() {
 	vec2 mundo = camara + (UV - 0.5) * pantalla / zoom;
@@ -86,6 +88,13 @@ void fragment() {
 	color = mix(color, base * vec3(1.18, 1.0, 0.86), arde * noche * 0.92);
 	// El resplandor de lo que arde se queda en el polvo.
 	color += l * l * mix(0.010, 0.045, noche);
+	if (aire > 0.0) {
+		// Polvo que cruza por encima del suelo: vela lo de abajo y se enciende donde hay luz.
+		vec2 va = (camara + (UV - 0.5) * pantalla / (zoom * 0.86)) * vec2(0.00042, 0.00078) + vec2(-tiempo * 0.021, tiempo * 0.006);
+		float velo = smoothstep(0.42, 0.86, texture(ruido, va).r) * aire;
+		color = mix(color, cielo * vec3(0.60, 0.53, 0.43), velo * mix(0.26, 0.20, noche));
+		color += l * velo * 0.075 * noche;
+	}
 	color += vec3(0.10, 0.11, 0.115) * filo;
 	float luma = dot(color, vec3(0.3, 0.59, 0.11));
 	color = mix(vec3(luma), color, 0.86) * brillo;

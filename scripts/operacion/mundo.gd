@@ -1340,6 +1340,12 @@ func _desde(fila: PackedVector3Array, x: float) -> int:
 			b = medio
 	return a
 
+# Pinta la cruz del taller en el techo que hay sobre ese punto.
+func cruz(p: Vector2) -> void:
+	for m in _techos:
+		if absf(m.p.x - p.x) < m.t.x * 0.5 and absf(m.p.y - p.y) < m.t.y * 0.5:
+			m["cruz"] = true
+
 # Capa alta: copas de árboles y techos que enseñan su esqueleto cuando pasas por debajo.
 func dibujar_techos() -> void:
 	var r := vista.grow(320.0)
@@ -1358,6 +1364,8 @@ func dibujar_techos() -> void:
 		var dibujo := Datos.arte(m.arte)
 		var tinte := Color(1, 1, 1, m.alfa) if cercha or casa else Color(0.72, 0.72, 0.72, m.alfa)
 		techos.draw_texture_rect_region(dibujo, Rect2(-m.t * 0.5, m.t), Rect2(Vector2.ZERO, dibujo.get_size() * Vector2(1.0, float(m.get("parte", 1.0)))), tinte)
+		if m.has("cruz"):
+			techos.draw_texture_rect(Datos.arte("marca_taller"), Rect2(-75.0, -75.0, 150.0, 150.0), false, Color(1, 1, 1, m.alfa))
 		if cercha and m.alfa < 0.98:
 			techos.draw_texture_rect(Datos.arte(m.cercha), Rect2(-m.t * 0.5, m.t), false, Color(1, 1, 1, 0.8 * (1.0 - m.alfa)))
 	for o: Dictionary in cercanos(r.get_center(), r.size.length() * 0.5):

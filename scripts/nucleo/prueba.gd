@@ -559,6 +559,12 @@ func _interfaz() -> void:
 		await _espera(0.4)
 		await _capturar("taller_ajeno_" + id)
 	principal.actual._levantar("m26")
+	for id: String in ["m8", "m18", "kv2", "isu122s", "gongchen", "is2", "su100", "cascavel"]:
+		Guardado.agregar(datos, id)
+		datos.garaje[id] = [2, 2, 2, 2]
+		principal.actual._abrir(id)
+		await _espera(0.2)
+		await _capturar("lleno_" + id)
 	await _espera(0.5)
 	await _capturar("taller_m26")
 	principal.actual._ir("misiones")

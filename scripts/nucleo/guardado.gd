@@ -15,12 +15,13 @@ const OPCIONES := {"vol_general": 100, "vol_armas": 75, "vol_motores": 75, "vol_
 # puestos: misiones que se retoman desde su puesto de control.
 # ordenes: ya te enseñaron a cambiar de vehículo.
 # botones: dónde y cómo puso el jugador cada botón: [x, y] en partes de pantalla, tamaño y opacidad.
+# pintas: el camuflaje y los seis accesorios de cada vehículo (tres del casco, tres de la torreta).
 # oidos: frases de radio ya escuchadas; esas se pueden saltar.
 # paginas: las que ya están en la libreta de Mori.
 # estrena: vehículo recién recibido que el taller todavía no te presentó.
 static func nuevo() -> Dictionary:
 	var datos := {"version": VERSION, "chatarra": 0, "aleacion": 0, "xp": 0, "vehiculo": "t34_85m", "medida": -1, "operaciones": 0, "completadas": 0, "bajas": 0,
-		"empezada": 0, "ordenes": 0, "avance": 0, "estrena": "", "garaje": {}, "puestos": {}, "oidos": {}, "paginas": {}, "botones": {}}
+		"empezada": 0, "ordenes": 0, "avance": 0, "estrena": "", "garaje": {}, "puestos": {}, "oidos": {}, "paginas": {}, "botones": {}, "pintas": {}}
 	datos.merge(OPCIONES)
 	return datos
 
@@ -73,6 +74,7 @@ static func convertir(leido: Dictionary) -> Dictionary:
 		datos.oidos = leido.get("oidos", {})
 		datos.paginas = leido.get("paginas", {})
 		datos.botones = leido.get("botones", {})
+		datos.pintas = leido.get("pintas", {})
 	return datos
 
 static func _de_numeros(datos: Dictionary, leido: Dictionary) -> void:

@@ -8,7 +8,7 @@ static func leer(ruta: String) -> Dictionary:
 	return {}
 
 # El orden en que se muestran. Las partidas guardan el nombre, no el lugar en la lista.
-const VEHICULOS := ["t34_85m", "m4a3e8", "brdm1", "m26", "m7", "m8", "tipo58"]
+const VEHICULOS := ["t34_85m", "m4a3e8", "brdm1", "m26", "m7", "m8", "tipo58", "m18", "kv2", "isu122s", "gongchen", "is2", "su100", "cascavel"]
 
 static func vehiculo(id: String) -> Dictionary:
 	return leer("res://data/vehiculos/%s.json" % id)

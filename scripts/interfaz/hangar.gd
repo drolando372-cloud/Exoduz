@@ -5,8 +5,7 @@ extends Papel
 const Cuaderno := preload("res://scripts/interfaz/cuaderno.gd")
 const CLASES := [["Ligero", "c_ligero"], ["Medio", "c_medio"], ["Pesado", "c_pesado"], ["Cazacarros", "c_cazacarros"], ["Artillería", "c_artilleria"]]
 const PAISES := [["Estados Unidos", "EE. UU.", "b_eeuu"], ["Rusia", "Rusia", "b_rusia"], ["China", "China", "b_china"], ["Latinoamérica", "LATAM", "b_latam"]]
-# Los del taller 1 que todavía no tienen dibujo, y los del taller 2 ya elegidos.
-const FALTAN := {"Estados Unidos": {"Cazacarros": "M18 Hellcat"}, "Rusia": {"Pesado": "KV-2", "Cazacarros": "ISU-122S"}, "China": {"Ligero": "Gongchen", "Pesado": "IS-2", "Cazacarros": "SU-100"}}
+# Los del taller 2 ya elegidos.
 const DESPUES := {"Rusia": {"Ligero": "PT-76", "Medio": "T-54", "Pesado": "IS-3", "Artillería": "ISU-152"},
 	"Estados Unidos": {"Ligero": "M41 Walker Bulldog", "Medio": "M48 Patton", "Pesado": "M103", "Artillería": "M44"}}
 # Latinoamérica es un solo camino: un vehículo por taller, del 1 al 10.
@@ -269,13 +268,13 @@ func _montar_foto() -> void:
 	var sitios := [
 		[c + Vector2(float(v.anillo[0]) + float(v.boca) * 0.72, 0) * AUMENTO, Vector2(506, 14), true],
 		[c + Vector2(float(v.get("escape", [-52, 0])[0]) - 14.0, 8.0) * k, Vector2(14, 236), false],
-		[c + Vector2(20.0 * k, float(costados[1]) * AUMENTO), Vector2(176, 236), false],
+		[c + Vector2(20.0 * k, float(costados[1]) * AUMENTO), Vector2(170, 236), false],
 		[c + Vector2(float(v.get("foco", 54.0)) + 10.0, -14.0) * k, Vector2(506, 236), true]]
 	for i in 4:
 		if int(nuevos[i]) == 0:
 			continue
 		var roja: bool = int(nuevos[i]) != int(niveles[i])
-		_etiqueta(marco, str(Piezas.TITULOS[i][int(nuevos[i])]) + (": así queda" if roja else ""), sitios[i][1], sitios[i][0] + FOTO.position, ROJA if roja else TINTA, sitios[i][2])
+		_etiqueta(marco, str(Piezas.CORTOS[i][int(nuevos[i])]) + (": así queda" if roja else ""), sitios[i][1], (sitios[i][0] + FOTO.position).min(Vector2(500, 230)), ROJA if roja else TINTA, sitios[i][2])
 
 func _etiqueta(padre: Control, que: String, p: Vector2, hasta: Vector2, color: Color, derecha: bool) -> void:
 	var ancho := _ancho(que, 22, _gruesa) + 20.0
@@ -475,6 +474,9 @@ func _suyo(rama: String) -> Dictionary:
 	return {}
 
 func _montar_arbol() -> void:
+	if bandera == "Latinoamérica":
+		_tanque(_suyo("Ligero"), [0, 0, 0, 0], Rect2(HOJA + Vector2(196, 122), Vector2(150, 78)), _encima)
+		return
 	for c in CLASES.size():
 		var v := _suyo(CLASES[c][0])
 		if not v.is_empty():
@@ -503,8 +505,9 @@ func _arbol() -> void:
 		var r := Rect2(x, 124, 184, 190)
 		var v := _suyo(rama)
 		if v.is_empty():
-			var nombre: String = FALTAN[bandera].get(rama, "")
-			_vacia(r, nombre if nombre != "" else "Por descubrir", CLASES[c][1], "Falta su dibujo" if nombre != "" else "")
+			_punteado(r)
+			_centro(Rect2(x + 4, 132, 176, 30), "Por descubrir", 26, Color(TINTA, 0.6))
+			_imagen(Datos.arte(CLASES[c][1]), Rect2(x + 60, 176, 64, 64), false, Color(TINTA, 0.25))
 		else:
 			_del_arbol(r, v)
 		var m := x + 92.0
@@ -519,28 +522,33 @@ func _arbol() -> void:
 	_punteado(Rect2(214, 476, 952, 64))
 	_centro(Rect2(214, 476, 952, 64), "Taller 3: sus planos están en algún lugar de la guerra", 27, Color(TINTA, 0.6), _mano)
 
+func _estado(v: Dictionary) -> String:
+	if Guardado.tiene(principal.datos, v.id):
+		return "En uso" if principal.datos.vehiculo == v.id else "En su taller"
+	var motivo := _espera_a(v)
+	return motivo if motivo != "" else "%d de chatarra" % int(v.coste)
+
 func _del_arbol(r: Rect2, v: Dictionary) -> void:
 	var datos: Dictionary = principal.datos
-	var mio := Guardado.tiene(datos, v.id)
-	var uso: bool = mio and datos.vehiculo == v.id
-	var motivo := _espera_a(v)
+	var uso: bool = datos.vehiculo == v.id and Guardado.tiene(datos, v.id)
 	_carta(r, v, "", uso, _abrir.bind(v.id))
-	var letra_ := "En uso" if uso else ("En su taller" if mio else (motivo if motivo != "" else "%d de chatarra" % int(v.coste)))
-	_centro(Rect2(r.position + Vector2(4, 124), Vector2(r.size.x - 8, 26)), letra_, 17, ROJA if uso else TINTA, _letra)
+	_centro(Rect2(r.position + Vector2(4, 124), Vector2(r.size.x - 8, 26)), _estado(v), 17, ROJA if uso else TINTA, _letra)
 	_centro(Rect2(r.position + Vector2(4, 151), Vector2(r.size.x - 8, 30)), "Poder %d" % Piezas.poder(v, Guardado.piezas(datos, v.id)), 24)
-
-# Un puesto que todavía no tiene vehículo.
-func _vacia(r: Rect2, nombre: String, icono: String, abajo: String) -> void:
-	_punteado(r)
-	_centro(Rect2(r.position + Vector2(4, 8), Vector2(r.size.x - 8, 30)), nombre, 26, Color(TINTA, 0.6))
-	_imagen(Datos.arte(icono), Rect2(r.get_center() - Vector2(32, 46), Vector2(64, 64)), false, Color(TINTA, 0.25))
-	_centro(Rect2(r.position + Vector2(4, r.size.y - 52), Vector2(r.size.x - 8, 26)), abajo, 17, Color(TINTA, 0.8), _letra)
 
 func _camino() -> void:
 	for i in CAMINO.size():
 		var r := Rect2(172 + i % 5 * 200, 100 + i / 5 * 218, 188, 190)
 		if i % 5 < 4:
 			draw_line(r.position + Vector2(190, 95), r.position + Vector2(198, 95), TINTA, 3.0, true)
+		if i == 0:
+			var v := _suyo("Ligero")
+			var uso: bool = principal.datos.vehiculo == v.id and Guardado.tiene(principal.datos, v.id)
+			_marco(r, Color("f3ead2") if uso else Color(FICHA, 0.35 if _zona(r, _abrir.bind(v.id)) else 0.6), ROJA if uso else TINTA, 4 if uso else 3)
+			_centro(Rect2(r.position + Vector2(4, 104), Vector2(180, 30)), v.nombre, 26)
+			_centro(Rect2(r.position + Vector2(4, 132), Vector2(180, 24)), "Poder %d" % Piezas.poder(v, Guardado.piezas(principal.datos, v.id)), 23)
+			_centro(Rect2(r.position + Vector2(4, 158), Vector2(180, 22)), _estado(v), 17, ROJA if uso else TINTA, _letra)
+			_texto(r.position + Vector2(10, 9), 80, ROMANOS[i], 22, ROJA, _letra)
+			continue
 		_punteado(r)
 		_texto(r.position + Vector2(10, 9), 80, ROMANOS[i], 22, ROJA, _letra)
 		var icono := ""
@@ -550,7 +558,7 @@ func _camino() -> void:
 		_imagen(Datos.arte(icono), Rect2(r.position + Vector2(62, 32), Vector2(64, 60)), false, Color(TINTA, 0.3))
 		_centro(Rect2(r.position + Vector2(4, 104), Vector2(180, 30)), CAMINO[i][0], 26, Color(TINTA, 0.65))
 		_centro(Rect2(r.position + Vector2(4, 132), Vector2(180, 24)), "Lanzacohetes" if i == 8 else CAMINO[i][1], 21, Color(TINTA, 0.65), _mano)
-		_centro(Rect2(r.position + Vector2(4, 158), Vector2(180, 22)), "Falta su dibujo" if i == 0 else ("Expansión" if i > 6 else ""), 17, Color(TINTA, 0.8), _letra)
+		_centro(Rect2(r.position + Vector2(4, 158), Vector2(180, 22)), "Expansión" if i > 6 else "", 17, Color(TINTA, 0.8), _letra)
 	var pts := [Vector2(1066, 292), Vector2(1066, 304), Vector2(266, 304), Vector2(266, 316)]
 	for i in 3:
 		draw_dashed_line(pts[i], pts[i + 1], TINTA, 3.0, 7.0)

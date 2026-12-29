@@ -18,7 +18,7 @@ func _draw() -> void:
 	var m := Misiones.ficha(principal.mision)
 	_libro("MISIONES", _pestanas())
 	_titulo("Parte de la noche" if m.id != "prologo" else "Parte del día")
-	_foto(HOJA, Rect2(32, 86, 510, 290), -1.2, Datos.foto(str(m.get("foto_final", "cine_luces"))), str(m.get("pie", "")) if victoria else "Lo último que se supo.", 21, true)
+	_foto(HOJA, Rect2(32, 86, 510, 290), -1.2, Datos.foto(str(m.get("foto_final" if victoria else "foto", "cine_luces"))), str(m.get("pie", "")) if victoria else "Lo último que se supo.", 21, true)
 	# El sello, más chico si el título es largo.
 	var tam := 44
 	while _ancho(titulo, tam, _letra) > 440.0:

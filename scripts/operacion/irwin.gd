@@ -135,6 +135,7 @@ func _preparar_mapa() -> void:
 		t.solido = false
 		t["dentro"] = true
 		op.especiales.append(t)
+		op.mundo.cruz(t.p)
 	# La casa de Tina aguanta todo: sin ella no hay escena.
 	for o: Dictionary in op.mundo.cercanos(m(CASA_TINA.x, CASA_TINA.y), 420.0):
 		if str(o.tipo).begins_with("fi_casa") and o.p.distance_to(m(CASA_TINA.x, CASA_TINA.y)) < 330.0:

@@ -368,6 +368,8 @@ func _dibujar_sombras() -> void:
 		l.draw_primitive(PackedVector2Array([Vector2(lado, b), Vector2(lado, b) + q, Vector2(lado, v.y1)]), PackedColorArray([losa]), PackedVector2Array())
 
 func _sombra_caja(l: Node2D, r: Rect2, q: Vector2, tinta: Color) -> void:
+	# Con el sol justo de frente el contorno se aplasta y no se puede rellenar.
+	q = Vector2(q.x if absf(q.x) > 1.0 else 1.0, q.y if absf(q.y) > 1.0 else 1.0)
 	var x: float = r.end.x if q.x > 0.0 else r.position.x
 	var y: float = r.end.y if q.y > 0.0 else r.position.y
 	var x2: float = r.position.x if q.x > 0.0 else r.end.x

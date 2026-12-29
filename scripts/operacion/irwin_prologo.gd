@@ -634,10 +634,10 @@ func _obus_del_muro() -> void:
 
 # --- 5. El museo ---
 
-const EXHIBIDOS := [["m4a3e8", 2026, 1349], ["m26", 2047, 1349], ["t34_85m", 2026, 1362], ["brdm1", 2047, 1362], ["m8", 2067, 1349]]
+const EXHIBIDOS := [["m4a3e8", 2026, 1349], ["m26", 2047, 1349], ["t34_85m", 2026, 1362], ["brdm1", 2047, 1362], ["m8", 2067, 1349], ["kv2", 2067, 1362]]
 var _exhibidos := {}
 # Delante de cada pedestal, con el paso libre hacia el taller.
-var SALIDAS := {"m4a3e8": m(2036, 1354), "m26": m(2057, 1349), "t34_85m": m(2036, 1356), "brdm1": m(2057, 1356), "m8": m(2057, 1354)}
+var SALIDAS := {"m4a3e8": m(2036, 1354), "m26": m(2057, 1349), "t34_85m": m(2036, 1356), "brdm1": m(2057, 1356), "m8": m(2057, 1354), "kv2": m(2057, 1356)}
 
 # Lo que hay dentro de los muros esta noche.
 func _patio() -> void:

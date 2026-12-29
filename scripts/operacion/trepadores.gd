@@ -8,7 +8,9 @@ const Unidades := preload("res://scripts/operacion/unidades.gd")
 # desgarra cada uno por segundo. Sin techo llegan a la tripulación: caben pocos y hacen mucho daño.
 const PESOS := {
 	"ligero": [26, 0.010, 0.20, 0.80], "medio": [44, 0.005, 0.20, 0.54], "artilleria": [30, 0.007, 0.20, 0.70],
-	"pesado": [66, 0.004, 0.25, 0.33], "abrams": [70, 0.004, 0.25, 0.31], "abierto": [14, 0.010, 0.20, 1.80]}
+	"pesado": [66, 0.004, 0.25, 0.33], "abrams": [70, 0.004, 0.25, 0.31], "abierto": [14, 0.010, 0.20, 1.80],
+	# La carga va cerrada: cabe menos gente encima y tardan en abrirla.
+	"camion": [20, 0.010, 0.20, 0.42]}
 const VIDA := 40.0
 var op: Node
 # {t: vehículo, q: lugar sobre el casco, g: giro, v: vida, n: desde cuándo, s: talla, f: fase}
@@ -27,8 +29,8 @@ static func lleno(t: Node2D) -> int:
 
 static func peso(t: Node2D) -> Array:
 	if t is Unidades.Unidad:
-		return PESOS.pesado if t.ficha.get("clase", "") == "pesado" else PESOS.medio if t.ficha.get("clase", "") == "medio" else PESOS.ligero
-	if t.v.id == "m7":
+		return PESOS.get(t.ficha.get("clase", ""), PESOS.ligero)
+	if t.v.has("abierto"):
 		return PESOS.abierto
 	return PESOS.get(t.v.id, PESOS.get(t.v.get("clase", "medio"), PESOS.medio))
 

@@ -148,8 +148,8 @@ var ritmo := 1.0
 # Un golpe enorme congela la partida unos cuadros.
 var frenazo := 0.0
 # Explosión de cada arma en metros: hasta dónde hiere y hasta dónde llega el polvo.
-const ALCANCES := {"m8": [1.2, 1.5], "tipo58": [3.1, 3.6], "brdm1": [0.9, 1.1], "m4a3e8": [2.7, 3.2], "t34_85m": [3.1, 3.6], "m26": [3.4, 4.0], "abrams": [4.2, 5.0], "m7": [5.2, 6.4], "aliado": [3.8, 4.8]}
-const DISPAROS := {"m8": ["tiro_30", 0.86], "tipo58": ["tiro_76", 0.98], "brdm1": ["tiro_30", 1.0], "m4a3e8": ["tiro_76", 1.06], "t34_85m": ["tiro_76", 0.96], "m26": ["tiro_76", 0.86], "abrams": ["tiro_120", 1.0], "m7": ["tiro_105", 1.0]}
+const ALCANCES := {"gongchen": [1.8, 2.2], "cascavel": [2.9, 3.4], "m18": [2.8, 3.3], "su100": [3.4, 4.0], "isu122s": [3.7, 4.4], "is2": [3.9, 4.6], "kv2": [5.4, 6.6], "m8": [1.2, 1.5], "tipo58": [3.1, 3.6], "brdm1": [0.9, 1.1], "m4a3e8": [2.7, 3.2], "t34_85m": [3.1, 3.6], "m26": [3.4, 4.0], "abrams": [4.2, 5.0], "m7": [5.2, 6.4], "aliado": [3.8, 4.8]}
+const DISPAROS := {"gongchen": ["tiro_76", 1.18], "cascavel": ["tiro_76", 0.94], "m18": ["tiro_76", 1.0], "su100": ["tiro_120", 1.12], "isu122s": ["tiro_120", 0.92], "is2": ["tiro_120", 0.94], "kv2": ["tiro_105", 0.84], "m8": ["tiro_30", 0.86], "tipo58": ["tiro_76", 0.98], "brdm1": ["tiro_30", 1.0], "m4a3e8": ["tiro_76", 1.06], "t34_85m": ["tiro_76", 0.96], "m26": ["tiro_76", 0.86], "abrams": ["tiro_120", 1.0], "m7": ["tiro_105", 1.0]}
 var _cupulas_giro := {}
 var _huellas := PackedVector2Array()
 var _cuaja := 0.0
@@ -375,6 +375,9 @@ func _abrir_cielo(lienzo: Node) -> void:
 	aviacion.op = self
 	lienzo.add_child(aviacion)
 	aviacion.preparar(sombras)
+	var motas := preload("res://scripts/operacion/aire.gd").new()
+	motas.op = self
+	lienzo.add_child(motas)
 	marea.tropel = true
 
 func _avanzar_cielo(delta: float) -> void:
@@ -1420,7 +1423,7 @@ func _tirar_casco(t: Node2D) -> bool:
 	var propios: bool = trepadores.cuantos(t) > 0
 	for c: Dictionary in trepadores.lista:
 		# Limpio el suyo, limpia el del vecino.
-		if c.n < 0.25 or (c.t != t if propios else c.t.position.distance_to(t.position) > 460.0):
+		if c.n < 0.25 or (c.t != t if propios else c.t.position.distance_to(t.position) > (700.0 if t == tanque else 460.0)):
 			continue
 		# Termina con el que empezó y sigue con el de al lado: se ve barrer, no saltar.
 		var suya: float = c.v * 0.05 + absf(angle_difference(mira, (trepadores.lugar(c) - desde).angle()))

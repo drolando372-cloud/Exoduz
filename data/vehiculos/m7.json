@@ -1,6 +1,7 @@
 {
  "clase": "artilleria",
  "id": "m7",
+ "abierto": true,
  "nombre": "M7 Priest",
  "nacion": "Estados Unidos",
  "tier": 1,

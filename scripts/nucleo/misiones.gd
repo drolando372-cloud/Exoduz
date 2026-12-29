@@ -67,7 +67,7 @@ static func superada(datos: Dictionary, id: String) -> bool:
 
 # El laboratorio: qué se puede cambiar, sus valores y cuál viene puesto.
 const LAB := [
-	["tanque", "Su vehículo", ["abrams", "m26", "t34_85m", "m4a3e8", "m7", "brdm1", "m8", "tipo58"], 0],
+	["tanque", "Su vehículo", ["abrams", "m8", "m4a3e8", "m26", "m18", "m7", "brdm1", "t34_85m", "kv2", "isu122s", "gongchen", "tipo58", "is2", "su100", "cascavel"], 0],
 	["escuadra", "Su escuadra", [0, 1, 2], 0],
 	["tanques", "Abrams en la línea", [0, 1, 2, 3, 5], 4],
 	["blindados", "Bradley en la línea", [0, 1, 2, 3, 5], 4],

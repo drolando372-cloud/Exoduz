@@ -59,7 +59,7 @@ var libre := PackedFloat32Array()
 var lastre := 0.0
 # Cuánta horda tiene metida bajo las orugas, de 0 a 1, y cuánto lo frena eso como mucho.
 var apreton := 0.0
-const APRIETO := {"abrams": 0.08, "pesado": 0.12, "medio": 0.18, "artilleria": 0.24, "ligero": 0.25}
+const APRIETO := {"abrams": 0.08, "pesado": 0.12, "medio": 0.18, "cazacarros": 0.18, "artilleria": 0.24, "ligero": 0.25}
 # Tras estallar queda el casco abierto y negro.
 var deshecho := false
 var _montadas: Array = [null, null, null, null]
