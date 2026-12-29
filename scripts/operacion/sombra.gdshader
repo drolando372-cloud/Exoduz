@@ -4,6 +4,8 @@ render_mode unshaded;
 uniform sampler2D vision : filter_linear;
 uniform float columnas = 4.0;
 uniform float filas = 4.0;
+// Hacia dónde cae la silueta.
+uniform vec2 cae = vec2(2.0, 3.5);
 varying vec2 lugar;
 
 void vertex() {
@@ -12,7 +14,7 @@ void vertex() {
 	lugar = UV - 0.5;
 	UV = (UV + celda) / vec2(columnas, filas);
 	// Apenas asoma por abajo: el cuerpo va a ras de suelo. En pantalla, igual para todas.
-	VERTEX = (inverse(mat2(MODEL_MATRIX[0].xy, MODEL_MATRIX[1].xy)) * vec2(2.0, 3.5)) + VERTEX;
+	VERTEX = (inverse(mat2(MODEL_MATRIX[0].xy, MODEL_MATRIX[1].xy)) * cae) + VERTEX;
 }
 
 void fragment() {

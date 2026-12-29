@@ -22,6 +22,11 @@ const Unidades := preload("res://scripts/operacion/unidades.gd")
 const Hallazgos := preload("res://scripts/operacion/hallazgos.gd")
 const Eleccion := preload("res://scripts/interfaz/eleccion.gd")
 const Escolta := preload("res://scripts/operacion/escolta.gd")
+const ImpactosReales := preload("res://scripts/operacion/impactos_reales.gd")
+const Hogueras := preload("res://scripts/operacion/hogueras.gd")
+const Trepadores := preload("res://scripts/operacion/trepadores.gd")
+const Aviacion := preload("res://scripts/operacion/aviacion.gd")
+const Choques := preload("res://scripts/operacion/choques.gd")
 # Cámara alta: caben tres vehículos y los edificios enteros. Se aleja más con la horda.
 const ZOOM_CERCA := 0.50
 const ZOOM_LEJOS := 0.42
@@ -121,6 +126,18 @@ const ONDA := 1100.0
 var estallido: Node
 var impactos: MultiMeshInstance2D
 var _charcos: Node2D
+# Misiones a cielo abierto, sin niebla: se ve todo y la horda carga en tropel.
+var abierto := false
+var hogueras: Node2D
+var trepadores: Node2D
+var aviacion: Node2D
+var choques: Node2D
+# El polvo que levantan las patas y las orugas va por debajo de los vehículos.
+var polvo: MultiMeshInstance2D
+# A qué paso corre el tiempo: al morir se frena.
+var ritmo := 1.0
+var _cupula := {}
+var _estampida := 0.0
 
 # Avanza el guion: solo suena mientras el juego corre, así las pausas no lo adelantan.
 signal cuadro(delta: float)
@@ -189,6 +206,9 @@ var invulnerable := false
 func _ready() -> void:
 	atmosfera = Atmosfera.new()
 	atmosfera.op = self
+	abierto = Misiones.ficha(principal.mision).get("abierto", false)
+	atmosfera.abierto = abierto
+	atmosfera.noche = float(Misiones.ficha(principal.mision).get("hora", 0.0))
 	add_child(atmosfera)
 	var lienzo: SubViewport = atmosfera.escena
 	mundo = Mundo.new(principal.mision)
@@ -247,9 +267,9 @@ func _ready() -> void:
 	mundo.techos = Node2D.new()
 	mundo.techos.draw.connect(mundo.dibujar_techos)
 	lienzo.add_child(mundo.techos)
-	impactos = Impactos.new()
+	impactos = ImpactosReales.new() if abierto else Impactos.new()
 	impactos.op = self
-	impactos.capacidad = 160
+	impactos.capacidad = 160 if not abierto else int(260 + 240 * minf(1.5, Calidad.efectos()))
 	lienzo.add_child(impactos)
 	_charcos = Node2D.new()
 	_charcos.draw.connect(impactos.charcos.bind(_charcos))
@@ -257,12 +277,18 @@ func _ready() -> void:
 	lienzo.move_child(_charcos, mundo.get_index() + 1)
 	humo = _particulas(lienzo, false, 1.0)
 	fuego = _particulas(lienzo, true, 1.0)
+	if abierto:
+		_abrir_cielo(lienzo)
 	# El mismo fuego también se dibuja en la imagen de luz: por eso alumbra.
 	atmosfera.luz.add_child(fuego.gemela())
 	var mirada: ViewportTexture = atmosfera.vision.get_texture()
 	(marea.material as ShaderMaterial).set_shader_parameter("vision", mirada)
 	(marea.sombras.material as ShaderMaterial).set_shader_parameter("vision", mirada)
 	(colosos.material as ShaderMaterial).set_shader_parameter("vision", mirada)
+	if abierto:
+		var todo := _todo_a_la_vista()
+		for pintura: Material in [marea.material, marea.sombras.material, colosos.material]:
+			(pintura as ShaderMaterial).set_shader_parameter("vision", todo)
 	ojo = tanque.position
 	_medir_vista()
 	atmosfera.preparar()
@@ -290,6 +316,71 @@ func _ready() -> void:
 		encendido = 0.0
 		tiempo = 9.0
 	mision.empezar(principal.desde_puesto)
+
+# Lo que solo existe a cielo abierto, cada cosa en su altura.
+func _abrir_cielo(lienzo: Node) -> void:
+	polvo = ImpactosReales.new()
+	polvo.op = self
+	polvo.capacidad = int(160 + 220 * minf(1.5, Calidad.efectos()))
+	lienzo.add_child(polvo)
+	lienzo.move_child(polvo, marea.get_index() + 1)
+	choques = Choques.new()
+	choques.op = self
+	lienzo.add_child(choques)
+	lienzo.move_child(choques, mundo.get_index() + 1)
+	trepadores = Trepadores.new()
+	trepadores.op = self
+	lienzo.add_child(trepadores)
+	lienzo.move_child(trepadores, mundo.techos.get_index())
+	hogueras = Hogueras.new()
+	hogueras.op = self
+	lienzo.add_child(hogueras)
+	var sombras := Node2D.new()
+	lienzo.add_child(sombras)
+	aviacion = Aviacion.new()
+	aviacion.op = self
+	lienzo.add_child(aviacion)
+	aviacion.preparar(sombras)
+	marea.tropel = true
+
+func _avanzar_cielo(delta: float) -> void:
+	polvo.reloj(tiempo)
+	choques.avanzar(delta)
+	hogueras.avanzar(delta)
+	aviacion.avanzar(delta)
+	for k: int in marea.trepan:
+		if k < marea.cantidad and marea.vida[k] > 0.0 and marea.presa[k] < perseguidos.size():
+			var t: Node2D = perseguidos[marea.presa[k]]
+			if is_instance_valid(t) and trepadores.subir(t, marea.pos[k], marea.talla[k], trepadores.CUPO if t == tanque else 9):
+				marea.vida[k] = 0.0
+	trepadores.avanzar(delta)
+	# El suelo tiembla antes de que lleguen.
+	var cerca := 0.0
+	for g in marea.MANADAS:
+		if marea.vivos[g] > 0:
+			cerca += marea.vivos[g] * clampf(1.0 - tanque.position.distance_to(marea.centro[g]) / 2300.0, 0.0, 1.0)
+	_estampida = clampf(cerca / 420.0, 0.0, 1.0)
+	principal.sonido.lazo("b_estampida", _estampida, delta, lerpf(0.88, 1.05, _estampida))
+	principal.sonido.lazo("b_garganta", clampf(cerca / 700.0, 0.0, 0.75), delta)
+	if _estampida > 0.5 and not tanque.caido:
+		sacudida = maxf(sacudida, 0.9 * _estampida)
+
+# Una explosión: de cerca, seca y enorme; de lejos, el retumbo, que además tarda en llegar.
+func retumba(p: Vector2, volumen: float = 0.0, tono: float = 1.0) -> void:
+	var lejos: float = p.distance_to(tanque.position)
+	var tarda := lejos / 25.6 / 343.0
+	if tarda > 0.03:
+		await get_tree().create_timer(tarda).timeout
+	if lejos < 1500.0:
+		sonido("estalla_cerca", volumen + lerpf(0.0, -13.0, lejos / 1500.0), tono)
+	if lejos > 700.0:
+		sonido("estalla_lejos", volumen - lerpf(3.0, 14.0, clampf(lejos / 4200.0, 0.0, 1.0)), tono)
+
+# Desgaste continuo: los que llevas encima arrancan piezas sin parar.
+func roer(dano: float) -> void:
+	if escena or invulnerable or tanque.caido:
+		return
+	tanque.integridad = maxf(tanque.maxima * mision.piso, tanque.integridad - dano * (1.0 - float(tanque.v.blindaje)) * mision.dureza)
 
 # Tú delante, los demás a los lados y la artillería detrás.
 func _formar(donde: Vector2) -> void:
@@ -401,13 +492,18 @@ func _particulas(escena: Node, aditivo: bool, parte: float) -> MultiMeshInstance
 	escena.add_child(nodo)
 	return nodo
 
+func _todo_a_la_vista() -> Texture2D:
+	var blanca := Image.create(4, 4, false, Image.FORMAT_RGB8)
+	blanca.fill(Color.WHITE)
+	return ImageTexture.create_from_image(blanca)
+
 func _capas() -> void:
 	# Marcas de puntería: siempre por encima de la niebla.
 	capa_avisos = CanvasLayer.new()
 	capa_avisos.layer = 2
 	add_child(capa_avisos)
 	var mirada: ViewportTexture = atmosfera.vision.get_texture()
-	(marea.ascuas.material as ShaderMaterial).set_shader_parameter("vision", mirada)
+	(marea.ascuas.material as ShaderMaterial).set_shader_parameter("vision", _todo_a_la_vista() if abierto else mirada)
 	capa_avisos.add_child(marea.ascuas)
 	var savia := Node2D.new()
 	var lumbre := ShaderMaterial.new()
@@ -725,7 +821,7 @@ func _process(delta: float) -> void:
 	envio_ms += RenderingServer.get_frame_setup_time_cpu()
 	for marco: Viewport in medidos:
 		envio_ms += RenderingServer.viewport_get_measured_render_time_cpu(marco.get_viewport_rid())
-	delta = minf(delta, 0.05)
+	delta = minf(delta, 0.05) * ritmo
 	tiempo += delta
 	for grupo: Node in [humo, fuego, restos, impactos]:
 		grupo.reloj(tiempo)
@@ -749,7 +845,7 @@ func _process(delta: float) -> void:
 	mundo.rutas.avanzar(perseguidos, atmosfera)
 	if not colosos.lista.is_empty():
 		mundo.rutas_anchas.avanzar(perseguidos, atmosfera)
-	marea.acechan = not mision.cerco
+	marea.acechan = not mision.cerco and not abierto
 	marea.avanzar(delta, perseguidos, 172.0, vista, mundo.rutas, en_pie.size())
 	logica += (Time.get_ticks_usec() - antes) / 1000.0
 	_grito -= delta
@@ -757,10 +853,15 @@ func _process(delta: float) -> void:
 		_grito = 7.0
 		sonido("aullido", -7.0, randf_range(1.15, 1.35))
 	marea.acometidas = int(marea.acometidas * 0.8)
+	if abierto:
+		_avanzar_cielo(delta)
 	_polvareda()
 	pico_marea = maxi(pico_marea, marea.cantidad)
 	for t in en_pie:
-		_contacto(t, delta)
+		if abierto:
+			_contacto_real(t, delta)
+		else:
+			_contacto(t, delta)
 	colosos.avanzar(delta)
 	_armas(delta)
 	_recoger_caidos()
@@ -791,6 +892,8 @@ func _process(delta: float) -> void:
 	for t in escuadra:
 		if t.integridad <= 0.0 and not t.caido:
 			_caer(t)
+	if tanque.caido and abierto:
+		return
 	if tanque.caido:
 		# Se ve cómo estalla antes de contar lo perdido.
 		_final += delta
@@ -814,6 +917,9 @@ func _ahuyentar(delta: float) -> void:
 # --- Escuadra ---
 
 func _caer(t: Node2D) -> void:
+	if abierto:
+		_morir(t)
+		return
 	t.caido = true
 	t.integridad = 0.0
 	t.auxilio = 0.0
@@ -830,10 +936,66 @@ func _caer(t: Node2D) -> void:
 	tablero.anunciar("%s FUERA DE COMBATE" % str(t.v.nombre).to_upper())
 	tablero.radio("El %s se quedó sin motor. Quédese a su lado y lo ponen en marcha." % t.v.nombre)
 
+# Tu propia muerte: se te prende la munición, hay un instante en que ya lo sabes, y revienta.
+# Después no pasa nada: el casco arde, los oídos pitan y ellos siguen de largo.
+func _morir(t: Node2D) -> void:
+	t.caido = true
+	t.integridad = 0.0
+	t.marcha = 0.0
+	t.impulso = Vector2.ZERO
+	mandos.soltar()
+	escena = true
+	principal.sonido.motor(-1.0)
+	principal.sonido.musica(0.0)
+	sonido("muere_tanque", 4.0)
+	_golpe_visto = 1.0
+	Input.vibrate_handheld(1300)
+	ritmo = 0.55
+	var va := 0.0
+	while va < 1.3:
+		var delta: float = await cuadro
+		var real := delta / maxf(ritmo, 0.05)
+		va += real
+		ritmo = lerpf(0.55, 0.22, va / 1.3)
+		sacudida = maxf(sacudida, 4.0 + 14.0 * va)
+		var alto: float = va / 1.3
+		var p: Vector2 = t.anillo() + Vector2(randf_range(-16, 16), randf_range(-12, 12))
+		# Chorros de fuego por las escotillas, cada vez más largos.
+		impactos.lamina(impactos.LENGUA, p + Vector2(0, -60.0 * alto - 26.0), 46.0 + 70.0 * alto, 30.0, 0.16, Color.WHITE, 0.0, -PI / 2.0 + randf_range(-0.22, 0.22))
+		impactos.chispa(p, 40.0 * alto + 14.0)
+		atmosfera.destello(t.position, 500.0 + 500.0 * alto, Color(1.0, 0.70, 0.36, 0.7), 0.1, 0.5)
+		if terminado:
+			return
+	t.deshecho = true
+	t.faros = false
+	t.queue_redraw()
+	atmosfera.ciega = 1.0
+	ritmo = 0.16
+	unidades.estallar(t.position, "pesado", t)
+	unidades.lanzar(t.v.torreta, t.position, 230.0, t.torre)
+	trepadores.barrer(t, Vector2.INF, 1.0)
+	hogueras.prender(t.position, 78.0)
+	sacudida = 60.0
+	Input.vibrate_handheld(700)
+	sonido("pitido", -4.0)
+	mandos.visible = false
+	va = 0.0
+	while va < 7.2:
+		var delta: float = await cuadro
+		va += delta / maxf(ritmo, 0.05)
+		ritmo = lerpf(0.16, 1.0, smoothstep(0.7, 2.8, va))
+		amplia = lerpf(amplia, 0.62, 0.004)
+		if va < 2.5 and randf() < 0.12:
+			impactos.estallar(t.position + Vector2.from_angle(randf() * TAU) * 40.0, 60.0)
+		if terminado:
+			return
+	ritmo = 1.0
+	_terminar("SU TANQUE FUE DESTRUIDO", mision.parte(), false)
+
 # Al lado de un compañero caído, su tripulación lo arregla mientras tú la cubres.
 func _auxiliar(delta: float) -> void:
 	for t in escuadra:
-		if not t.caido:
+		if not t.caido or abierto:
 			continue
 		if randf() < delta * 9.0:
 			humo.soltar(t.position + Vector2(randf_range(-30, 30), randf_range(-20, 20)), Vector2(randf_range(10, 50), -80), 26.0, 44.0, randf_range(1.4, 2.6), Color(0.09, 0.085, 0.08, 0.5))
@@ -900,6 +1062,8 @@ func derribado() -> Node2D:
 	return null
 
 func _guiar(delta: float) -> void:
+	if abierto:
+		return
 	guia.avanzar(delta, tanque.position, meta())
 	# La grieta se oye latir antes de verla.
 	_corazon += delta
@@ -961,14 +1125,25 @@ func _mover(t: Node2D, delta: float, mando: Vector2) -> void:
 	var mio := t == tanque
 	var deseo: Vector2 = _separar(t, t.conducir(delta, mando, t.punteria))
 	var tope: float = t.radio
-	if absf(t.marcha) > 60.0:
+	var ceden: Array[Dictionary] = []
+	if absf(t.marcha) > (6.0 if abierto else 60.0):
 		for o: Dictionary in mundo.cercanos(deseo, 260.0):
 			# Autos, sacos o árboles no detienen a un blindado: los aplasta.
 			if o.vivo and o.solido and mundo.es(o, "a") and mundo.toca(o, deseo, tope + 4.0):
+				if abierto and choques.tocar(t, o, delta):
+					# Mientras lo empuja no lo frena como una pared.
+					ceden.append(o)
+					continue
+				if absf(t.marcha) <= 60.0:
+					continue
 				romper(o)
 				t.marcha *= 0.72
 				t.impulso *= 0.8
+	for o in ceden:
+		o.solido = false
 	t.position = mundo.ajustar(unidades.separar(deseo, t.radio), tope)
+	for o in ceden:
+		o.solido = o.vivo
 	if t.position.distance_to(deseo) > 0.4:
 		# Solo se pierde lo que empuja contra la pared: de refilón, el casco resbala.
 		var pared: Vector2 = (t.position - deseo).normalized()
@@ -1017,6 +1192,14 @@ func _separar(t: Node2D, deseo: Vector2) -> Vector2:
 # Las orugas levantan barro en el campo y agua sucia en el asfalto.
 func _salpicar(t: Node2D, delta: float, esfuerzo: float) -> void:
 	var asfalto: bool = mundo.en_asfalto(t.position)
+	if abierto:
+		# Las orugas levantan una cola de arena que se queda flotando.
+		var tinta: Color = impactos.POLVOS["asfalto" if asfalto else "tierra"]
+		for i in tantas(delta * (9.0 if asfalto else 26.0) * esfuerzo):
+			var lado := -1.0 if randf() < 0.5 else 1.0
+			var cola: Vector2 = t.position - t.frente() * signf(t.marcha) * randf_range(20.0, 92.0) + t.frente().orthogonal() * lado * randf_range(30.0, 48.0)
+			polvo._humo(cola, randf_range(10.0, 18.0), randf_range(46.0, 88.0), randf_range(1.4, 2.8), Color(tinta, 0.46), 0.0, -t.frente() * signf(t.marcha) * randf_range(20.0, 90.0) + t.frente().orthogonal() * lado * 30.0)
+		return
 	for i in tantas(delta * (26.0 if asfalto else 60.0) * esfuerzo):
 		var lado := -1.0 if randf() < 0.5 else 1.0
 		var cola: Vector2 = t.position - t.frente() * signf(t.marcha) * randf_range(30.0, 74.0) + t.frente().orthogonal() * lado * 40.0
@@ -1077,6 +1260,101 @@ func _contacto(t: Node2D, delta: float) -> void:
 				fuego.trazo(t.position + a * 66.0 + a.orthogonal() * 26.0, t.position + a * 58.0 - a.orthogonal() * 26.0, 8.0, 0.16, Color(0.48, 1.0, 0.14, 0.85))
 			herir(0.62 * encima.x, marea.cercana(t.position, 110.0), false, t)
 
+# A cielo abierto: el casco es sólido. Empujan por un costado concreto y se ve por cuál.
+func _contacto_real(t: Node2D, delta: float) -> void:
+	var rapidez := absf(t.marcha)
+	var sentido := signf(t.marcha)
+	var medio: Vector2 = t.casco()
+	if rapidez > 45.0:
+		var morro: Vector2 = t.position + t.frente() * sentido * (medio.x + 10.0)
+		var ancho: Vector2 = t.frente().orthogonal() * medio.y * 0.85
+		var pisa: Vector2i = marea.golpear(morro - ancho, morro + ancho, 24.0, float(t.v.embestida), 30)
+		if pisa.y > 0:
+			# Cada cuerpo quita impulso: meterse en el tropel te va frenando hasta pararte.
+			t.marcha *= pow(0.978, pisa.y)
+			if t == tanque:
+				sacudida = maxf(sacudida, minf(7.0, 2.0 + pisa.y * 0.8))
+				sonido("topetazo", -5.0, randf_range(0.85, 1.1))
+	var yo := perseguidos.find(t)
+	if yo < 0 or marea.roces.size() < yo * 4 + 4:
+		return
+	var total := 0
+	for i in 4:
+		total += marea.roces[yo * 4 + i]
+	if total > 0:
+		t.marcha *= exp(-0.16 * minf(total, 16) * delta)
+	t.mordida -= delta
+	if total <= 0 or t.mordida > 0.0:
+		return
+	t.mordida = 0.32
+	for i in 4:
+		var n: int = marea.roces[yo * 4 + i]
+		if n == 0:
+			continue
+		var d: Vector2 = t.frente().rotated(i * PI / 2.0)
+		var hasta: float = medio.x if i % 2 == 0 else medio.y
+		var largo: float = medio.y if i % 2 == 0 else medio.x
+		herir(0.42 * n, t.position + d * 200.0, false, t)
+		for j in mini(3, 1 + n / 4):
+			var p: Vector2 = t.position + d * hasta + d.orthogonal() * randf_range(-0.9, 0.9) * largo
+			impactos.chispa(p, randf_range(9.0, 17.0))
+		if t == tanque:
+			empellon[i] = minf(1.0, empellon[i] + 0.30 + n * 0.06)
+			golpe_camara += -d * minf(9.0, 1.6 + n * 0.6)
+			sonido("topetazo" if randf() < 0.6 else "garras", lerpf(-12.0, -4.0, minf(1.0, n / 10.0)), randf_range(0.85, 1.2))
+
+# Cuánto te están empujando por cada lado: frente, derecha, atrás, izquierda.
+var empellon := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+
+# Arcos rojos pegados al casco, en el costado por el que te entran.
+func _dibujar_empellones() -> void:
+	var quien: Vector2 = tanque.position
+	for i in 4:
+		empellon[i] = maxf(0.0, empellon[i] - get_process_delta_time() * 0.9)
+		if empellon[i] < 0.03 or tanque.caido:
+			continue
+		var a: float = tanque.rumbo + i * PI / 2.0
+		var fuerza: float = empellon[i]
+		for j in 3:
+			Trazo.arco(avisos, quien, (150.0 + j * 13.0), a - 0.52, a + 0.52, Color(0.92, 0.16, 0.08, fuerza * (0.75 - j * 0.22)), (9.0 - j * 2.0) * trazo)
+	var n: int = trepadores.cuantos(tanque)
+	if n > 0 and not tanque.caido:
+		var preso: bool = tanque.lastre >= 0.99
+		_letrero(quien + Vector2(0, -172), "¡INMOVILIZADO! DISPARE" if preso else "%d ENCIMA" % n, Color(1.0, 0.45, 0.30, 0.85 + 0.15 * sin(tiempo * 9.0)) if preso else Color(Estilo.HUESO, 0.9))
+
+# La ametralladora del techo: gira a todos lados y se ocupa de lo que está pegado o encima.
+func _barrer_casco(t: Node2D, delta: float) -> void:
+	_cupula[t] = float(_cupula.get(t, 0.0)) - delta
+	if _cupula[t] > 0.0:
+		return
+	var desde: Vector2 = t.anillo()
+	var suyos: Array[Dictionary] = trepadores.de(t).filter(func(c: Dictionary) -> bool: return c.n > 0.4)
+	var hasta := Vector2.INF
+	var d := Vector2.ZERO
+	if not suyos.is_empty() and randf() < 0.7:
+		var c: Dictionary = suyos.pick_random()
+		hasta = trepadores.lugar(c)
+		d = (hasta - desde).normalized()
+		c.v -= 24.0
+		impactos.chispa(hasta, 13.0)
+		if c.v <= 0.0:
+			trepadores.quitar(c, d * randf_range(50.0, 90.0))
+	else:
+		hasta = marea.cercana(t.position, 225.0)
+		if hasta == Vector2.INF:
+			return
+		d = (hasta - desde).normalized()
+		marea.golpear(hasta, hasta, 20.0, 30.0, 2)
+		impactos.sangre(hasta, d, 13.0)
+		impactos.bala(hasta + d * randf_range(20.0, 90.0), d)
+	_cupula[t] = 0.125
+	fuego.trazo(desde, hasta, 9.0, 0.05, Color(1.0, 0.84, 0.5, 0.95))
+	impactos.lamina(impactos.BLANCO, desde + d * 24.0, 11.0, 8.0, 0.05, Color.WHITE)
+	atmosfera.destello(desde, 300.0, Color(LUZ_BOCA, 0.35), 0.06, 0.0)
+	sonido("rafaga", -5.0 + _apagado(t), 1.22)
+	if randf() < Calidad.efectos():
+		restos.soltar(desde, d.orthogonal() * randf_range(140.0, 260.0), 4.0, 0.0, 14.0, LATON, restos.CASQUILLO)
+
 # Reparar también borra las grietas de la silueta.
 func _parchar(t: Node2D, parte: float) -> void:
 	for i in 4:
@@ -1128,6 +1406,14 @@ func pisoton(donde: Vector2, giro: float, fuerza: float) -> void:
 
 # La horda levanta polvo en la tierra y agua en el asfalto, solo donde se ve.
 func _polvareda() -> void:
+	if abierto:
+		# Cada pisada suelta poco; juntas hacen una nube que las sigue y las tapa a medias.
+		var hay: int = marea.pisadas.size()
+		for i in tantas(minf(4.0, hay * 0.22)):
+			var p: Vector2 = marea.pisadas[randi() % hay]
+			polvo._humo(p, randf_range(20.0, 34.0), randf_range(70.0, 150.0), randf_range(1.6, 3.2), Color(impactos.POLVOS[impactos.suelo(p)].lightened(0.30), randf_range(0.42, 0.68)), 0.0, Vector2(randf_range(-20, 30), randf_range(-30, 10)))
+		marea.pisadas.clear()
+		return
 	for p: Vector2 in marea.pisadas:
 		if tantas(0.55) == 0:
 			continue
@@ -1152,10 +1438,17 @@ func _recoger_caidos() -> void:
 		if explosion.z > 0.0 and p.distance_to(Vector2(explosion.x, explosion.y)) < explosion.z:
 			# La onda los lanza por los aires.
 			empuje = (p - Vector2(explosion.x, explosion.y)).normalized() * randf_range(55.0, 120.0)
+			if abierto:
+				empuje *= randf_range(1.0, 1.7)
 		if not _tragado(p):
 			marea.dejar_cuerpo(c, empuje)
 		if sangre < 10:
 			sangre += 1
+			if abierto:
+				impactos.sangre(p, empuje.normalized(), randf_range(14.0, 26.0))
+				if sangre % 3 == 0:
+					impactos.manchar(p, randf_range(40.0, 74.0), [5, 6, 7].pick_random())
+				continue
 			humo.soltar(p, lejos.normalized() * 90.0, 8.0, 40.0, 0.4, Color(0.035, 0.045, 0.025, 0.62))
 			for i in tantas(1.5):
 				restos.soltar(p, (empuje.normalized() + Vector2.from_angle(randf() * TAU) * 0.7) * randf_range(120.0, 420.0), randf_range(2.0, 5.0), 0.0, randf_range(3.0, 9.0), Color(0.05, 0.06, 0.035), restos.TERRON)
@@ -1248,12 +1541,16 @@ func _armas(delta: float) -> void:
 	for i in range(obuses.size() - 1, -1, -1):
 		obuses[i].t -= delta
 		if obuses[i].t <= 0.0:
+			if abierto:
+				sacudida = maxf(sacudida, 6.0)
 			explotar(obuses[i].p, 175.0, 260.0, true, {}, Vector2.INF, 3, true)
 			obuses.remove_at(i)
 
 # Va unida al cañón: dispara sola a lo que tenga delante la torreta.
 func _ametrallar(t: Node2D, delta: float) -> void:
 	var v: Dictionary = t.v
+	if abierto:
+		_barrer_casco(t, delta)
 	if t.recarga_mg > 0.0:
 		t.recarga_mg -= delta
 		if t.recarga_mg <= 0.0:
@@ -1289,7 +1586,13 @@ func _ametrallar(t: Node2D, delta: float) -> void:
 		restos.soltar(desde - d * 26.0, (d.orthogonal() * randf_range(0.7, 1.3) - d * 0.4) * randf_range(170.0, 330.0), 4.6, 0.0, 22.0, LATON, restos.CASQUILLO)
 	if randf() < 0.4 * Calidad.efectos():
 		fuego.soltar(hasta, -tiro.rotated(randf_range(-1.0, 1.0)) * randf_range(120.0, 340.0), 3.0, 0.0, 0.22, Color(1.0, 0.8, 0.5), fuego.CHISPA)
-	sonido("ametralladora", -9.0 + _apagado(t))
+	if abierto:
+		impactos.lamina(impactos.LENGUA, desde + d * 20.0, 20.0, 8.0, 0.05, Color.WHITE, 0.0, d.angle())
+		impactos.sangre(blanco, tiro, 13.0)
+		if randf() < 0.7:
+			# Lo que sigue de largo levanta la arena detrás de ellos.
+			impactos.bala(hasta + tiro * randf_range(-20.0, 90.0), tiro, 1.25)
+	sonido("rafaga" if abierto else "ametralladora", (-6.0 if abierto else -9.0) + _apagado(t))
 	t.ruido = minf(100.0, t.ruido + 0.42)
 	if randf() < 0.12:
 		sonar(t.position, 34.0)
@@ -1319,7 +1622,12 @@ func _canon(t: Node2D) -> void:
 		Input.vibrate_handheld(55)
 	t.ruido = minf(100.0, t.ruido + 15.0)
 	sonar(t.position, 60.0)
-	sonido(v.sonido, (3.0 if float(v.recarga) > 0.6 else -5.0) + _apagado(t), float(v.get("sonido_tono", 1.0)))
+	if abierto:
+		sonido("tiro_120", 3.0 + _apagado(t))
+		trepadores.barrer(t, d, 0.55)
+		mundo.marcar("luz", boca + d * 60.0, 190.0, false, d.angle(), Rect2(), Color(0.10, 0.08, 0.06, 0.16))
+	else:
+		sonido(v.sonido, (3.0 if float(v.recarga) > 0.6 else -5.0) + _apagado(t), float(v.get("sonido_tono", 1.0)))
 	atmosfera.destello(boca + d * 60.0, 1050.0, Color(LUZ_BOCA, 0.70), 0.20, 0.9)
 	atmosfera.apartar(boca + d * 80.0, 230.0)
 	fuego.soltar(boca + d * 20.0, Vector2.ZERO, 30.0, 420.0, 0.14, Color(1.0, 0.75, 0.5, 0.14), fuego.ONDA)
@@ -1348,7 +1656,10 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 	sacudida = maxf(sacudida, radio * 0.19 * cerca)
 	if cerca > 0.35 and dano > 0.0:
 		Input.vibrate_handheld(int(clampf(radio * 0.75, 50.0, 260.0) * cerca))
-	sonido("explosion", lerpf(-14.0, 0.0, cerca), 150.0 / maxf(radio, 60.0) * 0.5 + 0.5)
+	if abierto:
+		retumba(donde, 2.0 if radio > 170.0 else 0.0, clampf(1.25 - radio / 420.0, 0.68, 1.15))
+	else:
+		sonido("explosion", lerpf(-14.0, 0.0, cerca), 150.0 / maxf(radio, 60.0) * 0.5 + 0.5)
 	fuego.soltar(donde, Vector2.ZERO, radio * 0.95, radio * 1.2, 0.10, Color(1.0, 0.66, 0.34, 0.6), fuego.BRILLO)
 	fuego.soltar(donde, Vector2.ZERO, radio * 0.6, radio * 6.5, 0.20, Color(1.0, 0.72, 0.48, 0.10), fuego.ONDA)
 	for i in tantas(4):
@@ -1369,6 +1680,8 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 			o.vida = maxf(float(o.get("suelo", -INF)), o.vida - quita)
 			if o.vida <= 0.0:
 				# Se encadena un instante después, no todo a la vez.
+				if abierto and choques.reventar(o, donde):
+					continue
 				get_tree().create_timer(randf_range(0.05, 0.22)).timeout.connect(romper.bind(o))
 	if propia or dano <= 0.0:
 		return
@@ -1487,6 +1800,8 @@ func _pedir_artilleria(desvio: Vector2) -> void:
 	if leccion.activa and not leccion.acepta(centro):
 		return
 	artilleria = 0.0
+	if abierto:
+		sonido("silbido", 0.0)
 	for i in 9:
 		var donde := centro + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * 270.0
 		obuses.append({"p": donde, "t": 1.4 + i * 0.24})
@@ -1523,7 +1838,7 @@ func _ambientar(delta: float) -> void:
 		espesor = move_toward(espesor, densa, delta * 0.8)
 	espesor = move_toward(espesor, densa, delta * 0.16)
 	chasquido -= delta
-	if chasquido <= 0.0:
+	if chasquido <= 0.0 and not abierto:
 		chasquido = randf_range(2.0, 5.0)
 		_oir()
 	var antes := Time.get_ticks_usec()
@@ -1577,6 +1892,10 @@ func _encuadrar(delta: float) -> void:
 
 # Bengala de paracaídas: baja despacio y enseña lo que la niebla tapa.
 func bengala(p: Vector2, dura: float = 11.0, radio: float = 1100.0) -> void:
+	if abierto:
+		sonido("sube_bengala", -7.0)
+		bengalas.append({"p": p, "t": 0.0, "dura": dura, "r": radio, "luz": 0.0})
+		return
 	bengalas.append({"p": p, "t": 0.0, "dura": dura, "r": radio, "luz": 0.0})
 	sonido("canon_m4", -16.0, 1.6)
 
@@ -1642,6 +1961,9 @@ func _ondear(delta: float) -> void:
 			ondas.remove_at(i)
 
 func incendiar(donde: Vector2, radio: float, dura: float) -> void:
+	if abierto:
+		hogueras.prender(donde, radio * 0.75, dura * 6.0)
+		return
 	if incendios.size() >= int(Calidad.v("incendios")):
 		incendios.pop_front()
 	incendios.append({"p": donde, "r": radio, "t": dura, "dura": dura, "quema": 0.0})
@@ -1687,6 +2009,8 @@ func _arder(delta: float) -> void:
 
 func _dibujar_avisos() -> void:
 	colosos.ojos(avisos)
+	if tanque.caido and abierto:
+		return
 	if marca != Vector2.INF:
 		# Cuatro esquinas que se cierran sobre lo que hay que romper.
 		var late := 0.5 + 0.5 * sin(tiempo * 5.0)
@@ -1711,7 +2035,10 @@ func _dibujar_avisos() -> void:
 	_dibujar_meta()
 	_dibujar_escuadra()
 	_dibujar_frente()
-	_dibujar_mira()
+	if not (abierto and tanque.caido):
+		_dibujar_mira()
+	if abierto:
+		_dibujar_empellones()
 	if mandos.marcando:
 		_mira_artilleria(tanque.position + mandos.marca)
 
@@ -1876,6 +2203,12 @@ func _pausar() -> void:
 	_menu_pausa()
 
 func _menu_pausa() -> void:
+	if Misiones.ficha(principal.mision).has("prueba"):
+		principal.sonido.callar_lazos()
+		_mostrar("PAUSA · ESCENA DE PRUEBA", mision.parte(), [["CONTINUAR", _cerrar_panel, true], ["Pasar a la noche" if mision.hora < 0.5 else "Pasar a la tarde", func() -> void:
+			mision.cambiar_hora()
+			_cerrar_panel(), false], ["Volver al menú", principal.menu, false]], Ajustes.rejilla(principal, 323.0, _reajustar))
+		return
 	_mostrar("PAUSA", "Los ajustes cambian al instante. Abandonar cuenta como perder el vehículo.", [["CONTINUAR", _cerrar_panel, true], ["Abandonar la operación", _abandonar, false]],
 		Ajustes.rejilla(principal, 323.0, _reajustar))
 
@@ -1926,9 +2259,14 @@ func resumen() -> String:
 func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	terminado = true
 	mandos.soltar()
+	principal.sonido.callar_lazos()
 	principal.sonido.motor(-1.0)
 	principal.sonido.musica(0.0)
 	principal.sonido.acecho(0.0, 1.0)
+	if Misiones.ficha(principal.mision).has("prueba"):
+		var otra := "prueba_noche" if atmosfera.noche < 0.5 else "prueba_tarde"
+		_mostrar(titulo, "%s\n\n%s" % [texto, resumen()], [["REPETIR", principal.desplegar.bind("prueba_noche" if atmosfera.noche >= 0.5 else "prueba_tarde", false), true], ["Repetir de noche" if otra == "prueba_noche" else "Repetir de tarde", principal.desplegar.bind(otra, false), false], ["Volver al menú", principal.menu, false]])
+		return
 	# Lo que aprende la tripulación.
 	var xp: int = int(muertes.rastrero / 20.0) + muertes.coloso * 15 + (300 if victoria else 0)
 	var d: Dictionary = principal.datos

@@ -3,9 +3,10 @@
 extends Node
 
 # Cuántas versiones tiene cada sonido; se alternan para que no suene a máquina.
-const NOMBRES := {"canon_t34": 1, "canon_m4": 1, "cinta": 1, "aullido": 1, "taller": 1, "ametralladora": 3, "explosion": 1, "chasquidos": 2, "muerte": 3, "rugido": 1, "golpe": 2, "radio": 1, "recarga": 1, "chillido": 1, "arranque": 1, "latido": 1, "toque": 1, "elegir": 1, "montar": 1, "apagado": 1, "desgarro": 1}
+const NOMBRES := {"canon_t34": 1, "canon_m4": 1, "cinta": 1, "aullido": 1, "taller": 1, "ametralladora": 3, "explosion": 1, "chasquidos": 2, "muerte": 3, "rugido": 1, "golpe": 2, "radio": 1, "recarga": 1, "chillido": 1, "arranque": 1, "latido": 1, "toque": 1, "elegir": 1, "montar": 1, "apagado": 1, "desgarro": 1,
+	"tiro_120": 2, "estalla_cerca": 3, "estalla_lejos": 3, "bala_arena": 3, "bala_metal": 3, "rafaga": 3, "avion": 1, "silbido": 2, "aplasta": 3, "arbol": 2, "garras": 3, "topetazo": 2, "sube_bengala": 1, "muere_tanque": 1, "pitido": 1, "cohete": 1}
 # Milisegundos mínimos entre dos repeticiones del mismo sonido.
-const PAUSA := {"taller": 900, "ametralladora": 60, "muerte": 70, "golpe": 160, "explosion": 90, "chasquidos": 900, "chillido": 700}
+const PAUSA := {"taller": 900, "ametralladora": 60, "muerte": 70, "golpe": 160, "explosion": 90, "chasquidos": 900, "chillido": 700, "rafaga": 45, "bala_arena": 70, "bala_metal": 90, "topetazo": 130, "garras": 110, "estalla_lejos": 120, "estalla_cerca": 60}
 const NIVEL := [-80.0, 0.0, -9.0, -18.0]
 const CAPAS := ["musica_calma", "musica_tension", "musica_combate"]
 var activo := true
@@ -32,7 +33,7 @@ func _ready() -> void:
 		for i in int(NOMBRES[nombre]):
 			versiones.append(load("res://sonido/%s%s.wav" % [nombre, "_%d" % i if NOMBRES[nombre] > 1 else ""]))
 		_sonidos[nombre] = versiones
-	for i in 16:
+	for i in 26:
 		_voces.append(_voz())
 	_motor = _voz()
 	_motor.finished.connect(_motor.play)
@@ -89,6 +90,36 @@ func activar(nivel: int) -> void:
 	activo = nivel != 0
 	AudioServer.set_bus_mute(0, not activo)
 	AudioServer.set_bus_volume_db(0, NIVEL[clampi(nivel, 0, 3)])
+
+# Sonidos que siguen mientras dura su causa: fuego, estampida, hélice. `fuerza` de 0 a 1.
+var _lazos := {}
+
+func lazo(nombre: String, fuerza: float, delta: float, tono: float = 1.0) -> void:
+	if not _lazos.has(nombre):
+		if fuerza <= 0.01:
+			return
+		var pista: AudioStreamWAV = load("res://sonido/%s.wav" % nombre).duplicate()
+		pista.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		pista.loop_begin = 0
+		pista.loop_end = int(pista.get_length() * pista.mix_rate)
+		var voz := _voz()
+		voz.stream = pista
+		voz.volume_db = -60.0
+		_lazos[nombre] = {"voz": voz, "va": 0.0}
+	var l: Dictionary = _lazos[nombre]
+	l.va = move_toward(l.va, fuerza, delta * 1.6)
+	if l.va <= 0.01:
+		l.voz.stop()
+		return
+	if not l.voz.playing:
+		l.voz.play()
+	l.voz.volume_db = linear_to_db(l.va * l.va) - 3.0
+	l.voz.pitch_scale = tono
+
+func callar_lazos() -> void:
+	for l: Dictionary in _lazos.values():
+		l.voz.stop()
+		l.va = 0.0
 
 func tocar(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> void:
 	var ahora := Time.get_ticks_msec()

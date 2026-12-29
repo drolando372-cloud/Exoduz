@@ -38,36 +38,39 @@ func _process(_delta: float) -> void:
 	_suma += ms / 1000.0
 	if _suma < TRAMO * (3.0 if _midiendo else 1.0):
 		return
-	_muestras.sort()
-	var lento: float = _muestras[int(_muestras.size() * 0.95)]
+	# El promedio, no el peor: un tirón suelto del procesador no se cura con menos resolución.
+	var media := 0.0
+	for uno in _muestras:
+		media += uno
+	media /= _muestras.size()
 	_muestras.clear()
 	_suma = 0.0
 	if _midiendo:
-		_elegir(lento)
+		_elegir(media)
 	else:
-		_vigilar(lento)
+		_vigilar(media)
 
-func _elegir(lento: float) -> void:
+func _elegir(media: float) -> void:
 	_midiendo = false
 	var datos: Dictionary = op.principal.datos
-	datos.medida = 2 if lento < 10.5 else (0 if lento > 27.0 else 1)
+	datos.medida = 2 if media < 9.5 else (0 if media > 24.0 else 1)
 	Guardado.guardar(datos)
 	Calidad.aplicar(datos)
 	op.atmosfera.medir()
 
-func _vigilar(lento: float) -> void:
+func _vigilar(media: float) -> void:
 	var tope := 1000.0 / Calidad.v("fps")
-	if lento > tope * 1.45:
+	if media > tope * 1.18:
 		_malas += 1
 		_buenas = 0
-	elif lento < tope * 1.12:
+	elif media < tope * 1.06:
 		_buenas += 1
 		_malas = 0
 	if _malas >= 2 and Calidad.recorte < 4:
 		_malas = 0
 		Calidad.recorte += 1
 		_ajustar()
-	elif _buenas >= 8 and Calidad.recorte > 0 and _subidas < 2:
+	elif _buenas >= 5 and Calidad.recorte > 0 and _subidas < 4:
 		_buenas = 0
 		_subidas += 1
 		Calidad.recorte -= 1

@@ -58,6 +58,10 @@ var despejes: Array[Vector4] = []
 # Pleno día antes de que llegue la niebla. `muro` es hasta dónde avanzó, de oeste a este.
 var dia := 0.0
 var muro := -1e6
+# Sin niebla ni memoria: se ve todo y solo cambia la hora, de 0 (tarde) a 1 (noche).
+var abierto := false
+var noche := 0.0
+var ciega := 0.0
 
 func _ready() -> void:
 	_redonda = Datos.arte("luz")
@@ -74,7 +78,7 @@ func _ready() -> void:
 	_manchas = _nodo(vision, _dibujar_manchas)
 	_lienzo = _nodo(luz, _dibujar_luces)
 	_tinta = ShaderMaterial.new()
-	_tinta.shader = load("res://scripts/operacion/atmosfera.gdshader")
+	_tinta.shader = load("res://scripts/operacion/%s.gdshader" % ("cielo" if abierto else "atmosfera"))
 	_tinta.set_shader_parameter("escena", escena.get_texture())
 	_tinta.set_shader_parameter("luz", luz.get_texture())
 	_tinta.set_shader_parameter("vision", vision.get_texture())
@@ -152,6 +156,11 @@ func preparar() -> void:
 			_foco(o.p, 460.0, Color(0.34, 1.0, 0.05), 0.32, 0.35, "grieta", o)
 	for t: Node2D in op.escuadra:
 		mirar_por(t)
+	if abierto:
+		# Nadie necesita calcular qué se ve: se ahorra una imagen entera por cuadro.
+		vision.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		for o in range(0, bytes.size(), 3):
+			bytes[o] = 255
 
 # Un vehículo se suma: desde ahora también se ve lo que él ve.
 func mirar_por(t: Node2D) -> void:
@@ -262,6 +271,8 @@ func rayos(desde: Vector2, lejos: float, inclina: bool = false, alto: float = 0.
 
 # Lo que ve un vehículo lo ve toda la escuadra.
 func ve(p: Vector2) -> bool:
+	if abierto:
+		return true
 	if dia > 0.5 and p.x > muro:
 		return true
 	for t: Node2D in op.en_pie:
@@ -313,7 +324,7 @@ func revelar(donde: Vector2, radio: float) -> void:
 		bytes[o] = maxi(bytes[o], int(255.0 * minf(1.0, k * 2.5))))
 
 func apartar(donde: Vector2, radio: float) -> void:
-	if Calidad.v("bruma") < 1.0 or Calidad.recorte >= 4:
+	if abierto or Calidad.v("bruma") < 1.0 or Calidad.recorte >= 4:
 		return
 	_circulo(donde, radio, func(o: int, k: float) -> void:
 		var fuerza := int(255.0 * minf(1.0, k * 1.8))
@@ -466,6 +477,8 @@ func _alumbrar(delta: float) -> void:
 				f.ve = puesto
 			"fuego":
 				f.e = f.base * (0.82 + 0.10 * sin(t * 9.0 + f.p.x) + 0.08 * sin(t * 23.0 + f.p.y))
+				if abierto:
+					f.e *= lerpf(0.45, 1.0, noche)
 			_:
 				# Algún reflector falla de vez en cuando.
 				var falla := 0.30 if f.clave == "farola" and sin(t * 1.7 + f.p.x) > 0.88 and fmod(t * 13.0, 1.0) > 0.5 else 1.0
@@ -493,6 +506,8 @@ func avanzar(delta: float) -> void:
 			# Los aliados se turnan con un cuadro de descanso: su vista se nota menos.
 			if not m.t.caido and (m.t == t or _turno % 2 == 1):
 				m.t.libre = rayos(m.t.position, _alcance(m.t), true)
+				if abierto:
+					continue
 				_recordar(m.t, (_turno if m.t == t else _turno >> 1) & 1)
 		_disipar()
 		if _turno % 2 == 0:
@@ -510,6 +525,24 @@ func avanzar(delta: float) -> void:
 			claras.append(despejes[i])
 	while claras.size() < 4:
 		claras.append(Vector4.ZERO)
+	if abierto:
+		ciega = move_toward(ciega, 0.0, delta / maxf(op.ritmo, 0.1) * 1.5)
+		for m in _miradas:
+			_abrir_ojos(m, k)
+			# De día los faros no se notan.
+			m.faros.modulate.a = lerpf(0.10, 1.0, noche)
+			m.ojos.visible = false
+		# Sol bajo de la tarde; de noche queda la sombra corta de la luna.
+		Trazo.sol = Vector2(0.84, 0.54) * lerpf(1.25, 0.45, noche)
+		(op.marea.sombras.material as ShaderMaterial).set_shader_parameter("cae", Vector2(17.0, 11.0) * lerpf(1.0, 0.4, noche))
+		_lienzo.queue_redraw()
+		_tinta.set_shader_parameter("noche", noche)
+		_tinta.set_shader_parameter("ciega", ciega)
+		_tinta.set_shader_parameter("tiempo", op.tiempo)
+		_tinta.set_shader_parameter("pulsos", op.estallido.pulsos)
+		_tinta.set_shader_parameter("tragos", op.estallido.tragos)
+		_tinta.set_shader_parameter("brillo", 1.15 if op.principal.datos.luz == 1 else 1.0)
+		return
 	_tinta.set_shader_parameter("despejes", claras)
 	_tinta.set_shader_parameter("dia", dia)
 	_tinta.set_shader_parameter("muro", muro)
@@ -594,7 +627,7 @@ func _titilar(delta: float) -> void:
 
 # La bruma vuelve a cerrarse poco a poco sobre lo que se apartó.
 func _disipar() -> void:
-	if Calidad.v("bruma") < 1.0:
+	if abierto or Calidad.v("bruma") < 1.0:
 		return
 	for o: int in _claros.keys():
 		var queda: int = _claros[o] - 5

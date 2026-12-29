@@ -50,7 +50,29 @@ func _portada() -> void:
 		columna.add_child(par)
 	else:
 		columna.add_child(Estilo.boton("EMPEZAR", _empezar, true))
-	columna.add_child(Ajustes.rejilla(principal, 293.0, _portada))
+	var rejilla := Ajustes.rejilla(principal, 293.0, _portada)
+	var escena := Estilo.boton("ESCENA DE PRUEBA", _elegir_hora, true)
+	escena.custom_minimum_size.x = 293.0
+	escena.add_theme_font_size_override("font_size", 22)
+	rejilla.add_child(escena)
+	columna.add_child(rejilla)
+
+# La misma batalla con dos luces, para comparar.
+func _elegir_hora() -> void:
+	_limpiar()
+	var columna := VBoxContainer.new()
+	columna.position = Vector2(64, 96)
+	columna.custom_minimum_size.x = 600
+	columna.add_theme_constant_override("separation", 18)
+	_raiz.add_child(columna)
+	columna.add_child(Estilo.texto("Escena de prueba", 52))
+	var cuerpo := Estilo.texto("La línea del campo de tiro, sin niebla. Es para juzgar cómo se ve, cómo suena y cómo se siente. No da premios ni cambia tu partida. En la pausa puedes pasar de la tarde a la noche sin salir.", 23)
+	cuerpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cuerpo.custom_minimum_size.x = 600
+	columna.add_child(cuerpo)
+	columna.add_child(Estilo.boton("DE TARDE", principal.desplegar.bind("prueba_tarde", false), true))
+	columna.add_child(Estilo.boton("DE NOCHE", principal.desplegar.bind("prueba_noche", false), true))
+	columna.add_child(Estilo.boton("Volver", _portada))
 
 # Sin prólogo superado no hay taller al que volver.
 func _continuar() -> void:

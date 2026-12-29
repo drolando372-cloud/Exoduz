@@ -9,6 +9,7 @@
 # --escuadra repite la misión con el BRDM-1 al lado, le da órdenes y cambia de vehículo.
 # --tres, con la anterior, suma la artillería.
 # --columna mide cómo te siguen: sin horda, con vueltas, frenazos y edificios de por medio.
+# --escena recorre la escena sin niebla (--mision=prueba_tarde o prueba_noche) momento a momento.
 # --efectos revienta cosas sobre cada suelo y hiere a un Coloso, foto a foto.
 # --saltar toca dos veces cada diálogo ya oído; pide una partida que ya haya jugado la misión.
 # --vistazo repasa los menús; --mision=nombre juega esa misión de principio a fin.
@@ -103,6 +104,10 @@ func _guion() -> void:
 		return
 	if _hay("--columna"):
 		await _columna(principal.actual)
+		get_tree().quit()
+		return
+	if _hay("--escena"):
+		await _escena(principal.actual)
 		get_tree().quit()
 		return
 	if _hay("--rapido"):
@@ -211,6 +216,49 @@ func _tono(op: Node) -> void:
 			print("TONO %s %s: rojo %.3f verde %.2f azul %.2f" % [sitio[0], caso, suma.x / 486.0, verde, azul])
 			await _capturar("%s_%s" % [sitio[0], caso])
 	print("RESULTADO tono %s" % ("bien" if peor[0] >= 0.80 and peor[1] >= 0.58 else "FALLA"))
+
+# La escena sin niebla, momento a momento: choques, horda encima, aviones y la muerte propia.
+func _escena(op: Node) -> void:
+	RenderingServer.render_loop_enabled = false
+	op.invulnerable = true
+	var m: Callable = op.mision.m
+	await _espera(1.5)
+	for tramo: Array in [["auto", m.call(2075, 447), -PI / 2.0, 14], ["arbol", m.call(2101, 440), -PI / 2.0, 9]]:
+		_llevar(op, tramo[1], tramo[2])
+		op.camara = Vector2.INF
+		op.mandos.mover = Vector2.from_angle(tramo[2])
+		for i in tramo[3]:
+			await _espera(0.32)
+			if i > 1:
+				await _capturar("%s_%d" % [tramo[0], i])
+	op.mandos.mover = Vector2.ZERO
+	_llevar(op, m.call(2080, 404), -PI / 2.0)
+	await _espera(28.0)
+	for i in 5:
+		await _capturar("quieto_%d_enc%d" % [i, op.trepadores.cuantos(op.tanque)])
+		print("PASO encima=%d lastre=%.2f vida=%d horda=%d" % [op.trepadores.cuantos(op.tanque), op.tanque.lastre, op.tanque.integridad, op.marea.cantidad])
+		await _espera(3.0)
+	op.aviacion.pasada(op.mision._donde_mas(), true)
+	for i in 10:
+		await _espera(0.7)
+		await _capturar("helis_%d" % i)
+	op.aviacion.bombardeo(op.tanque.position + Vector2(0, -420), true)
+	for i in 12:
+		await _espera(0.35)
+		await _capturar("avion_%02d" % i)
+	op.mandos.fuego = true
+	await _espera(0.1)
+	await _capturar("canon")
+	op.mandos.fuego = false
+	op._menu_pausa()
+	await _capturar("pausa")
+	op._cerrar_panel()
+	op.mision.cambiar_hora()
+	op.invulnerable = false
+	op._caer(op.tanque)
+	for i in 16:
+		await _capturar("muerte_%02d" % i)
+		await _espera(0.16 if i < 10 else 1.0)
 
 func _onda(op: Node) -> void:
 	op.invulnerable = true
@@ -381,6 +429,9 @@ func _interfaz() -> void:
 	principal.menu()
 	await _espera(0.3)
 	await _capturar("portada_empezada")
+	principal.actual._elegir_hora()
+	await _espera(0.3)
+	await _capturar("escena")
 	principal.actual._leer()
 	await _espera(0.3)
 	await _capturar("libreta")

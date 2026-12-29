@@ -81,6 +81,12 @@ var acechan := true
 var acometidas := 0
 # Tras chocar con algo, cuánto sigue bordeándolo.
 var bordea := PackedFloat32Array()
+# A cielo abierto cargan en tropel: rectas, sin acechar, y chocan con lo que tienen delante.
+var tropel := false
+# Cuántas empujan ahora mismo cada costado de cada vehículo: frente, derecha, atrás, izquierda.
+var roces := PackedInt32Array()
+# Las que están pegadas a un casco y buscan por dónde subir.
+var trepan := PackedInt32Array()
 var _cuerpo := 0
 var _tope := 500
 var _vuelos: Array[Dictionary] = []
@@ -270,6 +276,15 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 		if lugares.size() <= tuyos:
 			medio += t.position / mini(tuyos, vehiculos.size())
 	var varios := vehiculos.size()
+	var ejes := PackedVector2Array()
+	var cascos := PackedVector2Array()
+	if tropel:
+		roces.resize(varios * 4)
+		roces.fill(0)
+		trepan.clear()
+		for t in vehiculos:
+			ejes.append(t.frente())
+			cascos.append(t.casco() + Vector2(15.0, 13.0) if t.casco() != Vector2.ZERO else Vector2.ZERO)
 	cuadro += 1
 	reloj += delta
 	# Un cuadro de cada dos se repasa la horda entera; en el otro, solo la que se ve.
@@ -319,12 +334,22 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 		if entera:
 			vivos[g] += 1
 			centro[g] += p
+			if tropel and a_la_vista[k] == 0:
+				# Las que nadie ve se mueven a zancadas dobles: así caben miles.
+				if ((k + (cuadro >> 1)) & 1) == 1:
+					var qq := p - origen
+					if qq.x >= 0.0 and qq.y >= 0.0 and int(qq.x / CELDA) < LADO and int(qq.y / CELDA) < LADO:
+						var suya := int(qq.y / CELDA) * LADO + int(qq.x / CELDA)
+						sigue[k] = cabeza[suya]
+						cabeza[suya] = k
+					continue
+				tramo = delta * 4.0
 		if k % 3 == fase:
 			var hacia := objetivo - p
 			var lejos := hacia.length()
 			if lejos < (105.0 if sabe[g] == 1 else 72.0):
 				toca[g] = 0.6
-			if lejos > 2500.0:
+			if lejos > (4600.0 if tropel else 2500.0):
 				# Se pierde en la niebla sin contar como baja.
 				vida[k] = 0.0
 				continue
@@ -366,6 +391,27 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 					var giro := cara[k].lerp(ruta.normalized(), 0.14)
 					cara[k] = giro.normalized() if giro.length_squared() > 0.01 else dir
 					vel[k] = cara[k] * rapidez * 0.34 * brio[g]
+			elif tropel and m == ATACA:
+				# Estampida: cada una por su carril, a la carrera, hasta dar con el blindaje.
+				if lejos > 170.0:
+					dir = rutas.rumbo(p, dir, cual)
+				if borde != 0.0:
+					dir = dir.rotated(borde)
+				var corre := dir + dir.orthogonal() * vaiven[(int(reloj * 1.7) + k * 7) & 31] * (0.34 if lejos > 150.0 else 0.10)
+				var u := p - origen
+				if u.x >= 0.0 and u.y >= 0.0 and int(u.x / CELDA) < LADO and int(u.y / CELDA) < LADO:
+					var otro := cabeza[int(u.y / CELDA) * LADO + int(u.x / CELDA)]
+					var vistos := 0
+					while otro >= 0 and vistos < 3:
+						var aparte := p - pos[otro]
+						var hueco := aparte.length_squared()
+						if hueco < 700.0 and hueco > 0.01:
+							corre += aparte / sqrt(hueco) * 0.62
+						otro = sigue[otro]
+						vistos += 1
+				var giro := cara[k].lerp(corre, 0.30)
+				cara[k] = giro.normalized() if giro.length_squared() > 0.01 else dir
+				vel[k] = cara[k] * rapidez * brio[g] * (1.12 + 0.07 * float(k % 7)) * (0.94 + 0.20 * vaiven[int(andar[k] * 64.0) & 31])
 			elif m == ATACA and sabe[g] == 1 and visto[k] == 0 and lejos > 260.0 and lejos < float(vehiculos[cual].v.vision) and -dir.dot(vehiculos[cual].mira()) > 0.93:
 				# La luz las paraliza un instante antes de lanzarse.
 				visto[k] = 1
@@ -480,6 +526,27 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 				bordea[k] = 0.5
 			sigue_en = pasa
 		p = sigue_en
+		if tropel and m == ATACA:
+			var h := p - objetivo
+			var tope := cascos[cual]
+			if tope.x > 0.0 and h.length_squared() < 22000.0:
+				# El casco es sólido: se apilan contra él, no se meten debajo.
+				var e := ejes[cual]
+				var n := Vector2(-e.y, e.x)
+				var lx := h.dot(e)
+				var ly := h.dot(n)
+				if absf(lx) < tope.x and absf(ly) < tope.y:
+					var cara_golpe := 0
+					if tope.x - absf(lx) < tope.y - absf(ly):
+						cara_golpe = 0 if lx > 0.0 else 2
+						lx = tope.x if lx > 0.0 else -tope.x
+					else:
+						cara_golpe = 1 if ly > 0.0 else 3
+						ly = tope.y if ly > 0.0 else -tope.y
+					p = objetivo + e * lx + n * ly
+					roces[cual * 4 + cara_golpe] += 1
+					if trepan.size() < 24 and randi() % 46 == 0:
+						trepan.append(k)
 		pos[k] = p
 		if entera:
 			var q := p - origen
@@ -503,7 +570,7 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 			var dibujo := int(va * PASOS)
 			if m == DUERME:
 				dibujo = SUENO + (((paso >> 4) + k) & 1)
-			elif p.distance_squared_to(objetivo) < 7800.0 and (m == ATACA or m == RODEA) and espera[k] <= 0.0:
+			elif p.distance_squared_to(objetivo) < (15500.0 if tropel else 7800.0) and (m == ATACA or m == RODEA) and espera[k] <= 0.0:
 				dibujo = ZARPA + (((paso >> 1) + k) & 3)
 			var o := dibujados * DATO
 			memoria[o] = f.x

@@ -142,7 +142,7 @@ func _draw() -> void:
 			senda.append(Geometry2D.get_closest_point_to_segment(p, dentro.get_center(), p).clamp(r.position, r.end))
 			break
 		senda.append(p)
-	if senda.size() > 1:
+	if senda.size() > 1 and not op.abierto:
 		Trazo.quebrada(self, senda, Color(0.84, 0.80, 0.66, 0.55), 6.5)
 		Trazo.quebrada(self, senda, (op.mision.tinte() as Color).darkened(0.18), 3.6)
 	for hito: Array in op.hitos():
@@ -157,7 +157,11 @@ func _draw() -> void:
 			if abierto and hito[3] != "":
 				draw_string_outline(fuente, p + Vector2(-90, 34), hito[3], HORIZONTAL_ALIGNMENT_CENTER, 180, 18, 6, Color(0, 0, 0, 0.8))
 				draw_string(fuente, p + Vector2(-90, 34), hito[3], HORIZONTAL_ALIGNMENT_CENTER, 180, 18, Estilo.HUESO)
-	if op.meta() != Vector2.ZERO:
+	if op.meta() != Vector2.ZERO and op.abierto:
+		# Solo el punto: lleno, amarillo y siempre dentro del recuadro.
+		Trazo.disco(self, meta.clamp(dentro.position, dentro.end), 9.0 * k, Color(0.05, 0.05, 0.04, 0.9))
+		Trazo.disco(self, meta.clamp(dentro.position, dentro.end), 6.5 * k, op.mision.tinte())
+	elif op.meta() != Vector2.ZERO:
 		Trazo.arco(self, meta.clamp(dentro.position, dentro.end), 13.0 * k, 0.0, TAU, (op.mision.tinte() as Color).darkened(0.18), 3.4)
 	for t: Node2D in op.escuadra:
 		var aqui := _punto(t.position, r)

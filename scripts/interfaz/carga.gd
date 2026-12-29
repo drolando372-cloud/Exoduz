@@ -6,12 +6,12 @@ signal lista
 const Mundo := preload("res://scripts/operacion/mundo.gd")
 const COMUNES := ["arcen", "asfalto", "tierra", "patio", "baranda_rota", "barrera_rota", "bloque_roto", "coloso_hoja", "coloso_luz", "rastrero_hoja", "copa_0", "copa_1", "copa_2", "copa_3", "crater", "derrumbe", "disco", "grieta", "grieta_brillo", "grieta_sellada", "grieta_chica", "isla", "isla_rota", "lluvia", "luz", "muro_recto", "panel_senal", "particulas", "pilar_redondo", "rodada", "ruido", "t_mando", "tocon", "zarpazo", "zanja", "escombro", "estallidos", "impactos", "heridas", "charco_fuego", "b_placa_fuego", "b_placa_salva", "b_placa_motor", "b_placa_orden", "b_fuego", "b_salva", "b_motor", "b_encender", "mapa_papel",
 	"raiz_0", "raiz_1", "raiz_2", "raiz_3", "raiz_4", "raiz_5", "maleza_0", "maleza_1", "maleza_2", "maleza_3", "maleza_4", "maleza_5", "maleza_7", "contenedor_0", "contenedor_1", "contenedor_2", "contenedor_3",
-	"i_rastrero", "i_coloso", "i_chatarra", "i_aleacion", "retrato_kern", "retrato_control", "retrato_vega", "retrato_nora", "retrato_wilk", "retrato_acosta", "retrato_mori", "clavo", "estacion", "t34_casco", "t34_torreta", "m4_casco", "m4_torreta"]
+	"i_rastrero", "i_coloso", "i_chatarra", "i_aleacion", "retrato_kern", "retrato_control", "retrato_vega", "retrato_nora", "retrato_wilk", "retrato_acosta", "retrato_mori", "clavo", "estacion", "fx_real", "fuego_real", "sedan_aplastado", "sedan_quemado", "quemado_suelo", "josue_tocon", "josue_ramas", "impactos_suelo", "fi_helicoptero_solo", "rotor", "t34_casco", "t34_torreta", "m4_casco", "m4_torreta"]
 # Gente, soldados y unidades de Fort Irwin: no están en el mapa, los trae el guion.
 const REPARTO := ["fi_soldado_anda_1", "fi_soldado_anda_2", "fi_soldado_corre_1", "fi_soldado_corre_2", "fi_soldado_apunta", "fi_soldado_rodilla", "fi_soldado_linterna_1", "fi_soldado_linterna_2", "fi_soldado_guia", "fi_soldado_sentado", "fi_madre_1", "fi_madre_2", "fi_nino_1", "fi_nino_2", "fi_joven_1", "fi_joven_2", "fi_hombre_1", "fi_hombre_2", "fi_tina_1", "fi_tina_2", "fi_anciano", "fi_ibarra_1", "fi_ibarra_2", "fi_andres_1", "fi_andres_sentado",
 	"fi_tanque_casco", "fi_tanque_torreta", "fi_tanque", "fi_oruga_infanteria", "fi_camion_lona", "fi_helicoptero", "autobus",
 	"retrato_wilk_despues", "retrato_acosta_despues", "retrato_mori_despues", "retrato_tina", "retrato_tina_puerta", "retrato_andres", "retrato_marisol", "retrato_ruiz", "retrato_ibarra"]
-const EFECTOS := ["criatura", "ascua", "savia", "particula", "lamina", "oculto", "mapa", "herida", "faros", "mirada", "atmosfera", "suelo", "sombra", "terreno"]
+const EFECTOS := ["criatura", "ascua", "savia", "particula", "lamina", "oculto", "mapa", "herida", "faros", "mirada", "atmosfera", "suelo", "sombra", "terreno", "cielo", "llama", "columna", "lamina_real"]
 # Mientras alguien los guarde, no se vuelven a preparar.
 static var _efectos := {}
 var principal: Node
