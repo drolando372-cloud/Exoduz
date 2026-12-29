@@ -59,7 +59,7 @@ func _guion() -> void:
 	await habla("¿Queda alguien vivo allí, coronel?")
 	await habla("La radio, doctora. Es lo que necesito.", "control")
 	op.escena = false
-	await ensenar_ordenes()
+	await ensenar_escuadra()
 	orden = "LLEGA AL PEAJE"
 	destino = _p("barrera")
 	await hasta_x(2300.0)

@@ -79,7 +79,10 @@ func _guion() -> void:
 	# --etapa=N retoma desde ese punto de control del guion.
 	var etapa := int(_dato("etapa", "0"))
 	if etapa > 0:
-		principal.datos.puestos[_dato("mision", "prologo")] = {"etapa": etapa, "ruiz": 4, "doctor": true, "salvados": 37, "tina": true, "tanque": Datos.VEHICULOS[int(_dato("vehiculo", "0"))]}
+		principal.datos.puestos[_dato("mision", "prologo")] = {"etapa": etapa, "v": 12, "ruiz": 4, "doctor": true, "salvados": 37, "tina": true, "tanque": Datos.VEHICULOS[int(_dato("vehiculo", "0"))]}
+	# --lab=horda:3,tanques:2 pone el laboratorio: cada número es el lugar en su lista.
+	for par: String in _dato("lab", "").split(",", false):
+		Misiones.lab[par.get_slice(":", 0)] = int(par.get_slice(":", 1))
 	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto") or etapa > 0)
 	principal.actual.invulnerable = _hay("--recorrido")
 	if _hay("--luces"):
@@ -92,6 +95,13 @@ func _guion() -> void:
 		return
 	if _hay("--onda"):
 		await _onda(principal.actual)
+		get_tree().quit()
+		return
+	for sitio: String in _dato("sitios", "").split(",", false):
+		var q := Vector2(float(sitio.get_slice(":", 0)), float(sitio.get_slice(":", 1)))
+		print("SITIO ", q, " ajusta ", (op_actual().mundo.ajustar(q, 52.0) - q).round(), " ", _estorbos(op_actual(), q, 52.0))
+	if _dato("fotos", "") != "":
+		await _lugares(op_actual())
 		get_tree().quit()
 		return
 	if _hay("--escala"):
@@ -113,6 +123,17 @@ func _guion() -> void:
 	if _hay("--rapido"):
 		RenderingServer.render_loop_enabled = false
 	set_process(true)
+
+# Qué tiene pegado un vehículo: sirve para saber por qué no avanza.
+func _estorbos(op: Node, p: Vector2, radio: float) -> String:
+	var lista := []
+	for o: Dictionary in op.mundo.cercanos(p, 360.0):
+		if o.vivo and o.solido and op.mundo.toca(o, p, radio + 45.0):
+			lista.append("%s %s m=%s g=%.2f" % [o.tipo, o.p.round(), o.m, o.g])
+	for u: Node2D in op.escuadra + op.parados + op.unidades.lista:
+		if u.position.distance_to(p) < radio + u.radio + 30.0 and u.position != p:
+			lista.append("%s a %s" % [u.name, (u.position - p).round()])
+	return "roca %d · " % op.mundo.roca(p) + ", ".join(lista)
 
 # Los mismos sitios siempre: el tanque quieto junto a edificios.
 func _medir_escala(op: Node) -> void:
@@ -227,8 +248,8 @@ func _tono(op: Node) -> void:
 func _escena(op: Node) -> void:
 	# --tanque=m26 la repite con otro vehículo.
 	for dato in OS.get_cmdline_user_args():
-		if dato.begins_with("--tanque=") and Misiones.tanque_prueba != dato.get_slice("=", 1):
-			Misiones.tanque_prueba = dato.get_slice("=", 1)
+		if dato.begins_with("--tanque=") and Misiones.ajuste("tanque") != dato.get_slice("=", 1):
+			Misiones.lab["tanque"] = Misiones.LAB[0][2].find(dato.get_slice("=", 1))
 			await principal.desplegar(principal.mision)
 			await _espera(3.0)
 			op = principal.actual
@@ -482,20 +503,34 @@ func _interfaz() -> void:
 	var datos: Dictionary = principal.datos
 	await _capturar("portada")
 	datos.empezada = 1
-	datos.paginas = {"linea": 1, "minuto": 1}
+	datos.paginas = {}
+	for id: String in Libreta.PIEZAS:
+		if not id in ["ruiz_2", "ruiz_5"]:
+			datos.paginas[id] = 1
 	principal.menu()
 	await _espera(0.3)
 	await _capturar("portada_empezada")
-	principal.actual._elegir_hora()
+	principal.actual._laboratorio()
 	await _espera(0.3)
-	await _capturar("escena")
+	await _capturar("laboratorio")
 	principal.actual._leer()
 	await _espera(0.3)
-	await _capturar("libreta")
+	datos.oidos["cerco"] = 1
+	datos.oidos["ruiz"] = 1
+	for i in 6:
+		var c: Papel = principal.actual._abierta
+		c.hoja = i
+		c.queue_redraw()
+		await _espera(0.2)
+		await _capturar("libreta_%d" % i)
 	principal.actual._volver()
 	principal.actual._opciones()
 	await _espera(0.3)
 	await _capturar("opciones")
+	Botones.abrir(principal, Callable())
+	await _espera(0.3)
+	await _capturar("botones")
+	(principal.get_child(-1) as Botones)._cerrar()
 	datos.empezada = 1
 	datos.avance = 1
 	Guardado.agregar(datos, "t34_85m")
@@ -525,7 +560,11 @@ func _interfaz() -> void:
 	principal.hangar()
 	await _espera(0.5)
 	await _capturar("taller_estrena")
-	principal.actual._ir("arbol")
+	for pais: String in ["Rusia", "China", "Latinoamérica"]:
+		principal.actual._ir("arbol")
+		principal.actual._izar(pais)
+		await _espera(0.3)
+		await _capturar("arbol_" + pais.left(2))
 	principal.actual._izar("Estados Unidos")
 	await _espera(0.4)
 	await _capturar("arbol_compra")
@@ -534,6 +573,12 @@ func _interfaz() -> void:
 		await _espera(0.4)
 		await _capturar("taller_ajeno_" + id)
 	principal.actual._levantar("m26")
+	for id: String in ["m8", "m18", "kv2", "isu122s", "gongchen", "is2", "su100", "cascavel"]:
+		Guardado.agregar(datos, id)
+		datos.garaje[id] = [2, 2, 2, 2]
+		principal.actual._abrir(id)
+		await _espera(0.2)
+		await _capturar("lleno_" + id)
 	await _espera(0.5)
 	await _capturar("taller_m26")
 	principal.actual._ir("misiones")
@@ -542,6 +587,21 @@ func _interfaz() -> void:
 	principal.actual._ir("arbol")
 	await _espera(0.4)
 	await _capturar("arbol_despues")
+	for gana: bool in [true, false]:
+		var parte: Papel = preload("res://scripts/interfaz/parte.gd").new()
+		parte.principal = principal
+		parte.victoria = gana
+		principal.mision = "mision_1" if gana else "prologo"
+		parte.titulo = "TODAVÍA" if gana else "LA DOTACIÓN NO RESPONDE"
+		parte.frase = "La doctora Kern está con ustedes y la escuadra ya tiene tres tanques."
+		parte.pago = [640, 6, 412]
+		parte.filas = [["retrato_nora", "Civiles a salvo", "43 de 43"], ["i_rastrero", "Rastreadores", "3712"], ["i_coloso", "Caudillos", "4"], ["libreta/dibujo", "Piezas de la libreta", "6 de 17"]]
+		parte.letra_chica = "Calidad Alta · Tiempo 38:12 · Rastreadores 3712 · Caudillos 4\nMarea máxima 1300 · FPS medio 52 · peor cuadro 61 ms (a los 12:04) · lógica 4.1 ms · visión 0.4 ms\nProceso 9.1 ms · envío 3.2 ms · órdenes 412"
+		datos.estrena = "m8" if gana else ""
+		principal.add_child(parte)
+		await _espera(0.3)
+		await _capturar("parte_%d" % int(gana))
+		parte.queue_free()
 	principal.desplegar("prologo")
 	await _espera(0.05)
 	await _capturar("carga")
@@ -598,6 +658,20 @@ func _dedo(donde: Vector2) -> void:
 
 # Dos fotos a la vez comparten el dibujo: solo la última en terminar lo apaga.
 var _tomando := 0
+
+func op_actual() -> Node:
+	return principal.actual
+
+# --fotos=1930:860,2046:440 pone la cámara sobre esos metros del plano, uno tras otro.
+func _lugares(op: Node) -> void:
+	await _espera(2.0)
+	op.escena = true
+	for par: String in _dato("fotos", "").split(","):
+		var p := par.split(":")
+		op.camara = Vector2(float(p[0]), float(p[1])) * 25.6
+		op.ojo = op.camara
+		await _espera(0.8)
+		await _capturar("m%s_%s" % [p[0], p[1]])
 
 func _capturar(nombre: String) -> void:
 	_tomando += 1
@@ -725,6 +799,8 @@ func _process(delta: float) -> void:
 		freno = 430.0
 	elif ahora.begins_with("ABRA UNA") or ahora.begins_with("ROMPE"):
 		freno = 400.0
+		if ahora.begins_with("ABRA UNA"):
+			fijo = op.meta()
 	elif ahora.begins_with("DISPAR"):
 		fijo = op.meta()
 		freno = 99999.0
@@ -750,6 +826,7 @@ func _process(delta: float) -> void:
 				_rodeo = 1.4
 				_vuelta = -_vuelta
 				print("TRABADO en ", t.position.round(), " ", ahora, " guía ", op.guia.punto(170.0))
+				print("  estorba ", _estorbos(op, t.position, t.radio))
 			_ancla = t.position
 		if _rodeo > 0.0:
 			mando = mando.rotated(1.9 * _vuelta)
@@ -768,6 +845,8 @@ func _process(delta: float) -> void:
 		blanco = fijo
 	elif not op.colosos.lista.is_empty() and op.colosos.lista[0].p.distance_to(t.position) < 640.0:
 		blanco = op.colosos.lista[0].p
+	if ahora.begins_with("ABRA UNA") and fmod(op.tiempo, 12.0) > 7.0:
+		blanco = op.meta()
 	if blanco != Vector2.INF:
 		_tirar(op, blanco - t.position)
 	else:
@@ -775,22 +854,19 @@ func _process(delta: float) -> void:
 	if op.artilleria >= 38.0 and (op.marea.activas() > 260 or m.cerco) and blanco != Vector2.INF:
 		op._pedir_artilleria((fijo if fijo != Vector2.INF else blanco) - t.position)
 
-# Cada tanto prueba otra cosa: seguir, defender, atacar, cambiar de vehículo y que uno caiga.
+# Cada tanto prueba otra cosa: cambiar de vehículo y que uno caiga.
 var _toca := 0
 
 func _turnar(op: Node) -> void:
 	_toca += 1
 	match _toca % 7:
-		1: op.mandar(op.Escolta.Orden.DEFIENDE)
-		2: op.mandar(op.Escolta.Orden.SIGUE)
-		3: op.mandar(op.Escolta.Orden.ATACA)
 		5: op.cambiar(op.escuadra.size() - 2)
 		6 when _hay("--caidas"): (op.tanque if _toca > 7 else op.aliados()[0]).integridad = 0.0
 
 func _parte(op: Node) -> String:
 	var lineas := []
 	for t: Node2D in op.escuadra:
-		lineas.append("%s%s vida=%d a %d orden=%d%s" % ["* " if t == op.tanque else "", t.v.nombre, int(t.integridad), int(t.position.distance_to(op.tanque.position)), t.escolta.orden, " CAÍDO" if t.caido else ""])
+		lineas.append("%s%s vida=%d a %d%s" % ["* " if t == op.tanque else "", t.v.nombre, int(t.integridad), int(t.position.distance_to(op.tanque.position)), " CAÍDO" if t.caido else ""])
 	return " | ".join(lineas)
 
 # En el museo se lleva el vehículo que pidió la prueba.

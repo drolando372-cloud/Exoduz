@@ -1,11 +1,8 @@
-# Conduce y dispara un vehículo de la escuadra mientras tú llevas otro. Cumple una de tres
-# órdenes, esquiva lo que se le echa encima y no despierta a nadie antes que tú.
+# Conduce y dispara un vehículo de la escuadra mientras tú llevas otro. Te sigue, reparte
+# blancos contigo y te cubre sin que nadie se lo pida.
 extends RefCounted
 
-enum Orden { SIGUE, DEFIENDE, ATACA }
 const Guia := preload("res://scripts/operacion/guia.gd")
-# Más allá se pierde en la niebla: suelta lo que hacía y vuelve contigo.
-const CORREA := 1250.0
 # Una tripulación novata tarda más en disparar y apunta algo peor que tú.
 const CALMA := 1.6
 const PULSO := 0.05
@@ -28,10 +25,6 @@ const SANO := 0.5
 
 var op: Node
 var t: Node2D
-var orden := Orden.SIGUE
-var sitio := Vector2.INF
-# Lo que persigue: un Coloso o una grieta. Sin él, `sitio` es solo un lugar que limpiar.
-var presa := {}
 var mando := Vector2.ZERO
 var dispara := false
 # La artillería va en la zaga: detrás de ti, y dispara por encima a lo que ven los otros.
@@ -43,14 +36,12 @@ var espalda := Vector2.INF
 var resguarda := false
 # Hacia dónde llevas mirando un rato: por un giro suelto de tu torreta no cambia de lado.
 var _mirada := Vector2.ZERO
-var _hueco := Vector2.ZERO
 var _guia := Guia.new()
 var _blanco := Vector2.INF
 var _busca := 0.0
 var _error := 0.0
 var _espera := 0.0
 var _alerta := 0.0
-var _limpia := 0.0
 var _parado := true
 var _lado := 1.0
 var _ancla := Vector2.ZERO
@@ -86,39 +77,8 @@ func al_costado(lado: float) -> void:
 func soltar() -> void:
 	_guia.soltar()
 
-func mandar(cual: int, donde: Vector2 = Vector2.INF) -> void:
-	orden = cual as Orden
-	sitio = donde
-	presa = {}
-	_parado = false
-	_limpia = 0.0
-	# Defender entre tres: la artillería a tu espalda y el otro a un costado.
-	_hueco = Vector2.ZERO
-	if op.escuadra.size() > 2:
-		_hueco = -op.tanque.mira() * 190.0 if zaga else op.tanque.mira().orthogonal() * 150.0 * _lado
-	if orden == Orden.ATACA:
-		_marcar(donde)
-
-# Toma como presa el Coloso o la grieta más cercana a la mira.
-func _marcar(donde: Vector2) -> void:
-	var minimo := 330.0
-	for c: Dictionary in op.colosos.lista:
-		if c.p.distance_to(donde) < minimo:
-			minimo = c.p.distance_to(donde)
-			presa = c
-	if not presa.is_empty():
-		return
-	for g: Dictionary in op.grietas(0):
-		if g.p.distance_to(donde) < minimo + 150.0:
-			minimo = g.p.distance_to(donde) - 150.0
-			presa = g
-
 func herido() -> void:
 	_alerta = 4.0
-
-# El sitio que se dibuja en el suelo, si la orden tiene uno.
-func senal() -> Vector2:
-	return Vector2.INF if orden == Orden.SIGUE else sitio
 
 func a_punto() -> bool:
 	return _espera <= 0.0 and _blanco != Vector2.INF and t.position.distance_to(_blanco) < float(t.v.alcance) + 40.0 and t.alineada(t.punteria, 0.10)
@@ -131,39 +91,15 @@ func avanzar(delta: float) -> void:
 	if t.caido or op.escena:
 		dispara = false
 		return
-	_cumplir(delta)
+	_seguir()
 	_apuntar(delta)
 	_resguardarse()
 	if not op.motor_parado:
 		_conducir(delta)
 
-# --- La orden ---
-
-func _cumplir(delta: float) -> void:
-	var lejos: float = t.position.distance_to(op.tanque.position)
-	if orden == Orden.SIGUE:
-		if lejos > 1700.0 and not op.vista.grow(150.0).has_point(t.position):
-			_alcanzar()
-		return
-	if lejos > CORREA:
-		_volver("Se aleja demasiado. El %s vuelve con usted." % t.v.nombre)
-		return
-	if orden != Orden.ATACA:
-		return
-	if presa.is_empty():
-		# Un lugar sin nada que perseguir: lo limpia y vuelve.
-		_limpia = _limpia + delta if _blanco == Vector2.INF and t.position.distance_to(sitio) < 420.0 else 0.0
-		if _limpia > 2.5:
-			_volver("")
-		return
-	sitio = presa.p
-	if presa.has("fase") and not op.colosos.lista.has(presa) or presa.has("vivo") and not presa.vivo:
-		_volver("Blanco abatido. El %s vuelve con usted." % t.v.nombre)
-
-func _volver(aviso: String) -> void:
-	mandar(Orden.SIGUE)
-	if aviso != "" and not op.tablero.hablando():
-		op.tablero.radio(aviso)
+func _seguir() -> void:
+	if t.position.distance_to(op.tanque.position) > 1700.0 and not op.vista.grow(150.0).has_point(t.position):
+		_alcanzar()
 
 func _anotar_rastro() -> void:
 	var tu: Vector2 = op.tanque.position
@@ -196,32 +132,29 @@ func _conducir(delta: float) -> void:
 	var lejos := t.position.distance_to(destino)
 	# Una vez en su sitio no se mueve por cada paso que das. La artillería, además, se
 	# detiene a disparar: su cañón apenas gira y es el casco parado el que apunta.
-	var tira: bool = zaga and dispara and t.position.distance_to(tu.position) < 760.0 and (orden != Orden.ATACA or t.position.distance_to(sitio) < float(t.v.alcance))
-	var sigue := orden == Orden.SIGUE
-	if tira or lejos < 70.0 and (not sigue or rapido < 60.0):
+	var tira: bool = zaga and dispara and t.position.distance_to(tu.position) < 760.0
+	if tira or lejos < 70.0 and rapido < 60.0:
 		_parado = true
-	elif lejos > (130.0 if not sigue or rapido > 60.0 else 230.0) or sigue and rapido > 90.0:
+	elif lejos > (130.0 if rapido > 60.0 else 230.0) or rapido > 90.0:
 		# Sale contigo, sin esperar a que le saques ventaja.
 		_parado = false
-	var atras := 0.0
-	if sigue:
-		# Un vehículo más lento que el tuyo tiene que poder alcanzarte.
-		var falta := maxf(1.0, float(tu.v.velocidad) * 1.12 / float(t.v.velocidad))
-		atras = smoothstep(110.0, 340.0, lejos) * (falta - 1.0) + smoothstep(700.0, 1300.0, lejos) * 0.35
+	# Un vehículo más lento que el tuyo tiene que poder alcanzarte.
+	var falta := maxf(1.0, float(tu.v.velocidad) * 1.12 / float(t.v.velocidad))
+	var atras := smoothstep(110.0, 340.0, lejos) * (falta - 1.0) + smoothstep(700.0, 1300.0, lejos) * 0.35
 	t.prisa = 1.0 + atras
 	var va := Vector2.ZERO
 	if not _parado:
 		# Cerca de su sitio copia tu paso: ni te embiste ni arranca y frena.
 		var paso := clampf(lejos / 320.0, 0.30, 1.0)
-		if sigue and lejos < 320.0 and (destino - t.position).dot(_sentido) > -60.0:
+		if lejos < 320.0 and (destino - t.position).dot(_sentido) > -60.0:
 			paso = maxf(paso, minf(1.0, rapido / float(t.v.velocidad)))
 		va = _camino(destino, delta) * paso
 	var libre := va
-	va = _esquivar(va)
+	va = _ceder(_esquivar(va))
 	_engranar(delta, va, va != libre)
 	if va.length() < 0.25:
 		_atasco = 0.0
-		if _parado and sigue and not dispara and rapido < 60.0 and absf(angle_difference(t.rumbo, _sentido.angle())) > 0.45:
+		if _parado and not dispara and rapido < 60.0 and absf(angle_difference(t.rumbo, _sentido.angle())) > 0.45:
 			# Parado, se encara hacia donde vas: así arranca de frente.
 			t.de_frente = true
 			mando = _sentido * 0.12
@@ -338,18 +271,9 @@ func _pasa(d: Vector2, hasta: float, aplasta: bool) -> bool:
 			return false
 	return true
 
-# Dónde debería estar según la orden.
+# Dónde debería estar.
 func _puesto() -> Vector2:
 	var tu: Node2D = op.tanque
-	match orden:
-		Orden.DEFIENDE:
-			return sitio + _hueco if _guia.libre(sitio + _hueco) else sitio
-		Orden.ATACA:
-			if zaga:
-				return t.position if t.position.distance_to(sitio) < float(t.v.alcance) * 0.9 else sitio + (t.position - sitio).normalized() * float(t.v.alcance) * 0.82
-			# A media distancia de tiro y dando vueltas: quieto lo rodean.
-			var hacia: Vector2 = (t.position - sitio).normalized()
-			return sitio + hacia.rotated(0.5 * _lado) * float(t.v.alcance) * 0.72
 	if zaga:
 		return _retaguardia()
 	if resguarda:
@@ -422,7 +346,7 @@ func _pareja() -> Node2D:
 # Lo que te viene por detrás del cañón. Entre dos aliados, cada uno responde por su costado.
 func _vigilar_espalda() -> Vector2:
 	var tu: Node2D = op.tanque
-	if zaga or resguarda or orden != Orden.SIGUE:
+	if zaga or resguarda:
 		return Vector2.INF
 	var viene: Vector2 = op.marea.sector(tu.position, ESPALDA, -_mirada.normalized(), true)
 	if viene == Vector2.INF:
@@ -492,6 +416,22 @@ func _camino(destino: Vector2, delta: float) -> Vector2:
 	var paso: Array = _guia.punto(PASO)
 	return ((paso[0] if not paso.is_empty() else destino) - t.position).normalized()
 
+# Si usted viene hacia él, le abre paso por el lado que ya tiene más cerca.
+func _ceder(va: Vector2) -> Vector2:
+	var tu: Node2D = op.tanque
+	if tu == t or absf(tu.marcha) < 12.0:
+		return va
+	var rumbo: Vector2 = tu.frente() * signf(tu.marcha)
+	var hueco: Vector2 = t.position - tu.position
+	var delante := hueco.dot(rumbo)
+	var fuera := hueco.dot(rumbo.orthogonal())
+	if delante < 0.0 or delante > 330.0 or absf(fuera) > t.radio + tu.radio + 14.0:
+		return va
+	var lado := 1.0 if fuera >= 0.0 else -1.0
+	if not _guia.libre(t.position + rumbo.orthogonal() * lado * 120.0):
+		return rumbo
+	return (rumbo.orthogonal() * lado + rumbo * 0.7).normalized()
+
 func _esquivar(va: Vector2) -> Vector2:
 	for c: Dictionary in op.colosos.lista:
 		var hueco: Vector2 = t.position - c.p
@@ -502,7 +442,8 @@ func _esquivar(va: Vector2) -> Vector2:
 			return fuera
 		if hueco.length() < 260.0:
 			va += hueco.normalized() * 1.2
-	var encima: Vector2 = op.marea.cercana(t.position, AIRE_ZAGA if zaga else AIRE)
+	# A cielo abierto un tanque pisa la horda y sigue: solo se aparta la artillería.
+	var encima: Vector2 = Vector2.INF if op.abierto and not zaga else op.marea.cercana(t.position, AIRE_ZAGA if zaga else AIRE)
 	if encima != Vector2.INF:
 		var huye: Vector2 = (t.position - encima).normalized()
 		# Se retira hacia ti, no hacia lo oscuro.
@@ -517,10 +458,10 @@ func _apuntar(delta: float) -> void:
 	if _busca <= 0.0:
 		_busca = 0.22
 		_blanco = _elegir()
-		_error = randf_range(-PULSO, PULSO)
+		_error = randf_range(-PULSO, PULSO) * (0.4 if op.abierto else 1.0)
 	dispara = _blanco != Vector2.INF
 	if t.recarga > 0.0:
-		_espera = float(t.v.recarga) * (CALMA - 1.0)
+		_espera = float(t.v.recarga) * (0.12 if op.abierto else CALMA - 1.0)
 	var quiere := _guardia()
 	if op.motor_parado and not dispara:
 		# Apagados, cada uno vigila su lado.
@@ -532,7 +473,7 @@ func _apuntar(delta: float) -> void:
 
 # Calla hasta que tú abres fuego, lo atacan o la horda ya viene.
 func _permiso() -> bool:
-	return orden == Orden.ATACA or _alerta > 0.0 or op.tiempo - op.ultimo_tiro < 4.0
+	return op.abierto or _alerta > 0.0 or op.tiempo - op.ultimo_tiro < 4.0
 
 func _elegir() -> Vector2:
 	var maximo := float(t.v.alcance)
@@ -542,10 +483,8 @@ func _elegir() -> Vector2:
 	if op.motor_parado and not libre:
 		# A oscuras nadie delata a la escuadra: solo responde si ya abriste fuego o lo muerden.
 		return Vector2.INF
-	cubre = Vector2.INF if zaga or resguarda or orden == Orden.ATACA else _acoso()
+	cubre = Vector2.INF if zaga or resguarda else _acoso()
 	espalda = _vigilar_espalda()
-	if libre and not presa.is_empty() and _a_tiro(sitio, maximo + 40.0):
-		return sitio
 	if cubre != Vector2.INF and _a_tiro(cubre, maximo):
 		return cubre
 	var encima: Vector2 = op.marea.sector(t.position, minf(maximo, 210.0), t.mira(), true)
@@ -561,7 +500,7 @@ func _elegir() -> Vector2:
 	var monton: Vector2 = op.marea.sector(t.position, maximo, t.mira(), true, ajenos)
 	if monton != Vector2.INF and _a_tiro(monton, maximo):
 		return monton
-	if libre and orden != Orden.DEFIENDE:
+	if libre:
 		for g: Dictionary in op.grietas(0):
 			if _a_tiro(g.p, maximo):
 				return g.p

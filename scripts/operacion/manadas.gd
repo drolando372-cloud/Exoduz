@@ -153,7 +153,7 @@ func prisa() -> float:
 # Cuantos más vehículos, más horda: 60 % por cada uno que se suma. Y crece la mitad de lo que
 # mejoras el tuyo, hasta un cuarto más.
 func fuerza() -> float:
-	var sobra := (Piezas.poder(Guardado.piezas(op.principal.datos, op.tanque.v.id)) - 100) / 100.0
+	var sobra: float = Guardado.piezas(op.principal.datos, op.tanque.v.id).reduce(func(s: float, n: int) -> float: return s + n * 0.05, 0.0)
 	return (1.0 + 0.6 * (op.escuadra.size() - 1)) * (1.0 + minf(0.25, sobra * 0.5))
 
 # --- Nunca más de veinte segundos sin ver una ---

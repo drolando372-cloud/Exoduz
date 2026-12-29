@@ -25,9 +25,12 @@ const Escolta := preload("res://scripts/operacion/escolta.gd")
 const Alturas := preload("res://scripts/operacion/alturas.gd")
 const ImpactosReales := preload("res://scripts/operacion/impactos_reales.gd")
 const Hogueras := preload("res://scripts/operacion/hogueras.gd")
+const Parte := preload("res://scripts/interfaz/parte.gd")
+const Cuaderno := preload("res://scripts/interfaz/cuaderno.gd")
 const Trepadores := preload("res://scripts/operacion/trepadores.gd")
 const Aviacion := preload("res://scripts/operacion/aviacion.gd")
 const Choques := preload("res://scripts/operacion/choques.gd")
+const GrietasNegras := preload("res://scripts/operacion/grietas_negras.gd")
 const Pantalla := preload("res://scripts/operacion/pantalla.gd")
 # Cámara alta: caben tres vehículos y los edificios enteros. Se aleja más con la horda.
 const ZOOM_CERCA := 0.50
@@ -91,6 +94,8 @@ var leccion: Control
 # La barrera agrietada que cierra la autopista.
 var bloqueo := {}
 var muertes := {"rastrero": 0, "coloso": 0}
+# Las que tumbaron los de la línea, sin contar las suyas ni las del apoyo.
+var bajas_aliadas := 0
 var _corazon := 0.0
 var _blanco := false
 var _enojo := 0.0
@@ -135,6 +140,7 @@ var trepadores: Node2D
 var alturas: Node2D
 var aviacion: Node2D
 var choques: Node2D
+var negras: Node2D
 # El polvo que levantan las patas y las orugas va por debajo de los vehículos.
 var polvo: MultiMeshInstance2D
 # A qué paso corre el tiempo: al morir se frena.
@@ -142,9 +148,8 @@ var ritmo := 1.0
 # Un golpe enorme congela la partida unos cuadros.
 var frenazo := 0.0
 # Explosión de cada arma en metros: hasta dónde hiere y hasta dónde llega el polvo.
-const ALCANCES := {"brdm1": [0.9, 1.1], "m4a3e8": [2.7, 3.2], "t34_85m": [3.1, 3.6], "m26": [3.4, 4.0], "abrams": [4.2, 5.0], "m7": [5.2, 6.4], "aliado": [3.8, 4.8]}
-const DISPAROS := {"brdm1": ["tiro_30", 1.0], "m4a3e8": ["tiro_76", 1.06], "t34_85m": ["tiro_76", 0.96], "m26": ["tiro_76", 0.86], "abrams": ["tiro_120", 1.0], "m7": ["tiro_105", 1.0]}
-const EMPUJE := {"abrams": 0.993, "pesado": 0.989, "medio": 0.982, "artilleria": 0.976, "ligero": 0.945}
+const ALCANCES := {"gongchen": [1.8, 2.2], "cascavel": [2.9, 3.4], "m18": [2.8, 3.3], "su100": [3.4, 4.0], "isu122s": [3.7, 4.4], "is2": [3.9, 4.6], "kv2": [5.4, 6.6], "m8": [1.2, 1.5], "tipo58": [3.1, 3.6], "brdm1": [0.9, 1.1], "m4a3e8": [2.7, 3.2], "t34_85m": [3.1, 3.6], "m26": [3.4, 4.0], "abrams": [4.2, 5.0], "m7": [5.2, 6.4], "aliado": [3.8, 4.8]}
+const DISPAROS := {"gongchen": ["tiro_76", 1.18], "cascavel": ["tiro_76", 0.94], "m18": ["tiro_76", 1.0], "su100": ["tiro_120", 1.12], "isu122s": ["tiro_120", 0.92], "is2": ["tiro_120", 0.94], "kv2": ["tiro_105", 0.84], "m8": ["tiro_30", 0.86], "tipo58": ["tiro_76", 0.98], "brdm1": ["tiro_30", 1.0], "m4a3e8": ["tiro_76", 1.06], "t34_85m": ["tiro_76", 0.96], "m26": ["tiro_76", 0.86], "abrams": ["tiro_120", 1.0], "m7": ["tiro_105", 1.0]}
 var _cupulas_giro := {}
 var _huellas := PackedVector2Array()
 var _cuaja := 0.0
@@ -306,6 +311,7 @@ func _ready() -> void:
 		var todo := _todo_a_la_vista()
 		for pintura: Material in [marea.material, marea.sombras.material, colosos.material]:
 			(pintura as ShaderMaterial).set_shader_parameter("vision", todo)
+			(pintura as ShaderMaterial).set_shader_parameter("oculta", 0.0)
 	ojo = tanque.position
 	_medir_vista()
 	atmosfera.preparar()
@@ -332,7 +338,10 @@ func _ready() -> void:
 		ojo = tanque.position
 		encendido = 0.0
 		tiempo = 9.0
+	_premiar_hojas()
 	mision.empezar(principal.desde_puesto)
+	if Libreta.completa(principal.datos, Libreta.PUEBLO):
+		_llama_tina()
 
 # Lo que solo existe a cielo abierto, cada cosa en su altura.
 func _abrir_cielo(lienzo: Node) -> void:
@@ -341,10 +350,15 @@ func _abrir_cielo(lienzo: Node) -> void:
 	polvo.capacidad = int(160 + 220 * minf(1.5, Calidad.efectos()))
 	lienzo.add_child(polvo)
 	lienzo.move_child(polvo, marea.get_index() + 1)
+	negras = GrietasNegras.new()
+	negras.op = self
+	lienzo.add_child(negras)
+	lienzo.move_child(negras, mundo.get_index() + 1)
+	mundo.curva = GrietasNegras.puede()
 	choques = Choques.new()
 	choques.op = self
 	lienzo.add_child(choques)
-	lienzo.move_child(choques, mundo.get_index() + 1)
+	lienzo.move_child(choques, negras.get_index() + 1)
 	trepadores = Trepadores.new()
 	trepadores.op = self
 	lienzo.add_child(trepadores)
@@ -361,6 +375,9 @@ func _abrir_cielo(lienzo: Node) -> void:
 	aviacion.op = self
 	lienzo.add_child(aviacion)
 	aviacion.preparar(sombras)
+	var motas := preload("res://scripts/operacion/aire.gd").new()
+	motas.op = self
+	lienzo.add_child(motas)
 	marea.tropel = true
 
 func _avanzar_cielo(delta: float) -> void:
@@ -413,6 +430,8 @@ func _formar(donde: Vector2) -> void:
 		escuadra[i].position = mundo.ajustar(donde + sitio.rotated(mira), escuadra[i].radio)
 		escuadra[i].rumbo = mira
 		escuadra[i].torre = mira
+		escuadra[i].giro_torre = 0.0
+		escuadra[i].punteria = Vector2.from_angle(mira) * 420.0
 	_contar()
 
 func _contar() -> void:
@@ -559,6 +578,7 @@ func _capas() -> void:
 	capa.add_child(tablero)
 	mandos = Mandos.new()
 	mandos.al_soltar = principal.datos.disparo == 1
+	mandos.puestos = principal.datos.botones
 	capa.add_child(mandos)
 	leccion = Leccion.new()
 	leccion.op = self
@@ -571,7 +591,6 @@ func _capas() -> void:
 	mandos.artilleria.connect(_pedir_artilleria)
 	mandos.motor.connect(_llave)
 	mandos.cambiar.connect(cambiar)
-	mandos.mandar.connect(mandar)
 	_salto = Estilo.boton("SALTAR", func() -> void:
 		tablero.salta_todo = true
 		_salto.visible = false, false)
@@ -584,7 +603,7 @@ func _capas() -> void:
 	_salto.offset_bottom = 66.0
 	panel = PanelContainer.new()
 	panel.visible = false
-	panel.add_theme_stylebox_override("panel", Estilo.caja(Color(0.04, 0.05, 0.05, 0.94), Color(Estilo.GRIS, 0.5)))
+	panel.add_theme_stylebox_override("panel", Papel.hoja_suelta())
 	capa.add_child(panel)
 
 func sonido(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> void:
@@ -771,7 +790,7 @@ func ganar() -> void:
 	var ficha := Misiones.ficha(principal.mision)
 	var primera := not Misiones.superada(d, principal.mision)
 	var extra: Array = ficha.premio if primera else ficha.repetir
-	asegurado.chatarra += int(extra[0])
+	asegurado.chatarra += int(extra[0] * mision.premio)
 	asegurado.aleacion += int(extra[1])
 	d.puestos.erase(principal.mision)
 	if primera:
@@ -850,11 +869,10 @@ func abrir_grieta(o: Dictionary, dura: float) -> void:
 		o.abre = maxf(0.02, ease(va, -2.2))
 		sacudida = maxf(sacudida, 5.0 + 9.0 * sin(va * PI))
 		var r: float = float(o.t.x) * 0.5 * float(o.abre)
+		# No revienta el suelo: se lo va tragando. El polvo de alrededor corre hacia ella.
 		for i in tantas(3.0):
 			var a := Vector2.from_angle(randf() * TAU)
-			restos.soltar(o.p + a * r, a * randf_range(120.0, 460.0), randf_range(5.0, 15.0), 0.0, randf_range(8.0, 26.0), Color(0.16, 0.16, 0.16), restos.TERRON)
-			humo.soltar(o.p + a * r, a * randf_range(30.0, 140.0), 50.0, 60.0, randf_range(1.2, 2.6), Color(0.30, 0.31, 0.29, 0.40))
-	mundo.marcar("crater", o.p, float(o.t.x) * 1.1)
+			humo.soltar(o.p + a * r * randf_range(1.6, 2.6), (a.orthogonal() * 0.7 - a) * randf_range(90.0, 260.0), 26.0, 20.0, randf_range(0.6, 1.1), Color(0.40, 0.36, 0.30, 0.34))
 
 # --- Bucle ---
 
@@ -1082,8 +1100,6 @@ func _conducir(t: Node2D) -> void:
 	fijado = Vector2.INF
 	espera_tiro = 0.0
 	sin_apuntar = 0.0
-	if deja.escolta != null:
-		deja.escolta.mandar(Escolta.Orden.SIGUE)
 	principal.sonido.elegir_motor(t.v.motor, float(t.v.get("motor_tono", 1.0)))
 	_repartir()
 
@@ -1095,25 +1111,6 @@ func cambiar(cual: int = 0) -> void:
 	_conducir(otros[cual])
 	sonido("recarga", -4.0)
 	tablero.anunciar(str(tanque.v.nombre).to_upper())
-
-# Las tres órdenes. «Ataca eso» es lo que marca tu mira.
-func mandar(cual: int) -> void:
-	if escena or terminado or detenido():
-		return
-	var oyen := false
-	for t in en_pie:
-		if t != tanque:
-			oyen = true
-			t.escolta.mandar(cual, tanque.position if cual == Escolta.Orden.DEFIENDE else tanque.position + punteria)
-	if oyen:
-		sonido("radio", -6.0)
-
-# La orden que siguen ahora los aliados; -1 si no hay nadie que la oiga.
-func orden() -> int:
-	for t in en_pie:
-		if t != tanque:
-			return t.escolta.orden
-	return -1
 
 # Alguien a quien ir a levantar, o nada.
 func derribado() -> Node2D:
@@ -1332,9 +1329,8 @@ func _contacto_real(t: Node2D, delta: float) -> void:
 		var ancho: Vector2 = t.frente().orthogonal() * medio.y * 0.85
 		var pisa: Vector2i = marea.golpear(morro - ancho, morro + ancho, 24.0, float(t.v.embestida), 30)
 		if pisa.y > 0:
-			# Cada cuerpo quita impulso: meterse en el tropel te va frenando hasta pararte.
-			# Sesenta toneladas los aplastan sin sentirlos; seis se atascan en ellos.
-			t.marcha *= pow(EMPUJE.get(t.v.id, EMPUJE.get(t.v.get("clase", "medio"), 0.978)), pisa.y)
+			# Se siente cada cuerpo, pero el tropel nunca detiene a un blindado: el tope está en `apreton`.
+			t.apreton = minf(1.0, t.apreton + pisa.y * 0.09)
 			if t == tanque:
 				sacudida = maxf(sacudida, minf(7.0, 2.0 + pisa.y * 0.8))
 				sonido("topetazo", -5.0, randf_range(0.85, 1.1))
@@ -1345,7 +1341,7 @@ func _contacto_real(t: Node2D, delta: float) -> void:
 	for i in 4:
 		total += marea.roces[yo * 4 + i]
 	if total > 0:
-		t.marcha *= exp(-0.16 * minf(total, 16) * delta)
+		t.apreton = minf(1.0, t.apreton + (0.9 + 0.12 * minf(total, 16)) * delta)
 	t.mordida -= delta
 	if total <= 0 or t.mordida > 0.0:
 		return
@@ -1412,7 +1408,7 @@ func _tirar_casco(t: Node2D) -> bool:
 	var nota := INF
 	if colosos.encima(t):
 		# Con un Coloso subido no hay otra cosa: a bocajarro y sin soltar el gatillo.
-		_cupula[t] = 0.095
+		_cupula[t] = _cadencia_cupula
 		var c: Dictionary = colosos.jinete(t)
 		var va: Vector2 = (c.p - desde).normalized() if c.p.distance_to(desde) > 4.0 else Vector2.from_angle(c.g)
 		_cupulas_giro[t] = va.angle()
@@ -1427,7 +1423,7 @@ func _tirar_casco(t: Node2D) -> bool:
 	var propios: bool = trepadores.cuantos(t) > 0
 	for c: Dictionary in trepadores.lista:
 		# Limpio el suyo, limpia el del vecino.
-		if c.n < 0.25 or (c.t != t if propios else c.t.position.distance_to(t.position) > 460.0):
+		if c.n < 0.25 or (c.t != t if propios else c.t.position.distance_to(t.position) > (700.0 if t == tanque else 460.0)):
 			continue
 		# Termina con el que empezó y sigue con el de al lado: se ve barrer, no saltar.
 		var suya: float = c.v * 0.05 + absf(angle_difference(mira, (trepadores.lugar(c) - desde).angle()))
@@ -1446,7 +1442,7 @@ func _tirar_casco(t: Node2D) -> bool:
 		return false
 	var d := (hasta - desde).normalized()
 	_cupulas_giro[t] = d.angle()
-	_cupula[t] = 0.095
+	_cupula[t] = _cadencia_cupula
 	if not elegido.is_empty():
 		elegido.v -= 40.0
 		impactos.chispa(hasta, 15.0)
@@ -1607,7 +1603,6 @@ func _armas(delta: float) -> void:
 	for t in aliados():
 		otros.append({"nombre": str(t.v.nombre).get_slice(" ", 0), "plano": t.v.plano, "vida": snappedf(t.integridad / t.maxima, 0.02), "caido": t.caido, "auxilio": snappedf(t.auxilio, 0.02)})
 	mandos.aliados = otros
-	mandos.orden = orden()
 	mandos.reversa = tanque.reversa
 	mandos.apagado = motor_parado
 	mandos.arranque = 1.0 - _arranca / ARRANQUE if _arranca > 0.0 else 1.0
@@ -1627,9 +1622,12 @@ func _armas(delta: float) -> void:
 	if not escena:
 		_ametrallar(tanque, delta)
 		for t in en_pie:
-			if t != tanque and t.escolta.dispara:
-				if t.recarga <= 0.0 and t.escolta.a_punto():
-					_canon(t)
+			if t == tanque:
+				continue
+			if t.escolta.dispara and t.recarga <= 0.0 and t.escolta.a_punto():
+				_canon(t)
+			# A cielo abierto la ametralladora no espera al cañón.
+			if t.escolta.dispara or abierto:
 				_ametrallar(t, delta)
 	for i in range(proyectiles.size() - 1, -1, -1):
 		var p := proyectiles[i]
@@ -1781,6 +1779,7 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 	var mata := maxf(radio * 1.12, visible * 0.94) if abierto else radio
 	marea.golpear(donde, donde, mata, dano, 4000)
 	if dano > 0.0:
+		mision.estalla(donde, mata, dano)
 		if abierto:
 			# Al borde la metralla hiere: el que no cae queda para la ametralladora.
 			marea.golpear(donde, donde, mata * 1.45, minf(dano, 17.0), 4000)
@@ -1851,8 +1850,9 @@ func _derribar(o: Dictionary) -> void:
 func sellar(o: Dictionary) -> void:
 	_derribar(o)
 	atmosfera.despejar(o.p)
-	_recoger(150)
-	botin.aleacion += 18
+	# En Fort Irwin hay una docena: cada una deja menos.
+	_recoger(40 if o.grupo > 10 else 150)
+	botin.aleacion += 3 if o.grupo > 10 else 18
 	manadas.calmar()
 	# Premio por ir a la fuente: la calma da tiempo a parchear el casco.
 	await mision.espera(2.5)
@@ -1962,6 +1962,7 @@ func _ambientar(delta: float) -> void:
 	_golpe_visto = maxf(baja, _golpe_visto - delta * 0.7)
 	herida.color.a = lerpf(herida.color.a, _golpe_visto, 1.0 - exp(-9.0 * delta))
 	_encuadrar(delta)
+	negras.avanzar()
 	_arder(delta)
 	_ondear(delta)
 	estallido.avanzar(delta)
@@ -2176,7 +2177,6 @@ func _dibujar_avisos() -> void:
 			Trazo.disco(avisos, o.p + o.d * lado, 2.3 * trazo, Color(0.86, 1.0, 0.62, alfa))
 	hallazgos.brillar(avisos)
 	_dibujar_ventanas()
-	_dibujar_meta()
 	_dibujar_escuadra()
 	_dibujar_frente()
 	if not (abierto and tanque.caido):
@@ -2200,16 +2200,6 @@ func _dibujar_ventanas() -> void:
 			var nada := Color(1.0, 0.72, 0.36, 0.0)
 			avisos.draw_polygon(PackedVector2Array([p + Vector2(-11, 0), p + Vector2(11, 0), p + Vector2(24 + lado * 0.3, 92), p + Vector2(-24 + lado * 0.3, 92)]), PackedColorArray([Color(fuerte, 0.6 * v.k), Color(fuerte, 0.6 * v.k), nada, nada]))
 			avisos.draw_rect(Rect2(p + Vector2(-11, -7), Vector2(22, 8)), fuerte)
-
-# El aro que marca en el suelo adónde lleva la flecha.
-func _dibujar_meta() -> void:
-	var p := meta()
-	if escena or p == Vector2.ZERO or objetivo() == "" or not vista.grow(200.0).has_point(p):
-		return
-	var late := 0.5 + 0.5 * sin(tiempo * 3.0)
-	var color: Color = mision.tinte()
-	Trazo.arco(avisos, p, 92.0 + 8.0 * late, 0.0, TAU, Color(0.02, 0.02, 0.02, 0.45), 10.0)
-	Trazo.arco(avisos, p, 92.0 + 8.0 * late, 0.0, TAU, Color(color, 0.55 + 0.35 * late), 5.0)
 
 func _raya(a: Vector2, b: Vector2, color: Color, ancho: float = 5.0) -> void:
 	# Filo oscuro debajo: se lee igual sobre barro, luz o sangre.
@@ -2246,7 +2236,7 @@ func _letrero(p: Vector2, letra: String, color: Color) -> void:
 	avisos.draw_string(fuente, Vector2(-200, 0), letra, HORIZONTAL_ALIGNMENT_CENTER, 400, 26, color)
 	avisos.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-# Dónde manda cada orden, quién necesita ayuda y cómo va el arreglo.
+# Quién necesita ayuda y cómo va el arreglo.
 func _dibujar_escuadra() -> void:
 	for t in escuadra:
 		if t.caido:
@@ -2254,18 +2244,6 @@ func _dibujar_escuadra() -> void:
 			if t.auxilio > 0.0:
 				_arco(t.position, 104.0, -PI / 2.0, -PI / 2.0 + TAU * t.auxilio, Estilo.SODIO, 7.0)
 			_letrero(t.position + Vector2(0, 150), "QUÉDATE A SU LADO", Estilo.HUESO)
-		elif t != tanque and not escena:
-			var sitio: Vector2 = t.escolta.senal()
-			if sitio == Vector2.INF:
-				continue
-			if t.escolta.orden == Escolta.Orden.DEFIENDE:
-				for i in 4:
-					_arco(sitio, 120.0, i * PI / 2.0 + 0.35, (i + 1) * PI / 2.0 - 0.35, Color(Estilo.HUESO, 0.5), 3.0)
-			else:
-				for i in 3:
-					var d := Vector2.from_angle(tiempo * 0.9 + i * TAU / 3.0)
-					var p := sitio + d * 96.0
-					Trazo.lamina(avisos, PackedVector2Array([p - d * 26.0, p + d.orthogonal() * 13.0, p - d.orthogonal() * 13.0]), Color(Estilo.ROJO, 0.85))
 
 # Galón delante del casco: hacia dónde avanzas, aunque la torreta mire a otro lado.
 func _dibujar_frente() -> void:
@@ -2338,6 +2316,33 @@ func _dibujar_mira() -> void:
 
 # --- Paneles ---
 
+# Cada cuánto dispara la cúpula: la hoja del Rastreador la hace un 10 % más rápida.
+var _cadencia_cupula := 0.095
+
+func _premiar_hojas() -> void:
+	_cadencia_cupula = 0.086 if Libreta.completa(principal.datos, Libreta.RASTREADOR) else 0.095
+	for t in escuadra:
+		t.emblema = Libreta.completa(principal.datos, Libreta.RUIZ)
+
+# Tina, desde el refugio, si su hoja está completa.
+func _llama_tina() -> void:
+	tablero.radio(["Hola, capitán. Soy Tina. Hoy le hice un dibujo del tanque. Vuelva para que lo vea.", "Capitán, dice la enfermera que ya es tarde para llamar. Buena suerte.", "Soy Tina. Si ve a un señor que diga cacahuate, es mi papá."][int(principal.datos.operaciones) % 3], "tina")
+
+# Entra la tarjeta de lo encontrado sin parar la batalla. Una a la vez.
+var _tarjeta: Control
+func apuntar(id: String) -> void:
+	if is_instance_valid(_tarjeta):
+		_tarjeta.queue_free()
+	_tarjeta = Cuaderno.tarjeta(principal.datos, id)
+	_capa.add_child(_tarjeta)
+	var h := Libreta.hoja_de(id)
+	if Libreta.completa(principal.datos, h):
+		tablero.anunciar("HOJA COMPLETA: " + str(Libreta.HOJAS[h].titulo).to_upper())
+	_premiar_hojas()
+
+func _ver_libreta() -> void:
+	_abrir_hoja(Cuaderno.abierta(principal.datos))
+
 func _pausar() -> void:
 	if terminado or panel.visible:
 		return
@@ -2349,20 +2354,26 @@ func _pausar() -> void:
 func _menu_pausa() -> void:
 	if Misiones.ficha(principal.mision).has("prueba"):
 		principal.sonido.callar_lazos()
-		_mostrar("PAUSA · ESCENA DE PRUEBA", mision.parte(), [["CONTINUAR", _cerrar_panel, true], ["Opciones", _menu_opciones, false], ["Tanque: probar %s" % Datos.vehiculo(Misiones.otro_tanque()).nombre.get_slice(" ", 0), func() -> void:
-			Misiones.tanque_prueba = Misiones.otro_tanque()
-			principal.desplegar("prueba_noche" if mision.hora >= 0.5 else "prueba_tarde", false), false], ["Pasar a la noche" if mision.hora < 0.5 else "Pasar a la tarde", func() -> void:
+		_mostrar("PAUSA · LABORATORIO", mision.parte(), [["CONTINUAR", _cerrar_panel, true], ["Cambiar la batalla", _menu_laboratorio, false], ["Opciones", _menu_opciones, false], ["Pasar a la noche" if mision.hora < 0.5 else "Pasar a la tarde", func() -> void:
 			mision.cambiar_hora()
 			_cerrar_panel(), false], ["Volver al menú", principal.menu, false]])
 		return
-	_mostrar("PAUSA", "Abandonar cuenta como perder el vehículo.", [["CONTINUAR", _cerrar_panel, true], ["Opciones", _menu_opciones, false], ["Abandonar la operación", _abandonar, false]])
+	_mostrar("PAUSA", "Abandonar cuenta como perder el vehículo.", [["CONTINUAR", _cerrar_panel, true], ["Libreta de Mori · %d de %d" % [Libreta.total(principal.datos), Libreta.PIEZAS.size()], _ver_libreta, false], ["Opciones", _menu_opciones, false], ["Abandonar la operación", _abandonar, false]])
+
+func _menu_laboratorio() -> void:
+	_abrir_hoja(Laboratorio.abrir(principal))
 
 func _menu_opciones() -> void:
-	var hoja := Ajustes.panel(principal, _reajustar)
-	_mostrar("OPCIONES", "", [["Volver", _menu_pausa, true], ["Valores iniciales", hoja.de_fabrica, false]], hoja)
+	_abrir_hoja(Ajustes.abrir(principal, _reajustar))
+
+# Una hoja de la libreta encima de la pausa; al cerrarla, la pausa sigue ahí.
+func _abrir_hoja(hoja: Papel) -> void:
+	_capa.add_child(hoja)
+	hoja.cerrado.connect(hoja.queue_free)
 
 func _reajustar() -> void:
 	mandos.al_soltar = principal.datos.disparo == 1
+	mandos.puestos = principal.datos.botones
 	mundo.mojar(atmosfera.luz.get_texture())
 	atmosfera.reajustar()
 	_encuadrar(0.0)
@@ -2386,7 +2397,7 @@ func _cerrar_panel() -> void:
 	panel.visible = false
 	mandos.soltar()
 
-func _mostrar(titulo: String, texto: String, opciones: Array, extra: Control = null) -> void:
+func _mostrar(titulo: String, texto: String, opciones: Array) -> void:
 	mandos.soltar()
 	for hijo in panel.get_children():
 		panel.remove_child(hijo)
@@ -2395,19 +2406,17 @@ func _mostrar(titulo: String, texto: String, opciones: Array, extra: Control = n
 	columna.custom_minimum_size.x = 660
 	columna.add_theme_constant_override("separation", 14)
 	panel.add_child(columna)
-	columna.add_child(Estilo.texto(titulo, 40, Estilo.SODIO))
-	var cuerpo := Estilo.texto(texto, 23)
+	columna.add_child(Papel.rotulo(titulo, 38, Papel.ROJA, true))
+	var cuerpo := Papel.rotulo(texto, 25)
 	cuerpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cuerpo.custom_minimum_size.x = 660
 	cuerpo.visible = texto != ""
 	columna.add_child(cuerpo)
-	if extra != null:
-		columna.add_child(extra)
-	var botones: Container = HBoxContainer.new() if extra is Ajustes else VBoxContainer.new()
+	var botones := VBoxContainer.new()
 	botones.add_theme_constant_override("separation", 14)
 	columna.add_child(botones)
 	for opcion: Array in opciones:
-		var boton := Estilo.boton(opcion[0], opcion[1], opcion[2])
+		var boton := Papel.pulsador(opcion[0], opcion[1], opcion[2])
 		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		botones.add_child(boton)
 	panel.visible = true
@@ -2428,8 +2437,7 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	principal.sonido.musica(0.0)
 	principal.sonido.acecho(0.0, 1.0)
 	if Misiones.ficha(principal.mision).has("prueba"):
-		var otra := "prueba_noche" if atmosfera.noche < 0.5 else "prueba_tarde"
-		_mostrar(titulo, "%s\n\n%s" % [texto, resumen()], [["REPETIR", principal.desplegar.bind("prueba_noche" if atmosfera.noche >= 0.5 else "prueba_tarde", false), true], ["Repetir de noche" if otra == "prueba_noche" else "Repetir de tarde", principal.desplegar.bind(otra, false), false], ["Volver al menú", principal.menu, false]])
+		_mostrar(titulo, "%s\n\n%s" % [texto, resumen()], [["REPETIR", Laboratorio.salir.bind(principal), true], ["Cambiar la batalla", _menu_laboratorio, false], ["Volver al menú", principal.menu, false]])
 		return
 	# Lo que aprende la tripulación.
 	var xp: int = int(muertes.rastrero / 20.0) + muertes.coloso * 15 + (300 if victoria else 0)
@@ -2442,10 +2450,14 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	if victoria:
 		d.completadas += 1
 	Guardado.guardar(d)
-	var opciones := [["IR AL TALLER", principal.hangar, true]]
-	if not victoria:
-		if d.puestos.has(principal.mision):
-			opciones = [["SEGUIR DESDE EL ÚLTIMO PUNTO", principal.desplegar.bind(principal.mision, true), true], ["Ir al taller a mejorar", principal.hangar, false]]
-		else:
-			opciones.append(["Repetir", principal.desplegar.bind(principal.mision, false), false])
-	_mostrar(titulo, "%s\n\nObtiene %d de chatarra, %d de aleación y %d de experiencia.\n\n%s" % [texto, asegurado.chatarra, asegurado.aleacion, xp, resumen()], opciones)
+	mandos.soltar()
+	var hoja := Parte.new()
+	hoja.principal = principal
+	hoja.victoria = victoria
+	hoja.titulo = titulo
+	hoja.frase = texto
+	hoja.pago = [asegurado.chatarra, asegurado.aleacion, xp]
+	hoja.letra_chica = resumen()
+	hoja.filas = mision.cuentas() + [["i_rastrero", "Rastreadores", str(muertes.rastrero)], ["i_coloso", "Caudillos", str(muertes.coloso)], ["libreta/dibujo", "Piezas de la libreta", "%d de %d" % [Libreta.total(d), Libreta.PIEZAS.size()]]]
+	_despejar(true)
+	_capa.add_child(hoja)

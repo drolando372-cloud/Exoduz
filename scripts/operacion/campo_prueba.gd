@@ -1,5 +1,5 @@
-# Escena de prueba: la línea del campo de tiro, sin niebla, de tarde o de noche. No cuenta una
-# historia; sirve para juzgar disparos, fuego, choques, la horda en tropel y cuántos aguanta.
+# El laboratorio: la línea del campo de tiro con lo que se haya puesto en Misiones.LAB. No cuenta
+# una historia; sirve para juzgar aliados, daño, fuego, la horda en tropel y cuántos aguanta.
 extends "res://scripts/operacion/mision.gd"
 
 const NORTE := -PI / 2.0
@@ -60,17 +60,52 @@ func empezar(_desde_puesto: bool) -> void:
 	_levantar()
 	op.alturas.levantar_mapa()
 	colocar(m(1948, 455), 0.0)
-	for x: int in PUESTOS:
+	for x: int in _centrales(PUESTOS, "tanques"):
 		_tanques.append(_en_linea("tanque", x, 402))
-	for x: int in BLINDADOS:
+	for x: int in _centrales(BLINDADOS, "blindados"):
 		_blindados.append(_en_linea("blindado", x, 416))
-	for x: int in PELOTONES:
+	for x: int in _centrales(PELOTONES, "pelotones"):
 		_pelotones.append(_en_linea("peloton", x, 407, 6))
+	op.invulnerable = op.invulnerable or int(Misiones.ajuste("dano")) == 1
 	_rotulo = Estilo.texto("", 19, Estilo.HUESO)
 	_rotulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	op._capa.add_child(_rotulo)
 	op._capa.move_child(_rotulo, 1)
 	_guion()
+
+# Los primeros puestos desde el centro de la línea hacia fuera.
+func _centrales(puestos: Array, clave: String) -> Array:
+	var orden_x := puestos.duplicate()
+	orden_x.sort_custom(func(a: int, b: int) -> bool: return absi(a - 2070) < absi(b - 2070))
+	return orden_x.slice(0, int(Misiones.ajuste(clave)))
+
+# Dos hileras de camiones que cruzan detrás de la línea, ida y vuelta, para ver cómo rodean.
+func _convoy() -> void:
+	var lista: Array[Node2D] = []
+	for i in int(Misiones.ajuste("camiones")):
+		lista.append(aliado("camion", 1930 - i * 13.0, 424, 0.0))
+	var ida := true
+	while not lista.is_empty():
+		for i in lista.size():
+			var fin := (2180.0 if ida else 1920.0) - i * 13.0 * (1.0 if ida else -1.0)
+			lista[i].ir(camino([[2050, 424], [fin, 424]]), 1.0)
+		await hasta(func() -> bool: return lista.all(func(u: Variant) -> bool: return not is_instance_valid(u) or u.caido or u.llego()), 70.0)
+		lista = lista.filter(func(u: Variant) -> bool: return is_instance_valid(u) and not u.caido)
+		ida = not ida
+		await espera(1.0)
+
+# Una grieta en medio del campo, que se abre y va soltando los suyos.
+func _abrir_una() -> void:
+	for o: Dictionary in op.especiales:
+		if o.tipo == "grieta":
+			op.mundo.trasladar(o, m(2064, 374), 0.0)
+			o.vida = o.total
+			await op.abrir_grieta(o, 3.0)
+			while o.vivo:
+				if op.marea.cantidad < int(Misiones.ajuste("horda")) + 40:
+					brotar(o, 24)
+				await espera(7.0)
+			return
 
 # Lo que se cruza por encima del camino a la línea.
 func _levantar() -> void:
@@ -115,18 +150,21 @@ func _guion() -> void:
 	await espera(1.2)
 	dice("Siga la vía, pase bajo el viaducto y suba a la línea por el taller.", "wilk")
 	await espera(9.0)
-	_tope = 160
-	soltar(m(2060, 338), 60, op.marea.ATACA, 220.0)
+	var toda := int(Misiones.ajuste("horda"))
+	_tope = mini(160, toda)
+	if int(Misiones.ajuste("grieta")) == 1:
+		_abrir_una()
+	_convoy()
 	op.bengala(m(2070, 368), 16.0, 1300.0)
 	await hasta(func() -> bool: return op.tanque.position.distance_to(destino) < 260.0, 34.0)
 	dice("Ahí vienen. La ametralladora tira sola. FUEGO es para los montones.", "wilk")
 	orden = FLANCOS[0][2]
 	cerco = true
 	op.amplia = 0.92
-	_tope = 520
+	_tope = mini(520, toda)
 	await espera(16.0)
-	dice("Los que se suben pesan y lo frenan. La del techo los limpia sola.", "wilk")
-	_tope = 1300
+	dice("Los que se suben muerden y lo frenan un poco. La del techo los limpia sola.", "wilk")
+	_tope = toda
 
 func avanzar(delta: float) -> void:
 	_medir()
@@ -139,9 +177,9 @@ func avanzar(delta: float) -> void:
 		return
 	_coloso -= delta
 	if _coloso <= 0.0:
-		_coloso = 46.0
-		if op.colosos.lista.size() < 2:
-			op.colosos.nacer(m(clampf(op.tanque.position.x / 25.6 + randf_range(-16, 16), 1890, 2210), 352), 900.0)
+		_coloso = 46.0 / maxf(1.0, int(Misiones.ajuste("caudillos")) * 0.5)
+		if op.colosos.lista.size() < int(Misiones.ajuste("caudillos")):
+			op.colosos.nacer(afuera(m(clampf(op.tanque.position.x / 25.6 + randf_range(-16, 16), 1890, 2210), 346), 200.0), 900.0)
 	_toca_flanco -= delta
 	if _toca_flanco <= 0.0:
 		# El peso del ataque cambia de sitio y con él la flecha.
@@ -200,16 +238,16 @@ func _apoyar(delta: float) -> void:
 	_salva -= delta
 	_aire -= delta
 	_bombas -= delta
-	if _salva <= 0.0:
+	if _salva <= 0.0 and int(Misiones.ajuste("obuses")) == 1:
 		_salva = randf_range(15.0, 22.0)
 		var c := _donde_mas()
 		dice("Fuego de batería en camino. No avancen.", "control")
 		for i in 9:
 			_obuses.append({"p": c + Vector2(randfn(0.0, 330.0), randfn(0.0, 150.0) - 40.0), "t": 1.6 + i * 0.26 + randf() * 0.2, "silba": false})
-	if _aire <= 0.0:
+	if _aire <= 0.0 and int(Misiones.ajuste("helices")) == 1:
 		_aire = randf_range(27.0, 36.0)
 		op.aviacion.pasada(_donde_mas(), randf() < 0.5)
-	if _bombas <= 0.0:
+	if _bombas <= 0.0 and int(Misiones.ajuste("aviones")) == 1:
 		_bombas = randf_range(58.0, 74.0)
 		dice("Avión entrando. Agachen la cabeza.", "control")
 		op.aviacion.bombardeo(_donde_mas() + Vector2(0, -120), randf() < 0.5)
@@ -220,7 +258,7 @@ func _reforzar(delta: float) -> void:
 	if _refuerzo > 0.0:
 		return
 	_refuerzo = 9.0
-	for grupo: Array in [[_tanques, PUESTOS, "tanque", 402.0, 0], [_blindados, BLINDADOS, "blindado", 416.0, 0], [_pelotones, PELOTONES, "peloton", 407.0, 6]]:
+	for grupo: Array in [[_tanques, _centrales(PUESTOS, "tanques"), "tanque", 402.0, 0], [_blindados, _centrales(BLINDADOS, "blindados"), "blindado", 416.0, 0], [_pelotones, _centrales(PELOTONES, "pelotones"), "peloton", 407.0, 6]]:
 		for i in grupo[0].size():
 			var u: Variant = grupo[0][i]
 			if is_instance_valid(u) and not u.caido:
@@ -261,14 +299,14 @@ func _medir() -> void:
 		_bien += 1.0
 		if _bien >= 2.0:
 			_aguanto = maxi(_aguanto, hay)
-		if cerco and _tope >= 1300 and hay > _tope * 0.72:
+		if cerco and int(Misiones.ajuste("horda")) >= 1300 and _tope >= 1300 and hay > _tope * 0.72:
 			_tope = mini(op.marea.MAXIMO, _tope + 170)
 	else:
 		_bien = 0.0
 		if _fps < pide * 0.75:
-			_tope = maxi(700, _tope - 220)
-	_rotulo.text = "HORDA %d · %d FPS · AGUANTÓ %d" % [hay, roundi(_fps), _aguanto]
+			_tope = mini(_tope, maxi(700, _tope - 220))
+	_rotulo.text = "HORDA %d · %d FPS · AGUANTÓ %d · BAJAS %d · DE LA LÍNEA %d" % [hay, roundi(_fps), _aguanto, op.muertes.rastrero, op.bajas_aliadas]
 	_rotulo.position = Vector2(op.get_viewport_rect().size.x - _rotulo.size.x - 120.0, 34.0)
 
 func parte() -> String:
-	return "Enemigos a la vez, ahora: %d. Lo más que su teléfono sostuvo sin bajar de velocidad: %d. Bajas: %d." % [op.marea.cantidad, _aguanto, op.muertes.rastrero]
+	return "Enemigos a la vez, ahora: %d. Lo más que su teléfono sostuvo sin bajar de velocidad: %d. Bajas: %d, y %d las hizo la línea." % [op.marea.cantidad, _aguanto, op.muertes.rastrero, op.bajas_aliadas]

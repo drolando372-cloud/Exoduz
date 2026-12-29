@@ -20,8 +20,8 @@ static func v(clave: String) -> float:
 	return float(NIVELES[nivel][clave])
 
 static func mundo() -> float:
-	# Nunca por debajo del 70 %: más borroso no arregla un tirón y sí estropea la imagen.
-	return maxf(minf(v("mundo"), 0.70), v("mundo") - 0.08 * recorte)
+	# En la batalla más grande cede un poco de nitidez para no caer de 45 cuadros; al calmarse la recupera.
+	return maxf(minf(v("mundo"), 0.60), v("mundo") - 0.05 * recorte)
 
 static func efectos() -> float:
 	return v("particulas") / 900.0 * (0.5 if recorte >= 2 else 1.0)

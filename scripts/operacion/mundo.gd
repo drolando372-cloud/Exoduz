@@ -268,8 +268,6 @@ func _leer() -> void:
 			grieta["dormida"] = true
 			grieta.vivo = false
 			grieta.abre = 0.0
-		else:
-			_enraizar(grieta.p, azar, float(g[3]) / 480.0)
 	for a: Array in datos.adornos:
 		marcar(a[0], _v([a[1], a[2]]), float(a[3]), true, float(a[4]) if a.size() > 4 else INF)
 	for c: Array in datos.objetos + datos.get("mas", []):
@@ -674,21 +672,6 @@ func _dibujar_rodadas(r: Rect2) -> void:
 						pisos.draw_texture_rect_region(dibujo, Rect2(-1.0, carro + lado - 11.0, mide + 3.0, 22.0), Rect2(hecho * 2.0, 0.0, (mide + 4.0) * 2.0, alto_dibujo), Color(1.0, 1.0, 1.0, 0.78 if carro < 0.0 else 0.46))
 			hecho = fposmod(hecho + mide, 256.0)
 	pisos.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-# Venas negras que salen de la grieta y se afinan al alejarse.
-func _enraizar(p: Vector2, azar: RandomNumberGenerator, k: float) -> void:
-	var brazos := 6
-	var desfase := azar.randf() * TAU
-	for i in brazos:
-		var rumbo := desfase + TAU * i / brazos + azar.randf_range(-0.25, 0.25)
-		var donde := p + Vector2.from_angle(rumbo) * 235.0 * k
-		var ancho := 235.0 * k
-		for n in azar.randi_range(2, 4):
-			# El dibujo corre en diagonal, de abajo a la izquierda hacia arriba a la derecha.
-			marcar("raiz_%d" % azar.randi_range(0, 5), donde, ancho, true, rumbo + PI / 4.0 + (PI if azar.randf() < 0.5 else 0.0))
-			rumbo += azar.randf_range(-0.45, 0.45)
-			ancho *= 0.84
-			donde += Vector2.from_angle(rumbo) * ancho * 1.02
 
 # --- Objetos ---
 
@@ -1161,6 +1144,7 @@ func _plantar(o: Dictionary) -> void:
 	draw_set_transform(o.p, o.g, lado)
 	draw_texture_rect(dibujo, caja, false, o.tinte)
 
+var curva := false
 # Una grieta herida se encoge: así se ve cuánto le falta sin ponerle barra.
 func entereza(o: Dictionary) -> float:
 	if not o.vivo:
@@ -1176,15 +1160,12 @@ func _objeto(o: Dictionary) -> void:
 		if o.abre <= 0.0:
 			return
 		t *= float(o.abre) * entereza(o)
-		if o.vivo:
-			# Suelo quemado alrededor: el verde resalta también sobre concreto claro.
-			_imagen(Datos.arte("luz"), o.p, o.g, t * 1.35, Color(0, 0, 0, 0.75))
-		# Respira: es carne; su brillo va aparte, en brillos.gd.
-		_imagen(Datos.arte("grieta" if o.vivo else "grieta_sellada"), o.p, o.g, t * (1.0 + 0.016 * sin(_tiempo * 1.9)) if o.vivo else t, Color(0.80, 0.82, 0.76) if o.vivo else Color.WHITE)
 		var hace: float = _tiempo - float(o.get("sello", -9.0))
-		if hace < 0.8:
-			# La boca se ciega poco a poco: antes cambiaba de dibujo de golpe.
-			_imagen(Datos.arte("grieta"), o.p, o.g, t * lerpf(1.10, 1.0, ease(hace / 0.8, 0.3)), Color(0.80, 0.82, 0.76, 1.0 - hace / 0.8))
+		if not o.vivo:
+			_imagen(Datos.arte("grieta_sellada"), o.p, 0.0, t, Color(1, 1, 1, clampf(hace / 0.8, 0.0, 1.0)))
+		# Con calidad para ello la dibuja grietas_negras.gd, curvando el suelo.
+		if not curva and (o.vivo or hace < 0.8):
+			_imagen(Datos.arte("grieta"), o.p, o.g - _tiempo * 0.12, t * (1.0 + 0.016 * sin(_tiempo * 1.9)), Color(1, 1, 1, 1.0 if o.vivo else 1.0 - hace / 0.8))
 		return
 	if tipo == "bulto" or o.has("dentro"):
 		return
@@ -1359,6 +1340,12 @@ func _desde(fila: PackedVector3Array, x: float) -> int:
 			b = medio
 	return a
 
+# Pinta la cruz del taller en el techo que hay sobre ese punto.
+func cruz(p: Vector2) -> void:
+	for m in _techos:
+		if absf(m.p.x - p.x) < m.t.x * 0.5 and absf(m.p.y - p.y) < m.t.y * 0.5:
+			m["cruz"] = true
+
 # Capa alta: copas de árboles y techos que enseñan su esqueleto cuando pasas por debajo.
 func dibujar_techos() -> void:
 	var r := vista.grow(320.0)
@@ -1377,6 +1364,8 @@ func dibujar_techos() -> void:
 		var dibujo := Datos.arte(m.arte)
 		var tinte := Color(1, 1, 1, m.alfa) if cercha or casa else Color(0.72, 0.72, 0.72, m.alfa)
 		techos.draw_texture_rect_region(dibujo, Rect2(-m.t * 0.5, m.t), Rect2(Vector2.ZERO, dibujo.get_size() * Vector2(1.0, float(m.get("parte", 1.0)))), tinte)
+		if m.has("cruz"):
+			techos.draw_texture_rect(Datos.arte("marca_taller"), Rect2(-75.0, -75.0, 150.0, 150.0), false, Color(1, 1, 1, m.alfa))
 		if cercha and m.alfa < 0.98:
 			techos.draw_texture_rect(Datos.arte(m.cercha), Rect2(-m.t * 0.5, m.t), false, Color(1, 1, 1, 0.8 * (1.0 - m.alfa)))
 	for o: Dictionary in cercanos(r.get_center(), r.size.length() * 0.5):

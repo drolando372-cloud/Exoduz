@@ -60,10 +60,10 @@ func _elegir(media: float) -> void:
 
 func _vigilar(media: float) -> void:
 	var tope := 1000.0 / Calidad.v("fps")
-	if media > tope * 1.18:
+	if media > tope * 1.30:
 		_malas += 1
 		_buenas = 0
-	elif media < tope * 1.06:
+	elif media < tope * 1.10:
 		_buenas += 1
 		_malas = 0
 	if _malas >= 2 and Calidad.recorte < 4:

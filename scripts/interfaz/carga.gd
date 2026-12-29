@@ -4,11 +4,11 @@ extends CanvasLayer
 
 signal lista
 const Mundo := preload("res://scripts/operacion/mundo.gd")
-const COMUNES := ["arcen", "asfalto", "tierra", "patio", "baranda_rota", "barrera_rota", "bloque_roto", "coloso_hoja", "coloso_luz", "rastrero_hoja", "copa_0", "copa_1", "copa_2", "copa_3", "crater", "derrumbe", "disco", "grieta", "grieta_brillo", "grieta_sellada", "grieta_chica", "isla", "isla_rota", "lluvia", "luz", "muro_recto", "panel_senal", "particulas", "pilar_redondo", "rodada", "ruido", "t_mando", "tocon", "zarpazo", "zanja", "escombro", "estallidos", "impactos", "heridas", "charco_fuego", "b_placa_fuego", "b_placa_salva", "b_placa_motor", "b_placa_orden", "b_fuego", "b_salva", "b_motor", "b_encender", "mapa_papel",
-	"raiz_0", "raiz_1", "raiz_2", "raiz_3", "raiz_4", "raiz_5", "maleza_0", "maleza_1", "maleza_2", "maleza_3", "maleza_4", "maleza_5", "maleza_7", "contenedor_0", "contenedor_1", "contenedor_2", "contenedor_3",
+const COMUNES := ["arcen", "asfalto", "tierra", "patio", "baranda_rota", "barrera_rota", "bloque_roto", "coloso_hoja", "coloso_luz", "rastrero_hoja", "copa_0", "copa_1", "copa_2", "copa_3", "crater", "derrumbe", "disco", "grieta", "grieta_sellada", "grieta_chica", "isla", "isla_rota", "lluvia", "luz", "muro_recto", "panel_senal", "particulas", "pilar_redondo", "rodada", "ruido", "t_mando", "tocon", "zanja", "estallidos", "impactos", "heridas", "charco_fuego", "mapa_papel",
+	 "maleza_0", "maleza_1", "maleza_2", "maleza_3", "maleza_4", "maleza_5", "maleza_7", "contenedor_0", "contenedor_1", "contenedor_2", "contenedor_3",
 	"i_rastrero", "i_coloso", "i_chatarra", "i_aleacion", "retrato_kern", "retrato_control", "retrato_vega", "retrato_nora", "retrato_wilk", "retrato_acosta", "retrato_mori", "clavo", "estacion", "fx_real", "fuego_real", "sedan_aplastado", "sedan_quemado", "quemado_suelo", "josue_tocon", "josue_ramas", "impactos_suelo", "fi_helicoptero_solo", "rotor", "t34_casco", "t34_torreta", "m4_casco", "m4_torreta"]
 # Gente, soldados y unidades de Fort Irwin: no están en el mapa, los trae el guion.
-const REPARTO := ["gente_piezas", "alto_farola", "alto_red", "alto_porton", "alto_copa_josue", "alto_copa_seca", "alto_copa_mezquite", "coloso_monta", "coloso_monta_luz", "int_taller",
+const REPARTO := ["gente_piezas", "alto_farola", "alto_red", "alto_porton", "alto_copa_josue", "alto_copa_seca", "alto_copa_mezquite", "coloso_monta", "int_taller",
 	"fi_tanque_casco", "fi_tanque_torreta", "fi_tanque", "fi_oruga_infanteria", "fi_camion_lona", "fi_helicoptero", "autobus",
 	"retrato_wilk_despues", "retrato_acosta_despues", "retrato_mori_despues", "retrato_tina", "retrato_tina_puerta", "retrato_andres", "retrato_marisol", "retrato_ruiz", "retrato_ibarra", "retrato_pena", "retrato_conductor", "retrato_piloto"]
 # Lo que se ve mientras carga cada misión.

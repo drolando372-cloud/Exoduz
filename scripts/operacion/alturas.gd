@@ -4,7 +4,10 @@
 extends Node2D
 
 # Cuánto se corre cada unidad de altura. Una torre de 8 metros en el borde se aparta 2.
-const CORRE := 0.00085
+const CORRE := 0.00095
+# La cámara mira un poco desde el sur: lo alto se recuesta hacia el norte y siempre se le ve la
+# fachada, también cuando está en el centro de la pantalla.
+const RECUESTA := 0.20
 const METRO := 25.6
 const PORTON := 210.0
 const ESQUINAS := [Vector2(-0.48, -0.42), Vector2(0.48, -0.42), Vector2(0.48, 0.42), Vector2(-0.48, 0.42)]
@@ -79,7 +82,7 @@ func copa(o: Dictionary, cual: String, ancho: float, alto: float) -> void:
 
 const COPAS := {"fi_josue_alto": "alto_copa_josue", "fi_josue_joven": "alto_copa_josue", "fi_josue_seco": "alto_copa_seca"}
 # Edificios que no son un rectángulo: su bulto se levanta repitiendo la silueta.
-const RAROS := ["fi_edificio_esquina", "fi_enfermeria", "fi_alcaldia", "fi_casa_patio", "fi_hotel_falso", "fi_ruina"]
+const RAROS := ["fi_edificio_esquina", "fi_enfermeria", "fi_alcaldia", "fi_casa_patio_techos", "fi_hotel_falso", "fi_ruina"]
 # Qué parte de abajo del dibujo es fachada y no techo.
 const FACHADAS := {"fi_hangar": 0.075, "fi_barracon": 0.115, "fi_barracon_roto": 0.09, "fi_comedor": 0.075, "fi_casa_1": 0.06, "fi_casa_2": 0.17, "fi_tienda_falsa": 0.17, "fi_cochera": 0.10, "fi_lavanderia": 0.10, "fi_taller_autos": 0.10}
 var moles: Array[Dictionary] = []
@@ -99,9 +102,11 @@ func levantar_mapa() -> void:
 		var clase: Dictionary = op.mundo.CLASES[o.tipo]
 		if clase.has("planta") and clase.has("tapa") and float(clase.h) >= 60.0 and not clase.has("llano") and absf(wrapf(o.g, -PI, PI)) < 0.02 and o.tipo != "fi_garita":
 			o["dentro"] = true
-			if o.tipo in RAROS:
-				_contorno(o.arte)
-			moles.append({"o": o, "p": o.p, "t": o.t, "h": minf(float(clase.h), 190.0), "raro": o.tipo in RAROS, "f": float(FACHADAS.get(o.tipo, 0.0))})
+			var techo: String = "fi_casa_patio_techos" if o.tipo == "fi_casa_patio" else o.arte
+			var raro: bool = o.tipo in RAROS or techo in RAROS
+			if raro:
+				_contorno(techo)
+			moles.append({"o": o, "p": o.p, "t": o.t, "h": minf(float(clase.h), 230.0), "raro": raro, "techo": techo, "f": float(FACHADAS.get(o.tipo, 0.0))})
 
 var _reparte := 0.0
 var _cerca_copas: Array[Dictionary] = []
@@ -188,7 +193,8 @@ func quitar(o: Dictionary, busca: bool = true) -> void:
 		return
 	if busca and op.mundo.frena(o):
 		op.guia.abrir(o)
-	if op.mundo.corta_paso(o):
+	# Lo que puso `_solido` cierra el plano de la horda aunque no tape la vista.
+	if op.mundo.corta_paso(o) or o.tipo == "bulto":
 		op.mundo.rutas.pintar(op.mundo, o, -1)
 		op.mundo.rutas_anchas.pintar(op.mundo, o, -1)
 	o.solido = false
@@ -231,7 +237,7 @@ func avanzar(delta: float) -> void:
 			f.foco.base = 0.72
 	for c in cajas:
 		if c.abre:
-			c.a = move_toward(c.a, 0.0 if (c.r as Rect2).grow(18.0).has_point(_yo) else 1.0, paso)
+			c.a = move_toward(c.a, 0.0 if (c.r as Rect2).grow(float(c.get("asoma", 18.0))).has_point(_yo) else 1.0, paso)
 	for u in vigias:
 		if u.has("arma"):
 			u.arma = maxf(0.0, u.arma - delta)
@@ -244,7 +250,7 @@ func avanzar(delta: float) -> void:
 		capa.queue_redraw()
 
 func _alto(p: Vector2, h: float) -> Vector2:
-	return _ojo + (p - _ojo) * (1.0 + h * CORRE)
+	return _ojo + (p - _ojo) * (1.0 + h * CORRE) - Vector2(0, h * RECUESTA)
 
 func _se_ve(p: Vector2, r: float) -> bool:
 	return op.vista.grow(r + 260.0).has_point(p)
@@ -313,7 +319,7 @@ func _dibujar_sombras() -> void:
 		if c.raro:
 			# Todo lo que barre el contorno al caer, en una sola pieza.
 			var barre := PackedVector2Array()
-			for v in _contorno(c.o.arte):
+			for v in _contorno(c.techo):
 				barre.append(c.p + v * c.t)
 				barre.append(c.p + v * c.t + q)
 			l.draw_colored_polygon(_sin_cierre(Geometry2D.convex_hull(barre)), tinta)
@@ -362,6 +368,8 @@ func _dibujar_sombras() -> void:
 		l.draw_primitive(PackedVector2Array([Vector2(lado, b), Vector2(lado, b) + q, Vector2(lado, v.y1)]), PackedColorArray([losa]), PackedVector2Array())
 
 func _sombra_caja(l: Node2D, r: Rect2, q: Vector2, tinta: Color) -> void:
+	# Con el sol justo de frente el contorno se aplasta y no se puede rellenar.
+	q = Vector2(q.x if absf(q.x) > 1.0 else 1.0, q.y if absf(q.y) > 1.0 else 1.0)
 	var x: float = r.end.x if q.x > 0.0 else r.position.x
 	var y: float = r.end.y if q.y > 0.0 else r.position.y
 	var x2: float = r.position.x if q.x > 0.0 else r.end.x
@@ -538,11 +546,11 @@ func _sin_cierre(p: PackedVector2Array) -> PackedVector2Array:
 	return p
 
 func _mole(c: Dictionary) -> void:
-	var dibujo := Datos.arte(c.o.arte)
+	var dibujo := Datos.arte(c.techo)
 	var tinte: Color = c.o.tinte
 	var k: float = 1.0 + c.h * CORRE
 	if c.raro:
-		var borde := _contorno(c.o.arte)
+		var borde := _contorno(c.techo)
 		var corre: Vector2 = _alto(c.p, c.h) - c.p
 		for i in borde.size():
 			var u: Vector2 = borde[i] * c.t
@@ -555,6 +563,8 @@ func _mole(c: Dictionary) -> void:
 				continue
 			var claro := 0.46 + 0.12 * sale.y - 0.06 * sale.x
 			_pared(c.p + u, c.p + w, _alto(c.p, c.h) + w * k, _alto(c.p, c.h) + u * k, Color(claro, claro * 0.96, claro * 0.90))
+			if absf(sale.y) > 0.9 and sale.y > 0.0:
+				_ventanear(c.p + (u if u.x < w.x else w), c.p + (w if u.x < w.x else u), c.h, true)
 		_lamina(self, dibujo, _alto(c.p, c.h), 0.0, c.t * k, tinte)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
@@ -564,16 +574,20 @@ func _mole(c: Dictionary) -> void:
 	var b := _alto(r.end, c.h)
 	if a.x > r.position.x:
 		_pared(r.position, Vector2(r.position.x, r.end.y), Vector2(a.x, b.y), a, Color(0.50, 0.48, 0.45))
+		_ventanear(r.position, Vector2(r.position.x, r.end.y), c.h, false)
 	if b.x < r.end.x:
 		_pared(Vector2(r.end.x, r.position.y), r.end, b, Vector2(b.x, a.y), Color(0.42, 0.40, 0.38))
+		_ventanear(Vector2(r.end.x, r.position.y), r.end, c.h, false)
 	if a.y > r.position.y:
 		_pared(r.position, Vector2(r.end.x, r.position.y), Vector2(b.x, a.y), a, Color(0.38, 0.37, 0.36))
-	if b.y < r.end.y:
+	if r.end.y - b.y > 0.5:
 		_pared(Vector2(r.position.x, r.end.y), r.end, b, Vector2(a.x, b.y), Color(0.62, 0.58, 0.52))
 		if c.f > 0.0:
 			# La franja de abajo del dibujo es su fachada: se estira hasta el suelo.
 			var y0: float = 1.0 - float(c.f)
 			draw_colored_polygon(PackedVector2Array([Vector2(a.x, b.y), b, r.end, Vector2(r.position.x, r.end.y)]), Color(0.92, 0.91, 0.89), PackedVector2Array([Vector2(0.02, y0), Vector2(0.98, y0), Vector2(0.98, 1), Vector2(0.02, 1)]), dibujo)
+		else:
+			_ventanear(Vector2(r.position.x, r.end.y), r.end, c.h, true)
 	_lamina(self, dibujo, _alto(c.p, c.h), 0.0, c.t * k, tinte)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -605,6 +619,30 @@ func _techar(c: Dictionary) -> void:
 			draw_texture_rect(Datos.arte(c.techo), Rect2(a, b - a), false, tinte)
 		else:
 			draw_texture_rect_region(Datos.arte(c.arte), Rect2(a, r.size * k), c.zona, tinte)
+
+# Ventanas y puerta sobre una pared que va de `a` a `b`: dan la escala, y dicen cuántos pisos hay.
+func _ventanear(a: Vector2, b: Vector2, h: float, con_puerta: bool) -> void:
+	if (_alto(a, h) - a).length() < 14.0:
+		return
+	var largo := a.distance_to(b)
+	var n := int(largo / 82.0)
+	var pisos := maxi(1, int(h / 82.0))
+	for j in pisos:
+		var z := h * (j + 0.36) / pisos
+		for i in n:
+			var u := (i + 0.5) / n
+			var medio := 15.0 / largo
+			var baja := z
+			var sube := z + 34.0
+			if con_puerta and j == 0 and i == n / 2:
+				medio = 19.0 / largo
+				baja = 0.0
+				sube = 56.0
+			var p := a.lerp(b, u - medio)
+			var q := a.lerp(b, u + medio)
+			draw_primitive(PackedVector2Array([_alto(p, baja), _alto(q, baja), _alto(q, sube), _alto(p, sube)]), PackedColorArray([Color(0.13, 0.14, 0.15), Color(0.13, 0.14, 0.15), Color(0.05, 0.06, 0.07), Color(0.05, 0.06, 0.07)]), PackedVector2Array())
+			if baja > 0.0:
+				draw_line(_alto(p, baja), _alto(q, baja), Color(0.70, 0.66, 0.58, 0.8), 3.0)
 
 func _pared(a: Vector2, b: Vector2, c: Vector2, d: Vector2, color: Color) -> void:
 	var abajo := Color(color.r * 0.45, color.g * 0.45, color.b * 0.47, color.a)
@@ -639,12 +677,12 @@ func _tapa_piedra(l: Node2D, r: Rect2, h: float) -> void:
 	var a := _alto(r.position, h)
 	var b := _alto(r.end, h)
 	var uv := PackedVector2Array([r.position / PIEDRA, Vector2(r.end.x, r.position.y) / PIEDRA, r.end / PIEDRA, Vector2(r.position.x, r.end.y) / PIEDRA])
-	l.draw_primitive(PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]), PackedColorArray([Color(1.12, 1.08, 1.0)]), uv, dibujo)
+	l.draw_primitive(PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]), PackedColorArray([Color(1.45, 1.38, 1.26)]), uv, dibujo)
 	# El paso de ronda, hundido entre los dos pretiles.
 	var m := r.grow_individual(-13.0 if r.size.x < r.size.y or r.size.x < 200.0 else 0.0, -13.0 if r.size.x >= r.size.y or r.size.y < 200.0 else 0.0, -13.0 if r.size.x < r.size.y or r.size.x < 200.0 else 0.0, -13.0 if r.size.x >= r.size.y or r.size.y < 200.0 else 0.0)
 	a = _alto(m.position, h - 16.0)
 	b = _alto(m.end, h - 16.0)
-	l.draw_primitive(PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]), PackedColorArray([Color(0.66, 0.63, 0.60)]), uv, dibujo)
+	l.draw_primitive(PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]), PackedColorArray([Color(0.92, 0.88, 0.82)]), uv, dibujo)
 
 func _dibujar_murallas() -> void:
 	var l := _losas

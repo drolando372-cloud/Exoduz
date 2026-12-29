@@ -28,7 +28,7 @@
  "mg_cadencia": 11,
  "mg_alcance": 480,
  "vision": 1020,
- "texto": "Rápido y silencioso: hace la mitad de ruido y ve más lejos. No aguanta que lo rodeen.",
+ "texto": "Rápido, y ve más lejos que nadie. No aguanta que lo rodeen.",
  "motor": "motor_m4",
  "sonido": "canon_m4",
  "mg_cinta": 180,
@@ -44,6 +44,17 @@
  "ruido": 0.5,
  "sonido_tono": 1.75,
  "ruedas": true,
- "faros": [[446, 187], [446, 325], [446, 204], [446, 309]],
- "pilotos": [[37, 195], [37, 317]]
+ "faros": [
+  [446, 187],
+  [446, 325],
+  [446, 204],
+  [446, 309]
+ ],
+ "pilotos": [
+  [37, 195],
+  [37, 317]
+ ],
+ "costados": [-84, 84],
+ "escape": [-50, 24],
+ "coste": 500
 }

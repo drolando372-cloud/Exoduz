@@ -42,10 +42,12 @@ func menu() -> void:
 	sonido.musica(0.12)
 	_cambiar(Menu.new())
 
-func hangar() -> void:
+func hangar(hoja: String = "") -> void:
 	sonido.motor(-1.0)
 	sonido.musica(0.0)
-	_cambiar(Hangar.new())
+	var taller := Hangar.new()
+	taller.hoja = hoja
+	_cambiar(taller)
 
 func intro() -> void:
 	# La historia empieza dentro del juego.

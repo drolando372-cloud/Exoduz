@@ -73,6 +73,8 @@ var susto := PackedFloat32Array()
 var espanto := Vector2.ZERO
 # Las que acechan en el borde de la luz: cuánto les dura la acometida.
 var acomete := PackedFloat32Array()
+# Lo que le falta para terminar de salir de lo negro: sube desde el fondo, de pequeña a entera.
+var crece := PackedFloat32Array()
 # A quién sigue cada una: se repasa de tanto en tanto, no en cada cuadro.
 var presa := PackedByteArray()
 # En El Cerco no hay acecho: allí empujan todas.
@@ -124,6 +126,7 @@ func _ready() -> void:
 	susto.resize(MAXIMO)
 	bordea.resize(MAXIMO)
 	acomete.resize(MAXIMO)
+	crece.resize(MAXIMO)
 	presa.resize(MAXIMO)
 	vaiven.resize(32)
 	for i in 32:
@@ -215,7 +218,7 @@ func nueva_manada(como: int, hacia: Vector2, rapidez: float) -> int:
 			return g
 	return -1
 
-func nacer(donde: Vector2, aguante: float, g: int) -> void:
+func nacer(donde: Vector2, aguante: float, g: int, sube: float = 0.0) -> void:
 	if cantidad >= MAXIMO or g < 0:
 		return
 	pos[cantidad] = donde
@@ -226,6 +229,7 @@ func nacer(donde: Vector2, aguante: float, g: int) -> void:
 	susto[cantidad] = 0.0
 	bordea[cantidad] = 0.0
 	acomete[cantidad] = 0.0
+	crece[cantidad] = sube
 	presa[cantidad] = 255
 	visto[cantidad] = 0
 	a_la_vista[cantidad] = 0
@@ -246,6 +250,7 @@ func _quitar(i: int) -> void:
 	susto[i] = susto[cantidad]
 	bordea[i] = bordea[cantidad]
 	acomete[i] = acomete[cantidad]
+	crece[i] = crece[cantidad]
 	presa[i] = presa[cantidad]
 	visto[i] = visto[cantidad]
 	a_la_vista[i] = a_la_vista[cantidad]
@@ -561,6 +566,9 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 			a_la_vista[k] = 1
 			nuevos.append(k)
 			var f := cara[k] * talla[k]
+			if crece[k] > 0.0:
+				crece[k] -= tramo
+				f *= lerpf(1.0, 0.18, clampf(crece[k], 0.0, 1.0))
 			var antes := andar[k]
 			var va := fposmod(antes + vel[k].length() * tramo / (ZANCADA * talla[k]), 1.0)
 			andar[k] = va
@@ -755,6 +763,26 @@ func sector(donde: Vector2, radio: float, mira: Vector2, despiertas: bool = fals
 	if mejor < 0:
 		return Vector2.INF
 	return donde + Vector2.from_angle(mejor * TAU / 16.0) * lejos[mejor] / peso[mejor]
+
+# Dónde hay más criaturas juntas a esa distancia, sin contar lo que está encima de los nuestros.
+func monton(donde: Vector2, radio: float, libra: float = 0.0, nuestros: Array[Node2D] = []) -> Vector2:
+	var cuenta := {}
+	for k in range(0, cantidad, maxi(1, cantidad / 900)):
+		if vida[k] > 0.0 and pos[k].distance_squared_to(donde) < radio * radio:
+			var c := Vector2i((pos[k] / 260.0).floor())
+			var va: Array = cuenta.get(c, [0, Vector2.ZERO])
+			cuenta[c] = [va[0] + 1, va[1] + pos[k]]
+	var mejor := Vector2.INF
+	var nota := 2
+	for c: Vector2i in cuenta:
+		if cuenta[c][0] <= nota:
+			continue
+		var p: Vector2 = cuenta[c][1] / float(cuenta[c][0])
+		if nuestros.any(func(t: Node2D) -> bool: return t.position.distance_to(p) < libra):
+			continue
+		nota = cuenta[c][0]
+		mejor = p
+	return mejor
 
 # Deja un cadáver; con empuje sale volando antes de quedar en el suelo.
 func dejar_cuerpo(c: Vector4, empuje: Vector2) -> void:

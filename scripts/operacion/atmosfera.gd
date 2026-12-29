@@ -156,9 +156,6 @@ func preparar() -> void:
 	for o: Dictionary in op.mundo.objetos:
 		if o.tipo == "estacion":
 			_foco(o.p, 620.0, Color(1.0, 0.82, 0.62), 0.24, 0.8, "estacion", o)
-		elif o.tipo == "grieta":
-			_foco(o.p, 980.0, Color(0.16, 0.62, 0.03), 0.30, 0.0, "grieta", o)
-			_foco(o.p, 460.0, Color(0.34, 1.0, 0.05), 0.32, 0.35, "grieta", o)
 	for t: Node2D in op.escuadra:
 		mirar_por(t)
 	if abierto:
@@ -524,10 +521,6 @@ func _alumbrar(delta: float) -> void:
 	var t: float = op.tiempo
 	for f in focos:
 		match f.clave:
-			"grieta":
-				# Late con las venas: el resplandor atraviesa la niebla.
-				f.e = f.base * (0.55 + 0.55 * Brillos.latido(t + f.p.x * 0.01)) if f.o.vivo else 0.0
-				f.ve = f.ve0 if f.o.vivo else 0.0
 			"estacion":
 				f.e = f.base * Brillos.energia(f.o.reserva, t)
 			"puesto":
@@ -602,6 +595,7 @@ func avanzar(delta: float) -> void:
 		_tinta.set_shader_parameter("noche", noche)
 		_tinta.set_shader_parameter("alba", alba)
 		_tinta.set_shader_parameter("ciega", ciega)
+		_tinta.set_shader_parameter("aire", 1.0 if Calidad.nivel > 0 and Calidad.recorte < 3 else 0.0)
 		_tinta.set_shader_parameter("tiempo", op.tiempo)
 		_tinta.set_shader_parameter("pulsos", op.estallido.pulsos)
 		_tinta.set_shader_parameter("tragos", op.estallido.tragos)

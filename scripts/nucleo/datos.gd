@@ -8,7 +8,7 @@ static func leer(ruta: String) -> Dictionary:
 	return {}
 
 # El orden en que se muestran. Las partidas guardan el nombre, no el lugar en la lista.
-const VEHICULOS := ["t34_85m", "m4a3e8", "brdm1", "m26", "m7"]
+const VEHICULOS := ["t34_85m", "m4a3e8", "brdm1", "m26", "m7", "m8", "tipo58", "m18", "kv2", "isu122s", "gongchen", "is2", "su100", "cascavel"]
 
 static func vehiculo(id: String) -> Dictionary:
 	return leer("res://data/vehiculos/%s.json" % id)
@@ -23,7 +23,10 @@ static func vehiculos() -> Array[Dictionary]:
 static var _arte := {}
 
 static func foto(nombre: String) -> Texture2D:
-	return load("res://arte/%s.jpg" % nombre)
+	var ruta := nombre + ".jpg"
+	if not _arte.has(ruta):
+		_arte[ruta] = load("res://arte/" + ruta)
+	return _arte[ruta]
 
 static func arte(nombre: String) -> Texture2D:
 	if not _arte.has(nombre):

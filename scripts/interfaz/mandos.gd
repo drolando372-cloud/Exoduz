@@ -1,28 +1,22 @@
 # Izquierda: conducir, con la palanca fija en su sitio. Derecha: arrastrar para apuntar. El cañón solo dispara
-# con el botón FUEGO (o al soltar la mira, según el ajuste del menú).
+# con el botón FUEGO (o al soltar la mira, según el ajuste del menú). Solo hay tres clases de botón:
+# disparar, cambiar de tanque y apoyos; todos se mueven y cambian de tamaño en Opciones.
 extends Control
 
 signal pausa
 signal mapa
 signal motor
 signal cambiar(cual: int)
-signal mandar(orden: int)
 signal artilleria(desplazamiento: Vector2)
 
 const Mapa := preload("res://scripts/interfaz/mapa.gd")
-const RADIO := 124.0
 # Pasado este punto el motor ya va a fondo: el pulgar puede resbalar sin perder marcha.
 const PLENO := 0.62
 const RADIO_MIRA := 100.0
-const BOTON := 58.0
-const FUEGO := 84.0
-const LLAVE := 48.0
-const ORDEN := 40.0
-const ORDENES := ["SÍGUEME", "DEFIENDE", "ATACA"]
+# Radio de fábrica de cada pieza movible.
+const RADIOS := {"palanca": 124.0, "fuego": 86.0, "salva": 62.0, "tanque0": 46.0, "tanque1": 46.0, "motor": 48.0}
+const NOMBRES := {"palanca": "Palanca", "fuego": "Disparar", "salva": "Apoyo: artillería", "tanque0": "Cambiar al segundo tanque", "tanque1": "Cambiar al tercer tanque"}
 const ESCALA_APUNTADO := 4.5
-# Pintura de los botones que recargan o están apagados, y la de los pulsados.
-const SECA := Color(0.50, 0.52, 0.46)
-const PULSADA := Color(1.0, 0.82, 0.52)
 var mover := Vector2.ZERO
 var apuntar := Vector2.ZERO
 var apuntando := false
@@ -44,7 +38,11 @@ var arranque := 1.0
 var insiste := false
 # Los que no llevas tú: {nombre, plano, vida, caido, auxilio}. Vacío si vas solo.
 var aliados := []
-var orden := -1
+# Cómo los dejó el jugador, tal como está en la partida guardada. Lo que falta va de fábrica.
+var puestos := {}
+# En la pantalla de botones: cuál está elegido. Ahí no se juega, solo se dibujan.
+var elegido := ""
+var _alfa := 1.0
 var _dibujado := []
 var _dedos := [-1, -1]
 var _origen := [Vector2.ZERO, Vector2.ZERO]
@@ -70,52 +68,56 @@ func soltar() -> void:
 	queue_redraw()
 
 func _process(_delta: float) -> void:
-	var ahora := [_dedos[0], _dedos[1], _punto[0], _punto[1], mover, reversa, fuego, marcando, viendo_mapa, permite.canon, permite.artilleria, permite.motor, apagado, insiste, int(arranque * 24.0), al_soltar, int(recarga * 24.0), int(carga * 24.0), recarga >= 1.0, carga >= 1.0, get_viewport_rect().size, aliados, orden]
+	var ahora := [_dedos[0], _dedos[1], _punto[0], _punto[1], mover, reversa, fuego, marcando, viendo_mapa, permite.canon, permite.artilleria, permite.motor, apagado, insiste, int(arranque * 24.0), al_soltar, int(recarga * 24.0), int(carga * 24.0), recarga >= 1.0, carga >= 1.0, get_viewport_rect().size, aliados, elegido, hash(puestos)]
 	if ahora != _dibujado:
 		_dibujado = ahora
 		queue_redraw()
 
-func _centro_mover() -> Vector2:
-	return Vector2(Mapa.margen(self) + 168.0, get_viewport_rect().size.y - 178.0)
+func _de_fabrica(cual: String) -> Vector2:
+	var v := get_viewport_rect().size
+	var m := Mapa.margen(self)
+	match cual:
+		"palanca": return Vector2(m + 168.0, v.y - 178.0)
+		"fuego": return Vector2(v.x - 160.0, v.y - 150.0)
+		"salva": return Vector2(v.x - 112.0, v.y * 0.40)
+		"motor": return centro("palanca") + Vector2(154.0, -112.0)
+	return Vector2(m + 58.0 + 112.0 * int(cual.right(1)), v.y * 0.44)
+
+func centro(cual: String) -> Vector2:
+	if not puestos.has(cual):
+		return _de_fabrica(cual)
+	var v := get_viewport_rect().size
+	var r := radio(cual)
+	return Vector2(clampf(float(puestos[cual][0]) * v.x, r, v.x - r), clampf(float(puestos[cual][1]) * v.y, r, v.y - r))
+
+func radio(cual: String) -> float:
+	return RADIOS[cual] * (float(puestos[cual][2]) if puestos.has(cual) else 1.0)
+
+func opacidad(cual: String) -> float:
+	return float(puestos[cual][3]) if puestos.has(cual) else 1.0
 
 # La dirección se mide siempre desde el centro fijo de la palanca.
 func _conducir(donde: Vector2) -> void:
-	var desvio := donde - _centro_mover()
-	_punto[0] = _centro_mover() + desvio.limit_length(RADIO)
-	var parte := desvio.length() / RADIO
+	var desvio := donde - centro("palanca")
+	_punto[0] = centro("palanca") + desvio.limit_length(radio("palanca"))
+	var parte := desvio.length() / radio("palanca")
 	mover = Vector2.ZERO if parte < 0.15 else desvio.normalized() * lerpf(0.22, 1.0, clampf((parte - 0.15) / (PLENO - 0.15), 0.0, 1.0))
-
-func _centro_artilleria() -> Vector2:
-	var vista := get_viewport_rect().size
-	return Vector2(vista.x - 118.0, vista.y * 0.36)
-
-# Por encima de la placa de radio: más abajo taparía el retrato de quien habla.
-func _centro_motor() -> Vector2:
-	return _centro_mover() + Vector2(154.0, -112.0)
-
-# La fila de la escuadra, encima de la palanca: un botón por compañero y las tres órdenes.
-func _centro_escuadra(cual: int) -> Vector2:
-	return Vector2(Mapa.margen(self) + 50.0 + 94.0 * cual, get_viewport_rect().size.y * 0.44)
-
-func zona_escuadra(desde: int, hasta: int) -> Rect2:
-	return Rect2(_centro_escuadra(desde), Vector2.ZERO).expand(_centro_escuadra(hasta)).grow(ORDEN + 8.0)
 
 # Tocar a un compañero es pasar a conducirlo.
 func zona_cambiar() -> Rect2:
-	return zona_escuadra(0, aliados.size() - 1)
+	var r := Rect2(centro("tanque0"), Vector2.ZERO)
+	for i in mini(aliados.size(), 2):
+		r = r.expand(centro("tanque%d" % i))
+	return r.grow(radio("tanque0") + 8.0)
 
-func zona_ordenes() -> Rect2:
-	return zona_escuadra(aliados.size(), aliados.size() + 2)
-
-func _centro_fuego() -> Vector2:
-	var vista := get_viewport_rect().size
-	return Vector2(vista.x - 168.0, vista.y - 158.0)
+func _toca(cual: String, donde: Vector2) -> bool:
+	return donde.distance_to(centro(cual)) < maxf(radio(cual) * 1.15, 44.0)
 
 func _centro_pausa() -> Vector2:
 	return Vector2(get_viewport_rect().size.x - 80.0, 62.0)
 
 func _unhandled_input(evento: InputEvent) -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or elegido != "":
 		return
 	if evento is InputEventScreenTouch:
 		if evento.pressed:
@@ -127,7 +129,7 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 func _arrastrar(dedo: int, donde: Vector2) -> void:
 	if dedo == _dedo_marca:
-		marca = ((donde - _centro_artilleria()) * ESCALA_APUNTADO).limit_length(1000.0)
+		marca = ((donde - centro("salva")) * ESCALA_APUNTADO).limit_length(1000.0)
 	if dedo == _dedo_fuego and _dedos[1] == -1:
 		# Sin levantar el dedo de FUEGO también se corrige la puntería.
 		var corre := donde - _origen_fuego
@@ -160,29 +162,25 @@ func _tocar(dedo: int, donde: Vector2) -> void:
 	if donde.distance_to(_centro_pausa()) < 56.0:
 		pausa.emit()
 		return
-	if permite.artilleria and donde.distance_to(_centro_artilleria()) < BOTON * 1.2:
+	if permite.artilleria and _toca("salva", donde):
 		if carga >= 1.0:
 			_dedo_marca = dedo
 			marcando = true
 			marca = Vector2.ZERO
 		return
-	if permite.canon and not al_soltar and donde.distance_to(_centro_fuego()) < FUEGO * 1.15:
+	if permite.canon and not al_soltar and _toca("fuego", donde):
 		_dedo_fuego = dedo
 		_origen_fuego = donde
 		fuego = true
 		tiro = 1.3
 		return
-	if permite.motor and donde.distance_to(_centro_motor()) < LLAVE * 1.1:
+	if permite.motor and _toca("motor", donde):
 		motor.emit()
 		return
-	if not aliados.is_empty():
-		for i in aliados.size() + 3:
-			if donde.distance_to(_centro_escuadra(i)) < ORDEN * 1.12:
-				if i < aliados.size():
-					cambiar.emit(i)
-				else:
-					mandar.emit(i - aliados.size())
-				return
+	for i in mini(aliados.size(), 2):
+		if _toca("tanque%d" % i, donde):
+			cambiar.emit(i)
+			return
 	var lado := 0 if donde.x < get_viewport_rect().size.x * 0.5 else 1
 	if _dedos[lado] == -1:
 		_dedos[lado] = dedo
@@ -214,127 +212,122 @@ func _levantar(dedo: int) -> void:
 		apuntando = false
 		apuntar = Vector2.ZERO
 
-# Placa de camuflaje con el dibujo pintado a plantilla. La pintura sube mientras recarga,
-# se aclara al pulsar y queda en gris si está apagado.
-func _boton(centro: Vector2, radio: float, placa: String, pinta: String, parte: float, pulsado: bool) -> void:
-	var fondo := Datos.arte("b_placa_" + placa)
-	var pintura := Datos.arte("b_" + pinta)
-	# Las piezas están dibujadas al doble de su tamaño.
-	var t := fondo.get_size() * (0.475 if pulsado else 0.5)
-	var r := Rect2(centro - t * 0.5, t)
-	draw_texture_rect(fondo, r, false, Color(1.25, 1.15, 1.0) if pulsado else Color.WHITE)
-	if parte < 1.0:
-		# «ENCENDER» se tiene que leer: es lo que hay que tocar.
-		draw_texture_rect(pintura, r, false, Estilo.HUESO if pinta == "encender" else SECA)
-	if parte <= 0.0:
-		return
-	# La pintura ocupa de esquina a esquina de la placa, no todo el dibujo con su sombra.
-	var alto := radio * 1.96 * minf(parte, 1.0)
-	var trozo := Rect2(r.position.x, centro.y + radio * 0.98 - alto, t.x, alto)
-	var k := pintura.get_size() / t
-	var color := PULSADA if pulsado else Estilo.SODIO if parte >= 1.0 else Estilo.SODIO.darkened(0.22)
-	draw_texture_rect_region(pintura, trozo, Rect2((trozo.position - r.position) * k, trozo.size * k), color)
+func _c(color: Color, parte: float = 1.0) -> Color:
+	return Color(color, color.a * parte * _alfa)
 
-# La misma placa, en pequeño, para la escuadra, las órdenes y la pausa.
-func _placa(centro: Vector2, radio: float, viva: bool = false) -> void:
-	var fondo := Datos.arte("b_placa_orden")
-	var t := fondo.get_size() * 0.5 * radio / ORDEN
-	draw_texture_rect(fondo, Rect2(centro - t * 0.5, t), false, Color(1.7, 1.35, 0.85) if viva else Color(0.9, 0.9, 0.9))
-
-# Recorre el borde de la placa desde arriba a la izquierda, en el sentido del reloj.
-func _canto(centro: Vector2, medio: float, parte: float, color: Color, ancho: float) -> void:
-	var esquinas := [Vector2(-medio, -medio), Vector2(medio, -medio), Vector2(medio, medio), Vector2(-medio, medio), Vector2(-medio, -medio)]
+# El mismo aviso que marca dónde cae la artillería, hecho botón: disco oscuro, aro partido que se
+# va encendiendo mientras recarga y cuatro puntas que se cierran al pulsar.
+func _boton(cual: String, parte: float, pulsado: bool) -> void:
+	var p := centro(cual)
+	var r := radio(cual) * (0.95 if pulsado else 1.0)
+	_alfa = opacidad(cual)
+	var lista := parte >= 1.0
+	var tinta := Color(1.0, 0.86, 0.60) if pulsado else Estilo.SODIO if lista else Estilo.GRIS
+	Trazo.disco(self, p, r + 3.0, _c(Color(0, 0, 0, 0.30)))
+	Trazo.disco(self, p, r, _c(Color(0.16, 0.13, 0.08, 0.80) if pulsado else Color(0.05, 0.06, 0.06, 0.68)))
+	for i in 24:
+		var a := -PI / 2.0 + i * TAU / 24.0
+		var viva := i < parte * 24.0
+		Trazo.arco(self, p, r - 3.0, a + 0.04, a + TAU / 24.0 - 0.04, _c(tinta if viva else Color(Estilo.GRIS, 0.35)), 5.0 if viva else 3.0, 3)
 	for i in 4:
-		var tramo := clampf(parte * 4.0 - i, 0.0, 1.0)
-		if tramo > 0.0:
-			draw_line(centro + esquinas[i], centro + esquinas[i].lerp(esquinas[i + 1], tramo), color, ancho)
+		var d := Vector2.from_angle(i * PI / 2.0 + PI / 4.0)
+		var q := p + d * (r * (0.74 if pulsado else 0.82))
+		Trazo.lamina(self, PackedVector2Array([q - d * r * 0.15, q + d.orthogonal() * r * 0.07, q - d.orthogonal() * r * 0.07]), _c(tinta, 0.85))
+	if cual == "fuego":
+		_proyectil(p, r * 0.62, tinta)
+	elif cual == "salva":
+		for x: float in [-0.30, 0.30, 0.0]:
+			_proyectil(p + Vector2(x * r, r * (0.02 if x == 0.0 else 0.10)), r * (0.52 if x == 0.0 else 0.42), tinta)
+	elif cual == "motor":
+		_rotulo(p + Vector2(0, -18), "ENCENDER" if apagado else "MOTOR", tinta)
 
-# Flecha tras un punto, escudo y diana.
-func _sena(cual: int, p: Vector2, k: float, color: Color) -> void:
-	match cual:
-		0:
-			for i in 2:
-				var q := p + Vector2(0.0, (i - 0.6) * k * 0.9)
-				Trazo.quebrada(self, PackedVector2Array([q + Vector2(-0.7, 0.5) * k, q + Vector2(0.0, -0.2) * k, q + Vector2(0.7, 0.5) * k]), color, 4.0)
-		1:
-			Trazo.quebrada(self, PackedVector2Array([p + Vector2(-0.75, -0.8) * k, p + Vector2(0.75, -0.8) * k, p + Vector2(0.75, 0.1) * k, p + Vector2(0.0, 1.0) * k, p + Vector2(-0.75, 0.1) * k, p + Vector2(-0.75, -0.8) * k]), color, 3.5)
-		2:
-			Trazo.arco(self, p, k * 0.72, 0.0, TAU, color, 3.5)
-			for i in 4:
-				var d := Vector2.from_angle(i * PI / 2.0)
-				draw_line(p + d * k * 0.35, p + d * k * 1.1, color, 3.5)
+# Una munición de pie, con la punta hacia arriba y sus dos bandas.
+func _proyectil(p: Vector2, alto: float, tinta: Color) -> void:
+	var a := alto * 0.21
+	var arriba := p.y - alto * 0.12
+	var abajo := p.y + alto * 0.62
+	draw_rect(Rect2(p.x - a, arriba, a * 2.0, abajo - arriba), _c(tinta))
+	var antes := Vector2(a, arriba)
+	for i in 6:
+		var u := (i + 1) / 6.0
+		var ahora := Vector2(a * (1.0 - u * u), arriba - alto * 0.56 * u)
+		Trazo.lamina(self, PackedVector2Array([Vector2(p.x - antes.x, antes.y), Vector2(p.x + antes.x, antes.y), Vector2(p.x + ahora.x, ahora.y), Vector2(p.x - ahora.x, ahora.y)]), _c(tinta))
+		antes = ahora
+	for y: float in [0.05, 0.44]:
+		draw_rect(Rect2(p.x - a, p.y + alto * y, a * 2.0, alto * 0.07), _c(Color(0.05, 0.05, 0.05, 0.85)))
 
-func _escuadra() -> void:
-	var fuente := ThemeDB.fallback_font
-	var sordos := true
-	for i in aliados.size():
-		_companero(fuente, _centro_escuadra(i), aliados[i])
-		sordos = sordos and aliados[i].caido
-	for i in 3:
-		var p := _centro_escuadra(aliados.size() + i)
-		var puesta: bool = orden == i
-		var color := Color(1.0, 0.90, 0.68) if puesta else (Estilo.GRIS if sordos else Estilo.HUESO)
-		_placa(p, ORDEN, puesta)
-		if puesta:
-			_canto(p, ORDEN - 5.0, 1.0, color, 3.0)
-		_sena(i, p - Vector2(0, 7), 14.0, color)
-		_rotulo(fuente, p, ORDENES[i], color)
-
-func _companero(fuente: Font, c: Vector2, aliado: Dictionary) -> void:
+# Un compañero: el aro es su vida; caído, lo que falta para ponerlo en marcha.
+func _companero(cual: String, aliado: Dictionary) -> void:
+	var c := centro(cual)
+	var r := radio(cual)
+	_alfa = opacidad(cual)
 	var tinta: Color = Estilo.ROJO.lightened(0.2) if aliado.caido else Estilo.HUESO
-	_placa(c, ORDEN)
-	_canto(c, ORDEN - 4.0, 1.0, Color(0, 0, 0, 0.45), 5.0)
-	# El borde es su vida; caído, lo que falta para ponerlo en marcha.
+	Trazo.disco(self, c, r + 3.0, _c(Color(0, 0, 0, 0.30)))
+	Trazo.disco(self, c, r, _c(Color(0.05, 0.06, 0.06, 0.68)))
+	Trazo.arco(self, c, r - 3.0, 0.0, TAU, _c(Color(Estilo.GRIS, 0.35)), 3.0)
 	var parte: float = aliado.auxilio if aliado.caido else aliado.vida
 	if parte > 0.0:
 		var color: Color = Estilo.SODIO if aliado.caido else Estilo.HUESO.lerp(Estilo.ROJO, smoothstep(0.55, 0.15, parte))
-		_canto(c, ORDEN - 4.0, parte, color, 5.0)
+		Trazo.arco(self, c, r - 3.0, -PI / 2.0, -PI / 2.0 + TAU * parte, _c(color), 5.0)
 	var plano := Datos.arte(aliado.plano)
-	var t := Vector2(58.0, 58.0 * plano.get_height() / plano.get_width())
-	draw_texture_rect(plano, Rect2(c - t * 0.5 - Vector2(0, 7), t), false, tinta)
-	_rotulo(fuente, c, "CAÍDO" if aliado.caido else str(aliado.nombre).to_upper(), tinta)
+	var t := Vector2(r * 1.42, r * 1.42 * plano.get_height() / plano.get_width())
+	draw_texture_rect(plano, Rect2(c - t * 0.5 - Vector2(0, r * 0.12), t), false, _c(tinta))
+	_rotulo(c + Vector2(0, r * 0.62 - 20.0), "CAÍDO" if aliado.caido else str(aliado.nombre).to_upper(), tinta)
 
-func _rotulo(fuente: Font, c: Vector2, letra: String, color: Color) -> void:
-	draw_string_outline(fuente, c + Vector2(-50, 26), letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 13, 4, Color(0, 0, 0, 0.8))
-	draw_string(fuente, c + Vector2(-50, 26), letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 13, color)
+func _rotulo(c: Vector2, letra: String, color: Color) -> void:
+	var fuente := ThemeDB.fallback_font
+	draw_string_outline(fuente, c + Vector2(-50, 24), letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 14, 4, _c(Color(0, 0, 0, 0.8)))
+	draw_string(fuente, c + Vector2(-50, 24), letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 14, _c(color))
 
 func _palanca() -> void:
-	var c := _centro_mover()
+	var c := centro("palanca")
+	var r := radio("palanca")
+	_alfa = opacidad("palanca")
 	var usada: bool = _dedos[0] != -1
-	var fuerza := 1.0 if usada else 0.55
-	Trazo.disco(self, c, RADIO, Color(0.03, 0.04, 0.04, 0.42 * fuerza))
-	Trazo.arco(self, c, RADIO, 0.0, TAU, Color(1, 1, 1, 0.26 * fuerza), 3.0)
-	Trazo.arco(self, c, RADIO * PLENO, 0.0, TAU, Color(1, 1, 1, 0.10 * fuerza), 1.5)
+	var fuerza := 1.0 if usada else 0.6
+	Trazo.disco(self, c, r, _c(Color(0.05, 0.06, 0.06, 0.46), fuerza))
+	for i in 24:
+		var a := i * TAU / 24.0
+		Trazo.arco(self, c, r - 3.0, a + 0.03, a + TAU / 24.0 - 0.03, _c(Color(Estilo.HUESO, 0.40), fuerza), 3.0, 3)
 	for i in 4:
 		var d := Vector2.from_angle(i * PI / 2.0)
-		var punta := c + d * (RADIO - 12.0)
-		Trazo.lamina(self, PackedVector2Array([punta, punta - d * 13.0 + d.orthogonal() * 10.0, punta - d * 13.0 - d.orthogonal() * 10.0]), Color(1, 1, 1, 0.34 * fuerza))
+		var punta := c + d * (r - 14.0)
+		Trazo.lamina(self, PackedVector2Array([punta, punta - d * 13.0 + d.orthogonal() * 10.0, punta - d * 13.0 - d.orthogonal() * 10.0]), _c(Color(Estilo.SODIO, 0.65), fuerza))
 	var perilla: Vector2 = _punto[0] if usada else c
 	if mover != Vector2.ZERO:
-		var color := Color("c9705a") if reversa else Estilo.HUESO
-		Trazo.arco(self, c, RADIO + 2.0, mover.angle() - 0.42, mover.angle() + 0.42, Color(color, 0.35 + 0.6 * mover.length()), 8.0)
+		var color := Color("c9705a") if reversa else Estilo.SODIO
+		Trazo.arco(self, c, r - 3.0, mover.angle() - 0.42, mover.angle() + 0.42, _c(Color(color, 0.35 + 0.6 * mover.length())), 7.0)
 		if reversa:
-			draw_string(ThemeDB.fallback_font, c + Vector2(-60, -RADIO - 14.0), "REVERSA", HORIZONTAL_ALIGNMENT_CENTER, 120, 17, color)
-	Trazo.disco(self, perilla, 46.0, Color(0.10, 0.12, 0.12, 0.85 * fuerza))
-	Trazo.arco(self, perilla, 46.0, 0.0, TAU, Color(Estilo.HUESO, 0.75 * fuerza), 3.0)
-	Trazo.disco(self, perilla, 9.0, Color(Estilo.HUESO, 0.5 * fuerza))
+			draw_string(ThemeDB.fallback_font, c + Vector2(-60, -r - 14.0), "REVERSA", HORIZONTAL_ALIGNMENT_CENTER, 120, 17, _c(color))
+	Trazo.disco(self, perilla, r * 0.37, _c(Color(0.10, 0.12, 0.12, 0.85), fuerza))
+	Trazo.arco(self, perilla, r * 0.37 - 2.0, 0.0, TAU, _c(Color(Estilo.HUESO, 0.75), fuerza), 3.0)
+	Trazo.disco(self, perilla, r * 0.07, _c(Color(Estilo.HUESO, 0.6), fuerza))
 
 func _draw() -> void:
 	if viendo_mapa:
 		return
 	_palanca()
-	if not aliados.is_empty():
-		_escuadra()
+	for i in mini(aliados.size(), 2):
+		_companero("tanque%d" % i, aliados[i])
+	_alfa = 1.0
 	if _dedos[1] != -1:
 		Trazo.arco(self, _origen[1], RADIO_MIRA, 0.0, TAU, Color(1, 1, 1, 0.22), 3.0)
 		Trazo.disco(self, _punto[1], 32.0, Color(1, 1, 1, 0.22))
 	if permite.artilleria:
-		_boton(_centro_artilleria(), BOTON, "salva", "salva", carga, marcando)
+		_boton("salva", carga, marcando)
 	if permite.motor:
-		_boton(_centro_motor(), LLAVE, "motor", "encender" if apagado else "motor", arranque if apagado and arranque < 1.0 else (0.0 if apagado else 1.0), insiste)
+		_boton("motor", arranque if apagado else 1.0, insiste)
 	if permite.canon and not al_soltar:
-		_boton(_centro_fuego(), FUEGO, "fuego", "fuego", recarga, fuego)
+		_boton("fuego", recarga, fuego)
+	_alfa = 1.0
+	if elegido != "":
+		var r := radio(elegido) + 12.0
+		for i in 4:
+			var a := i * PI / 2.0
+			Trazo.arco(self, centro(elegido), r, a + 0.3, a + PI / 2.0 - 0.3, Color.WHITE, 3.0)
+		return
 	var p := _centro_pausa()
-	_placa(p, 34.0)
-	draw_rect(Rect2(p + Vector2(-11, -13), Vector2(7, 26)), Estilo.HUESO)
-	draw_rect(Rect2(p + Vector2(4, -13), Vector2(7, 26)), Estilo.HUESO)
+	Trazo.disco(self, p, 32.0, Color(0.05, 0.06, 0.06, 0.62))
+	Trazo.arco(self, p, 30.0, 0.0, TAU, Color(Estilo.HUESO, 0.4), 2.5)
+	draw_rect(Rect2(p + Vector2(-9, -11), Vector2(6, 22)), Estilo.HUESO)
+	draw_rect(Rect2(p + Vector2(3, -11), Vector2(6, 22)), Estilo.HUESO)

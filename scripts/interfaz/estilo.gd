@@ -14,7 +14,7 @@ static func caja(fondo: Color, borde: Color, ancho: int = 2) -> StyleBoxFlat:
 	estilo.bg_color = fondo
 	estilo.border_color = borde
 	estilo.set_border_width_all(ancho)
-	estilo.set_corner_radius_all(3)
+	estilo.set_corner_radius_all(12)
 	estilo.set_content_margin_all(14)
 	return estilo
 

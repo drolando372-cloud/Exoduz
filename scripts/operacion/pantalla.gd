@@ -2,7 +2,8 @@
 # la misma gente del juego, y el teléfono de la esquina. Va debajo de la radio y de los mandos.
 extends Control
 
-const GRIETA := 0.34
+# Qué parte del radio de la grieta es ya caída libre.
+const GRIETA := 0.56
 var op: Node
 # El lugar que se ve: su foto, cuántos píxeles mide un metro y hacia dónde caen las sombras.
 var _foto: Texture2D
@@ -21,6 +22,12 @@ var _t := 0.0
 var _plano: Node2D
 var _figuras: Node2D
 var _polvo: Array[Dictionary] = []
+# Por dónde se puede caminar en esta foto: calles, plazas y playa. Nadie corre sobre un techo.
+var calles: Array[Rect2] = []
+# Algo alto que se vence hacia la grieta: el rectángulo que ocupa en la foto, su punta y cuánto cedió.
+var torre := {}
+var _copia: BackBufferCopy
+var _agujero: Sprite2D
 var telefono := {}
 # La luz del cielo, vista desde arriba: cuánto lleva encendida; negativo, apagada.
 var _luz_alta := -1.0
@@ -38,6 +45,17 @@ func _ready() -> void:
 	_plano = Node2D.new()
 	_plano.draw.connect(_dibujar_plano)
 	add_child(_plano)
+	_copia = BackBufferCopy.new()
+	_copia.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	_copia.visible = false
+	add_child(_copia)
+	_agujero = Sprite2D.new()
+	_agujero.texture = Datos.arte("luz")
+	var m := ShaderMaterial.new()
+	m.shader = load("res://scripts/operacion/grieta.gdshader")
+	_agujero.material = m
+	_agujero.visible = false
+	add_child(_agujero)
 	_figuras = Node2D.new()
 	_figuras.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_figuras.draw.connect(_dibujar_gente)
@@ -54,10 +72,16 @@ func abrir(cual: String, metro: float, desde: Vector2, z: float, sol: Vector2 = 
 	luz = 1.0
 	gente.clear()
 	_polvo.clear()
+	calles.clear()
+	torre = {}
 	grieta = {}
+	_copia.visible = false
+	_agujero.visible = false
 
 func cerrar() -> void:
 	_foto = null
+	_copia.visible = false
+	_agujero.visible = false
 	gente.clear()
 	grieta = {}
 	_polvo.clear()
@@ -98,6 +122,17 @@ func multitud(donde: Array, cuantos: int, quienes: Array, semilla: int, pose: St
 				persona(quienes[azar.randi() % quienes.size()], p, azar.randf() * TAU, pose if azar.randf() < 0.30 else "")
 				break
 			break
+
+func _pisable(p: Vector2) -> bool:
+	return calles.is_empty() or calles.any(func(r: Rect2) -> bool: return r.has_point(p))
+
+# El rumbo más parecido al suyo que no se sale de la calle.
+func _por_la_calle(g: Dictionary) -> void:
+	for giro: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.1, -2.1]:
+		var v: Vector2 = (g.v as Vector2).rotated(giro)
+		if _pisable(g.p + v * 0.35) and (grieta.is_empty() or (g.p + v * 0.35 as Vector2).distance_to(grieta.p) > grieta.r * GRIETA):
+			g.v = v
+			return
 
 # El suelo cede en `p`: los de encima caen y los demás corren.
 func partir(p: Vector2, radio: float) -> void:
@@ -169,6 +204,8 @@ func _process(delta: float) -> void:
 			# Primero se vuelve a mirar qué fue eso.
 			g.g = lerp_angle(g.g, (grieta.p - g.p).angle() if not grieta.is_empty() else g.g, 1.0 - exp(-9.0 * delta))
 			continue
+		if not calles.is_empty() and not _pisable(g.p + (g.v as Vector2) * 0.35):
+			_por_la_calle(g)
 		var va: Vector2 = g.v
 		g.modo = Figuras.CORRE if va.length() > _metro * 2.2 else Figuras.CAMINA
 		g.g = lerp_angle(g.g, va.angle(), 1.0 - exp(-10.0 * delta))
@@ -189,15 +226,56 @@ func _process(delta: float) -> void:
 	var k := _metro * 1.35 / Figuras.METRO
 	_figuras.scale = Vector2.ONE * zoom * k
 	_figuras.position = _plano.position
+	_tragar()
 	_plano.queue_redraw()
 	_figuras.queue_redraw()
+
+# La misma grieta del mapa: curva lo que tenga debajo, aquí la foto.
+func _tragar() -> void:
+	var hay_grieta: bool = not grieta.is_empty() and Calidad.nivel > 0
+	_copia.visible = hay_grieta
+	_agujero.visible = hay_grieta
+	if not hay_grieta:
+		return
+	var abre: float = maxf(0.02, ease(grieta.abre, 0.45))
+	var mide_g: float = grieta.r * 3.75 * abre * zoom
+	_agujero.position = _plano.position + (grieta.p as Vector2) * zoom
+	_agujero.scale = Vector2.ONE * mide_g / _agujero.texture.get_width()
+	_agujero.material.set_shader_parameter("fuerza", minf(1.0, abre * 1.6) + 0.45 * sin(minf(1.0, grieta.abre) * PI))
+	_agujero.material.set_shader_parameter("lado", Vector2.ONE * mide_g / get_viewport_rect().size)
+	if not torre.is_empty():
+		torre.cede = minf(1.0, torre.cede + get_process_delta_time() / 2.6)
+
+# La torre es una malla: su punta es lo más alto y se corre más que sus patas.
+func _dibujar_torre() -> void:
+	var r: Rect2 = torre.r
+	var punta: Vector2 = torre.punta
+	var k: float = pow(float(torre.cede), 2.2)
+	var cae: Vector2 = ((grieta.p if not grieta.is_empty() else punta) as Vector2) - punta
+	var puntos := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	var n := 12
+	for y in n + 1:
+		for x in n + 1:
+			var p := r.position + r.size * Vector2(x, y) / n
+			var u := (p - r.get_center()) / (r.size * 0.5)
+			var alto := pow(maxf(0.0, 1.0 - maxf(absf(u.x), absf(u.y))), 0.8)
+			puntos.append(p + cae * alto * 0.62 * k)
+			uvs.append(p / _foto.get_size())
+			if x < n and y < n:
+				var a := y * (n + 1) + x
+				indices.append_array(PackedInt32Array([a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1]))
+	RenderingServer.canvas_item_add_triangle_array(_plano.get_canvas_item(), indices, puntos, PackedColorArray([Color(luz, luz, luz * 1.04)]), uvs, PackedInt32Array(), PackedFloat32Array(), _foto.get_rid())
 
 func _dibujar_plano() -> void:
 	if _foto == null:
 		return
 	_plano.draw_rect(Rect2(-4000, -4000, 9000, 9000), Color.BLACK)
 	_plano.draw_texture(_foto, Vector2.ZERO, Color(luz, luz, luz * 1.04))
-	if not grieta.is_empty():
+	if not torre.is_empty():
+		_dibujar_torre()
+	if not grieta.is_empty() and Calidad.nivel <= 0:
 		var a: float = ease(grieta.abre, 0.45)
 		var lado: float = grieta.r * 2.0 * a
 		var dibujo := Datos.arte("grieta")

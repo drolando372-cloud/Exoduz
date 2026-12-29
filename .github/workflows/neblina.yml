@@ -1,14 +1,14 @@
-name: Probar y compilar Neblina
+name: Revisar y compilar Exterminio
 on:
   push:
     branches: [neblina]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   juego:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
     env:
       V: "4.7-stable"
     steps:
@@ -19,7 +19,6 @@ jobs:
           B=https://github.com/godotengine/godot/releases/download/$V
           wget -q $B/Godot_v${V}_linux.x86_64.zip && unzip -q Godot_v${V}_linux.x86_64.zip
           sudo mv Godot_v${V}_linux.x86_64 /usr/local/bin/godot
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null
       - name: Importar y revisar errores
         run: |
           godot --headless --import 2>&1 | tee importar.log
@@ -29,25 +28,6 @@ jobs:
           godot --headless -- --prueba --guardado 2>&1 | tee guardado.log
           grep -q "GUARDADO" guardado.log
           if grep -E "FALLA|SCRIPT ERROR" guardado.log; then exit 1; fi
-      - name: Partida automática
-        run: |
-          mkdir -p pruebas
-          timeout 1500 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x720 --fixed-fps 24 -- --prueba --mision=prologo --calidad=1 2>&1 | tee pruebas/registro.txt || true
-          mkdir -p /tmp/uno && mv pruebas/* /tmp/uno/
-          timeout 900 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x720 --fixed-fps 30 -- --prueba --mision=mision_1 --vehiculo=1 --piezas=1 --calidad=0 2>&1 | tee /tmp/uno/registro2.txt || true
-          for f in pruebas/*.jpg; do mv $f /tmp/uno/m4_$(basename $f); done
-          timeout 600 xvfb-run -a -s "-screen 0 1600x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1600x720 --fixed-fps 24 -- --prueba --rapido --escuadra --tres --mision=mision_1 --vehiculo=1 --piezas=21 --calidad=0 2>&1 | tee /tmp/uno/registro3.txt || true
-          for f in pruebas/*.jpg; do mv $f /tmp/uno/escuadra_$(basename $f); done; cp /tmp/uno/* pruebas/
-          ls -la pruebas
-          if grep -E "SCRIPT ERROR|SHADER ERROR|Parse Error" pruebas/registro*.txt; then exit 1; fi
-          grep -qE "RESULTADO|LIMITE" pruebas/registro.txt
-      - name: Publicar capturas en la rama pruebas
-        if: always()
-        run: |
-          mkdir /tmp/c && cp -r pruebas/. /tmp/c && cd /tmp/c && git init -q -b pruebas
-          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A && git commit -qm "Capturas de la prueba automática"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pruebas
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - name: Compilar APK

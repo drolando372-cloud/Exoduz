@@ -46,6 +46,13 @@ func empezar(_desde_puesto: bool) -> void:
 func avanzar(_delta: float) -> void:
 	pass
 
+# Cada explosión que hace daño, propia o de un aliado.
+func estalla(_donde: Vector2, _radio: float, _dano: float) -> void:
+	pass
+
+# Qué parte del premio se cobra al ganar.
+var premio := 1.0
+
 # Cuánto llevas del recorrido, de 0 a 1: la horda crece con eso.
 func trecho() -> float:
 	return clampf(op.tanque.position.x / op.mundo.largo, 0.0, 1.0)
@@ -53,6 +60,10 @@ func trecho() -> float:
 # Lo que se añade al resumen al ganar.
 func parte() -> String:
 	return ""
+
+# Lo que se cuenta en el parte del final: [dibujo, qué, cuánto].
+func cuentas() -> Array:
+	return []
 
 # El puesto acaba de quedar asegurado.
 func tras_puesto() -> void:
@@ -228,7 +239,7 @@ func tirar_del_muro(delta: float) -> void:
 	_cinta -= delta
 	if _cinta > 0.0:
 		return
-	_cinta = 0.07
+	_cinta = 0.13
 	for v: Dictionary in op.alturas.vigias:
 		if not v.has("arma") or fposmod(op.tiempo + v.p.x, 2.7) > 2.1:
 			continue
@@ -241,7 +252,8 @@ func tirar_del_muro(delta: float) -> void:
 			continue
 		var fin := p + Vector2(randfn(0.0, 16.0), randfn(0.0, 16.0))
 		v.arma = 0.05
-		op.marea.golpear(p, fin + d * 30.0, 16.0, 40.0, 4)
+		# Casi no matan: se ven, avisan y espantan. La pelea es de usted.
+		op.marea.golpear(p, fin + d * 30.0, 12.0, 9.0, 2)
 		op.fuego.trazo(op.alturas._alto(v.p, v.h) + d * 60.0, fin, 8.0, 0.06, Color(1.0, 0.74, 0.38, 1.0))
 		op.impactos.bala(fin, d, 1.5)
 		if randf() < 0.5 and op.distancia(v.p) < 1900.0:
@@ -271,18 +283,59 @@ func leccion(foco: String, texto: String, donde: Callable = Callable()) -> void:
 	await op.leccion.cerrada
 
 # La primera vez que sales acompañado.
-func ensenar_ordenes() -> void:
+func ensenar_escuadra() -> void:
 	var datos: Dictionary = op.principal.datos
 	if op.escuadra.size() < 2 or int(datos.ordenes) == 1:
 		return
-	await leccion("cambiar", "CAMBIE DE VEHÍCULO\nToque la tarjeta de un compañero para conducirlo.\nEl que deja lo sigue y pelea solo.")
-	await leccion("ordenes", "DELE UNA ORDEN\nQue lo siga, que defienda donde está\no que ataque lo que marca su mira.")
+	await leccion("cambiar", "CAMBIE DE VEHÍCULO\nToque el botón de un compañero para conducirlo.\nEl que deja lo sigue y pelea solo.")
 	datos.ordenes = 1
 	Guardado.guardar(datos)
 
+# Lo que el jugador alcanza a ver, con margen; en una escena, también lo que verá al volver.
+func a_la_vista(p: Vector2, margen: float) -> bool:
+	if op.vista.grow(margen).has_point(p):
+		return true
+	var mide: Vector2 = op.get_viewport_rect().size / (op.ZOOM_CERCA * op.amplia)
+	return Rect2(op.tanque.position - mide * 0.5, mide).grow(margen).has_point(p)
+
+# El sitio más parecido a `p` que no se ve. Nadie nace delante de los ojos de nadie.
+func afuera(p: Vector2, margen: float) -> Vector2:
+	if not a_la_vista(p, margen):
+		return p
+	var eje: Vector2 = op.tanque.position
+	var a := (p - eje).angle() if p.distance_to(eje) > 10.0 else randf() * TAU
+	for i in 16:
+		var d := Vector2.from_angle(a + 0.32 * ((i + 1) / 2) * (1.0 if i % 2 == 0 else -1.0))
+		var q := eje
+		while a_la_vista(q, margen):
+			q += d * 120.0
+		if op.mundo.dentro(q) and op.guia.libre(q):
+			return q
+	return p
+
+# Salen de la grieta, de pocos en pocos: suben desde lo negro, no aparecen en el borde.
+func brotar(o: Dictionary, cuantos: int, brio: float = 1.2) -> void:
+	var g: int = op.marea.nueva_manada(op.marea.ATACA, op.tanque.position, brio)
+	var quedan := cuantos
+	var r: float = float(o.t.x) * 0.5 * 0.6
+	while quedan > 0 and o.vivo:
+		var van := mini(quedan, 5)
+		quedan -= van
+		o["suelta"] = op.tiempo
+		if g < 0 or op.marea.vivos[g] <= 0:
+			g = op.marea.nueva_manada(op.marea.ATACA, op.tanque.position, brio)
+		if g >= 0:
+			# Viven de ella: cuando se cierra, caen.
+			op.marea.raiz[g] = int(o.get("clave", -1))
+		for i in van:
+			op.marea.nacer(o.p + Vector2.from_angle(randf() * TAU) * randf() * r * 0.7, op.manadas.VIDA, g, randf_range(0.7, 1.1))
+		await espera(0.28)
+
 func soltar(donde: Vector2, cuantos: int, como: int, ancho: float = -1.0) -> int:
-	var g: int = op.marea.nueva_manada(como, op.tanque.position, 0.9)
 	var r := ancho if ancho >= 0.0 else 20.0 + cuantos * 5.0
+	if op.abierto:
+		donde = afuera(donde, r * 0.8 + 60.0)
+	var g: int = op.marea.nueva_manada(como, op.tanque.position, 0.9)
 	for i in cuantos:
 		op.marea.nacer(donde + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * r, op.manadas.VIDA, g)
 	return g

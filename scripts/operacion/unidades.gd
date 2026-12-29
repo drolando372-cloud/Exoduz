@@ -93,20 +93,9 @@ func separar(p: Vector2, radio: float) -> Vector2:
 			p = cerca + (p - cerca) / d * minimo
 	return p
 
-func estorba(u: Node2D) -> bool:
-	var morro: Vector2 = u.position + u.frente() * (u.radio * 2.4)
-	for o in lista:
-		if o != u and not o.caido and not o.ficha.has("gente") and not o.ficha.has("vuela") and morro.distance_to(o.position) < o.radio * 1.5:
-			return true
-	# A ti te espera un momento; después sigue, que detrás vienen ellos.
-	if morro.distance_to(op.tanque.position) > op.tanque.radio * 1.3 or u.radio <= 0.0:
-		return false
-	u.pita += get_process_delta_time()
-	return fposmod(u.pita, 8.0) < 2.0
-
 func rafaga(u: Node2D, desde: Vector2, hasta: Vector2, dano: float) -> void:
 	hasta += Vector2.from_angle(randf() * TAU) * randf_range(0.0, 26.0)
-	op.marea.golpear(desde, hasta, 18.0 if op.abierto else 13.0, dano * (1.4 if op.abierto else 1.0), 3)
+	op.bajas_aliadas += op.marea.golpear(desde, hasta, 18.0 if op.abierto else 13.0, dano * (1.4 if op.abierto else 1.0), 3).y
 	op.colosos.golpear(desde, hasta, 4.0, dano * 0.6, 1, desde)
 	if op.vista.grow(300.0).has_point(desde):
 		op.fuego.trazo(desde.lerp(hasta, 0.12), hasta, 9.0, 0.07, Color(1.0, 0.80, 0.45, 0.9))
