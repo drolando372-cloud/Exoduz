@@ -162,7 +162,7 @@ func _once_segundos() -> void:
 	for i in 5:
 		op.sacudida = 9.0
 		op.sonido("golpe", -2.0, 0.32)
-		Input.vibrate_handheld(180)
+		Calidad.vibrar(180)
 		await espera(0.35)
 	await habla("Capitán, eso entró por todas las frecuencias a la vez. También por la radio que está apagada.", "mori")
 	await _nueve_luces()
@@ -201,7 +201,7 @@ func _el_anillo() -> void:
 	op.sonido("apagado", 4.0, 0.6)
 	p.luz = 0.0
 	op.sacudida = 14.0
-	Input.vibrate_handheld(500)
+	Calidad.vibrar(500)
 	await espera(1.5)
 	p.gente.clear()
 	p.partir(Vector2(937, 380), 128.0)
@@ -263,7 +263,7 @@ func _ciudades() -> void:
 		op.sonido("desgarro", 5.0, 0.62)
 		op.sonido("estalla_lejos", 2.0, 0.7)
 		op.sonido("multitud", 0.0)
-		Input.vibrate_handheld(300)
+		Calidad.vibrar(300)
 		op.sacudida = 26.0
 		await _acercar(c[2], ancho * 1.05, 2.3)
 	p.cerrar()
@@ -275,7 +275,8 @@ func _el_primero() -> void:
 	op.acerca = 0.92
 	await espera(1.6)
 	var boca := m(GRIETA_LINEA.x, GRIETA_LINEA.y)
-	op.camara = boca + Vector2(0, 90)
+	op.camara = m(2080, 358)
+	op.acerca = 0.85
 	op.sonido("desgarro", 5.0, 0.6)
 	await op.abrir_grieta(_brecha, 2.6)
 	op.suave = 1.0
@@ -308,7 +309,7 @@ func _el_primero() -> void:
 	await espera(0.55)
 	op.sonido("muerte", 2.0, 1.1)
 	op.sacudida = 12.0
-	Input.vibrate_handheld(250)
+	Calidad.vibrar(250)
 	el.intocable = false
 	el.herida(99999.0)
 	await espera(0.7)
@@ -531,6 +532,7 @@ func _la_avenida(retoma: bool) -> void:
 	var ventanas := false
 	var subidos := false
 	var chatarra := false
+	var antes: float = _bus.vida
 	while not _bus.llego():
 		var delta: float = await op.cuadro
 		va += delta
@@ -539,6 +541,10 @@ func _la_avenida(retoma: bool) -> void:
 			op.perder("EL AUTOBÚS NO LLEGÓ", "Marisol traía veintidós niños.")
 			await hasta(func() -> bool: return false)
 		var separado: float = op.distancia(_bus.position)
+		# Con el tanque al lado casi no lo tocan; si usted se va, dura poco.
+		if _bus.vida < antes and separado < 1100.0:
+			_bus.vida += (antes - _bus.vida) * 0.72
+		antes = _bus.vida
 		_bus.velocidad = (0.98 if _bus.position.y < 1120.0 * 25.6 else 1.15) if separado < 900.0 else 0.4
 		# Hay que ir delante: la flecha marca la avenida, no el autobús.
 		destino = m(2059, minf(1190.0, _bus.position.y / 25.6 + 24.0)) if dicho < 3 else m(2050, 1300)
@@ -869,7 +875,7 @@ func _cae_el_porton() -> void:
 		op.sonido("golpe", 5.0, 0.4)
 		op.sonido("reja", -2.0, 0.7)
 		op.sacudida = 14.0 + i * 5.0
-		Input.vibrate_handheld(200)
+		Calidad.vibrar(200)
 		await espera(0.62 - i * 0.08)
 	op.alturas.abrir_porton()
 	var a: Dictionary = op.alturas.acero
@@ -878,7 +884,7 @@ func _cae_el_porton() -> void:
 		a.cae = minf(1.0, a.cae + (await op.cuadro) * (0.8 + a.cae * 3.4))
 	op.sonido("explosion", 2.0, 0.5)
 	op.sacudida = 40.0
-	Input.vibrate_handheld(500)
+	Calidad.vibrar(500)
 	op.mundo.marcar("fi_porton_roto", m(2047.5, 1239.4), 236.0, true, 0.0, Rect2(), Color(0.72, 0.72, 0.72))
 	op.mundo._zona_adornos = Rect2()
 	for i in op.tantas(46):
@@ -922,7 +928,7 @@ func avanzar(delta: float) -> void:
 			op.sonido("rugido", -2.0, 0.24)
 			op.sonido("radio", 2.0, 0.4)
 			op.sacudida = maxf(op.sacudida, 5.0)
-			Input.vibrate_handheld(300)
+			Calidad.vibrar(300)
 	if _golpean > 0.0:
 		_golpe_en -= delta
 		if _golpe_en <= 0.0:

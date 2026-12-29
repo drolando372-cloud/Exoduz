@@ -21,7 +21,7 @@ func _ready() -> void:
 	Calidad.aplicar(datos)
 	sonido = Sonido.new()
 	add_child(sonido)
-	sonido.activar(int(datos.sonido))
+	sonido.activar(datos)
 	if OS.get_cmdline_user_args().has("--prueba"):
 		var prueba := Prueba.new()
 		prueba.principal = self

@@ -10,6 +10,12 @@ static var nivel := 1
 # Escalones que se quitan solos si el teléfono se queda corto.
 static var recorte := 0
 
+static var vibra := true
+
+static func vibrar(ms: int) -> void:
+	if vibra:
+		Input.vibrate_handheld(ms)
+
 static func v(clave: String) -> float:
 	return float(NIVELES[nivel][clave])
 
@@ -22,6 +28,7 @@ static func efectos() -> float:
 
 static func aplicar(datos: Dictionary) -> void:
 	recorte = 0
+	vibra = int(datos.vibracion) == 1
 	if int(datos.calidad) == AUTOMATICA:
 		nivel = int(datos.medida) if int(datos.medida) >= 0 else 1
 	else:

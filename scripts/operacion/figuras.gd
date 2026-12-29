@@ -62,9 +62,11 @@ static func poner(l: CanvasItem, quien: String, p: Vector2, giro: float, modo: i
 	var negro := Color(0.05, 0.035, 0.07)
 	# Sombra: una mancha pegada a los pies y la silueta tendida hacia donde cae la luz.
 	if Trazo.fuerza > 0.04 and Trazo.sol != Vector2.ZERO:
-		for i in 3:
-			var cae := Trazo.sol * 40.0 * talla(quien) * (i + 1) / 3.0
-			_pon(l, hoja, Transform2D(giro, Vector2(k, k), 0.0, p + cae), cuerpo, Vector2.ZERO, mide * lerpf(0.72, 0.96, i / 2.0), 0.0, 0.5, Color(negro, 0.30 * Trazo.fuerza))
+		# Con el sol bajo se alarga: más copias, para que sea una sola sombra y no pisadas.
+		var cuantas := clampi(ceili(Trazo.sol.length() * 40.0 * talla(quien) / 9.0), 3, 9)
+		for i in cuantas:
+			var cae := Trazo.sol * 40.0 * talla(quien) * (i + 1) / float(cuantas)
+			_pon(l, hoja, Transform2D(giro, Vector2(k, k), 0.0, p + cae), cuerpo, Vector2.ZERO, mide * lerpf(0.72, 0.96, i / float(cuantas - 1)), 0.0, 0.5, Color(negro, 0.30 * 3.0 / cuantas * Trazo.fuerza))
 	_pon(l, hoja, Transform2D(giro, Vector2(k, k), 0.0, p + Vector2(2, 3)), cuerpo, Vector2.ZERO, mide * 1.06, 0.0, 0.5, Color(negro, 0.42))
 	var onda := sin(TAU * fase)
 	var r: float = 0.0 if parado else -deg_to_rad(m[2]) * onda

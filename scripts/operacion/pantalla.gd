@@ -169,6 +169,11 @@ func _process(delta: float) -> void:
 			g.v = Vector2.ZERO
 			g.modo = Figuras.QUIETO
 	var tiembla := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * float(op.sacudida) * 0.5
+	# La foto cubre siempre toda la pantalla.
+	var mide := _foto.get_size()
+	zoom = maxf(zoom, maxf((size.x + 30.0) / mide.x, (size.y + 30.0) / mide.y))
+	var medio := (size + Vector2(24, 24)) * 0.5 / zoom
+	foco = foco.clamp(medio, mide - medio)
 	_plano.scale = Vector2.ONE * zoom
 	_plano.position = size * 0.5 - foco * zoom + tiembla
 	# Las figuras se dibujan a la escala del juego: aquí se encogen a la de la foto.
@@ -226,7 +231,7 @@ func dibujar_telefono(l: Control) -> void:
 	var w: float = f.ancho
 	var h: float = w * cara.get_height() / cara.get_width()
 	# A la derecha, entre el botón de pausa y los de disparo.
-	var centro := Vector2(size.x - w * 0.5 - 54.0, 92.0 + h * 0.5 + (1.0 - entra) * -(h + 160.0))
+	var centro := Vector2(size.x - w * 0.5 - 54.0, 124.0 + h * 0.5 + (1.0 - entra) * -(h + 160.0))
 	var tiembla := Vector2(sin(_t * 1.7) * 1.6, sin(_t * 2.3) * 1.3)
 	l.draw_set_transform(centro + tiembla, -0.025 + 0.008 * sin(_t * 1.1), Vector2.ONE)
 	var r := Rect2(-w * 0.5, -h * 0.5, w, h)

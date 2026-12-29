@@ -191,6 +191,7 @@ func _atender() -> void:
 	_pista.visible = _oido
 	_poner_cara(str(dato[1]))
 	_radio.text = dato[0]
+	_radio.add_theme_font_size_override("font_size", 27 if int(op.principal.datos.letra) == 1 else 22)
 	_radio.visible_ratio = 0.0
 	_resto = 1.9 + str(dato[0]).length() * 0.052
 	op.sonido("radio", -3.0)
@@ -405,11 +406,16 @@ func _dibujar_flecha() -> void:
 	var hacia := Vector2.ZERO
 	var lejos := 0.0
 	if op.abierto:
-		# Derecha al sitio y con la distancia de verdad. Nada de rutas.
+		# Derecha al sitio y con la distancia de verdad. Solo si un muro o el monte cierran el
+		# paso apunta a la esquina por donde se rodea.
 		if op.meta() == Vector2.ZERO or t.position.distance_to(op.meta()) < 230.0:
 			return
 		hacia = t.position.direction_to(op.meta())
 		lejos = t.position.distance_to(op.meta())
+		if op.guia.senda.size() > 2:
+			var esquina: Array = op.guia.punto(380.0)
+			if not esquina.is_empty():
+				hacia = t.position.direction_to(esquina[0])
 	else:
 		if op.guia.senda.size() < 2 or op.guia.largo < 560.0:
 			return

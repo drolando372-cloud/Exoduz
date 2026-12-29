@@ -48,7 +48,7 @@ func subir(t: Node2D, desde: Vector2, talla: float, tope: int = 99) -> bool:
 	if op.tiempo < float(_turno.get(t, 0.0)):
 		return false
 	# A un casco que corre casi nadie se agarra; parado, suben por todas partes.
-	_turno[t] = op.tiempo + randf_range(0.07, 0.14) * lerpf(1.0, 5.0, clampf(absf(t.marcha) / 150.0, 0.0, 1.0)) * (1.0 if t == op.tanque else 1.6)
+	_turno[t] = op.tiempo + randf_range(0.11, 0.19) * lerpf(1.0, 4.0, clampf(absf(t.marcha) / 150.0, 0.0, 1.0)) * (1.0 if t == op.tanque else 1.6)
 	var e: Vector2 = desde - t.position
 	var medio: Vector2 = casco(t)
 	var q := e.rotated(-t.rumbo).clamp(-medio, medio) * randf_range(0.35, 0.92)
@@ -82,10 +82,17 @@ func de(t: Node2D) -> Array[Dictionary]:
 	return suyos
 
 # Un golpe de aire los barre: `mira` es hacia dónde dispara; INF los tira a todos.
-func barrer(t: Node2D, mira: Vector2, parte: float) -> void:
+func barrer(t: Node2D, mira: Vector2, parte: float, detras: float = 0.0) -> void:
 	for c in de(t):
-		if randf() < parte and (mira == Vector2.INF or (lugar(c) - t.position).dot(mira) > -12.0):
+		if randf() < (parte if mira == Vector2.INF or (lugar(c) - t.position).dot(mira) > -12.0 else detras):
 			quitar(c, ((lugar(c) - t.position).normalized() + (mira if mira != Vector2.INF else Vector2.ZERO)) * randf_range(50.0, 120.0))
+
+# Una explosión alcanza también a los que van subidos, sean de quien sean.
+func reventar(donde: Vector2, radio: float) -> void:
+	for i in range(lista.size() - 1, -1, -1):
+		var c := lista[i]
+		if is_instance_valid(c.t) and lugar(c).distance_to(donde) < radio:
+			quitar(c, (lugar(c) - donde).normalized() * randf_range(60.0, 130.0))
 
 func avanzar(delta: float) -> void:
 	var carga := {}
@@ -100,7 +107,7 @@ func avanzar(delta: float) -> void:
 		if is_instance_valid(t):
 			var n: int = carga.get(t, 0)
 			var suyo := peso(t)
-			t.lastre = maxf(float(suyo[1]) * pow(clampf(float(n) / float(suyo[0]), 0.0, 1.0), 1.6), op.colosos.carga(t))
+			t.lastre = maxf(minf(0.28 if t is Unidades.Unidad else 1.0, float(suyo[1]) * pow(clampf(float(n) / float(suyo[0]), 0.0, 1.0), 1.6)), op.colosos.carga(t))
 			if n > 0:
 				# En marcha bastante tienen con no caerse.
 				var muerde: float = n * float(suyo[2]) * lerpf(1.5, 0.5, clampf(absf(t.marcha) / 110.0, 0.0, 1.0))
@@ -119,11 +126,17 @@ func avanzar(delta: float) -> void:
 		quitar(c, (lugar(c) - mio.position).normalized() * randf_range(60.0, 110.0))
 	# Los de la línea te limpian el casco cuando te ven cubierto.
 	_limpia -= delta
-	if encima >= 9 and _limpia <= 0.0:
-		_limpia = randf_range(0.5, 1.1)
+	var sucio: Node2D = mio if encima >= 9 else null
+	if sucio == null:
+		for t: Node2D in carga:
+			if t != mio and carga[t] >= 4:
+				sucio = t
+				break
+	if sucio != null and _limpia <= 0.0:
+		_limpia = randf_range(0.12, 0.3)
 		for u: Node2D in op.unidades.lista:
-			if not u.caido and u.ficha.has("rafaga") and not u.ficha.has("vuela") and u.position.distance_to(mio.position) < 620.0:
-				var c: Dictionary = de(mio).pick_random()
+			if not u.caido and u.ficha.has("rafaga") and not u.ficha.has("vuela") and u != sucio and u.position.distance_to(sucio.position) < 620.0:
+				var c: Dictionary = de(sucio).pick_random()
 				op.unidades.rafaga(u, u.boca_chica(), lugar(c), 0.0)
 				op.impactos.chispa(lugar(c), 16.0)
 				quitar(c, (lugar(c) - u.position).normalized() * randf_range(40.0, 90.0))

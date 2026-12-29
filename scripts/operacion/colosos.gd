@@ -227,7 +227,7 @@ func _grunir(delta: float) -> void:
 		op.sonido("rugido", lerpf(-17.0, 1.0, cerca), lerpf(0.26, 0.36, cerca))
 		op.sacudida = maxf(op.sacudida, 4.5 * cerca)
 		if cerca > 0.3:
-			Input.vibrate_handheld(int(150.0 * cerca))
+			Calidad.vibrar(int(150.0 * cerca))
 
 func _matar(i: int) -> void:
 	var c := lista[i]
@@ -259,7 +259,7 @@ func _caer(delta: float) -> void:
 		c.luz = 0.0
 		var cerca: float = clampf(1.0 - op.tanque.position.distance_to(c.p) / 1700.0, 0.0, 1.0)
 		op.sacudida = maxf(op.sacudida, 30.0 * cerca)
-		Input.vibrate_handheld(int(380.0 * cerca))
+		Calidad.vibrar(int(380.0 * cerca))
 		op.sonido("explosion", lerpf(-14.0, 2.0, cerca), 0.36)
 		op.sonido("golpe", lerpf(-12.0, 4.0, cerca), 0.42)
 		op.estallido.soltar_onda(c.p, 620.0, 0.0)
@@ -472,7 +472,7 @@ func _aterrizar(c: Dictionary) -> void:
 	op.golpe_camara += Vector2(0.0, 26.0 * cerca)
 	if op.tanque.position.distance_to(p) < 700.0:
 		op.frenazo = 0.11
-	Input.vibrate_handheld(int(520.0 * cerca))
+	Calidad.vibrar(int(520.0 * cerca))
 	op.sonido("explosion", lerpf(-16.0, 1.0, cerca), 0.42)
 	op.sonido("topetazo", lerpf(-14.0, 6.0, cerca) if t != null else -10.0, 0.42)
 	op.sonido("golpe", lerpf(-12.0, 6.0, cerca), 0.36)
@@ -640,7 +640,7 @@ func _golpear_casco(c: Dictionary, t: Node2D, parte: float) -> void:
 		op.sacudida = maxf(op.sacudida, 15.0 * parte)
 		op.golpe_camara += Vector2.from_angle(c.g) * 12.0
 		op.sonido("topetazo", 4.0, randf_range(0.55, 0.7))
-		Input.vibrate_handheld(120)
+		Calidad.vibrar(120)
 
 func _tirar(c: Dictionary, hacia: Vector2) -> void:
 	c.fase = "cae"

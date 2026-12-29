@@ -605,7 +605,7 @@ func avanzar(delta: float) -> void:
 		_tinta.set_shader_parameter("tiempo", op.tiempo)
 		_tinta.set_shader_parameter("pulsos", op.estallido.pulsos)
 		_tinta.set_shader_parameter("tragos", op.estallido.tragos)
-		_tinta.set_shader_parameter("brillo", 1.15 if op.principal.datos.luz == 1 else 1.0)
+		_tinta.set_shader_parameter("brillo", lerpf(0.70, 1.30, op.principal.datos.brillo / 100.0))
 		return
 	_tinta.set_shader_parameter("despejes", claras)
 	_tinta.set_shader_parameter("dia", dia)
@@ -620,8 +620,8 @@ func avanzar(delta: float) -> void:
 	_tinta.set_shader_parameter("tragos", op.estallido.tragos)
 	_tinta.set_shader_parameter("vehiculos", op.lugares)
 	_tinta.set_shader_parameter("espesor", op.espesor)
-	_tinta.set_shader_parameter("brillo", 1.22 if op.principal.datos.luz == 1 else 1.0)
-	_tinta.set_shader_parameter("ambiente", Vector3(0.20, 0.225, 0.235) if op.principal.datos.luz == 1 else Vector3(0.090, 0.104, 0.112))
+	_tinta.set_shader_parameter("brillo", lerpf(0.65, 1.35, op.principal.datos.brillo / 100.0))
+	_tinta.set_shader_parameter("ambiente", Vector3(0.090, 0.104, 0.112).lerp(Vector3(0.20, 0.225, 0.235), clampf(op.principal.datos.brillo / 50.0 - 1.0, 0.0, 1.0)))
 
 func _abrir_ojos(m: Dictionary, k: float) -> void:
 	var t: Node2D = m.t

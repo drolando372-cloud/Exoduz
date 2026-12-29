@@ -298,7 +298,7 @@ func _puente() -> void:
 	dice("Eso no es un motor.", "wilk")
 	op.sonido("rugido", 0.0, 0.32)
 	op.sacudida = 6.0
-	Input.vibrate_handheld(220)
+	Calidad.vibrar(220)
 	orden = "ESCÓNDETE BAJO EL PUENTE"
 	destino = m(1238, 640)
 	await hasta_cerca(destino, 150.0)
@@ -318,7 +318,7 @@ func _puente() -> void:
 		op.sacudida = 11.0 - absf(i - 3.0) * 1.6
 		op.sonido("golpe", 2.0 - absf(i - 3.0) * 2.0, 0.34)
 		op.sonido("rugido", -4.0 - absf(i - 3.0) * 2.0, 0.28)
-		Input.vibrate_handheld(260)
+		Calidad.vibrar(260)
 		for k in op.tantas(10):
 			op.humo.soltar(op.tanque.position + Vector2(randf_range(-240, 240), randf_range(-150, 150)), Vector2(randf_range(-12, 12), 40), 14.0, 40.0, randf_range(1.2, 2.4), Color(0.42, 0.38, 0.32, 0.35))
 		await espera(1.25)
@@ -373,7 +373,7 @@ func _emboscada_del_caudillo() -> void:
 	op.camara = m(aqui.x - 5, aqui.y - 27)
 	op.sonido("rugido", 5.0, 0.36)
 	op.sacudida = 14.0
-	Input.vibrate_handheld(700)
+	Calidad.vibrar(700)
 	await espera(1.4)
 	await habla("Ahí. El grande. No se mueve.", "mori")
 	op.acerca = 0.6
@@ -442,7 +442,7 @@ func _al_tunel() -> void:
 	op.escena = true
 	op.mandos.soltar()
 	op.sacudida = 40.0
-	Input.vibrate_handheld(900)
+	Calidad.vibrar(900)
 	op.sonido("explosion", 5.0, 0.4)
 	for i in op.tantas(40):
 		op.restos.soltar(op.tanque.position + Vector2(randf_range(-160, 160), randf_range(-60, 60)), Vector2.from_angle(randf() * TAU) * randf_range(60, 300), randf_range(5, 16), 0.0, randf_range(6, 20), Color(0.30, 0.26, 0.21), op.restos.TERRON)

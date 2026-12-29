@@ -240,8 +240,11 @@ func _andar_uno(g: Dictionary, delta: float, tope: float) -> void:
 		var hacia: float = (_blanco - g.p).angle() if _blanco != Vector2.INF else (vigila - g.p).angle() if vigila != Vector2.INF else rumbo
 		g.g = lerp_angle(g.g, hacia, 1.0 - exp(-6.0 * delta))
 	# Nadie se deja pisar: se apartan del blindado que se les viene encima.
-	for t: Node2D in op.perseguidos:
-		if is_instance_valid(t) and t != self and t.radio > 45.0 and absf(t.position.x - g.p.x) < 130.0 and absf(t.position.y - g.p.y) < 130.0:
+	for quien: Variant in op.perseguidos:
+		if not is_instance_valid(quien):
+			continue
+		var t: Node2D = quien
+		if t != self and t.radio > 45.0 and absf(t.position.x - g.p.x) < 130.0 and absf(t.position.y - g.p.y) < 130.0:
 			var d: Vector2 = (g.p - t.position).rotated(-t.rumbo)
 			var medio: Vector2 = t.casco() + Vector2(20.0, 18.0)
 			if absf(d.x) < medio.x and absf(d.y) < medio.y:

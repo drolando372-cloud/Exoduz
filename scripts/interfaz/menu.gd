@@ -50,12 +50,31 @@ func _portada() -> void:
 		columna.add_child(par)
 	else:
 		columna.add_child(Estilo.boton("EMPEZAR", _empezar, true))
-	var rejilla := Ajustes.rejilla(principal, 293.0, _portada)
-	var escena := Estilo.boton("ESCENA DE PRUEBA", _elegir_hora, true)
-	escena.custom_minimum_size.x = 293.0
-	escena.add_theme_font_size_override("font_size", 22)
-	rejilla.add_child(escena)
-	columna.add_child(rejilla)
+	var otros := HBoxContainer.new()
+	otros.add_theme_constant_override("separation", 14)
+	for boton: Button in [Estilo.boton("Opciones", _opciones), Estilo.boton("Escena de prueba", _elegir_hora)]:
+		boton.custom_minimum_size.x = 293
+		otros.add_child(boton)
+	columna.add_child(otros)
+
+func _opciones() -> void:
+	_limpiar()
+	_fondo.self_modulate = Color(0.25, 0.25, 0.25)
+	var columna := VBoxContainer.new()
+	columna.add_theme_constant_override("separation", 14)
+	_raiz.add_child(columna)
+	columna.add_child(Estilo.texto("Opciones", 40))
+	var hoja := Ajustes.panel(principal)
+	columna.add_child(hoja)
+	var pie := HBoxContainer.new()
+	pie.add_theme_constant_override("separation", 14)
+	for boton: Button in [Estilo.boton("Volver", _volver, true), Estilo.boton("Valores iniciales", hoja.de_fabrica)]:
+		boton.custom_minimum_size.x = 293
+		pie.add_child(boton)
+	columna.add_child(pie)
+	columna.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	columna.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	columna.grow_vertical = Control.GROW_DIRECTION_BOTH
 
 # La misma batalla con dos luces, para comparar.
 func _elegir_hora() -> void:

@@ -467,12 +467,12 @@ func _partidas() -> void:
 	var antigua := Guardado.convertir({"version": 2, "chatarra": 500, "sonido": 0})
 	var pasos := {
 		"vehiculo y piezas": d.vehiculo == "m4a3e8" and d.garaje.m4a3e8 == [1, 0, 2, 0] and d.garaje.m7 == [0, 1, 0, 0],
-		"recursos": d.chatarra == 812 and d.aleacion == 31 and d.xp == 940 and d.luz == 1,
+		"recursos": d.chatarra == 812 and d.aleacion == 31 and d.xp == 940 and d.brillo == 70,
 		"puesto": d.puestos.has("mision_1"),
 		"ligero para quien superó la misión 1": d.garaje.has("brdm1") and d.estrena == "brdm1",
 		"ida y vuelta": vuelta == d,
 		"sin regalos de más": jugada.garaje.keys() == ["brdm1"] and jugada.estrena == "",
-		"anterior a la 0.5.2": antigua.chatarra == 0 and antigua.sonido == 0,
+		"anterior a la 0.5.2": antigua.chatarra == 0 and antigua.vol_general == 0,
 		"sigue la misión 1": Misiones.siguiente(jugada).id == "mision_1"}
 	for paso: String in pasos:
 		print("GUARDADO %s: %s" % [paso, "bien" if pasos[paso] else "FALLA"])
@@ -492,12 +492,10 @@ func _interfaz() -> void:
 	principal.actual._leer()
 	await _espera(0.3)
 	await _capturar("libreta")
-	principal.intro()
-	for i in 7:
-		await _espera(3.6)
-		await _capturar("intro_%d" % (i + 1))
-		if i < 6:
-			principal.actual._seguir()
+	principal.actual._volver()
+	principal.actual._opciones()
+	await _espera(0.3)
+	await _capturar("opciones")
 	datos.empezada = 1
 	datos.avance = 1
 	Guardado.agregar(datos, "t34_85m")

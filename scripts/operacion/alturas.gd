@@ -172,7 +172,6 @@ func porton_acero(a: Vector2, b: Vector2, alto: float) -> void:
 func cerrar_porton() -> void:
 	_solido((acero.a + acero.b) * 0.5, 0.0, Vector2(acero.a.distance_to(acero.b), 46.0))
 	acero.tope = op.mundo.objetos[-1]
-	op.guia.cerrar(acero.tope)
 
 func abrir_porton() -> void:
 	if not acero.tope.is_empty():
@@ -201,6 +200,8 @@ func _solido(p: Vector2, giro: float, tamano: Vector2) -> void:
 	# Lo largo se busca en una lista ya repartida por zonas: hay que rehacerla.
 	op.mundo._largos_de.clear()
 	op.mundo.rutas.pintar(op.mundo, o, 1)
+	op.mundo.rutas_anchas.pintar(op.mundo, o, 1)
+	op.guia.cerrar(o)
 
 # --- Cada cuadro ---
 

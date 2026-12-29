@@ -391,10 +391,11 @@ func retumba(p: Vector2, volumen: float = 0.0, tono: float = 1.0) -> void:
 	var tarda := lejos / 25.6 / 343.0
 	if tarda > 0.03:
 		await get_tree().create_timer(tarda).timeout
-	if lejos < 1500.0:
-		sonido("estalla_cerca", volumen + lerpf(0.0, -13.0, lejos / 1500.0), tono)
-	if lejos > 700.0:
-		sonido("estalla_lejos", volumen - lerpf(3.0, 14.0, clampf(lejos / 4200.0, 0.0, 1.0)), tono)
+	# El golpe seco se pierde con la distancia; el trueno grave llega a todo el valle.
+	if lejos < 2600.0:
+		sonido("estalla_cerca", volumen + lerpf(1.0, -12.0, lejos / 2600.0), tono)
+	if lejos > 500.0:
+		sonido("estalla_lejos", volumen + lerpf(1.0, -6.0, clampf(lejos / 6000.0, 0.0, 1.0)), tono)
 
 # Desgaste continuo: los que llevas encima arrancan piezas sin parar.
 func roer(dano: float) -> void:
@@ -1009,7 +1010,7 @@ func _morir(t: Node2D) -> void:
 	principal.sonido.musica(0.0)
 	sonido("muere_tanque", 4.0)
 	_golpe_visto = 1.0
-	Input.vibrate_handheld(1300)
+	Calidad.vibrar(1300)
 	ritmo = 0.55
 	var va := 0.0
 	while va < 1.3:
@@ -1036,7 +1037,7 @@ func _morir(t: Node2D) -> void:
 	trepadores.barrer(t, Vector2.INF, 1.0)
 	hogueras.prender(t.position, 78.0)
 	sacudida = 60.0
-	Input.vibrate_handheld(700)
+	Calidad.vibrar(700)
 	sonido("pitido", -4.0)
 	mandos.visible = false
 	va = 0.0
@@ -1122,7 +1123,8 @@ func derribado() -> Node2D:
 	return null
 
 func _guiar(delta: float) -> void:
-	if abierto:
+	# En la escena de prueba no hay a dónde perderse.
+	if abierto and Misiones.ficha(principal.mision).has("prueba"):
 		return
 	guia.avanzar(delta, tanque.position, meta())
 	# La grieta se oye latir antes de verla.
@@ -1389,6 +1391,21 @@ func _barrer_casco(t: Node2D, delta: float) -> void:
 	_cupula[t] = float(_cupula.get(t, 0.0)) - delta
 	if _cupula[t] > 0.0:
 		return
+	# Cinta de setenta: unos seis segundos de fuego y uno y medio para cambiarla.
+	if int(_cintas.get(t, CINTA)) <= 0:
+		_cintas[t] = CINTA
+		_cupula[t] = 1.5
+		sonido("cinta", -1.0 + _apagado(t), 1.15)
+		return
+	var tira := _tirar_casco(t)
+	if tira:
+		_cintas[t] = int(_cintas.get(t, CINTA)) - 1
+
+const CINTA := 70
+var _cintas := {}
+
+# Un disparo de la ametralladora del techo; false si no hay a quién.
+func _tirar_casco(t: Node2D) -> bool:
 	var desde: Vector2 = t.anillo()
 	var mira: float = _cupulas_giro.get(t, t.mira().angle())
 	var elegido := {}
@@ -1406,9 +1423,11 @@ func _barrer_casco(t: Node2D, delta: float) -> void:
 		fuego.trazo(desde + va * 20.0, pega, 13.0, 0.06, Color(1.0, 0.80, 0.42, 1.0))
 		impactos.lamina(impactos.LENGUA, desde + va * 34.0, 19.0, 9.0, 0.055, Color.WHITE, 0.0, va.angle())
 		sonido("rafaga", -1.5 + _apagado(t), randf_range(0.96, 1.04))
-		return
+		return true
+	var propios: bool = trepadores.cuantos(t) > 0
 	for c: Dictionary in trepadores.lista:
-		if c.t != t or c.n < 0.25:
+		# Limpio el suyo, limpia el del vecino.
+		if c.n < 0.25 or (c.t != t if propios else c.t.position.distance_to(t.position) > 460.0):
 			continue
 		# Termina con el que empezó y sigue con el de al lado: se ve barrer, no saltar.
 		var suya: float = c.v * 0.05 + absf(angle_difference(mira, (trepadores.lugar(c) - desde).angle()))
@@ -1419,31 +1438,33 @@ func _barrer_casco(t: Node2D, delta: float) -> void:
 	if not elegido.is_empty():
 		hasta = trepadores.lugar(elegido)
 	else:
-		hasta = marea.cercana(t.position + t.mira() * 150.0, 240.0)
+		# Lo más cercano primero, por cualquier lado: cuida la espalda del cañón.
+		hasta = marea.cercana(t.position, 260.0)
 		if hasta == Vector2.INF:
-			hasta = marea.cercana(t.position, 230.0)
+			hasta = marea.cercana(t.position + t.mira() * 260.0, 300.0)
 	if hasta == Vector2.INF:
-		return
+		return false
 	var d := (hasta - desde).normalized()
 	_cupulas_giro[t] = d.angle()
 	_cupula[t] = 0.095
 	if not elegido.is_empty():
-		elegido.v -= 21.0
+		elegido.v -= 40.0
 		impactos.chispa(hasta, 15.0)
 		impactos.sangre(hasta, d, 15.0)
 		if elegido.v <= 0.0:
 			trepadores.quitar(elegido, d * randf_range(60.0, 110.0))
 	else:
-		marea.golpear(hasta, hasta, 20.0, 34.0, 2)
+		marea.golpear(hasta, hasta, 26.0, 34.0, 3)
 		impactos.sangre(hasta, d, 14.0)
 		impactos.bala(hasta + d * randf_range(20.0, 90.0), d, 1.2)
 	var boca := desde + d * 34.0
-	fuego.trazo(boca, hasta + d * 14.0, 13.0, 0.06, Color(1.0, 0.80, 0.42, 1.0))
+	fuego.trazo(boca, hasta + d * 14.0, 17.0, 0.075, Color(1.0, 0.84, 0.48, 1.0))
 	impactos.lamina(impactos.LENGUA, boca + d * 15.0, 19.0, 9.0, 0.055, Color.WHITE, 0.0, d.angle())
 	atmosfera.destello(boca, 380.0, Color(LUZ_BOCA, 0.50), 0.07, 0.0)
 	sonido("rafaga", -1.5 + _apagado(t), randf_range(0.96, 1.04))
 	if randf() < Calidad.efectos():
 		restos.soltar(desde, d.orthogonal() * randf_range(140.0, 260.0), 4.6, 0.0, 14.0, LATON, restos.CASQUILLO)
+	return true
 
 # Reparar también borra las grietas de la silueta.
 func _parchar(t: Node2D, parte: float) -> void:
@@ -1689,9 +1710,9 @@ func _ametrallar(t: Node2D, delta: float) -> void:
 		return
 	var tiro := (blanco - desde).normalized().rotated(randf_range(-0.03, 0.03))
 	var hasta := desde + tiro * minf(alcance, desde.distance_to(blanco) + 130.0)
-	marea.golpear(desde, hasta, 13.0, float(v.mg_dano), 3)
+	marea.golpear(desde, hasta, 18.0 if abierto else 13.0, float(v.mg_dano) * (1.6 if abierto else 1.0), 3)
 	colosos.golpear(desde, hasta, 4.0, float(v.mg_dano), 1, desde)
-	fuego.trazo(desde.lerp(hasta, 0.15), hasta, 11.0, 0.07, Color(1.0, 0.8, 0.45, 0.95))
+	fuego.trazo(desde.lerp(hasta, 0.12), hasta, 15.0 if abierto else 11.0, 0.08, Color(1.0, 0.8, 0.45, 0.95))
 	fuego.soltar(desde, Vector2.ZERO, 20.0, 0.0, 0.05, FUEGO)
 	atmosfera.destello(desde + d * 30.0, 330.0, Color(LUZ_BOCA, 0.42), 0.06, 0.0)
 	if randf() < Calidad.efectos():
@@ -1731,13 +1752,13 @@ func _canon(t: Node2D) -> void:
 		ultimo_tiro = tiempo
 		sacudida = maxf(sacudida, fuerza * 0.7)
 		golpe_camara = -d * fuerza * 2.4
-		Input.vibrate_handheld(55)
+		Calidad.vibrar(55)
 	t.ruido = minf(100.0, t.ruido + 15.0)
 	sonar(t.position, 60.0)
 	if abierto:
 		var voz: Array = DISPAROS.get(v.id, DISPAROS.abrams)
 		sonido(voz[0], 4.0 + _apagado(t), voz[1] * randf_range(0.97, 1.03))
-		trepadores.barrer(t, d, 0.55)
+		trepadores.barrer(t, d, 0.9, 0.5)
 		colosos.sacudir(t, fuerza)
 		mundo.marcar("luz", boca + d * 60.0, 190.0, false, d.angle(), Rect2(), Color(0.10, 0.08, 0.06, 0.16))
 	else:
@@ -1756,8 +1777,14 @@ func _canon(t: Node2D) -> void:
 # `visible`: hasta dónde llega el polvo, cuando no es lo mismo que el daño.
 func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: Dictionary = {}, desde: Vector2 = Vector2.INF, penetracion: int = 3, salva: bool = false, visible: float = 0.0) -> void:
 	explosion = Vector3(donde.x, donde.y, radio + 10.0)
-	marea.golpear(donde, donde, radio, dano, 4000)
+	# Lo que se ve reventar mata: el daño llega casi hasta donde llega la tierra.
+	var mata := maxf(radio * 1.12, visible * 0.94) if abierto else radio
+	marea.golpear(donde, donde, mata, dano, 4000)
 	if dano > 0.0:
+		if abierto:
+			# Al borde la metralla hiere: el que no cae queda para la ametralladora.
+			marea.golpear(donde, donde, mata * 1.45, minf(dano, 17.0), 4000)
+			trepadores.reventar(donde, mata * 0.8)
 		marea.espantar(donde, radio, radio * 1.9)
 		colosos.golpear(donde, donde, radio * 0.55, dano, penetracion, desde)
 		# Suena donde cae: sirve para llamarles la atención lejos de ti.
@@ -1772,9 +1799,9 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 	var cerca := clampf(1.0 - donde.distance_to(tanque.position) / 1400.0, 0.1, 1.0)
 	sacudida = maxf(sacudida, radio * 0.19 * cerca)
 	if cerca > 0.35 and dano > 0.0:
-		Input.vibrate_handheld(int(clampf(radio * 0.75, 50.0, 260.0) * cerca))
+		Calidad.vibrar(int(clampf(radio * 0.75, 50.0, 260.0) * cerca))
 	if abierto:
-		retumba(donde, clampf(radio / 45.0 - 5.0, -7.0, 2.0), clampf(1.42 - radio / 330.0, 0.62, 1.45))
+		retumba(donde, clampf(radio / 42.0 - 4.0, -4.0, 4.0), clampf(1.42 - radio / 330.0, 0.62, 1.45))
 	else:
 		sonido("explosion", lerpf(-14.0, 0.0, cerca), 150.0 / maxf(radio, 60.0) * 0.5 + 0.5)
 	fuego.soltar(donde, Vector2.ZERO, radio * (0.5 if abierto else 0.95), radio * 1.2, 0.10, Color(1.0, 0.66, 0.34, 0.6), fuego.BRILLO)
@@ -2003,7 +2030,7 @@ func _encuadrar(delta: float) -> void:
 			# Lo que se presenta de verdad: la niebla se abre para enseñarlo.
 			atmosfera.apartar(alumbrado.p, alumbrado.r * 0.9)
 	_caen_bengalas(delta)
-	temblor = golpe_camara + Vector2(randf_range(-sacudida, sacudida), randf_range(-sacudida, sacudida))
+	temblor = (golpe_camara + Vector2(randf_range(-sacudida, sacudida), randf_range(-sacudida, sacudida))) * (float(principal.datos.sacudida) / 100.0)
 	atmosfera.encuadrar(ojo + temblor, zoom)
 	capa_avisos.transform = Transform2D(0.0, Vector2.ONE * zoom, 0.0, get_viewport_rect().size * 0.5 - (ojo + temblor) * zoom)
 
@@ -2322,19 +2349,17 @@ func _pausar() -> void:
 func _menu_pausa() -> void:
 	if Misiones.ficha(principal.mision).has("prueba"):
 		principal.sonido.callar_lazos()
-		var rejilla := Ajustes.rejilla(principal, 323.0, _reajustar)
-		var otro := Estilo.boton("Tanque: probar %s" % Datos.vehiculo(Misiones.otro_tanque()).nombre.get_slice(" ", 0), func() -> void:
+		_mostrar("PAUSA · ESCENA DE PRUEBA", mision.parte(), [["CONTINUAR", _cerrar_panel, true], ["Opciones", _menu_opciones, false], ["Tanque: probar %s" % Datos.vehiculo(Misiones.otro_tanque()).nombre.get_slice(" ", 0), func() -> void:
 			Misiones.tanque_prueba = Misiones.otro_tanque()
-			principal.desplegar("prueba_noche" if mision.hora >= 0.5 else "prueba_tarde", false))
-		otro.custom_minimum_size.x = 323.0
-		otro.add_theme_font_size_override("font_size", 22)
-		rejilla.add_child(otro)
-		_mostrar("PAUSA · ESCENA DE PRUEBA", mision.parte(), [["CONTINUAR", _cerrar_panel, true], ["Pasar a la noche" if mision.hora < 0.5 else "Pasar a la tarde", func() -> void:
+			principal.desplegar("prueba_noche" if mision.hora >= 0.5 else "prueba_tarde", false), false], ["Pasar a la noche" if mision.hora < 0.5 else "Pasar a la tarde", func() -> void:
 			mision.cambiar_hora()
-			_cerrar_panel(), false], ["Volver al menú", principal.menu, false]], rejilla)
+			_cerrar_panel(), false], ["Volver al menú", principal.menu, false]])
 		return
-	_mostrar("PAUSA", "Los ajustes cambian al instante. Abandonar cuenta como perder el vehículo.", [["CONTINUAR", _cerrar_panel, true], ["Abandonar la operación", _abandonar, false]],
-		Ajustes.rejilla(principal, 323.0, _reajustar))
+	_mostrar("PAUSA", "Abandonar cuenta como perder el vehículo.", [["CONTINUAR", _cerrar_panel, true], ["Opciones", _menu_opciones, false], ["Abandonar la operación", _abandonar, false]])
+
+func _menu_opciones() -> void:
+	var hoja := Ajustes.panel(principal, _reajustar)
+	_mostrar("OPCIONES", "", [["Volver", _menu_pausa, true], ["Valores iniciales", hoja.de_fabrica, false]], hoja)
 
 func _reajustar() -> void:
 	mandos.al_soltar = principal.datos.disparo == 1
@@ -2342,7 +2367,6 @@ func _reajustar() -> void:
 	atmosfera.reajustar()
 	_encuadrar(0.0)
 	atmosfera.avanzar(0.0)
-	_menu_pausa()
 
 func _abandonar() -> void:
 	for t in escuadra:
@@ -2375,11 +2399,17 @@ func _mostrar(titulo: String, texto: String, opciones: Array, extra: Control = n
 	var cuerpo := Estilo.texto(texto, 23)
 	cuerpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cuerpo.custom_minimum_size.x = 660
+	cuerpo.visible = texto != ""
 	columna.add_child(cuerpo)
 	if extra != null:
 		columna.add_child(extra)
+	var botones: Container = HBoxContainer.new() if extra is Ajustes else VBoxContainer.new()
+	botones.add_theme_constant_override("separation", 14)
+	columna.add_child(botones)
 	for opcion: Array in opciones:
-		columna.add_child(Estilo.boton(opcion[0], opcion[1], opcion[2]))
+		var boton := Estilo.boton(opcion[0], opcion[1], opcion[2])
+		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		botones.add_child(boton)
 	panel.visible = true
 	_despejar(true)
 	panel.reset_size()

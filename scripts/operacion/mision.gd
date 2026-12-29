@@ -211,6 +211,9 @@ func fuerte(oeste: bool) -> void:
 		if p[3]:
 			v["arma"] = 0.0
 		alto.vigias.append(v)
+	# El patio tiene luz propia: los generadores de Nora no fallan.
+	for f: Array in [[2037.5, 1247, 0.7], [2057.5, 1247, 2.4], [2037.0, 1229.5, -0.6], [2058.0, 1229.5, -2.5], [2066, 1296, 0.4], [2078, 1318, 0.8], [2106, 1306, 2.0], [2116, 1332, 2.6], [2092, 1348, -1.4], [2140, 1306, 0.5], [2178, 1306, 2.7], [2042, 1300, 0.0]]:
+		alto.farola(m(f[0], f[1]), f[2])
 
 # Las dos ametralladoras del muro barren la avenida mientras quede alguien en ella.
 var _cinta := 0.0
