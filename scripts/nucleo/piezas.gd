@@ -8,6 +8,8 @@ const TITULOS := [
 	["Motor de serie", "Escape abierto", "Motor con rejilla blindada"],
 	["Casco de serie", "Placas soldadas", "Placas espaciadas"],
 	["Mira de serie", "Reflector", "Reflector doble y periscopio"]]
+# Los mismos, para donde no caben.
+const CORTOS := [["Arma de serie", "Arma reforzada", "Con freno de boca"], ["Motor de serie", "Escape abierto", "Rejilla blindada"], ["Casco de serie", "Placas soldadas", "Placas espaciadas"], ["Mira de serie", "Reflector", "Doble y periscopio"]]
 const ICONOS := ["i_canon", "i_motor", "i_placa", "i_optica"]
 # Por nivel: [chatarra, aleación].
 const PRECIO := [[0, 0], [300, 0], [900, 15]]
@@ -30,13 +32,17 @@ static func montar(v: Dictionary, niveles: Array) -> Dictionary:
 	listo["piezas"] = niveles.duplicate()
 	return listo
 
-# De serie vale 100; con todo de élite, 140. EFECTO cumple esa cifra: el fuego por
-# segundo y el aguante suben cerca de un 20 % con la reforzada y un 40 % con la última.
-static func poder(niveles: Array) -> int:
-	var suma := 100
+# El M4A3E8 de serie vale 100 y los demás se miden contra él: fuego, aguante y velocidad. Cada
+# nivel de pieza suma un 5 %, que es lo que de verdad cambia EFECTO.
+const PATRON := [94.4, 13107.2, 185.3, 571.4, 200.0]
+static func poder(v: Dictionary, niveles: Array) -> int:
+	var cinta := float(v.mg_cinta) / float(v.mg_cadencia)
+	var fuego := 0.25 * float(v.dano) / float(v.recarga) / PATRON[0] + 0.25 * float(v.radio) * float(v.radio) / float(v.recarga) / PATRON[1] + 0.5 * float(v.mg_dano) * float(v.mg_cadencia) * cinta / (cinta + float(v.mg_recarga)) / PATRON[2]
+	var aguante := float(v.integridad) / (1.0 - float(v.blindaje)) / PATRON[3]
+	var suma := 1.0
 	for n: Variant in niveles:
-		suma += int(n) * 5
-	return suma
+		suma += int(n) * 0.05
+	return roundi(100.0 * pow(fuego, 0.4) * pow(aguante, 0.4) * pow(float(v.velocidad) / PATRON[4], 0.2) * suma)
 
 static func efecto(i: int, nivel: int) -> String:
 	if nivel == 0:

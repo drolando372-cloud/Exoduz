@@ -501,8 +501,10 @@ func _interfaz() -> void:
 	await _capturar("laboratorio")
 	principal.actual._leer()
 	await _espera(0.3)
-	for i in 4:
-		var c: Control = principal.actual._raiz.get_child(0)
+	datos.oidos["cerco"] = 1
+	datos.oidos["ruiz"] = 1
+	for i in 6:
+		var c: Papel = principal.actual._abierta
 		c.hoja = i
 		c.queue_redraw()
 		await _espera(0.2)
@@ -544,7 +546,11 @@ func _interfaz() -> void:
 	principal.hangar()
 	await _espera(0.5)
 	await _capturar("taller_estrena")
-	principal.actual._ir("arbol")
+	for pais: String in ["Rusia", "China", "Latinoamérica"]:
+		principal.actual._ir("arbol")
+		principal.actual._izar(pais)
+		await _espera(0.3)
+		await _capturar("arbol_" + pais.left(2))
 	principal.actual._izar("Estados Unidos")
 	await _espera(0.4)
 	await _capturar("arbol_compra")
@@ -561,6 +567,21 @@ func _interfaz() -> void:
 	principal.actual._ir("arbol")
 	await _espera(0.4)
 	await _capturar("arbol_despues")
+	for gana: bool in [true, false]:
+		var parte: Papel = preload("res://scripts/interfaz/parte.gd").new()
+		parte.principal = principal
+		parte.victoria = gana
+		principal.mision = "mision_1" if gana else "prologo"
+		parte.titulo = "TODAVÍA" if gana else "LA DOTACIÓN NO RESPONDE"
+		parte.frase = "La doctora Kern está con ustedes y la escuadra ya tiene tres tanques."
+		parte.pago = [640, 6, 412]
+		parte.filas = [["retrato_nora", "Civiles a salvo", "43 de 43"], ["i_rastrero", "Rastreadores", "3712"], ["i_coloso", "Caudillos", "4"], ["libreta/dibujo", "Piezas de la libreta", "6 de 17"]]
+		parte.letra_chica = "Calidad Alta · Tiempo 38:12 · Rastreadores 3712 · Caudillos 4\nMarea máxima 1300 · FPS medio 52 · peor cuadro 61 ms (a los 12:04) · lógica 4.1 ms · visión 0.4 ms\nProceso 9.1 ms · envío 3.2 ms · órdenes 412"
+		datos.estrena = "m8" if gana else ""
+		principal.add_child(parte)
+		await _espera(0.3)
+		await _capturar("parte_%d" % int(gana))
+		parte.queue_free()
 	principal.desplegar("prologo")
 	await _espera(0.05)
 	await _capturar("carga")

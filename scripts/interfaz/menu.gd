@@ -1,98 +1,66 @@
-# Portada y libreta.
-extends CanvasLayer
+# La portada: la libreta cerrada sobre el atardecer del catorce de noviembre.
+extends Papel
 
 const Cuaderno := preload("res://scripts/interfaz/cuaderno.gd")
 var principal: Node
-var _raiz: Control
-var _fondo: TextureRect
-var _tiempo := 0.0
+var _abierta: Papel
 
-func _ready() -> void:
-	_fondo = TextureRect.new()
-	_fondo.texture = load("res://arte/portada.jpg")
-	_fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_fondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	add_child(_fondo)
-	_fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_portada()
+func _empieza() -> void:
+	pass
 
-func _process(delta: float) -> void:
-	_tiempo += delta
-	var brillo := 0.8 + 0.08 * sin(_tiempo * 0.9)
-	_fondo.modulate = Color(brillo, brillo, brillo)
+func _draw() -> void:
+	_zonas.clear()
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	_imagen(preload("res://arte/menu/portada.jpg"), Rect2(Vector2.ZERO, size), true)
+	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x * 0.6, 0), Vector2(size.x * 0.6, size.y), Vector2(0, size.y)]), PackedColorArray([Color(0, 0, 0, 0.6), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.6)]))
+	var datos: Dictionary = principal.datos
+	var empezada := int(datos.empezada) == 1
+	var o := Vector2(44, 26)
+	_en(o, -1.2, Vector2(250, 280))
+	_caja(Rect2(0, 0, 500, 560), CUERO, 6.0, Color.TRANSPARENT, 0, 26)
+	draw_rect(Rect2(24, 0, 476, 560), PAPEL)
+	for y in range(29, 560, 30):
+		draw_line(Vector2(24, y), Vector2(500, y), Color(0.35, 0.48, 0.63, 0.15), 1.0)
+	_texto(Vector2(54, 34), 440, "EXTERMINIO", 62, ROJA, _letra)
+	_texto(Vector2(56, 100), 420, "Fort Irwin, 14 de noviembre de 2031", 25)
+	_boton(Rect2(54, 146, 420, 78), "CONTINUAR" if empezada else "EMPEZAR", _continuar if empezada else _empezar, LLENO, 32)
+	var toca := Misiones.siguiente(datos)
+	var dice := "Prólogo. Son las 16:30."
+	if empezada and not toca.is_empty() and toca.id == "mision_1":
+		dice = "Misión 1. Son las 02:00."
+	elif empezada and toca.is_empty():
+		dice = "Amaneció. Falta la misión 2."
+	_texto(Vector2(58, 240), 420, dice, 25, ROJA, _gruesa)
+	_boton(Rect2(54, 286, 420, 58), "Libreta de Mori", _leer)
+	_boton(Rect2(54, 358, 420, 58), "Laboratorio de pruebas", _laboratorio)
+	_boton(Rect2(54, 430, 204, 58), "Ajustes", _opciones)
+	_boton(Rect2(270, 430, 204, 58), "Ver el prólogo", principal.intro if empezada else _empezar, TRAZO, 21)
+	_texto(Vector2(56, 506), 420, "Hasta que amanezca.", 27)
+	# Mori, pegada en la esquina.
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+	var fuera := (size.x - 1356.0 * _base.get_scale().x) * 0.5 / _base.get_scale().x
+	_foto(Vector2(fuera, 0), Rect2(1140, 372, 168, 200), 3.0, Datos.arte("retrato_mori"), "Mori", 21, true)
 
-func _limpiar() -> void:
-	if _raiz != null:
-		_raiz.queue_free()
-	_raiz = Control.new()
-	add_child(_raiz)
-	_raiz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+func _abrir_hoja(hoja: Papel) -> void:
+	_volver()
+	_abierta = hoja
+	add_child(hoja)
+	hoja.cerrado.connect(_volver)
 
-func _portada() -> void:
-	_limpiar()
-	var columna := VBoxContainer.new()
-	columna.position = Vector2(64, 70)
-	columna.custom_minimum_size.x = 600
-	columna.add_theme_constant_override("separation", 14)
-	_raiz.add_child(columna)
-	columna.add_child(Estilo.texto("EXTERMINIO", 92))
-	columna.add_child(Estilo.texto("Fort Irwin · Primera noche", 24, Estilo.SODIO))
-	var aire := Control.new()
-	aire.custom_minimum_size.y = 8 if int(principal.datos.empezada) == 1 else 70
-	columna.add_child(aire)
-	if int(principal.datos.empezada) == 1:
-		columna.add_child(Estilo.boton("CONTINUAR", _continuar, true))
-		# Siempre como la primera vez: no borra ni cambia nada de lo que ya tienes.
-		var par := HBoxContainer.new()
-		par.add_theme_constant_override("separation", 14)
-		for boton: Button in [Estilo.boton("Jugar el prólogo", principal.intro), Estilo.boton("Libreta de Mori", _leer)]:
-			boton.custom_minimum_size.x = 293
-			par.add_child(boton)
-		columna.add_child(par)
-	else:
-		columna.add_child(Estilo.boton("EMPEZAR", _empezar, true))
-	var otros := HBoxContainer.new()
-	otros.add_theme_constant_override("separation", 14)
-	for boton: Button in [Estilo.boton("Opciones", _opciones), Estilo.boton("Laboratorio", _laboratorio)]:
-		boton.custom_minimum_size.x = 293
-		otros.add_child(boton)
-	columna.add_child(otros)
+func _volver() -> void:
+	if _abierta != null:
+		_abierta.queue_free()
+		_abierta = null
 
 func _opciones() -> void:
-	_limpiar()
-	_fondo.self_modulate = Color(0.25, 0.25, 0.25)
-	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 14)
-	_raiz.add_child(columna)
-	columna.add_child(Estilo.texto("Opciones", 40))
-	var hoja := Ajustes.panel(principal)
-	columna.add_child(hoja)
-	var pie := HBoxContainer.new()
-	pie.add_theme_constant_override("separation", 14)
-	for boton: Button in [Estilo.boton("Volver", _volver, true), Estilo.boton("Valores iniciales", hoja.de_fabrica)]:
-		boton.custom_minimum_size.x = 293
-		pie.add_child(boton)
-	columna.add_child(pie)
-	columna.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	columna.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	columna.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_abrir_hoja(Ajustes.abrir(principal))
 
 func _laboratorio() -> void:
-	_limpiar()
-	_fondo.self_modulate = Color(0.25, 0.25, 0.25)
-	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 14)
-	_raiz.add_child(columna)
-	columna.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 28)
-	columna.add_child(Estilo.texto("Laboratorio de pruebas", 38))
-	columna.add_child(Estilo.texto("Arme su batalla en la línea del campo de tiro. No da premios ni cambia su partida.", 21, Estilo.GRIS))
-	columna.add_child(Laboratorio.panel())
-	var pie := HBoxContainer.new()
-	pie.add_theme_constant_override("separation", 14)
-	for boton: Button in [Estilo.boton("PROBAR", Laboratorio.salir.bind(principal), true), Estilo.boton("Volver", _volver)]:
-		boton.custom_minimum_size.x = 293
-		pie.add_child(boton)
-	columna.add_child(pie)
+	_abrir_hoja(Laboratorio.abrir(principal))
+
+# Lo que Mori fue anotando.
+func _leer() -> void:
+	_abrir_hoja(Cuaderno.abierta(principal.datos))
 
 # Sin prólogo superado no hay taller al que volver.
 func _continuar() -> void:
@@ -105,15 +73,3 @@ func _empezar() -> void:
 	principal.datos.empezada = 1
 	Guardado.guardar(principal.datos)
 	principal.intro()
-
-# Lo que Mori fue anotando.
-func _leer() -> void:
-	_limpiar()
-	_fondo.self_modulate = Color(0.25, 0.25, 0.25)
-	var hoja := Cuaderno.abierta(principal.datos)
-	_raiz.add_child(hoja)
-	hoja.cerrado.connect(_volver)
-
-func _volver() -> void:
-	_fondo.self_modulate = Color.WHITE
-	_portada()

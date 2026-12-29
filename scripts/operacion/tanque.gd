@@ -69,6 +69,9 @@ var lamparas := PackedVector2Array()
 var pilotos := PackedVector2Array()
 # Borde de cada oruga: izquierda (negativo) y derecha.
 var _bordes := PackedFloat32Array()
+var _costados := PackedFloat32Array()
+# En el taller: la pieza que se está probando lleva el contorno rojo.
+var marcada := -1
 
 func preparar(datos: Dictionary) -> void:
 	v = datos
@@ -90,6 +93,10 @@ func preparar(datos: Dictionary) -> void:
 		pilotos.append((Vector2(p[0], p[1]) - medio) * LARGO)
 	for y: float in v.get("orugas", []):
 		_bordes.append((y - medio.y) * LARGO)
+	# Los de ruedas no tienen orugas, pero sí costados donde soldar placas.
+	_costados = _bordes.duplicate()
+	for y: float in v.get("costados", []):
+		_costados.append(y * LARGO)
 	_torreta = Datos.arte(v.torreta)
 	for i in 4:
 		var nivel := int(v.piezas[i]) if v.has("piezas") else 0
@@ -215,6 +222,12 @@ func _pieza(textura: Texture2D, donde: Vector2, giro: float, pivote: Vector2, es
 	draw_set_transform(donde, giro, Vector2.ONE * escala)
 	draw_texture(textura, -textura.get_size() * 0.5 - pivote, color)
 
+func _montar(cual: int, dibujo: Texture2D, r: Rect2, claro: float) -> void:
+	if cual == marcada:
+		for i in 12:
+			draw_texture_rect(dibujo, Rect2(r.position + Vector2.from_angle(i * TAU / 12.0) * 1.3, r.size), false, Color(10.0, 0.5, 0.3))
+	draw_texture_rect(dibujo, r, false, Color(claro, claro, claro))
+
 # Los eslabones corren con la marcha y con el giro; el casco tapa casi todo y asoma el canto.
 func _orugas() -> void:
 	if _oruga == null:
@@ -248,14 +261,15 @@ func _draw() -> void:
 	draw_set_transform(retroceso * 0.25 + mece * 0.4, rumbo, Vector2.ONE)
 	if _montadas[1] != null:
 		var humo: Texture2D = _montadas[1]
-		var lado := 34.0 * humo.get_height() / humo.get_width()
-		draw_texture_rect(humo, Rect2(-52.0, -lado * 0.5, -34.0, lado), false, Color(0.9, 0.9, 0.9))
+		var sale: Array = v.get("escape", [-52.0, 34.0])
+		var lado := float(sale[1]) * humo.get_height() / humo.get_width()
+		_montar(1, humo, Rect2(sale[0], -lado * 0.5, -float(sale[1]), lado), 0.9)
 	if _montadas[2] != null:
-		for borde in _bordes:
-			draw_texture_rect(_montadas[2], Rect2(-60.0, borde - 6.0, 118.0, 12.0 * signf(borde)), false, Color(0.92, 0.92, 0.92))
+		for borde in _costados:
+			_montar(2, _montadas[2], Rect2(-60.0, borde - 6.0, 118.0, 12.0 * signf(borde)), 0.92)
 	if _montadas[3] != null:
 		var foco: Texture2D = _montadas[3]
-		draw_texture_rect(foco, Rect2(54.0, -28.0, 18.0, 18.0 * foco.get_height() / foco.get_width()), false)
+		_montar(3, foco, Rect2(float(v.get("foco", 54.0)), -28.0, 18.0, 18.0 * foco.get_height() / foco.get_width()), 1.0)
 	# Faros delante, pilotos rojos detrás: el frente se reconoce de un vistazo.
 	if faros and corriente > 0.4:
 		for p in lamparas:
@@ -277,5 +291,5 @@ func _draw() -> void:
 		var fin := float(v.boca) * LARGO * _torre * (1.03 if int(v.piezas[0]) == 1 else 1.10)
 		var largo := fin - 44.0
 		draw_set_transform(eje + retroceso, torre, Vector2.ONE)
-		draw_texture_rect(tubo, Rect2(44.0, -largo * 0.5 * tubo.get_height() / tubo.get_width(), largo, largo * tubo.get_height() / tubo.get_width()), false)
+		_montar(0, tubo, Rect2(44.0, -largo * 0.5 * tubo.get_height() / tubo.get_width(), largo, largo * tubo.get_height() / tubo.get_width()), 1.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

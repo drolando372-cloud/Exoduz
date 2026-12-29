@@ -111,6 +111,9 @@ func trecho() -> float:
 func parte() -> String:
 	return "" if perdidos == 0 else (" Se perdió un camión con familias." if perdidos == 1 else " Se perdieron %d camiones con familias." % perdidos)
 
+func cuentas() -> Array:
+	return [["retrato_nora", "Civiles a salvo", "%d de 43" % (43 - 14 * perdidos)]]
+
 func jefe() -> Dictionary:
 	if cerco and _boca.vivo:
 		var dedos := _dedos.filter(func(f: Dictionary) -> bool: return not f.roto).size()
@@ -780,6 +783,7 @@ func _los_cinco(seguido: bool) -> void:
 	await _llegar(1786, 978, 520.0)
 	await _llegar(1786, 866, 460.0)
 	orden = "LLEGUE HASTA RUIZ"
+	op.principal.datos.oidos["ruiz"] = 1
 	for u in _tanques + _tropa:
 		u.intocable = u in _tanques
 	for i in 4:
@@ -1654,6 +1658,7 @@ func _el_cerco(seguido: bool) -> void:
 	op.camara = op.tanque.position.lerp(boca, 0.5)
 	op.acerca = 0.7
 	ruiz = maxi(1, _en_pie(_tanques).size())
+	op.principal.datos.oidos["cerco"] = 1
 	await habla("Blindado Uno. ¿Qué quedó en el suelo?", "control")
 	await habla("Un metal. Está tibio.", "wilk")
 	await habla("Recójanlo todo. Y no lo comenten por radio.", "control")

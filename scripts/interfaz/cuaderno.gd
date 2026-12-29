@@ -1,24 +1,14 @@
 # El cuaderno de Mori dibujado a mano: la tarjeta que entra al encontrar algo y la libreta abierta.
 # Las medidas son las de los dibujos aprobados, en un lienzo de 1356 × 610.
-extends Control
+extends Papel
 
-signal cerrado
-const TINTA := Color("23262e")
-const ROJA := Color("8d2a20")
-const PAPEL := Color("e4d9bd")
-const CUERO := Color("3a2c20")
 const ESTA := 6.5
-const FOTOS := {"arriba": preload("res://arte/libreta/arriba.png"), "dibujo": preload("res://arte/libreta/dibujo.png"), "cinco": preload("res://arte/libreta/cinco.jpg"), "kern": preload("res://arte/libreta/kern.jpg")}
+const FOTOS := {"arriba": preload("res://arte/libreta/arriba.png"), "dibujo": preload("res://arte/libreta/dibujo.png"), "cinco": preload("res://arte/libreta/cinco.jpg"), "kern": preload("res://arte/libreta/kern.jpg"), "cerco": preload("res://arte/libreta/cerco.jpg")}
 var datos: Dictionary
 # Con pieza es una tarjeta; sin ella, la libreta entera.
 var pieza := ""
 var hoja := 0
-var _mano: FontVariation
-var _gruesa: FontVariation
-var _letra: Font
 var _tiempo := 0.0
-var _base := Transform2D.IDENTITY
-var _zonas: Array[Rect2] = []
 
 static func tarjeta(suyos: Dictionary, id: String) -> Control:
 	var c: Control = load("res://scripts/interfaz/cuaderno.gd").new()
@@ -40,20 +30,8 @@ static func abierta(suyos: Dictionary) -> Control:
 			c.hoja = i
 	return c
 
-func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_mano = _variante(500)
-	_gruesa = _variante(700)
-	_letra = load("res://arte/letra/maquina.ttf")
+func _empieza() -> void:
 	set_process(pieza != "")
-	if pieza == "":
-		resized.connect(queue_redraw)
-
-func _variante(peso: int) -> FontVariation:
-	var f := FontVariation.new()
-	f.base_font = load("res://arte/letra/manuscrita.ttf")
-	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): peso}
-	return f
 
 func _process(delta: float) -> void:
 	_tiempo += delta
@@ -61,18 +39,12 @@ func _process(delta: float) -> void:
 		queue_free()
 	queue_redraw()
 
-func _gui_input(que: InputEvent) -> void:
-	if pieza != "" or not (que is InputEventMouseButton and que.pressed):
-		return
-	for i in _zonas.size():
-		if _zonas[i].has_point(que.position):
-			get_tree().call_group("sonido", "tocar", "toque")
-			if i < Libreta.HOJAS.size():
-				hoja = i
-				queue_redraw()
-			else:
-				cerrado.emit()
-	accept_event()
+func _hojear(i: int) -> void:
+	if i < Libreta.HOJAS.size():
+		hoja = i
+		queue_redraw()
+	else:
+		cerrado.emit()
 
 func _tiene(id: String) -> bool:
 	return datos.paginas.has(id)
@@ -84,47 +56,6 @@ func _draw() -> void:
 		_libreta()
 
 # --- Trazos ---
-
-func _en(p: Vector2, giro: float = 0.0, centro: Vector2 = Vector2.ZERO) -> void:
-	var t := _base * Transform2D(deg_to_rad(giro), p + centro) * Transform2D(0.0, -centro)
-	draw_set_transform_matrix(t)
-
-func _texto(p: Vector2, ancho: float, que: String, tam: int = 25, color: Color = TINTA, letra: Font = null, aire: float = 1.08, centrado: bool = false) -> float:
-	var f: Font = letra if letra != null else _mano
-	var t := TextParagraph.new()
-	t.width = ancho
-	t.add_string(que, f, tam)
-	t.line_spacing = tam * aire - f.get_height(tam)
-	if centrado:
-		t.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.draw(get_canvas_item(), p, color)
-	return t.get_size().y
-
-func _caja(r: Rect2, color: Color, redondo: float = 0.0, borde: Color = Color.TRANSPARENT, grueso: int = 0, sombra: int = 0) -> void:
-	var e := StyleBoxFlat.new()
-	e.bg_color = color
-	e.set_corner_radius_all(int(redondo))
-	e.border_color = borde
-	e.set_border_width_all(grueso)
-	if sombra > 0:
-		e.shadow_color = Color(0, 0, 0, 0.42)
-		e.shadow_size = sombra
-		e.shadow_offset = Vector2(0, sombra * 0.5)
-	draw_style_box(e, r)
-
-func _cinta_pegante(p: Vector2, ancho: float = 86.0) -> void:
-	draw_colored_polygon(PackedVector2Array([p + Vector2(0, 4), p + Vector2(ancho, -2), p + Vector2(ancho + 2, 20), p + Vector2(1, 26)]), Color(0.85, 0.79, 0.54, 0.80))
-
-func _foto(o: Vector2, r: Rect2, giro: float, cual: String, pie: String, tam: int = 21) -> void:
-	_en(o + r.position, giro, r.size * 0.5)
-	_caja(Rect2(Vector2.ZERO, r.size), Color("f3efe4"), 0.0, Color.TRANSPARENT, 0, 6)
-	var dentro := Rect2(8, 8, r.size.x - 16, r.size.y - 38)
-	var t: Texture2D = FOTOS[cual]
-	draw_rect(dentro, Color.WHITE)
-	var k := minf(dentro.size.x / t.get_width(), dentro.size.y / t.get_height())
-	draw_texture_rect(t, Rect2(dentro.get_center() - t.get_size() * k * 0.5, t.get_size() * k), false)
-	_texto(Vector2(11, r.size.y - 29), r.size.x - 16, pie, tam, TINTA, _gruesa)
-	_cinta_pegante(Vector2(r.size.x * 0.36, -12))
 
 func _hueco(o: Vector2, r: Rect2, id: String) -> void:
 	_en(o + r.position)
@@ -183,9 +114,9 @@ func _tarjeta() -> void:
 	var suya: Array = Libreta.PIEZAS[pieza]
 	match hoja:
 		Libreta.RUIZ:
-			_foto(Vector2.ZERO, Rect2(42, 24, 152, 122), -4.0, "cinco", "los cinco", 18)
+			_foto(Vector2.ZERO, Rect2(42, 24, 152, 122), -4.0, FOTOS.cinco, "los cinco", 18)
 		Libreta.AVISOS:
-			_foto(Vector2.ZERO, Rect2(46, 16, 138, 146), -4.0, "kern", "Kern", 18)
+			_foto(Vector2.ZERO, Rect2(46, 16, 138, 146), -4.0, FOTOS.kern, "Kern", 18)
 		Libreta.PUEBLO:
 			_en(Vector2(82, 14), -5.0)
 			_caja(Rect2(0, 0, 76, 144), Color("0b0c0e"), 12.0, Color("1d1e21"), 4, 6)
@@ -193,7 +124,7 @@ func _tarjeta() -> void:
 				_caja(Rect2(m[0], m[1], m[2], m[3]), Color("2f5d8a") if m[0] == 24 else Color("3b3d42"), 5.0)
 			draw_polyline(PackedVector2Array([Vector2(70, 6), Vector2(48, 40), Vector2(58, 72), Vector2(34, 96)]), Color(1, 1, 1, 0.5), 1.2, true)
 		_:
-			_foto(Vector2.ZERO, Rect2(42, 14, 150, 132), -4.0, "arriba", "visto de arriba", 18)
+			_foto(Vector2.ZERO, Rect2(42, 14, 150, 132), -4.0, FOTOS.arriba, "visto de arriba", 18)
 	_en(Vector2.ZERO)
 	var titulo := str(suya[2])
 	_texto(Vector2(206, 8), 290, titulo, 34 if titulo.length() < 18 else 28, TINTA, _gruesa)
@@ -222,18 +153,21 @@ func _libreta() -> void:
 	_zonas.clear()
 	# Las pestañas salen por el borde derecho, debajo de las hojas.
 	for i in Libreta.HOJAS.size() + 1:
-		var r := Rect2(1300, 34 + i * 108, 100, 98)
-		if i == Libreta.HOJAS.size():
-			r = Rect2(1300, 480, 100, 90)
+		var volver := i == Libreta.HOJAS.size()
+		if not volver and not Libreta.existe(datos, i):
+			continue
+		var r := Rect2(1300, 32 + i * 78, 100, 72)
 		_en(Vector2.ZERO)
 		var suya := i == hoja
-		_caja(r, ROJA if i == 4 else (PAPEL if suya else PAPEL.darkened(0.28)), 10.0, Color.TRANSPARENT, 0, 5)
-		_zonas.append(_base * r)
-		if i == Libreta.HOJAS.size():
-			_texto(Vector2(1331, 511), 68, "Volver", 23, Color("f3e9d0"), _gruesa, 1.0, true)
-		else:
-			_texto(Vector2(1331, r.position.y + 14), 68, ["Rastrea-\ndor", "Los de\nRuiz", "El\npueblo", "Los\navisos"][i], 20, TINTA, _gruesa, 1.0, true)
-			_texto(Vector2(1331, r.position.y + 62), 68, "%d/%d" % [Libreta.van(datos, i), Libreta.HOJAS[i].piezas.size()], 20, ROJA if Libreta.completa(datos, i) else Color(TINTA, 0.75), _gruesa, 1.0, true)
+		_caja(r, ROJA if volver else (PAPEL if suya else PAPEL.darkened(0.28)), 10.0, Color.TRANSPARENT, 0, 5)
+		_zona(r, _hojear.bind(i))
+		if volver:
+			_centro(Rect2(1329, r.position.y, 70, 72), "Volver", 23, Color("f3e9d0"))
+			continue
+		var sola: bool = Libreta.HOJAS[i].piezas.is_empty()
+		_texto(Vector2(1329, r.position.y + (16 if sola else 6)), 70, ["Rastrea-\ndor", "Los de\nRuiz", "El\npueblo", "Los\navisos", "El\nCerco", "Compañía\nAlba"][i], 19, TINTA, _gruesa, 1.0, true)
+		if not sola:
+			_texto(Vector2(1329, r.position.y + 46), 70, "%d/%d" % [Libreta.van(datos, i), Libreta.HOJAS[i].piezas.size()], 20, ROJA if Libreta.completa(datos, i) else Color(TINTA, 0.75), _gruesa, 1.0, true)
 	_en(Vector2.ZERO)
 	_caja(Rect2(28, 16, 1300, 578), CUERO, 12.0, Color.TRANSPARENT, 0, 16)
 	for x: float in [40.0, 678.0]:
@@ -254,8 +188,13 @@ func _libreta() -> void:
 		1: _ruiz(i_, d_)
 		2: _pueblo(i_, d_)
 		3: _avisos(i_, d_)
+		4: _cerco(i_, d_)
+		5: _compania(i_, d_)
 	_en(d_)
 	_caja(Rect2(26, 492, 586, 48), Color.TRANSPARENT, 11.0, TINTA, 3)
+	if Libreta.HOJAS[hoja].piezas.is_empty():
+		_texto(Vector2(43, 502), 565, "Vencido el 14 de noviembre. Bajas nuestras: ocho" if hoja == Libreta.CERCO else "Hasta que amanezca", 24, TINTA, _gruesa)
+		return
 	var faltan: int = Libreta.HOJAS[hoja].piezas.size() - Libreta.van(datos, hoja)
 	_texto(Vector2(43, 502), 565, "Hoja completa: %s" % Libreta.HOJAS[hoja].premio if faltan == 0 else ("Falta 1 pieza" if faltan == 1 else "Faltan %d piezas" % faltan), 22, TINTA, _gruesa)
 
@@ -318,7 +257,7 @@ func _rotulo(o: Vector2, y: float, giro: float, id: String, nombre: String, que:
 	_texto(Vector2(0, 31), 575, que)
 
 func _ruiz(i: Vector2, d: Vector2) -> void:
-	_foto(i, Rect2(34, 84, 560, 250), -1.2, "cinco", "La última foto de los cinco juntos. Jueves.")
+	_foto(i, Rect2(34, 84, 560, 250), -1.2, FOTOS.cinco, "La última foto de los cinco juntos. Jueves.")
 	_en(i)
 	_texto(Vector2(34, 356), 580, "Los tanquistas le ponen nombre a su tanque:", 25, TINTA, _gruesa)
 	_rotulo(i, 392, -1.0, "ruiz_1", "TANQUE 1: ABUELA", "El de Ruiz. En la escotilla lleva una foto de ella con cara de regaño. «Si ella no se asustó con nada, este tampoco».")
@@ -354,7 +293,7 @@ func _avisos(i: Vector2, d: Vector2) -> void:
 		_texto(Vector2(28, 372), 580, "Estaba en el puesto de mando del museo, debajo de un café. Alguien lo leyó, lo selló y siguió con su día.\n\nFaltan los otros diez. Alguien se los llevó.")
 	else:
 		_hueco(i, Rect2(26, 88, 360, 252), "avisos_1")
-	_foto(i, Rect2(408, 92, 196, 218), 3.0, "kern", "Kern")
+	_foto(i, Rect2(408, 92, 196, 218), 3.0, FOTOS.kern, "Kern")
 	if _tiene("avisos_2"):
 		_papel(d, Vector2(24, 20), 300, 188, 1.2, "ORDEN DE RECOGIDA\n13 NOV, 09:00\n\n40 cajas vacías, forradas.\nRecoger llenas el 14.\nAutoriza: V.")
 		_en(d)
@@ -369,3 +308,40 @@ func _avisos(i: Vector2, d: Vector2) -> void:
 		_papel(d, Vector2(60, 312), 480, 108, 0.6, "Cuaderno de Kern: «Once avisos en once meses. Hoy me contestaron, por fin. Fue la señal.»")
 	else:
 		_hueco(d, Rect2(60, 304, 480, 108), "avisos_4")
+
+func _cerco(i: Vector2, d: Vector2) -> void:
+	_foto(i, Rect2(34, 88, 560, 338), -1.2, FOTOS.cerco, "06:41. Desde el dron, dos segundos antes de perderlo.", 21, true)
+	_en(i)
+	_texto(Vector2(34, 440), 580, "Siete dedos. Los conté tres veces, porque las dos primeras quería que me dieran cinco.")
+	_en(d)
+	for t: Array in [[22, "LO QUE HIZO", "Se abrió debajo de la calle y esperó a que pasara toda la columna. Agarró a los dos últimos: Martes y Última Cuota."],
+		[142, "CÓMO SE LE PEGA", "Los dedos se rompen uno por uno. Con todos rotos, el centro queda abierto."],
+		[262, "LO QUE DEJÓ", "Un metal que nadie conoce. Seguía tibio una hora después."]]:
+		_caja(Rect2(28, t[0], _ancho(t[1], 22, _letra) + 28, 27), Color("cfd2c4"), 0.0, Color.TRANSPARENT, 0, 3)
+		_texto(Vector2(42, float(t[0]) + 4), 400, t[1], 22, TINTA, _letra)
+		_texto(Vector2(28, float(t[0]) + 34), 580, t[2])
+	_texto(Vector2(28, 372), 575, "Wilk dice que no estaba peleando. Que tanteaba, como quien busca las llaves en la oscuridad. ¿Qué buscaba?", 25, ROJA)
+
+func _compania(i: Vector2, d: Vector2) -> void:
+	_quien(i, 92, -2.0, "retrato_wilk_despues", "Wilk, conductor", "Le habla al motor en polaco. A nosotros nos habla menos.")
+	_quien(i, 246, 1.5, "retrato_acosta_despues", "Acosta, artillero", "Si habla mucho, tiene miedo. Si se calla, téngalo usted.")
+	_quien(i, 400, -1.0, "retrato_mori_despues", "Mori, radio", "Yo. Odio esta foto. Es la única que hay.")
+	_en(d)
+	_texto(Vector2(28, 26), 390, "Los que se nos pegaron", 32, TINTA, _gruesa)
+	_texto(Vector2(28, 64), 390, "El dibujo es de Tina. Dice que es un sol que apenas se asoma.")
+	# El sol de crayón.
+	_en(d + Vector2(432, 20))
+	var crayon := Color("b23a28")
+	draw_polyline(PackedVector2Array([Vector2(8, 92), Vector2(46, 89), Vector2(85, 88), Vector2(124, 90), Vector2(162, 92)]), crayon, 5.0, true)
+	draw_arc(Vector2(85, 86), 45.0, PI, TAU, 24, crayon, 5.0, true)
+	for r: Array in [[85, 26, 85, 8], [49, 38, 37, 22], [121, 38, 133, 22], [26, 62, 8, 54], [144, 62, 162, 54]]:
+		draw_line(Vector2(r[0], r[1]), Vector2(r[2], r[3]), crayon, 5.0, true)
+	_quien(d, 152, 1.6, "retrato_nora", "Nora", "Cuidó treinta años los tanques del museo. Ahora los regaña por radio.")
+	if datos.oidos.has("ruiz"):
+		_quien(d, 310, -1.4, "retrato_ruiz", "Ruiz", "Le quedan tres tanques de cinco. Los sigue contando de cinco en cinco." if datos.oidos.has("cerco") else "Cinco tanques y ni un proyectil. Los cuenta en voz alta para que nadie se duerma.")
+
+func _quien(o: Vector2, y: float, giro: float, cara: String, nombre: String, que: String) -> void:
+	_foto(o, Rect2(30, y, 116, 130), giro, Datos.arte(cara), "", 18, true)
+	_en(o)
+	_texto(Vector2(170, y + 6), 410, nombre, 31, TINTA, _gruesa)
+	_texto(Vector2(170, y + 44), 410, que)

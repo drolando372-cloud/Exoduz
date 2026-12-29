@@ -9,12 +9,16 @@ class_name Misiones
 # entrega: vehículo que se recibe. Sin `lista`, solo tiene ficha en el taller.
 const CAMPANA := [
 	{"id": "prologo", "lista": true, "rotulo": "PRÓLOGO", "nombre": "El último ejercicio", "abierto": true, "hora": 0.0, "mapa": "irwin", "guion": "irwin_prologo", "empieza": "abrams",
-		"texto": "Fort Irwin, California, 16:30. Último ejercicio de la jornada en el campo de tiro.",
+		"donde": "FORT IRWIN, 16:30", "foto": "menu/prologo",
+		"texto": "Último ejercicio del día. Blancos de cartón, munición de verdad y todos pensando en la cena.",
+		"metas": ["Cumpla el ejercicio", "Vuelva para la cena"], "trae": "y un tanque del museo", "foto_final": "cine_luces", "pie": "17:12. Lo último que grabó la cámara.",
 		"premio": [320, 0], "repetir": [40, 0],
 		"final": ["LA PRIMERA QUE SE CIERRA", "Las grietas se pueden cerrar, y ahora el mundo lo sabe. El museo de Nora es el nuevo centro de mando.", "El museo sigue en pie."]},
 	{"id": "mision_1", "lista": true, "abierto": true, "hora": 1.0, "rotulo": "MISIÓN 1", "nombre": "La noche más larga", "mapa": "irwin", "guion": "irwin",
-		"texto": "Son las 02:00. Queda un almacén de munición, cinco tanques sin proyectiles y cuarenta y tres civiles. Hay que llegar al amanecer.",
-		"premio": [600, 6], "repetir": [20, 2], "entrega": "brdm1", "escuadra": 3, "escolta": true,
+		"donde": "FORT IRWIN, 02:00", "foto": "menu/mision_1",
+		"texto": "Ruiz aguanta con cinco tanques y ni un proyectil. No se va porque detrás hay heridos. Y en el pueblo, una niña contesta el teléfono.",
+		"metas": ["Llévele munición a Ruiz", "Saque a las familias", "Que alguien vea amanecer"], "trae": "un vehículo ligero y 17 piezas", "foto_final": "cine_amanece", "pie": "06:52. Amaneció.",
+		"premio": [600, 6], "repetir": [20, 2], "entrega": "ligero", "escuadra": 3, "escolta": true,
 		"final": ["TODAVÍA", "La doctora Kern está con ustedes y la escuadra ya tiene tres tanques.", "Fort Irwin vuelve a quedar en silencio."]},
 	{"id": "vegas", "lista": false, "rotulo": "MISIÓN 2", "nombre": "La ciudad de la luz",
 		"texto": "Las Vegas encendida es una muralla. Algo hecho de tanques muertos viene por el desierto."},
@@ -63,7 +67,7 @@ static func superada(datos: Dictionary, id: String) -> bool:
 
 # El laboratorio: qué se puede cambiar, sus valores y cuál viene puesto.
 const LAB := [
-	["tanque", "Su vehículo", ["abrams", "m26", "t34_85m", "m4a3e8", "m7", "brdm1"], 0],
+	["tanque", "Su vehículo", ["abrams", "m26", "t34_85m", "m4a3e8", "m7", "brdm1", "m8", "tipo58"], 0],
 	["escuadra", "Su escuadra", [0, 1, 2], 0],
 	["tanques", "Abrams en la línea", [0, 1, 2, 3, 5], 4],
 	["blindados", "Bradley en la línea", [0, 1, 2, 3, 5], 4],
@@ -103,7 +107,7 @@ static func escuadra(datos: Dictionary, id: String) -> Array[String]:
 	if cual.has("escolta") and not superada(datos, id):
 		return salen
 	var cuantos := int(cual.get("escuadra_repetir" if superada(datos, id) else "escuadra", cual.get("escuadra", 1)))
-	var orden := ["brdm1", "m7"] + Datos.VEHICULOS
+	var orden := ["brdm1", "m8", "m7"] + Datos.VEHICULOS
 	for otro: String in orden:
 		if salen.size() < cuantos and Guardado.tiene(datos, otro) and not salen.has(otro):
 			salen.append(otro)
@@ -114,7 +118,9 @@ static func premia(datos: Dictionary, id: String) -> String:
 	var cual := ficha(id)
 	if not cual.has("entrega"):
 		return ""
-	for otro: String in [str(cual.entrega), "m4a3e8", "t34_85m"]:
+	# El ligero es el del país del tanque que sacó del museo.
+	var suyo := "m8" if Datos.vehiculo(datos.vehiculo).nacion == "Estados Unidos" else "brdm1"
+	for otro: String in [suyo if cual.entrega == "ligero" else str(cual.entrega), "brdm1", "m8", "m4a3e8", "t34_85m"]:
 		if not Guardado.tiene(datos, otro):
 			return otro
 	return ""

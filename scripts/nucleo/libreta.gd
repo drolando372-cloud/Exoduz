@@ -1,13 +1,15 @@
-# La libreta de Mori: cuatro hojas que se arman con lo que se encuentra. Solo dice lo que
+# La libreta de Mori: cuatro hojas que se arman con lo que se encuentra y dos que se llenan solas. Solo dice lo que
 # alguien vio, y a veces se equivoca.
 class_name Libreta
 
-enum {RASTREADOR, RUIZ, PUEBLO, AVISOS}
+enum {RASTREADOR, RUIZ, PUEBLO, AVISOS, CERCO, COMPANIA}
 const HOJAS := [
 	{"titulo": "Rastreador", "premio": "su ametralladora limpia a los trepados un 10 % más rápido", "piezas": ["rastreador_1", "rastreador_2", "rastreador_3", "rastreador_4"]},
 	{"titulo": "Los cinco de Ruiz", "premio": "emblema con los cinco nombres para su torreta", "piezas": ["ruiz_1", "ruiz_2", "ruiz_3", "ruiz_4", "ruiz_5"]},
 	{"titulo": "El pueblo de mentira", "premio": "Tina lo llama antes de cada operación", "piezas": ["pueblo_1", "pueblo_2", "pueblo_3", "pueblo_4"]},
-	{"titulo": "Los once avisos", "premio": "Kern le avisa de cada grieta dos segundos antes", "piezas": ["avisos_1", "avisos_2", "avisos_3", "avisos_4"]}]
+	{"titulo": "Los once avisos", "premio": "Kern le avisa de cada grieta dos segundos antes", "piezas": ["avisos_1", "avisos_2", "avisos_3", "avisos_4"]},
+	{"titulo": "El Cerco", "piezas": []},
+	{"titulo": "Compañía Alba", "piezas": []}]
 # Dónde está (metros), qué dice la tarjeta al encontrarla y la pista mientras falta.
 const PIEZAS := {
 	"rastreador_1": [1948, 1326, "Rastreador", "No es hueso ni metal. Nora la pasó por la lima y se gastó la lima.", "cerca del museo"],
@@ -38,7 +40,11 @@ static func van(datos: Dictionary, hoja: int) -> int:
 	return HOJAS[hoja].piezas.filter(func(id: String) -> bool: return datos.paginas.has(id)).size()
 
 static func completa(datos: Dictionary, hoja: int) -> bool:
-	return van(datos, hoja) == HOJAS[hoja].piezas.size()
+	return not HOJAS[hoja].piezas.is_empty() and van(datos, hoja) == HOJAS[hoja].piezas.size()
+
+# El Cerco se anota al vencerlo; las demás hojas están desde el principio.
+static func existe(datos: Dictionary, hoja: int) -> bool:
+	return hoja != CERCO or datos.oidos.has("cerco")
 
 static func total(datos: Dictionary) -> int:
 	return range(HOJAS.size()).reduce(func(suma: int, i: int) -> int: return suma + van(datos, i), 0)

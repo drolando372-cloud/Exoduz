@@ -634,17 +634,17 @@ func _obus_del_muro() -> void:
 
 # --- 5. El museo ---
 
-const EXHIBIDOS := [["m4a3e8", 2026, 1349], ["m26", 2047, 1349], ["t34_85m", 2026, 1362], ["brdm1", 2047, 1362]]
+const EXHIBIDOS := [["m4a3e8", 2026, 1349], ["m26", 2047, 1349], ["t34_85m", 2026, 1362], ["brdm1", 2047, 1362], ["m8", 2067, 1349]]
 var _exhibidos := {}
 # Delante de cada pedestal, con el paso libre hacia el taller.
-var SALIDAS := {"m4a3e8": m(2036, 1354), "m26": m(2057, 1349), "t34_85m": m(2036, 1356), "brdm1": m(2057, 1356)}
+var SALIDAS := {"m4a3e8": m(2036, 1354), "m26": m(2057, 1349), "t34_85m": m(2036, 1356), "brdm1": m(2057, 1356), "m8": m(2057, 1354)}
 
 # Lo que hay dentro de los muros esta noche.
 func _patio() -> void:
 	fuerte(false)
 	op.alturas.porton_acero(m(PORTON[0], PORTON[2]), m(PORTON[1], PORTON[2]), 150.0)
 	# Los que Nora cuidó treinta años, cada uno en su pedestal.
-	limpiar(2018, 1342, 2070, 1370, ["fi_tanque_tapado", "fi_obus", "fi_josue"])
+	limpiar(2018, 1342, 2074, 1370, ["fi_tanque_tapado", "fi_obus", "fi_josue"])
 	for q: Array in EXHIBIDOS:
 		if q[2] < 1356:
 			op.mundo._archivar(op.mundo._poner("fi_pedestal", m(q[1], q[2]), 0.0))

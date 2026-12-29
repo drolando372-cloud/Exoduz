@@ -25,6 +25,7 @@ const Escolta := preload("res://scripts/operacion/escolta.gd")
 const Alturas := preload("res://scripts/operacion/alturas.gd")
 const ImpactosReales := preload("res://scripts/operacion/impactos_reales.gd")
 const Hogueras := preload("res://scripts/operacion/hogueras.gd")
+const Parte := preload("res://scripts/interfaz/parte.gd")
 const Cuaderno := preload("res://scripts/interfaz/cuaderno.gd")
 const Trepadores := preload("res://scripts/operacion/trepadores.gd")
 const Aviacion := preload("res://scripts/operacion/aviacion.gd")
@@ -147,8 +148,8 @@ var ritmo := 1.0
 # Un golpe enorme congela la partida unos cuadros.
 var frenazo := 0.0
 # Explosión de cada arma en metros: hasta dónde hiere y hasta dónde llega el polvo.
-const ALCANCES := {"brdm1": [0.9, 1.1], "m4a3e8": [2.7, 3.2], "t34_85m": [3.1, 3.6], "m26": [3.4, 4.0], "abrams": [4.2, 5.0], "m7": [5.2, 6.4], "aliado": [3.8, 4.8]}
-const DISPAROS := {"brdm1": ["tiro_30", 1.0], "m4a3e8": ["tiro_76", 1.06], "t34_85m": ["tiro_76", 0.96], "m26": ["tiro_76", 0.86], "abrams": ["tiro_120", 1.0], "m7": ["tiro_105", 1.0]}
+const ALCANCES := {"m8": [1.2, 1.5], "tipo58": [3.1, 3.6], "brdm1": [0.9, 1.1], "m4a3e8": [2.7, 3.2], "t34_85m": [3.1, 3.6], "m26": [3.4, 4.0], "abrams": [4.2, 5.0], "m7": [5.2, 6.4], "aliado": [3.8, 4.8]}
+const DISPAROS := {"m8": ["tiro_30", 0.86], "tipo58": ["tiro_76", 0.98], "brdm1": ["tiro_30", 1.0], "m4a3e8": ["tiro_76", 1.06], "t34_85m": ["tiro_76", 0.96], "m26": ["tiro_76", 0.86], "abrams": ["tiro_120", 1.0], "m7": ["tiro_105", 1.0]}
 var _cupulas_giro := {}
 var _huellas := PackedVector2Array()
 var _cuaja := 0.0
@@ -599,7 +600,7 @@ func _capas() -> void:
 	_salto.offset_bottom = 66.0
 	panel = PanelContainer.new()
 	panel.visible = false
-	panel.add_theme_stylebox_override("panel", Estilo.caja(Color(0.04, 0.05, 0.05, 0.94), Color(Estilo.GRIS, 0.5)))
+	panel.add_theme_stylebox_override("panel", Papel.hoja_suelta())
 	capa.add_child(panel)
 
 func sonido(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> void:
@@ -2337,9 +2338,7 @@ func apuntar(id: String) -> void:
 	_premiar_hojas()
 
 func _ver_libreta() -> void:
-	var hoja := Cuaderno.abierta(principal.datos)
-	_capa.add_child(hoja)
-	hoja.cerrado.connect(hoja.queue_free)
+	_abrir_hoja(Cuaderno.abierta(principal.datos))
 
 func _pausar() -> void:
 	if terminado or panel.visible:
@@ -2359,11 +2358,15 @@ func _menu_pausa() -> void:
 	_mostrar("PAUSA", "Abandonar cuenta como perder el vehículo.", [["CONTINUAR", _cerrar_panel, true], ["Libreta de Mori · %d de %d" % [Libreta.total(principal.datos), Libreta.PIEZAS.size()], _ver_libreta, false], ["Opciones", _menu_opciones, false], ["Abandonar la operación", _abandonar, false]])
 
 func _menu_laboratorio() -> void:
-	_mostrar("LABORATORIO", "", [["PROBAR", Laboratorio.salir.bind(principal), true], ["Volver", _menu_pausa, false]], Laboratorio.panel())
+	_abrir_hoja(Laboratorio.abrir(principal))
 
 func _menu_opciones() -> void:
-	var hoja := Ajustes.panel(principal, _reajustar)
-	_mostrar("OPCIONES", "", [["Volver", _menu_pausa, true], ["Valores iniciales", hoja.de_fabrica, false]], hoja)
+	_abrir_hoja(Ajustes.abrir(principal, _reajustar))
+
+# Una hoja de la libreta encima de la pausa; al cerrarla, la pausa sigue ahí.
+func _abrir_hoja(hoja: Papel) -> void:
+	_capa.add_child(hoja)
+	hoja.cerrado.connect(hoja.queue_free)
 
 func _reajustar() -> void:
 	mandos.al_soltar = principal.datos.disparo == 1
@@ -2391,7 +2394,7 @@ func _cerrar_panel() -> void:
 	panel.visible = false
 	mandos.soltar()
 
-func _mostrar(titulo: String, texto: String, opciones: Array, extra: Control = null) -> void:
+func _mostrar(titulo: String, texto: String, opciones: Array) -> void:
 	mandos.soltar()
 	for hijo in panel.get_children():
 		panel.remove_child(hijo)
@@ -2400,19 +2403,17 @@ func _mostrar(titulo: String, texto: String, opciones: Array, extra: Control = n
 	columna.custom_minimum_size.x = 660
 	columna.add_theme_constant_override("separation", 14)
 	panel.add_child(columna)
-	columna.add_child(Estilo.texto(titulo, 40, Estilo.SODIO))
-	var cuerpo := Estilo.texto(texto, 23)
+	columna.add_child(Papel.rotulo(titulo, 38, Papel.ROJA, true))
+	var cuerpo := Papel.rotulo(texto, 25)
 	cuerpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cuerpo.custom_minimum_size.x = 660
 	cuerpo.visible = texto != ""
 	columna.add_child(cuerpo)
-	if extra != null:
-		columna.add_child(extra)
-	var botones: Container = HBoxContainer.new() if extra != null else VBoxContainer.new()
+	var botones := VBoxContainer.new()
 	botones.add_theme_constant_override("separation", 14)
 	columna.add_child(botones)
 	for opcion: Array in opciones:
-		var boton := Estilo.boton(opcion[0], opcion[1], opcion[2])
+		var boton := Papel.pulsador(opcion[0], opcion[1], opcion[2])
 		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		botones.add_child(boton)
 	panel.visible = true
@@ -2446,10 +2447,14 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	if victoria:
 		d.completadas += 1
 	Guardado.guardar(d)
-	var opciones := [["IR AL TALLER", principal.hangar, true]]
-	if not victoria:
-		if d.puestos.has(principal.mision):
-			opciones = [["SEGUIR DESDE EL ÚLTIMO PUNTO", principal.desplegar.bind(principal.mision, true), true], ["Ir al taller a mejorar", principal.hangar, false]]
-		else:
-			opciones.append(["Repetir", principal.desplegar.bind(principal.mision, false), false])
-	_mostrar(titulo, "%s\n\nObtiene %d de chatarra, %d de aleación y %d de experiencia.\n\n%s" % [texto, asegurado.chatarra, asegurado.aleacion, xp, resumen()], opciones)
+	mandos.soltar()
+	var hoja := Parte.new()
+	hoja.principal = principal
+	hoja.victoria = victoria
+	hoja.titulo = titulo
+	hoja.frase = texto
+	hoja.pago = [asegurado.chatarra, asegurado.aleacion, xp]
+	hoja.letra_chica = resumen()
+	hoja.filas = mision.cuentas() + [["i_rastrero", "Rastreadores", str(muertes.rastrero)], ["i_coloso", "Caudillos", str(muertes.coloso)], ["libreta/dibujo", "Piezas de la libreta", "%d de %d" % [Libreta.total(d), Libreta.PIEZAS.size()]]]
+	_despejar(true)
+	_capa.add_child(hoja)

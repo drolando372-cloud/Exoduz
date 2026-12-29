@@ -61,6 +61,10 @@ func trecho() -> float:
 func parte() -> String:
 	return ""
 
+# Lo que se cuenta en el parte del final: [dibujo, qué, cuánto].
+func cuentas() -> Array:
+	return []
+
 # El puesto acaba de quedar asegurado.
 func tras_puesto() -> void:
 	pass
