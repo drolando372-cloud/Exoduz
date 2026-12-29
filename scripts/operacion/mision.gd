@@ -180,6 +180,7 @@ func persona(quien: String, x: float, y: float, giro: float = 0.0, pose: String 
 	u.intocable = true
 	u.oculta = true
 	u.pose = pose
+	u.radio = 9.0
 	return u
 
 # --- A cielo abierto ---
@@ -198,6 +199,7 @@ func cielo_abierto() -> void:
 			op.alturas.quitar(o)
 			o["dentro"] = true
 	op.mundo.selladas.fill(true)
+	op.mundo.quitar_adornos(Vector2.ZERO, INF, ["fi_herida_0", "fi_herida_1", "fi_herida_2", "fi_herida_3", "fi_cerco_palma", "fi_clavo_hueso"])
 	op.alturas.levantar_mapa()
 
 # Muralla del museo. Al norte, el portón entre dos baluartes; `oeste` deja el paso de camiones.
@@ -273,8 +275,8 @@ func ensenar_ordenes() -> void:
 	var datos: Dictionary = op.principal.datos
 	if op.escuadra.size() < 2 or int(datos.ordenes) == 1:
 		return
-	await leccion("cambiar", "CAMBIA DE VEHÍCULO\nToca un compañero para conducirlo.\nEl que dejas te sigue y pelea solo.")
-	await leccion("ordenes", "DALE UNA ORDEN\nQue te siga, que defienda donde estás\no que ataque lo que marca tu mira.")
+	await leccion("cambiar", "CAMBIE DE VEHÍCULO\nToque la tarjeta de un compañero para conducirlo.\nEl que deja lo sigue y pelea solo.")
+	await leccion("ordenes", "DELE UNA ORDEN\nQue lo siga, que defienda donde está\no que ataque lo que marca su mira.")
 	datos.ordenes = 1
 	Guardado.guardar(datos)
 

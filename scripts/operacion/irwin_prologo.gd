@@ -580,8 +580,10 @@ func _la_avenida(retoma: bool) -> void:
 			dice("Vehículos en la avenida, aquí Whitlock, desde el museo. Les abro el portón veinte segundos. El muro los cubre. No se detengan.", "nora")
 		elif dicho == 2 and _bus.position.y > 1105.0 * 25.6:
 			dicho = 3
-			orden = "ENTRE AL MUSEO"
 			_abrir_hojas()
+			# El autobús ya no cierra el paso: se puede entrar a su lado.
+			_bus.radio = 14.0
+			orden = "ENTRE AL MUSEO"
 			_obus_del_muro()
 	orden = "ENTRE AL MUSEO"
 	destino = m(2050, 1292)
@@ -632,6 +634,9 @@ func _obus_del_muro() -> void:
 func _patio() -> void:
 	fuerte(false)
 	op.alturas.porton_acero(m(PORTON[0], PORTON[2]), m(PORTON[1], PORTON[2]), 150.0)
+	# Lo que se atraviesa en el carril del autobús.
+	limpiar(2046, 1100, 2067, 1110, ["fi_camion_lona"])
+	limpiar(2046, 1180, 2054, 1190, ["fi_pena"])
 	limpiar(2028, 1238, 2186, 1360, ["fi_josue", "fi_roca", "fi_cactus", "fi_pena", "fi_autobus", "fi_tanque_abierto"])
 	limpiar(1998, 1250, 2030, 1262, ["fi_tienda"])
 	_obus = op.mundo._poner("fi_obus", m(2026, 1257), NORTE)

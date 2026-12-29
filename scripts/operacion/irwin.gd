@@ -34,6 +34,10 @@ var _fase := 3
 var _aguanta := 0.0
 var ruiz := 3
 var _primera := true
+# Cuenta de escenas: lo que quedó corriendo de una anterior se calla.
+var _acto := 0
+# Solo para las pruebas: combates breves, para repasar las escenas.
+var _corto := OS.get_cmdline_user_args().has("--corto")
 
 func empezar(_desde_puesto: bool) -> void:
 	dureza = 0.55
@@ -93,6 +97,7 @@ func jefe() -> Dictionary:
 
 # Fundido a negro, todo limpio y la escuadra en su sitio, entera y en marcha.
 func _abre(titulo: String, donde: Vector2, rumbo: float, noche: float, amanece: bool = false) -> void:
+	_acto += 1
 	orden = ""
 	destino = Vector2.ZERO
 	op.cine(true)
@@ -212,17 +217,14 @@ func _perdio(titulo: String, texto: String) -> void:
 
 func _almacen() -> void:
 	await _abre("FORT IRWIN · 02:00", m(1968, 1325), PI, 1.0)
-	limpiar(2060, 1285, 2100, 1330, ["fi_"])
-	# El patio es ahora el centro de mando.
-	for p: Array in [["fi_mesas", 2076, 1304, 0.0], ["fi_consola", 2090, 1301, 0.0], ["fi_consola", 2096, 1301, 0.0], ["fi_mesa_mapa", 2086, 1312, 0.0]]:
-		op.mundo._archivar(op.mundo._poner(p[0], m(p[1], p[2]), p[3]))
+	_centro_de_mando()
 	for p: Array in [["pena", 2089.5, 1304, NORTE, "escribe"], ["soldado", 2096, 1304.2, NORTE, "escribe"], ["nora", 2083.5, 1315.4, NORTE, "senala"], ["policia", 2090, 1314, PI, ""], ["hombre", 2072, 1307, 0.4, "carga"], ["joven", 2066, 1312, 0.1, "carga"]]:
 		persona(p[0], p[1], p[2], p[3], p[4])
 	for x: float in [1962.0, 1955.0]:
 		_camion(x + 22.0, 1318.5 if x > 1960.0 else 1331.5, PI)
-	op.camara = m(2084, 1309)
+	op.camara = m(2088, 1308)
 	op.ojo = op.camara
-	op.acerca = 1.25
+	op.acerca = 2.2
 	op.suave = 0.5
 	await espera(1.6)
 	await habla("Blindado Uno, su tripulación es la única que ha cerrado una grieta. Por eso esta misión es suya.", "control")
@@ -278,6 +280,14 @@ func _almacen() -> void:
 	dice("Segundo camión cargado. Listos para salir.", "conductor")
 	await espera(3.4)
 	await _emboscada(brazos)
+
+# El patio del museo es ahora el centro de mando.
+var _mesa := Vector2.ZERO
+func _centro_de_mando() -> void:
+	_mesa = m(2086, 1312)
+	limpiar(2060, 1285, 2112, 1330, ["fi_"])
+	for p: Array in [["fi_mesas", 2076, 1304, 0.0], ["fi_consola", 2090, 1301, 0.0], ["fi_consola", 2096, 1301, 0.0], ["fi_mesa_mapa", 2086, 1312, 0.0]]:
+		op.mundo._archivar(op.mundo._poner(p[0], m(p[1], p[2]), p[3]))
 
 func _despertar(cerca: float) -> void:
 	for g in op.marea.MANADAS:
@@ -487,7 +497,7 @@ func _los_cinco() -> void:
 		await espera(2.4)
 	op.bengala(m(1500, 640), 22.0, 1700.0)
 	op.bengala(m(1420, 700), 24.0, 1700.0)
-	for i in 9:
+	for i in (2 if _corto else 9):
 		_carga(m(CRUCE.x, CRUCE.y), i * 2.4, 940.0, 130 + i * 12, 1.35)
 		_carga(m(CRUCE.x, CRUCE.y), i * 2.4 + 2.6, 1040.0, 90 + i * 8, 1.2)
 		if i == 3:
@@ -498,7 +508,7 @@ func _los_cinco() -> void:
 		if i == 7:
 			op.aviacion.bombardeo(m(1455, 626), true)
 		await espera(5.4)
-	await hasta(func() -> bool: return op.marea.activas() < 40 and op.colosos.lista.is_empty(), 45.0)
+	await hasta(func() -> bool: return op.marea.activas() < 40 and op.colosos.lista.is_empty(), 2.0 if _corto else 45.0)
 	orden = ""
 	destino = Vector2.ZERO
 	op.tablero.cambiar_tema()
@@ -563,7 +573,7 @@ func _el_sector() -> void:
 	var va := 0.0
 	var sale := 0.0
 	var vuelta := 0
-	while va < 96.0:
+	while va < (8.0 if _corto else 96.0):
 		var delta: float = await op.cuadro
 		va += delta
 		sale -= delta
@@ -591,21 +601,25 @@ func _fachada(p: Vector2) -> Vector2:
 
 # Las familias salen por turnos, corren entre los disparos y suben.
 func _evacuar() -> void:
-	var van := 0
+	var van := _acto
 	for i in CASAS.size():
+		if van != _acto:
+			return
 		var c: Array = CASAS[i]
 		var artes := ["madre", "nino", "hombre", "abuela", "joven", "nino"].slice(0, c[2])
 		_familia(_fachada(m(c[0], c[1])), artes, _camiones[i % 3], van)
 		await espera(9.5)
 
-func _familia(de: Vector2, artes: Array, a: Node2D, _van: int) -> void:
+func _familia(de: Vector2, artes: Array, a: Node2D, van: int) -> void:
 	var u := op.unidades.crear("gente", de, PI / 2.0, artes) as Node2D
 	u.intocable = true
 	u.oculta = true
 	var via: PackedVector2Array = await _ruta(de, a.position)
+	if van != _acto or not is_instance_valid(u):
+		return
 	u.ir(via, 1.9)
 	await hasta(func() -> bool: return not is_instance_valid(u) or u.llego() or u.position.distance_to(a.position) < 130.0, 34.0)
-	if is_instance_valid(u):
+	if van == _acto and is_instance_valid(u):
 		op.unidades.quitar(u)
 		op.tablero.anunciar("%d A BORDO" % artes.size())
 
@@ -655,7 +669,7 @@ func _calle_de_tina() -> void:
 	destino = puerta + Vector2(0, 90)
 	var va := 0.0
 	while op.marea.cantidad > 14 or op.distancia(destino) > 620.0 or not op.colosos.lista.is_empty():
-		va += await op.cuadro
+		va += (await op.cuadro) * (6.0 if _corto else 1.0)
 		_despertar(700.0)
 		if va > 100.0 + lejos / 100.0:
 			break
@@ -665,12 +679,12 @@ func _calle_de_tina() -> void:
 	op.cine(true)
 	var x := puerta.x / 25.6
 	var y := puerta.y / 25.6
-	op.camara = puerta + Vector2(30, 40)
-	op.acerca = 1.8
+	op.camara = puerta + Vector2(30, 135)
+	op.acerca = 2.9
 	var tina := persona("tina", x, y - 0.4, PI / 2.0, "telefono")
 	var mori := persona("mori", x + 5.0, y + 6.5, NORTE)
-	tina.ir(camino([[x + 1.0, y + 2.0]]), 0.5)
-	mori.ir(camino([[x + 1.4, y + 4.6]]), 0.7)
+	tina.ir(camino([[x + 1.1, y + 3.7]]), 0.5)
+	mori.ir(camino([[x + 1.4, y + 5.1]]), 0.7)
 	await hasta(func() -> bool: return mori.llego(), 7.0)
 	mori.vigila = tina.position
 	tina.vigila = mori.position
@@ -815,6 +829,7 @@ func _amanece() -> void:
 	op.camara = centro
 	op.acerca = 0.62
 	dice("¡Rampa arriba! ¡Halcón Uno y Halcón Dos en el aire! Cuarenta y tres civiles a bordo. La niña viene conmigo.", "piloto")
+	op.trepadores.lista.clear()
 	for n in naves:
 		op.aviacion.llevar(n, centro + Vector2(3600, -2600))
 	_congelar(9.0, 0.6)
@@ -831,7 +846,7 @@ func _amanece() -> void:
 	await habla("No, Bruno. Están cayendo las ciudades.", "mori")
 
 func _cuatro_minutos(centro: Vector2, filas: Array[Node2D], tina: Node2D) -> void:
-	var queda := 240.0
+	var queda := 24.0 if _corto else 240.0
 	var sale := 7.0
 	var vuelta := 0
 	var fila := 0
@@ -882,14 +897,13 @@ func _el_cerco() -> void:
 	await _abre("LA CIUDAD FALSA · 06:40", m(705, 985), NORTE, 0.0, true)
 	var boca: Vector2 = _boca.p
 	var b := boca / 25.6
-	_boca.vida = _boca.total
+	_boca.vida = float(_boca.total) * (0.1 if _corto else 1.0)
 	_boca["dormida"] = true
 	_boca.vivo = false
 	_boca.abre = 0.0
-	_fase = 3
+	_fase = 1 if _corto else 3
 	_aguanta = 0.0
 	limpiar(b.x - 24, b.y - 20, b.x + 24, b.y + 20, ["coche", "fi_auto", "fi_patrulla", "fi_barricada", "fi_llantas", "fi_fuente"])
-	op.mundo.quitar_adornos(boca, 60.0 * 25.6, ["fi_cerco_palma", "fi_herida_3"])
 	for i in 5:
 		var u := aliado("tanque", b.x + 14 + i * 11.0, b.y + (i % 2) * 5.0 - 2.0, PI)
 		u.intocable = true
@@ -974,7 +988,7 @@ func _el_cerco() -> void:
 	await habla("Tuvimos problemas con la radio, sargento.", "acosta")
 	await volver()
 	cerco = true
-	_boca["suelo"] = float(_boca.total) * 2.0 / 3.0
+	_boca["suelo"] = float(_boca.total) * 2.0 / 3.0 if _fase > 1 else -INF
 	orden = "CIERRE EL CERCO"
 	destino = boca
 	var va := 0.0
@@ -1121,7 +1135,7 @@ func _goldstone() -> void:
 	_cuida = {"nombre": "ESTACIÓN GOLDSTONE", "p": m(250, 326), "r": 330.0, "vida": 900.0, "total": 900.0, "cae": ["GOLDSTONE CALLÓ", "Sin las antenas, nadie sabrá dónde se abre la próxima."]}
 	for q: Array in [[238, 334, 1.8], [264, 334, 1.2]]:
 		_tropa.append(aliado("peloton", q[0], q[1], q[2], [], 5))
-	for i in 17:
+	for i in (2 if _corto else 17):
 		_carga(m(250, 340), [PI / 2.0, 0.5, 2.6, 1.0, 2.1][i % 5], 1150.0, 76 + i * 5, 1.35)
 		if i == 2:
 			dice("Vienen por tres lados. Dejan uno libre. Quieren que se vayan.", "kern")
@@ -1132,7 +1146,7 @@ func _goldstone() -> void:
 		if i == 14:
 			op.aviacion.bombardeo(m(250, 388), true)
 		await espera(5.0)
-	await hasta(func() -> bool: return op.marea.activas() < 30 and op.colosos.lista.is_empty(), 45.0)
+	await hasta(func() -> bool: return op.marea.activas() < 30 and op.colosos.lista.is_empty(), 2.0 if _corto else 45.0)
 	_cuida = {}
 	op.tablero.cambiar_tema()
 	orden = ""
@@ -1159,12 +1173,14 @@ func _con_kern() -> void:
 	var mori := persona("mori", 247, 326, NORTE)
 	for p: Array in [["tecnico", 243, 307.4, NORTE], ["tecnico", 256, 307.4, NORTE], ["cientifica", 264, 313.6, NORTE]]:
 		persona(p[0], p[1], p[2], p[3], "escribe")
-	mori.ir(camino([[247, 318], [241.5, 315.4]]), 0.62)
-	wilk.ir(camino([[250, 318], [245.4, 313.6]]), 0.6)
-	acosta.ir(camino([[249, 318], [244.4, 317]]), 0.6)
-	await espera(5.2)
-	op.camara = m(241, 313)
-	op.acerca = 1.9
+	mori.ir(camino([[247, 318], [243.3, 313.3]]), 0.62)
+	wilk.ir(camino([[250, 318], [244.7, 312.0]]), 0.6)
+	acosta.ir(camino([[249, 318], [245.0, 313.8]]), 0.6)
+	op.suave = 0.6
+	op.atmosfera._foco(m(241.5, 312), 330.0, Color(1.0, 0.88, 0.68), 0.7, 0.8, "sala")
+	op.camara = m(241.6, 314.6)
+	op.acerca = 3.3
+	await hasta(func() -> bool: return mori.llego() and wilk.llego() and acosta.llego(), 9.0)
 	for u: Node2D in [mori, wilk, acosta]:
 		u.vigila = kern.position
 	kern.vigila = mori.position
@@ -1192,8 +1208,8 @@ func _con_kern() -> void:
 	kern.vigila = mori.position
 	await habla("¿Una niña, en una casa? A medianoche mis técnicos recogieron a un hombre en la carretera. Iba a pie, buscando ayuda. No ha soltado ese teléfono.", "kern")
 	var andres := persona("andres", 264, 303.6, PI / 2.0, "telefono")
-	op.camara = m(262, 306)
-	op.acerca = 2.0
+	op.camara = m(262, 306.4)
+	op.acerca = 3.3
 	await espera(1.6)
 	await habla("Me deja verla, pero no me deja llamarla. Le prometí que la iba a estar mirando.", "andres")
 	op.pantalla.colgar()
@@ -1211,14 +1227,16 @@ func _con_kern() -> void:
 	await hasta(func() -> bool: return nave.alto <= 0.0, 9.0)
 	await espera(1.2)
 	var tina := persona("tina", 288.5, 338.5, PI)
-	andres.ir(camino([[269, 333], [275.2, 337.2]]), 0.5)
+	andres.ir(camino([[269, 333], [276.1, 337.3]]), 0.5)
 	await espera(1.4)
-	op.acerca = 1.7
-	op.camara = m(277, 337)
-	tina.ir(camino([[276.6, 337.4]]), 1.7)
+	op.acerca = 3.2
+	op.camara = m(277.4, 339)
+	tina.ir(camino([[276.95, 337.35]]), 1.7)
 	await espera(0.5)
 	andres.velocidad = 1.7
 	await hasta(func() -> bool: return tina.llego() and andres.llego(), 9.0)
+	op.acerca = 4.3
+	op.camara = m(276.5, 338.4)
 	andres.pose = "abraza"
 	tina.pose = "abraza"
 	andres.vigila = tina.position
@@ -1251,25 +1269,28 @@ func _con_kern() -> void:
 # --- 8. De vuelta en el museo ---
 
 func _de_vuelta() -> void:
-	await _abre("EL MUSEO", m(2098, 1330), 0.0, 0.0)
+	await _abre("EL MUSEO", m(2076, 1318), 0.0, 0.0, true)
 	op.pantalla.apagar_luz()
-	limpiar(2100, 1300, 2150, 1350, ["fi_"])
-	var x: float = op.tanque.position.x / 25.6
-	var y: float = op.tanque.position.y / 25.6
-	var nora := persona("nora", x + 0.8, y + 2.9, NORTE, "escribe")
-	persona("wilk", x - 6.0, y + 7.0, -0.6)
-	persona("acosta", x - 3.4, y + 8.0, -0.9)
-	persona("mori", x + 6.0, y + 6.2, -2.4, "telefono")
-	op.camara = op.tanque.position + Vector2(20, 50)
+	if Vector2(_mesa).is_zero_approx():
+		_centro_de_mando()
+	var nora := persona("nora", 2086, 1313.9, NORTE, "escribe")
+	var wilk := persona("wilk", 2080.4, 1315.6, 0.0)
+	var acosta := persona("acosta", 2081.2, 1313.0, 0.0)
+	var mori := persona("mori", 2090.6, 1313.4, PI, "telefono")
+	for u: Node2D in [wilk, acosta]:
+		u.vigila = nora.position
+	op.camara = m(2085.6, 1312.8)
 	op.ojo = op.camara
-	op.acerca = 1.9
+	op.acerca = 3.2
 	op.apagar_motor(true)
 	await espera(2.6)
 	await habla("Treinta años cuidé los nombres de otra guerra. Hoy empecé con los de esta.", "nora")
 	nora.pose = ""
-	nora.vigila = m(x - 4, y + 8)
-	op.suave = 0.5
-	op.acerca = 0.9
+	nora.vigila = wilk.position
+	mori.vigila = nora.position
+	op.suave = 0.4
+	op.acerca = 1.1
+	op.camara = m(2080, 1315)
 	await habla("Tiene tres tanques, capitán. Prepárelos bien. Mañana va a haber más nombres.", "nora")
 	var datos: Dictionary = op.principal.datos
 	if not Misiones.superada(datos, op.principal.mision):

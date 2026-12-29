@@ -180,7 +180,7 @@ func _andar(delta: float) -> void:
 	var deseo := Vector2.ZERO
 	if tramo < senda.size() and agoniza < 0.0:
 		var falta := senda[tramo] - position
-		if falta.length() < (26.0 if tramo == senda.size() - 1 else 90.0):
+		if falta.length() < ((26.0 if radio > 10.0 else 5.0) if tramo == senda.size() - 1 else 90.0):
 			tramo += 1
 		else:
 			deseo = falta.normalized()
@@ -227,7 +227,7 @@ func _andar(delta: float) -> void:
 func _andar_uno(g: Dictionary, delta: float, tope: float) -> void:
 	var meta: Vector2 = position + Vector2(g.d).rotated(rumbo)
 	var falta: Vector2 = meta - g.p
-	if falta.length() > (10.0 if marcha > 8.0 else 26.0):
+	if falta.length() > (10.0 if marcha > 8.0 else 26.0 if radio > 10.0 else 5.0):
 		var paso := minf(falta.length(), tope * (1.35 if falta.length() > 60.0 else 1.0) * delta)
 		g.p += falta.normalized() * paso
 		g.g = lerp_angle(g.g, falta.angle(), 1.0 - exp(-9.0 * delta))

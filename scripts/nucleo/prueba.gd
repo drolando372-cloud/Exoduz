@@ -652,7 +652,7 @@ func _process(delta: float) -> void:
 			_mirada = -1e9
 			await _capturar("pregunta")
 			_mirada = 0.0
-			for hijo: Node in op.panel.get_child(0).get_children():
+			for hijo: Node in op.panel.find_children("*", "Button", true, false):
 				if hijo is Button:
 					hijo.pressed.emit()
 					break
