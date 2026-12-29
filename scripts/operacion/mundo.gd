@@ -578,7 +578,8 @@ func _dibujar_pisos() -> void:
 		_arcen(x0, x1, via.end.y, 1.0)
 		_carriles(x0, x1)
 	for losa in lotes:
-		_tapiz(pisos, "fi_asfalto", losa.intersection(r))
+		if r.intersects(losa.grow(60.0)):
+			_explanada(losa)
 	for l in rayas:
 		if r.intersects(l.r):
 			if l.pista:
@@ -592,6 +593,47 @@ func _dibujar_pisos() -> void:
 	_dibujar_rodadas(r)
 	_dibujar_riscos(r)
 	_dibujar_huellas()
+
+# Un estacionamiento: asfalto gastado que la arena se come por los bordes. Con el canto recto y
+# oscuro parecía un techo con los camiones encima.
+func _explanada(losa: Rect2) -> void:
+	var puntos := PackedVector2Array()
+	var colores := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	var orilla := PackedVector2Array()
+	var n := [maxi(2, int(losa.size.x / 90.0)), maxi(2, int(losa.size.y / 90.0))]
+	for i in n[0]:
+		orilla.append(losa.position + Vector2(losa.size.x * i / n[0], 0))
+	for i in n[1]:
+		orilla.append(Vector2(losa.end.x, losa.position.y + losa.size.y * i / n[1]))
+	for i in n[0]:
+		orilla.append(losa.end - Vector2(losa.size.x * i / n[0], 0))
+	for i in n[1]:
+		orilla.append(Vector2(losa.position.x, losa.end.y - losa.size.y * i / n[1]))
+	var c := losa.get_center()
+	var dentro_ := (losa.size * 0.5 - Vector2(70, 70)).max(losa.size * 0.2)
+	puntos.append(c)
+	for k in 3:
+		for i in orilla.size():
+			var q := orilla[i] - c
+			var azar := 0.5 + 0.5 * sin(i * 2.7 + losa.position.x) * cos(i * 1.3)
+			if k == 0:
+				q = q.clamp(-dentro_, dentro_)
+			elif k == 2:
+				q += q.normalized() * lerpf(14.0, 62.0, azar)
+			puntos.append(c + q)
+	for i in puntos.size():
+		colores.append(Color(1.42, 1.30, 1.14, 0.86 if i <= orilla.size() else 0.62 if i <= orilla.size() * 2 else 0.0))
+		uvs.append(puntos[i] / float(LADOS.fi_asfalto))
+	var m := orilla.size()
+	for i in m:
+		var j := (i + 1) % m
+		indices.append_array(PackedInt32Array([0, 1 + i, 1 + j]))
+		for k in 2:
+			var a := 1 + k * m
+			indices.append_array(PackedInt32Array([a + i, a + m + i, a + j, a + j, a + m + i, a + m + j]))
+	RenderingServer.canvas_item_add_triangle_array(pisos.get_canvas_item(), indices, puntos, colores, uvs, PackedInt32Array(), PackedFloat32Array(), Datos.arte("fi_asfalto").get_rid())
 
 # Franja de grava entre el asfalto y el campo.
 func _arcen(x0: float, x1: float, y: float, lado: float) -> void:
@@ -941,16 +983,20 @@ func ajustar(p: Vector2, radio: float) -> Vector2:
 	# Al borde de una grieta abierta el tanque frena: dentro no hay suelo.
 	for o in _hoyos:
 		if o.vivo:
-			var tope: float = float(o.t.x) * 0.20 * float(o.abre) + radio * 0.55
+			var tope: float = _borde(o, radio)
 			var hacia: Vector2 = p - o.p
 			if hacia.length() < tope:
 				p = o.p + (hacia / maxf(hacia.length(), 0.01) if hacia != Vector2.ZERO else Vector2.LEFT) * tope
 	return p
 
+# Hasta dónde llega un vehículo: el casco toca lo negro y no pasa.
+func _borde(o: Dictionary, radio: float) -> float:
+	return float(o.t.x) * 0.30 * float(o.abre) * entereza(o) + radio * 1.55
+
 # Si ahí está la boca de una grieta abierta.
 func en_hoyo(p: Vector2, radio: float) -> bool:
 	for o in _hoyos:
-		if o.vivo and p.distance_to(o.p) < float(o.t.x) * 0.20 * float(o.abre) + radio * 0.55 - 5.0:
+		if o.vivo and p.distance_to(o.p) < _borde(o, radio) - 5.0:
 			return true
 	return false
 
@@ -1144,7 +1190,6 @@ func _plantar(o: Dictionary) -> void:
 	draw_set_transform(o.p, o.g, lado)
 	draw_texture_rect(dibujo, caja, false, o.tinte)
 
-var curva := false
 # Una grieta herida se encoge: así se ve cuánto le falta sin ponerle barra.
 func entereza(o: Dictionary) -> float:
 	if not o.vivo:
@@ -1163,9 +1208,7 @@ func _objeto(o: Dictionary) -> void:
 		var hace: float = _tiempo - float(o.get("sello", -9.0))
 		if not o.vivo:
 			_imagen(Datos.arte("grieta_sellada"), o.p, 0.0, t, Color(1, 1, 1, clampf(hace / 0.8, 0.0, 1.0)))
-		# Con calidad para ello la dibuja grietas_negras.gd, curvando el suelo.
-		if not curva and (o.vivo or hace < 0.8):
-			_imagen(Datos.arte("grieta"), o.p, o.g - _tiempo * 0.12, t * (1.0 + 0.016 * sin(_tiempo * 1.9)), Color(1, 1, 1, 1.0 if o.vivo else 1.0 - hace / 0.8))
+		# El agujero lo dibuja grietas_negras.gd.
 		return
 	if tipo == "bulto" or o.has("dentro"):
 		return

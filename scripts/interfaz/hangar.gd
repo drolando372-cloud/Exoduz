@@ -18,6 +18,9 @@ var hoja := ""
 var visto := ""
 var estrenado := ""
 var pieza := []
+# En la hoja del vehículo: las piezas o la pintura, y el camuflaje que se está probando.
+var pintando := false
+var muestra := ""
 var bandera := "Estados Unidos"
 var ficha := 0
 var _adjunto: Control
@@ -43,6 +46,7 @@ func _empieza() -> void:
 func _ir(cual: String) -> void:
 	hoja = cual
 	pieza = []
+	muestra = Camuflajes.cual(principal.datos, visto)
 	if _adjunto != null:
 		_adjunto.queue_free()
 		_adjunto = null
@@ -85,13 +89,21 @@ func _draw() -> void:
 		_:
 			return
 	_en(HOJA)
-	if _boton_chico(Rect2(640, 14, 128, 38), "Portada"):
-		return
+	if hoja == "vehiculo":
+		for i in 2:
+			_boton(Rect2(620 + i * 150, 12, 140, 42), ["PIEZAS", "PINTURA"][i], _lado.bind(i == 1), LLENO if pintando == (i == 1) else TRAZO, 19)
+	else:
+		_boton_chico(Rect2(640, 14, 128, 38), "Portada")
 	_recursos(principal.datos)
 
-func _boton_chico(r: Rect2, que: String) -> bool:
+func _boton_chico(r: Rect2, que: String) -> void:
 	_boton(r, que, principal.menu, TRAZO, 18)
-	return false
+
+func _lado(pintura: bool) -> void:
+	pintando = pintura
+	pieza = []
+	muestra = Camuflajes.cual(principal.datos, visto)
+	_armar()
 
 # --- Misiones: el mundo y la ficha de la que toca ---
 
@@ -250,7 +262,7 @@ func _montar_foto() -> void:
 	piso.modulate = Color(1.2, 1.2, 1.2)
 	piso.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ventana.add_child(piso)
-	var t := _tanque(v, nuevos, Rect2(0, 0, 410, 228), ventana, AUMENTO)
+	var t := _tanque(v, nuevos, Rect2(0, 0, 410, 228), ventana, AUMENTO, muestra if pintando else Camuflajes.cual(principal.datos, visto))
 	if nuevos != niveles:
 		t.marcada = pieza[0]
 	var cinta := ColorRect.new()
@@ -259,6 +271,11 @@ func _montar_foto() -> void:
 	cinta.position = Vector2(187, -12)
 	cinta.rotation_degrees = -4.0
 	marco.add_child(cinta)
+	if pintando:
+		var nota := rotulo(_nombre_pintura(muestra) + ("" if muestra == Camuflajes.cual(principal.datos, visto) else ": así queda"), 24, TINTA)
+		nota.position = Vector2(16, 234)
+		marco.add_child(nota)
+		return
 	# Cada pieza que no es de serie lleva su etiqueta y su raya hasta donde va.
 	var k := AUMENTO / float(v.get("escala", 0.31))
 	var c := Vector2(205, 114)
@@ -341,6 +358,9 @@ func _vehiculo() -> void:
 	_texto(Vector2(34, 520), 300, "PODER %d" % ya, 18, TINTA, _letra)
 	if sera > ya:
 		_texto(Vector2(46 + _ancho("PODER %d" % ya, 18, _letra), 520), 400, "+%d con la pieza marcada" % (sera - ya), 18, ROJA, _letra)
+	if pintando:
+		_pinturas(mio)
+		return
 	for n in 3:
 		_centro(Rect2(620 + n * 182, 66, 170, 26), ["DE SERIE", "REFORZADA", "ÚLTIMA"][n], 17, TINTA, _letra)
 	for i in 4:
@@ -350,6 +370,75 @@ func _vehiculo() -> void:
 		for n in 3:
 			_pieza(v, i, n, int(niveles[i]), mio)
 	_pie(v, niveles, mio)
+
+func _nombre_pintura(id: String) -> String:
+	for c: Array in Camuflajes.LISTA:
+		if c[0] == id:
+			return c[1]
+	return "De fábrica"
+
+func _probar_pintura(id: String) -> void:
+	muestra = id
+	principal.sonido.tocar("elegir")
+	_armar()
+
+# Diez muestras: la de fábrica y los nueve camuflajes. Debajo, el botón de la que está señalada.
+func _pinturas(mio: bool) -> void:
+	var datos: Dictionary = principal.datos
+	var puesta := Camuflajes.cual(datos, visto)
+	var lista: Array = [["", "De fábrica", 0]] + Camuflajes.LISTA
+	var precio := 0
+	for i in lista.size():
+		var c: Array = lista[i]
+		var r := Rect2(620 + i % 5 * 110, 74 + i / 5 * 194, 104, 184)
+		var hundida := _zona(r, _probar_pintura.bind(c[0]))
+		var suya: bool = muestra == c[0]
+		if suya:
+			precio = c[2]
+		_marco(r, Color("f3ead2") if suya else Color(FICHA, 0.25 if hundida else 0.6), ROJA if suya else TINTA, 4 if suya else 3)
+		var m := Rect2(r.position + Vector2(8, 8), Vector2(88, 88))
+		if c[0] == "":
+			draw_rect(m, Color("5d6147"))
+		else:
+			draw_texture_rect_region(Datos.arte("camu/" + str(c[0])), m, Rect2(60, 60, 330, 330))
+		draw_rect(m, Color(TINTA, 0.7), false, 2.0)
+		_centro(Rect2(r.position + Vector2(2, 100), Vector2(100, 30)), c[1], 21)
+		var pie := "puesta" if puesta == c[0] else "suya" if Camuflajes.tiene(datos, c[0]) else str(c[2]) if c[2] > 0 else "El Cerco"
+		_centro(Rect2(r.position + Vector2(2, 140), Vector2(100, 26)), pie, 17, ROJA if puesta == c[0] else TINTA, _letra)
+	var titulo := _nombre_pintura(muestra)
+	var texto := "Solo cambia el aspecto. Lo que compre sirve para todos sus vehículos."
+	var boton := ["", Callable(), TRAZO]
+	if not Camuflajes.tiene(datos, muestra):
+		if precio == 0:
+			texto = "No se vende. Se gana al vencer a El Cerco en la misión 1."
+			boton = ["SIN GANAR", Callable(), MUERTO]
+		elif int(datos.chatarra) < precio:
+			boton = ["FALTA CHATARRA", Callable(), MUERTO]
+		else:
+			boton = ["%d · COMPRAR" % precio, _pintar.bind(precio), LLENO]
+	elif not mio:
+		texto = "Primero hace falta tener el vehículo."
+	elif muestra != puesta:
+		boton = ["PINTAR", _pintar.bind(0), LLENO]
+	else:
+		boton = ["A LA MISIÓN", _ir.bind("misiones"), LLENO]
+	_texto(Vector2(622, 474), 320, titulo, 28, ROJA, _gruesa)
+	_texto(Vector2(622, 504), 322, texto, 21)
+	if boton[0] != "":
+		_boton(Rect2(954, 484, 208, 58), boton[0], boton[1], boton[2], 22)
+
+func _pintar(precio: int) -> void:
+	var datos: Dictionary = principal.datos
+	if precio > 0:
+		if int(datos.chatarra) < precio or Camuflajes.tiene(datos, muestra):
+			return
+		datos.chatarra -= precio
+		datos.camuflajes.append(muestra)
+	if Guardado.tiene(datos, visto):
+		Camuflajes.poner(datos, visto, muestra)
+	Guardado.guardar(datos)
+	principal.sonido.tocar("montar")
+	_armar()
 
 func _pieza(v: Dictionary, i: int, n: int, nivel: int, mio: bool) -> void:
 	var r := Rect2(620 + n * 182, 96 + i * 94, 170, 86)
@@ -475,12 +564,12 @@ func _suyo(rama: String) -> Dictionary:
 
 func _montar_arbol() -> void:
 	if bandera == "Latinoamérica":
-		_tanque(_suyo("Ligero"), [0, 0, 0, 0], Rect2(HOJA + Vector2(196, 122), Vector2(150, 78)), _encima)
+		_tanque(_suyo("Ligero"), [0, 0, 0, 0], Rect2(HOJA + Vector2(196, 122), Vector2(150, 78)), _encima, 0.0, Camuflajes.cual(principal.datos, _suyo("Ligero").id))
 		return
 	for c in CLASES.size():
 		var v := _suyo(CLASES[c][0])
 		if not v.is_empty():
-			_tanque(v, Guardado.piezas(principal.datos, v.id), Rect2(HOJA + Vector2(220 + c * 192, 160), Vector2(172, 84)), _encima)
+			_tanque(v, Guardado.piezas(principal.datos, v.id), Rect2(HOJA + Vector2(220 + c * 192, 160), Vector2(172, 84)), _encima, 0.0, Camuflajes.cual(principal.datos, v.id))
 
 func _arbol() -> void:
 	_titulo("Árbol de " + bandera)

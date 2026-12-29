@@ -73,6 +73,25 @@ var _costados := PackedFloat32Array()
 # En el taller: la pieza que se está probando lleva el contorno rojo.
 var marcada := -1
 
+# Con otra pintura. Mientras se hornea sigue con la que trae.
+func vestir(camuflaje: String) -> void:
+	v["pinta"] = camuflaje
+	_casco = Datos.arte(v.casco)
+	_torreta = Datos.arte(v.torreta)
+	var casco_: Texture2D = Camuflajes.pintar(v.casco, camuflaje, LARGO, 0.0, func(t: Texture2D) -> void:
+		if v.get("pinta", "") == camuflaje:
+			_casco = t
+			queue_redraw())
+	var torreta_: Texture2D = Camuflajes.pintar(v.torreta, camuflaje, LARGO * _torre, 170.0, func(t: Texture2D) -> void:
+		if v.get("pinta", "") == camuflaje:
+			_torreta = t
+			queue_redraw())
+	if casco_ != null:
+		_casco = casco_
+	if torreta_ != null:
+		_torreta = torreta_
+	queue_redraw()
+
 func preparar(datos: Dictionary) -> void:
 	v = datos
 	LARGO = float(v.get("escala", 0.31))
@@ -98,6 +117,7 @@ func preparar(datos: Dictionary) -> void:
 	for y: float in v.get("costados", []):
 		_costados.append(y * LARGO)
 	_torreta = Datos.arte(v.torreta)
+	vestir(str(v.get("pinta", "")))
 	for i in 4:
 		var nivel := int(v.piezas[i]) if v.has("piezas") else 0
 		var dibujo := "%s_%s_%d" % [v.sello, ["canon", "escape", "placa", "foco"][i], nivel]

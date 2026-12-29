@@ -872,7 +872,6 @@ func _la_entrada(retoma: bool) -> void:
 	vaciar()
 	op.sonido("desgarro", 4.0, 0.7)
 	await op.abrir_grieta(_boca, 3.6)
-	op.sonido("multitud", 2.0)
 	# Sube el primero, despacio, desde lo negro.
 	brotar(_boca, 6, 0.8)
 	op.acerca = 1.25

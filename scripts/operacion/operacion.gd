@@ -266,7 +266,7 @@ func _ready() -> void:
 	var elegidos := Misiones.escuadra(principal.datos, principal.mision)
 	for i in elegidos.size():
 		var t := Tanque.new()
-		t.preparar(Piezas.montar(Datos.vehiculo(elegidos[i]), Guardado.piezas(principal.datos, elegidos[i])))
+		t.preparar(Piezas.montar(Datos.vehiculo(elegidos[i]), Guardado.piezas(principal.datos, elegidos[i])).merged({"pinta": Camuflajes.cual(principal.datos, elegidos[i])}, true))
 		escuadra.append(t)
 	tanque = escuadra[0]
 	mundo.vecino = Datos.vehiculo("m4a3e8" if elegidos[0] == "t34_85m" else "t34_85m")
@@ -354,7 +354,6 @@ func _abrir_cielo(lienzo: Node) -> void:
 	negras.op = self
 	lienzo.add_child(negras)
 	lienzo.move_child(negras, mundo.get_index() + 1)
-	mundo.curva = GrietasNegras.puede()
 	choques = Choques.new()
 	choques.op = self
 	lienzo.add_child(choques)
@@ -454,7 +453,7 @@ func aliados() -> Array[Node2D]:
 # Deja un vehículo quieto y a oscuras, hasta que alguien lo ponga en marcha.
 func aparcar(id: String, donde: Vector2, rumbo: float) -> Node2D:
 	var t := Tanque.new()
-	t.preparar(Piezas.montar(Datos.vehiculo(id), Guardado.piezas(principal.datos, id)))
+	t.preparar(Piezas.montar(Datos.vehiculo(id), Guardado.piezas(principal.datos, id)).merged({"pinta": Camuflajes.cual(principal.datos, id)}, true))
 	t.position = donde
 	t.rumbo = rumbo
 	t.torre = rumbo
@@ -686,7 +685,7 @@ func guardar_punto(dato: Variant) -> void:
 func relevar(id: String, donde: Vector2, rumbo: float) -> void:
 	var deja := tanque
 	var t := Tanque.new()
-	t.preparar(Piezas.montar(Datos.vehiculo(id), Guardado.piezas(principal.datos, id)))
+	t.preparar(Piezas.montar(Datos.vehiculo(id), Guardado.piezas(principal.datos, id)).merged({"pinta": Camuflajes.cual(principal.datos, id)}, true))
 	t.position = donde
 	t.rumbo = rumbo
 	t.torre = rumbo
