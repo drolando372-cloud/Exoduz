@@ -237,7 +237,7 @@ func avanzar(delta: float) -> void:
 			f.foco.base = 0.72
 	for c in cajas:
 		if c.abre:
-			c.a = move_toward(c.a, 0.0 if (c.r as Rect2).grow(18.0).has_point(_yo) else 1.0, paso)
+			c.a = move_toward(c.a, 0.0 if (c.r as Rect2).grow(float(c.get("asoma", 18.0))).has_point(_yo) else 1.0, paso)
 	for u in vigias:
 		if u.has("arma"):
 			u.arma = maxf(0.0, u.arma - delta)

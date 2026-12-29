@@ -8,6 +8,7 @@ const FICHAS := {
 	"tanque": {"nombre": "Abrams", "arte": "fi_tanque_casco", "largo": 202.0, "torreta": "fi_tanque_torreta", "largo_torreta": 230.0, "pivote": Vector2(0.318, 0.55), "aro": 12.0, "vida": 1100.0, "vel": 165.0, "radio": 62.0, "clase": "pesado", "tiro": [150.0, 120.0, 3.1, 900.0], "rafaga": [14.0, 0.16, 480.0], "luz": 560.0},
 	"blindado": {"nombre": "Bradley", "arte": "fi_oruga_infanteria", "largo": 177.0, "vida": 620.0, "vel": 185.0, "radio": 56.0, "clase": "medio", "rafaga": [16.0, 0.13, 620.0], "luz": 480.0},
 	"camion": {"nombre": "Camión", "arte": "fi_camion_lona", "largo": 210.0, "vida": 520.0, "vel": 150.0, "radio": 52.0, "clase": "camion", "luz": 520.0},
+	"ambulancia": {"nombre": "Ambulancia", "arte": "fi_ambulancia", "largo": 143.0, "vida": 420.0, "vel": 160.0, "radio": 46.0, "clase": "camion", "luz": 460.0},
 	"autobus": {"nombre": "Autobús", "arte": "autobus", "largo": 307.0, "vida": 900.0, "vel": 128.0, "radio": 58.0, "clase": "camion", "luz": 620.0},
 	"helicoptero": {"nombre": "Halcón", "arte": "fi_helicoptero", "largo": 422.0, "vida": 400.0, "vel": 330.0, "radio": 0.0, "clase": "medio", "vuela": true, "rafaga": [16.0, 0.10, 760.0], "luz": 620.0},
 	"peloton": {"nombre": "Infantería", "gente": true, "vida": 26.0, "vel": 100.0, "radio": 40.0, "rafaga": [9.0, 0.20, 520.0], "luz": 300.0},
@@ -299,7 +300,7 @@ func _ojear(deseo: Vector2, delta: float) -> void:
 		if o == self or o.caido or o.radio < 45.0 or o.position.distance_to(position) > hasta + 120.0:
 			continue
 		var d: Vector2 = o.position - position
-		if o.impulso.dot(deseo) > 40.0 and d.dot(deseo) > 0.0:
+		if o.impulso.dot(deseo) > 14.0 and d.dot(deseo) > 0.0:
 			# Va para el mismo lado: se guarda la distancia, no se rodea.
 			if d.length() < radio + o.radio + 130.0 and absf(d.dot(deseo.orthogonal())) < radio + o.radio:
 				_frena = minf(_frena, clampf(o.impulso.length() / maxf(float(ficha.vel), 1.0) * 0.92, 0.0, 1.0))

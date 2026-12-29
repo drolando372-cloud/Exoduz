@@ -150,7 +150,7 @@ func _conducir(delta: float) -> void:
 			paso = maxf(paso, minf(1.0, rapido / float(t.v.velocidad)))
 		va = _camino(destino, delta) * paso
 	var libre := va
-	va = _esquivar(va)
+	va = _ceder(_esquivar(va))
 	_engranar(delta, va, va != libre)
 	if va.length() < 0.25:
 		_atasco = 0.0
@@ -415,6 +415,22 @@ func _camino(destino: Vector2, delta: float) -> Vector2:
 		return (calle - t.position).normalized()
 	var paso: Array = _guia.punto(PASO)
 	return ((paso[0] if not paso.is_empty() else destino) - t.position).normalized()
+
+# Si usted viene hacia él, le abre paso por el lado que ya tiene más cerca.
+func _ceder(va: Vector2) -> Vector2:
+	var tu: Node2D = op.tanque
+	if tu == t or absf(tu.marcha) < 12.0:
+		return va
+	var rumbo: Vector2 = tu.frente() * signf(tu.marcha)
+	var hueco: Vector2 = t.position - tu.position
+	var delante := hueco.dot(rumbo)
+	var fuera := hueco.dot(rumbo.orthogonal())
+	if delante < 0.0 or delante > 330.0 or absf(fuera) > t.radio + tu.radio + 14.0:
+		return va
+	var lado := 1.0 if fuera >= 0.0 else -1.0
+	if not _guia.libre(t.position + rumbo.orthogonal() * lado * 120.0):
+		return rumbo
+	return (rumbo.orthogonal() * lado + rumbo * 0.7).normalized()
 
 func _esquivar(va: Vector2) -> Vector2:
 	for c: Dictionary in op.colosos.lista:

@@ -46,6 +46,13 @@ func empezar(_desde_puesto: bool) -> void:
 func avanzar(_delta: float) -> void:
 	pass
 
+# Cada explosión que hace daño, propia o de un aliado.
+func estalla(_donde: Vector2, _radio: float, _dano: float) -> void:
+	pass
+
+# Qué parte del premio se cobra al ganar.
+var premio := 1.0
+
 # Cuánto llevas del recorrido, de 0 a 1: la horda crece con eso.
 func trecho() -> float:
 	return clampf(op.tanque.position.x / op.mundo.largo, 0.0, 1.0)
@@ -313,6 +320,9 @@ func brotar(o: Dictionary, cuantos: int, brio: float = 1.2) -> void:
 		o["suelta"] = op.tiempo
 		if g < 0 or op.marea.vivos[g] <= 0:
 			g = op.marea.nueva_manada(op.marea.ATACA, op.tanque.position, brio)
+		if g >= 0:
+			# Viven de ella: cuando se cierra, caen.
+			op.marea.raiz[g] = int(o.get("clave", -1))
 		for i in van:
 			op.marea.nacer(o.p + Vector2.from_angle(randf() * TAU) * randf() * r * 0.7, op.manadas.VIDA, g, randf_range(0.7, 1.1))
 		await espera(0.28)

@@ -781,7 +781,7 @@ func ganar() -> void:
 	var ficha := Misiones.ficha(principal.mision)
 	var primera := not Misiones.superada(d, principal.mision)
 	var extra: Array = ficha.premio if primera else ficha.repetir
-	asegurado.chatarra += int(extra[0])
+	asegurado.chatarra += int(extra[0] * mision.premio)
 	asegurado.aleacion += int(extra[1])
 	d.puestos.erase(principal.mision)
 	if primera:
@@ -1770,6 +1770,7 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 	var mata := maxf(radio * 1.12, visible * 0.94) if abierto else radio
 	marea.golpear(donde, donde, mata, dano, 4000)
 	if dano > 0.0:
+		mision.estalla(donde, mata, dano)
 		if abierto:
 			# Al borde la metralla hiere: el que no cae queda para la ametralladora.
 			marea.golpear(donde, donde, mata * 1.45, minf(dano, 17.0), 4000)
@@ -1840,8 +1841,9 @@ func _derribar(o: Dictionary) -> void:
 func sellar(o: Dictionary) -> void:
 	_derribar(o)
 	atmosfera.despejar(o.p)
-	_recoger(150)
-	botin.aleacion += 18
+	# En Fort Irwin hay una docena: cada una deja menos.
+	_recoger(40 if o.grupo > 10 else 150)
+	botin.aleacion += 3 if o.grupo > 10 else 18
 	manadas.calmar()
 	# Premio por ir a la fuente: la calma da tiempo a parchear el casco.
 	await mision.espera(2.5)
