@@ -22,6 +22,7 @@ const Unidades := preload("res://scripts/operacion/unidades.gd")
 const Hallazgos := preload("res://scripts/operacion/hallazgos.gd")
 const Eleccion := preload("res://scripts/interfaz/eleccion.gd")
 const Escolta := preload("res://scripts/operacion/escolta.gd")
+const Alturas := preload("res://scripts/operacion/alturas.gd")
 const ImpactosReales := preload("res://scripts/operacion/impactos_reales.gd")
 const Hogueras := preload("res://scripts/operacion/hogueras.gd")
 const Trepadores := preload("res://scripts/operacion/trepadores.gd")
@@ -130,12 +131,19 @@ var _charcos: Node2D
 var abierto := false
 var hogueras: Node2D
 var trepadores: Node2D
+var alturas: Node2D
 var aviacion: Node2D
 var choques: Node2D
 # El polvo que levantan las patas y las orugas va por debajo de los vehículos.
 var polvo: MultiMeshInstance2D
 # A qué paso corre el tiempo: al morir se frena.
 var ritmo := 1.0
+# Explosión de cada arma en metros: hasta dónde hiere y hasta dónde llega el polvo.
+const ALCANCES := {"brdm1": [0.9, 1.1], "m4a3e8": [2.7, 3.2], "t34_85m": [3.1, 3.6], "m26": [3.4, 4.0], "abrams": [4.2, 5.0], "m7": [5.2, 6.4], "aliado": [3.8, 4.8]}
+const DISPAROS := {"brdm1": ["tiro_30", 1.0], "m4a3e8": ["tiro_76", 1.06], "t34_85m": ["tiro_76", 0.96], "m26": ["tiro_76", 0.86], "abrams": ["tiro_120", 1.0], "m7": ["tiro_105", 1.0]}
+var _cupulas_giro := {}
+var _huellas := PackedVector2Array()
+var _cuaja := 0.0
 var _cupula := {}
 var _estampida := 0.0
 
@@ -337,6 +345,9 @@ func _abrir_cielo(lienzo: Node) -> void:
 	lienzo.add_child(hogueras)
 	var sombras := Node2D.new()
 	lienzo.add_child(sombras)
+	alturas = Alturas.new()
+	alturas.op = self
+	alturas.preparar(lienzo)
 	aviacion = Aviacion.new()
 	aviacion.op = self
 	lienzo.add_child(aviacion)
@@ -351,7 +362,7 @@ func _avanzar_cielo(delta: float) -> void:
 	for k: int in marea.trepan:
 		if k < marea.cantidad and marea.vida[k] > 0.0 and marea.presa[k] < perseguidos.size():
 			var t: Node2D = perseguidos[marea.presa[k]]
-			if is_instance_valid(t) and trepadores.subir(t, marea.pos[k], marea.talla[k], trepadores.CUPO if t == tanque else 9):
+			if is_instance_valid(t) and trepadores.subir(t, marea.pos[k], marea.talla[k]):
 				marea.vida[k] = 0.0
 	trepadores.avanzar(delta)
 	# El suelo tiembla antes de que lleguen.
@@ -1319,41 +1330,56 @@ func _dibujar_empellones() -> void:
 			Trazo.arco(avisos, quien, (150.0 + j * 13.0), a - 0.52, a + 0.52, Color(0.92, 0.16, 0.08, fuerza * (0.75 - j * 0.22)), (9.0 - j * 2.0) * trazo)
 	var n: int = trepadores.cuantos(tanque)
 	if n > 0 and not tanque.caido:
-		var preso: bool = tanque.lastre >= 0.99
-		_letrero(quien + Vector2(0, -172), "¡INMOVILIZADO! DISPARE" if preso else "%d ENCIMA" % n, Color(1.0, 0.45, 0.30, 0.85 + 0.15 * sin(tiempo * 9.0)) if preso else Color(Estilo.HUESO, 0.9))
+		var preso: bool = tanque.lastre >= 0.45
+		_letrero(quien + Vector2(0, -172), "%d ENCIMA · MARCHA AL %d %%" % [n, roundi((1.0 - tanque.lastre) * 100.0)] if tanque.lastre > 0.10 else "%d ENCIMA" % n, Color(1.0, 0.45, 0.30, 0.85 + 0.15 * sin(tiempo * 9.0)) if preso else Color(Estilo.HUESO, 0.9))
 
-# La ametralladora del techo: gira a todos lados y se ocupa de lo que está pegado o encima.
+# La ametralladora pesada del techo. Primero limpia el casco, dispares hacia donde dispares;
+# con él limpio, barre lo que se acerca por el lado al que apuntas.
 func _barrer_casco(t: Node2D, delta: float) -> void:
 	_cupula[t] = float(_cupula.get(t, 0.0)) - delta
 	if _cupula[t] > 0.0:
 		return
 	var desde: Vector2 = t.anillo()
-	var suyos: Array[Dictionary] = trepadores.de(t).filter(func(c: Dictionary) -> bool: return c.n > 0.4)
+	var mira: float = _cupulas_giro.get(t, t.mira().angle())
+	var elegido := {}
+	var nota := INF
+	for c: Dictionary in trepadores.lista:
+		if c.t != t or c.n < 0.25:
+			continue
+		# Termina con el que empezó y sigue con el de al lado: se ve barrer, no saltar.
+		var suya: float = c.v * 0.05 + absf(angle_difference(mira, (trepadores.lugar(c) - desde).angle()))
+		if suya < nota:
+			nota = suya
+			elegido = c
 	var hasta := Vector2.INF
-	var d := Vector2.ZERO
-	if not suyos.is_empty() and randf() < 0.7:
-		var c: Dictionary = suyos.pick_random()
-		hasta = trepadores.lugar(c)
-		d = (hasta - desde).normalized()
-		c.v -= 24.0
-		impactos.chispa(hasta, 13.0)
-		if c.v <= 0.0:
-			trepadores.quitar(c, d * randf_range(50.0, 90.0))
+	if not elegido.is_empty():
+		hasta = trepadores.lugar(elegido)
 	else:
-		hasta = marea.cercana(t.position, 225.0)
+		hasta = marea.cercana(t.position + t.mira() * 150.0, 240.0)
 		if hasta == Vector2.INF:
-			return
-		d = (hasta - desde).normalized()
-		marea.golpear(hasta, hasta, 20.0, 30.0, 2)
-		impactos.sangre(hasta, d, 13.0)
-		impactos.bala(hasta + d * randf_range(20.0, 90.0), d)
-	_cupula[t] = 0.125
-	fuego.trazo(desde, hasta, 9.0, 0.05, Color(1.0, 0.84, 0.5, 0.95))
-	impactos.lamina(impactos.BLANCO, desde + d * 24.0, 11.0, 8.0, 0.05, Color.WHITE)
-	atmosfera.destello(desde, 300.0, Color(LUZ_BOCA, 0.35), 0.06, 0.0)
-	sonido("rafaga", -5.0 + _apagado(t), 1.22)
+			hasta = marea.cercana(t.position, 230.0)
+	if hasta == Vector2.INF:
+		return
+	var d := (hasta - desde).normalized()
+	_cupulas_giro[t] = d.angle()
+	_cupula[t] = 0.095
+	if not elegido.is_empty():
+		elegido.v -= 21.0
+		impactos.chispa(hasta, 15.0)
+		impactos.sangre(hasta, d, 15.0)
+		if elegido.v <= 0.0:
+			trepadores.quitar(elegido, d * randf_range(60.0, 110.0))
+	else:
+		marea.golpear(hasta, hasta, 20.0, 34.0, 2)
+		impactos.sangre(hasta, d, 14.0)
+		impactos.bala(hasta + d * randf_range(20.0, 90.0), d, 1.2)
+	var boca := desde + d * 34.0
+	fuego.trazo(boca, hasta + d * 14.0, 13.0, 0.06, Color(1.0, 0.80, 0.42, 1.0))
+	impactos.lamina(impactos.LENGUA, boca + d * 15.0, 19.0, 9.0, 0.055, Color.WHITE, 0.0, d.angle())
+	atmosfera.destello(boca, 380.0, Color(LUZ_BOCA, 0.50), 0.07, 0.0)
+	sonido("rafaga", -1.5 + _apagado(t), randf_range(0.96, 1.04))
 	if randf() < Calidad.efectos():
-		restos.soltar(desde, d.orthogonal() * randf_range(140.0, 260.0), 4.0, 0.0, 14.0, LATON, restos.CASQUILLO)
+		restos.soltar(desde, d.orthogonal() * randf_range(140.0, 260.0), 4.6, 0.0, 14.0, LATON, restos.CASQUILLO)
 
 # Reparar también borra las grietas de la silueta.
 func _parchar(t: Node2D, parte: float) -> void:
@@ -1407,11 +1433,25 @@ func pisoton(donde: Vector2, giro: float, fuerza: float) -> void:
 # La horda levanta polvo en la tierra y agua en el asfalto, solo donde se ve.
 func _polvareda() -> void:
 	if abierto:
-		# Cada pisada suelta poco; juntas hacen una nube que las sigue y las tapa a medias.
-		var hay: int = marea.pisadas.size()
-		for i in tantas(minf(4.0, hay * 0.22)):
-			var p: Vector2 = marea.pisadas[randi() % hay]
-			polvo._humo(p, randf_range(20.0, 34.0), randf_range(70.0, 150.0), randf_range(1.6, 3.2), Color(impactos.POLVOS[impactos.suelo(p)].lightened(0.30), randf_range(0.42, 0.68)), 0.0, Vector2(randf_range(-20, 30), randf_range(-30, 10)))
+		# Unos cuantos no levantan nada: hace falta una multitud que pise el mismo sitio, y aun
+		# así es un velo. En asfalto y concreto sale una suciedad gris, más tenue.
+		_huellas.append_array(marea.pisadas)
+		_cuaja -= get_process_delta_time()
+		if _cuaja <= 0.0 and not _huellas.is_empty():
+			_cuaja = 0.22
+			for i in mini(6, 2 + tantas(3.0)):
+				var p: Vector2 = _huellas[randi() % _huellas.size()]
+				var junto := 0
+				for q in _huellas:
+					if absf(q.x - p.x) < 210.0 and absf(q.y - p.y) < 170.0:
+						junto += 1
+				var monton := smoothstep(16.0, 60.0, junto)
+				if monton < 0.05:
+					continue
+				var firme: String = impactos.suelo(p)
+				var tinta: Color = impactos.POLVOS[firme].lightened(0.12)
+				polvo._humo(p + Vector2(randf_range(-60, 60), randf_range(-40, 40)), randf_range(60.0, 90.0), randf_range(120.0, 210.0), randf_range(3.0, 5.0), Color(tinta, lerpf(0.05, 0.20 if firme == "tierra" else 0.12, monton)), 0.0, Vector2(randf_range(-15, 35), randf_range(-25, 5)))
+			_huellas.clear()
 		marea.pisadas.clear()
 		return
 	for p: Vector2 in marea.pisadas:
@@ -1534,7 +1574,13 @@ func _armas(delta: float) -> void:
 		fuego.trazo(antes, p.p, 26.0, 0.07, Color(1.0, 0.72, 0.38, 0.9))
 		atmosfera.apartar(p.p, 90.0)
 		if fin:
-			explotar(p.p, float(suyo.radio), float(suyo.dano), true, p.get("en", {}), p.sale, int(suyo.penetracion))
+			if abierto:
+				var mide: Array = ALCANCES.get(suyo.get("id", "aliado"), ALCANCES.aliado)
+				explotar(p.p, mide[0] * 25.6, float(suyo.dano), true, p.get("en", {}), p.sale, int(suyo.penetracion), false, mide[1] * 25.6)
+				# Las esquirlas llegan más lejos que el golpe, y a pocos.
+				marea.golpear(p.p, p.p, mide[0] * 43.0, float(suyo.dano) * 0.30, 14)
+			else:
+				explotar(p.p, float(suyo.radio), float(suyo.dano), true, p.get("en", {}), p.sale, int(suyo.penetracion))
 			proyectiles.remove_at(i)
 	artilleria = minf(RECARGA_ARTILLERIA, artilleria + delta)
 	mandos.carga = artilleria / RECARGA_ARTILLERIA
@@ -1592,7 +1638,7 @@ func _ametrallar(t: Node2D, delta: float) -> void:
 		if randf() < 0.7:
 			# Lo que sigue de largo levanta la arena detrás de ellos.
 			impactos.bala(hasta + tiro * randf_range(-20.0, 90.0), tiro, 1.25)
-	sonido("rafaga" if abierto else "ametralladora", (-6.0 if abierto else -9.0) + _apagado(t))
+	sonido("coaxial" if abierto else "ametralladora", (-4.0 if abierto else -9.0) + _apagado(t))
 	t.ruido = minf(100.0, t.ruido + 0.42)
 	if randf() < 0.12:
 		sonar(t.position, 34.0)
@@ -1623,7 +1669,8 @@ func _canon(t: Node2D) -> void:
 	t.ruido = minf(100.0, t.ruido + 15.0)
 	sonar(t.position, 60.0)
 	if abierto:
-		sonido("tiro_120", 3.0 + _apagado(t))
+		var voz: Array = DISPAROS.get(v.id, DISPAROS.abrams)
+		sonido(voz[0], 4.0 + _apagado(t), voz[1] * randf_range(0.97, 1.03))
 		trepadores.barrer(t, d, 0.55)
 		mundo.marcar("luz", boca + d * 60.0, 190.0, false, d.angle(), Rect2(), Color(0.10, 0.08, 0.06, 0.16))
 	else:
@@ -1639,7 +1686,8 @@ func _canon(t: Node2D) -> void:
 		fuego.soltar(boca + d * i * 9.0, d * 120.0, 34.0 - i * 3.0, 60.0, 0.12, FUEGO)
 		humo.soltar(boca + d * i * 8.0, d * randf_range(60.0, 260.0) + d.orthogonal() * randf_range(-50.0, 50.0), 16.0, 70.0, 0.9, Color(0.55, 0.54, 0.5, 0.35))
 
-func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: Dictionary = {}, desde: Vector2 = Vector2.INF, penetracion: int = 3, salva: bool = false) -> void:
+# `visible`: hasta dónde llega el polvo, cuando no es lo mismo que el daño.
+func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: Dictionary = {}, desde: Vector2 = Vector2.INF, penetracion: int = 3, salva: bool = false, visible: float = 0.0) -> void:
 	explosion = Vector3(donde.x, donde.y, radio + 10.0)
 	marea.golpear(donde, donde, radio, dano, 4000)
 	if dano > 0.0:
@@ -1647,6 +1695,8 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 		colosos.golpear(donde, donde, radio * 0.55, dano, penetracion, desde)
 		# Suena donde cae: sirve para llamarles la atención lejos de ti.
 		sonar(donde, 30.0 if desde != Vector2.INF else 60.0)
+	if visible > 0.0:
+		radio = visible
 	impactos.estallar(donde, radio, desde)
 	atmosfera.destello(donde, minf(radio * 5.2, 1200.0), LUZ_FUEGO, 0.42)
 	# La bola de fuego sigue alumbrando un momento después del fogonazo.
@@ -1657,14 +1707,14 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 	if cerca > 0.35 and dano > 0.0:
 		Input.vibrate_handheld(int(clampf(radio * 0.75, 50.0, 260.0) * cerca))
 	if abierto:
-		retumba(donde, 2.0 if radio > 170.0 else 0.0, clampf(1.25 - radio / 420.0, 0.68, 1.15))
+		retumba(donde, clampf(radio / 45.0 - 5.0, -7.0, 2.0), clampf(1.42 - radio / 330.0, 0.62, 1.45))
 	else:
 		sonido("explosion", lerpf(-14.0, 0.0, cerca), 150.0 / maxf(radio, 60.0) * 0.5 + 0.5)
-	fuego.soltar(donde, Vector2.ZERO, radio * 0.95, radio * 1.2, 0.10, Color(1.0, 0.66, 0.34, 0.6), fuego.BRILLO)
-	fuego.soltar(donde, Vector2.ZERO, radio * 0.6, radio * 6.5, 0.20, Color(1.0, 0.72, 0.48, 0.10), fuego.ONDA)
+	fuego.soltar(donde, Vector2.ZERO, radio * (0.5 if abierto else 0.95), radio * 1.2, 0.10, Color(1.0, 0.66, 0.34, 0.6), fuego.BRILLO)
+	fuego.soltar(donde, Vector2.ZERO, radio * 0.6, radio * (4.0 if abierto else 6.5), 0.20, Color(1.0, 0.72, 0.48, 0.10), fuego.ONDA)
 	for i in tantas(4):
 		var a := Vector2.from_angle(randf() * TAU)
-		humo.soltar(donde + a * radio * 0.35, a * radio * randf_range(0.7, 1.6), radio * 0.34, radio * 0.42, randf_range(1.0, 2.8), Color(0.16, 0.15, 0.14, 0.45))
+		humo.soltar(donde + a * radio * 0.35, a * radio * randf_range(0.7, 1.6), radio * 0.34, radio * 0.42, randf_range(1.0, 2.8), Color(0.33, 0.29, 0.24, 0.34) if abierto else Color(0.16, 0.15, 0.14, 0.45))
 	for i in tantas(16):
 		var a := Vector2.from_angle(randf() * TAU)
 		fuego.soltar(donde, a * radio * randf_range(3.0, 8.0), randf_range(3.0, 6.0), 0.0, randf_range(0.2, 0.6), Color(1.0, 0.76, 0.42), fuego.CHISPA)
@@ -2205,9 +2255,16 @@ func _pausar() -> void:
 func _menu_pausa() -> void:
 	if Misiones.ficha(principal.mision).has("prueba"):
 		principal.sonido.callar_lazos()
+		var rejilla := Ajustes.rejilla(principal, 323.0, _reajustar)
+		var otro := Estilo.boton("Tanque: probar %s" % Datos.vehiculo(Misiones.otro_tanque()).nombre.get_slice(" ", 0), func() -> void:
+			Misiones.tanque_prueba = Misiones.otro_tanque()
+			principal.desplegar("prueba_noche" if mision.hora >= 0.5 else "prueba_tarde", false))
+		otro.custom_minimum_size.x = 323.0
+		otro.add_theme_font_size_override("font_size", 22)
+		rejilla.add_child(otro)
 		_mostrar("PAUSA · ESCENA DE PRUEBA", mision.parte(), [["CONTINUAR", _cerrar_panel, true], ["Pasar a la noche" if mision.hora < 0.5 else "Pasar a la tarde", func() -> void:
 			mision.cambiar_hora()
-			_cerrar_panel(), false], ["Volver al menú", principal.menu, false]], Ajustes.rejilla(principal, 323.0, _reajustar))
+			_cerrar_panel(), false], ["Volver al menú", principal.menu, false]], rejilla)
 		return
 	_mostrar("PAUSA", "Los ajustes cambian al instante. Abandonar cuenta como perder el vehículo.", [["CONTINUAR", _cerrar_panel, true], ["Abandonar la operación", _abandonar, false]],
 		Ajustes.rejilla(principal, 323.0, _reajustar))
@@ -2225,7 +2282,16 @@ func _abandonar() -> void:
 		t.integridad = 0.0
 	_cerrar_panel()
 
+# Con el panel abierto no se lee nada más: lo de atrás se aparta.
+func _despejar(quita: bool) -> void:
+	if abierto:
+		for cual: Node in _capa.get_children():
+			if cual is CanvasItem and cual != panel and cual != herida:
+				cual.modulate.a = 0.0 if quita else 1.0
+		capa_avisos.visible = not quita
+
 func _cerrar_panel() -> void:
+	_despejar(false)
 	panel.visible = false
 	mandos.soltar()
 
@@ -2248,6 +2314,7 @@ func _mostrar(titulo: String, texto: String, opciones: Array, extra: Control = n
 	for opcion: Array in opciones:
 		columna.add_child(Estilo.boton(opcion[0], opcion[1], opcion[2]))
 	panel.visible = true
+	_despejar(true)
 	panel.reset_size()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH

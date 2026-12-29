@@ -61,11 +61,20 @@ static func superada(datos: Dictionary, id: String) -> bool:
 		return false
 	return int(datos.avance) > lugar(id)
 
+# Con cuál se sale en la escena de prueba, para comparar disparos y explosiones.
+static var tanque_prueba := "abrams"
+
+static func otro_tanque() -> String:
+	var todos := ["abrams", "m26", "t34_85m", "m4a3e8", "m7", "brdm1"]
+	return todos[(todos.find(tanque_prueba) + 1) % todos.size()]
+
 # Los vehículos que salen: el elegido, el ligero y la artillería. El sitio del que falte
 # o del que ya elegiste lo ocupa el primero de los otros que tengas.
 static func escuadra(datos: Dictionary, id: String) -> Array[String]:
 	var cual := ficha(id)
 	var salen: Array[String] = [str(cual.get("empieza", datos.vehiculo))]
+	if cual.has("prueba"):
+		return [tanque_prueba]
 	if cual.has("empieza"):
 		return salen
 	if cual.has("escolta") and not superada(datos, id):

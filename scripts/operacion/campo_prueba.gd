@@ -8,8 +8,12 @@ const BLINDADOS := [1955, 2005, 2055, 2105, 2155]
 const PELOTONES := [1942, 1992, 2018, 2068, 2092, 2142]
 const FLANCOS := [[2080, 402, "MANTENGA EL CENTRO"], [1968, 404, "REFUERCE EL FLANCO OESTE"], [2080, 402, "VUELVA AL CENTRO"], [2168, 404, "REFUERCE EL FLANCO ESTE"]]
 # Autos cruzados en el camino a la línea y árboles sueltos alrededor.
-const AUTOS := [["coche_0", 2081, 437, 0.3], ["coche_3", 2074, 431, 1.4], ["coche_5", 2088, 425, -0.5], ["coche_2", 2066, 443, 2.2], ["coche_7", 2095, 441, 0.9], ["coche_4", 2050, 432, 0.1], ["coche_1", 2112, 434, 1.8], ["coche_6", 2036, 438, -0.8], ["coche_0", 2125, 444, 2.8], ["coche_2", 1985, 436, 0.6], ["coche_4", 2172, 437, 1.2]]
-const ARBOLES := [["fi_josue_alto", 2070, 452, 1.0], ["fi_josue_joven", 2090, 448, 2.0], ["fi_josue_alto", 2101, 430, 0.4], ["fi_josue_seco", 2058, 424, 1.9], ["fi_josue_joven", 2044, 446, 3.0], ["fi_josue_alto", 2118, 424, 2.4], ["fi_josue_seco", 2020, 430, 0.8], ["fi_josue_alto", 1970, 446, 1.6], ["fi_josue_joven", 2150, 446, 2.7]]
+const AUTOS := [["coche_0", 2081, 437, 0.3], ["coche_3", 2074, 419, 1.4], ["coche_5", 2088, 425, -0.5], ["coche_2", 2006, 453.4, 0.2], ["coche_7", 2098, 446, 0.9], ["coche_4", 2020, 456.6, 3.0], ["coche_1", 2104, 428, 1.8], ["coche_6", 2016, 438, -0.8], ["coche_0", 2146, 436, 2.8], ["coche_2", 1975, 436, 0.6], ["coche_4", 2172, 437, 1.2]]
+# Árboles por debajo de los que se pasa: tipo, lugar, giro, ancho de la copa y altura.
+const ARBOLES := [["fi_josue_alto", 2062, 431, 1.0, 270, 175], ["fi_josue_alto", 2074, 427, 0.4, 285, 190], ["fi_josue_joven", 2061, 420, 2.0, 190, 135], ["fi_josue_alto", 2079, 414, 2.4, 260, 170], ["fi_josue_seco", 2020, 430, 0.8, 210, 150], ["fi_josue_alto", 2008, 440, 1.7, 270, 180], ["fi_josue_alto", 1970, 444, 1.6, 275, 180], ["fi_josue_joven", 1957, 449, 0.2, 200, 140], ["fi_josue_alto", 2093, 418, 2.9, 260, 170], ["fi_josue_joven", 2150, 446, 2.7, 190, 135], ["fi_josue_alto", 2140, 421, 0.9, 270, 180]]
+const COPAS := {"fi_josue_alto": "alto_copa_mezquite", "fi_josue_joven": "alto_copa_josue", "fi_josue_seco": "alto_copa_seca"}
+# Por dónde suben los refuerzos sin meterse en un edificio.
+const CARRILES := [1935, 1968, 2016, 2069, 2100, 2147, 2190]
 
 var hora := 0.0
 var _suelta := -1
@@ -45,10 +49,15 @@ func empezar(_desde_puesto: bool) -> void:
 	op.avisos_dados["apagado"] = true
 	op.artilleria = op.RECARGA_ARTILLERIA
 	hora = op.atmosfera.noche
+	var i := 0
 	for a: Array in AUTOS + ARBOLES:
-		var o: Dictionary = op.mundo._poner(a[0], m(a[1], a[2]), a[3])
+		var o: Dictionary = op.mundo._poner(a[0], m(a[1], a[2]), a[3], float(a[4]) if a.size() > 4 else 0.0)
 		op.mundo._archivar(o)
-	colocar(m(2080, 466), NORTE)
+		if a.size() > 4:
+			op.alturas.copa(o, COPAS[a[0]] if i % 3 > 0 or a[0] != "fi_josue_alto" else "alto_copa_josue", a[4], a[5])
+			i += 1
+	_levantar()
+	colocar(m(1948, 455), 0.0)
 	for x: int in PUESTOS:
 		_tanques.append(_en_linea("tanque", x, 402))
 	for x: int in BLINDADOS:
@@ -60,6 +69,35 @@ func empezar(_desde_puesto: bool) -> void:
 	op._capa.add_child(_rotulo)
 	op._capa.move_child(_rotulo, 1)
 	_guion()
+
+# Lo que se cruza por encima del camino a la línea.
+func _levantar() -> void:
+	var alto: Node2D = op.alturas
+	# La torre de vigía del mapa cae justo donde va el taller.
+	for o: Dictionary in op.mundo.cercanos(m(2045, 436), 120.0):
+		if o.tipo == "fi_torre":
+			op.mundo.rutas.pintar(op.mundo, o, -1)
+			o.solido = false
+			o["dentro"] = true
+	for x: int in [1956, 1975, 2010, 2029, 2048, 2084, 2106]:
+		alto.farola(m(x, 459.8), NORTE)
+	alto.farola(m(2075.5, 437), PI)
+	alto.farola(m(2058.5, 424), 0.0)
+	var linea := []
+	for p: Array in [[1938, 447, 1.57], [1972, 447, 1.57], [2012, 446, 1.2], [2036, 464, 1.2], [2072, 464, 1.57], [2110, 464, 1.57]]:
+		linea.append(alto.poste(m(p[0], p[1]), p[2]))
+	for i in linea.size() - 1:
+		alto.cable(linea[i], linea[i + 1])
+	alto.viaducto(1992.5 * 25.6, 420.0 * 25.6, 490.0 * 25.6, 235.0, 25.0 * 25.6, 165.0)
+	alto.red(m(2068, 445), 330.0, 0.0)
+	alto.red(m(2087, 434), 310.0, 1.57)
+	op.mundo._archivar(op.mundo._poner("fi_patrulla", m(2089, 432), NORTE))
+	alto.caja("edi_taller", m(2046, 440), 33.3 * 25.6, Rect2(20, 0, 764, 262), 125.0, "edi_taller_techo", Rect2(24, 262, 756, 36), true)
+	alto._solido(m(2042.5, 445.6), 0.0, Vector2(105, 185))
+	alto._solido(m(2035.0, 445.2), 0.0, Vector2(80, 95))
+	alto.caja("edi_almacen", m(2122, 441), 30.0 * 25.6, Rect2(0, 20, 434, 252), 110.0, "", Rect2(), false)
+	alto.porton(m(1966, 455), 390.0, PI / 2.0)
+	alto.torre_agua(m(2162, 442), 235.0)
 
 func _en_linea(tipo: String, x: float, y: float, cuantos: int = 0) -> Node2D:
 	var u := aliado(tipo, x, y, NORTE, [], cuantos)
@@ -79,25 +117,26 @@ func _guion() -> void:
 	orden = "VAYA A SU PUESTO EN LA LÍNEA"
 	destino = m(2080, 402)
 	await espera(1.2)
-	dice("Hay autos y árboles en medio. Pase por encima.", "wilk")
-	await espera(6.0)
+	dice("Siga la vía, pase bajo el viaducto y suba a la línea por el taller.", "wilk")
+	await espera(9.0)
 	_tope = 160
 	soltar(m(2060, 338), 60, op.marea.ATACA, 220.0)
 	op.bengala(m(2070, 368), 16.0, 1300.0)
-	await hasta(func() -> bool: return op.tanque.position.distance_to(destino) < 260.0, 22.0)
+	await hasta(func() -> bool: return op.tanque.position.distance_to(destino) < 260.0, 34.0)
 	dice("Ahí vienen. La ametralladora tira sola. FUEGO es para los montones.", "wilk")
 	orden = FLANCOS[0][2]
 	cerco = true
 	op.amplia = 0.92
 	_tope = 520
 	await espera(16.0)
-	dice("Si se le suben, dispare o gire a fondo. Con el casco lleno no se mueve.", "wilk")
+	dice("Los que se suben pesan y lo frenan. La del techo los limpia sola.", "wilk")
 	_tope = 1300
 
 func avanzar(delta: float) -> void:
 	_medir()
 	op.atmosfera.noche = move_toward(op.atmosfera.noche, hora, delta / 5.0)
 	op.marea.ascuas.visible = false
+	op.alturas.avanzar(delta)
 	_verter(delta)
 	_apoyar(delta)
 	_reforzar(delta)
@@ -149,7 +188,7 @@ func _apoyar(delta: float) -> void:
 			op.sonido("silbido", -7.0 - clampf(o.p.distance_to(op.tanque.position) / 300.0, 0.0, 10.0), randf_range(0.88, 1.15))
 		if o.t <= 0.0:
 			_obuses.remove_at(i)
-			op.explotar(o.p, 185.0, 280.0, true)
+			op.explotar(o.p, 180.0, 280.0, true, {}, Vector2.INF, 3, false, 215.0)
 	if op.atmosfera.noche > 0.4 and not op.tanque.caido:
 		_luz -= delta
 		if _luz <= 0.0:
@@ -187,8 +226,12 @@ func _reforzar(delta: float) -> void:
 			if is_instance_valid(u) and not u.caido:
 				continue
 			var x: float = grupo[1][i] + (8.5 if randf() < 0.5 else -8.5)
-			var nuevo := _en_linea(grupo[2], x, 474.0, grupo[4])
-			nuevo.ir(camino([[x, 440.0], [x, grupo[3] + 5.0]]), 1.1)
+			var carril: float = CARRILES[0]
+			for c: int in CARRILES:
+				if absf(c - x) < absf(carril - x):
+					carril = c
+			var nuevo := _en_linea(grupo[2], carril, 474.0, grupo[4])
+			nuevo.ir(camino([[carril, 440.0], [carril, 420.0], [x, grupo[3] + 5.0]]), 1.1)
 			grupo[0][i] = nuevo
 			return
 

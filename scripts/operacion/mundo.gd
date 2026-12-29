@@ -1280,9 +1280,13 @@ func _chafado(o: Dictionary) -> void:
 	_imagen(dibujo, o.p + Vector2(3, 5), o.g, mide, Color(0, 0, 0, 0.5))
 	_imagen(dibujo, o.p, o.g, mide, Color(0.62, 0.58, 0.55) if arde else _pintura(o.arte))
 
+# Medidas en el dibujo: leerlas en el teléfono, con la textura comprimida, daba negro.
+const PINTURAS := {"coche_0": Color(0.54, 0.32, 0.31), "coche_1": Color(0.79, 0.81, 0.82), "coche_2": Color(0.25, 0.24, 0.23), "coche_3": Color(0.45, 0.44, 0.37), "coche_4": Color(0.42, 0.43, 0.44), "coche_5": Color(0.48, 0.49, 0.49), "coche_6": Color(0.52, 0.55, 0.51), "coche_7": Color(0.43, 0.36, 0.32), "fi_furgoneta": Color(1.00, 1.00, 1.00)}
 static var _pinturas := {}
 
 func _pintura(arte: String) -> Color:
+	if PINTURAS.has(arte):
+		return PINTURAS[arte]
 	if not _pinturas.has(arte):
 		var chica := Datos.arte(arte).get_image()
 		if chica.is_compressed():

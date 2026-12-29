@@ -75,6 +75,9 @@ void fragment() {
 	float alumbrado = smoothstep(0.05, 0.55, max(l.r, max(l.g, l.b)));
 	vec3 tenue = mix(base, vec3(gris), 0.55 * noche * (1.0 - alumbrado));
 	vec3 color = tenue * mix(sol, luna, noche) + base * l * mix(0.42, 1.12, noche);
+	// Lo que arde se alumbra solo: la luna no lo vuelve azul ni la distancia lo apaga.
+	float arde = smoothstep(0.34, 0.62, base.r - base.b) * smoothstep(0.55, 0.85, base.r);
+	color = mix(color, base * vec3(1.18, 1.0, 0.86), arde * noche * 0.92);
 	// El resplandor de lo que arde se queda en el polvo.
 	color += l * l * mix(0.010, 0.045, noche);
 	color += vec3(0.10, 0.11, 0.115) * filo;
