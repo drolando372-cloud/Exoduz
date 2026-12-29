@@ -34,7 +34,7 @@ func _portada() -> void:
 	columna.custom_minimum_size.x = 600
 	columna.add_theme_constant_override("separation", 14)
 	_raiz.add_child(columna)
-	columna.add_child(Estilo.texto("NEBLINA", 92))
+	columna.add_child(Estilo.texto("EXTERMINIO", 92))
 	columna.add_child(Estilo.texto("Fort Irwin · Primera noche", 24, Estilo.SODIO))
 	var aire := Control.new()
 	aire.custom_minimum_size.y = 8 if int(principal.datos.empezada) == 1 else 70
@@ -52,7 +52,7 @@ func _portada() -> void:
 		columna.add_child(Estilo.boton("EMPEZAR", _empezar, true))
 	var otros := HBoxContainer.new()
 	otros.add_theme_constant_override("separation", 14)
-	for boton: Button in [Estilo.boton("Opciones", _opciones), Estilo.boton("Escena de prueba", _elegir_hora)]:
+	for boton: Button in [Estilo.boton("Opciones", _opciones), Estilo.boton("Laboratorio", _laboratorio)]:
 		boton.custom_minimum_size.x = 293
 		otros.add_child(boton)
 	columna.add_child(otros)
@@ -76,22 +76,22 @@ func _opciones() -> void:
 	columna.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	columna.grow_vertical = Control.GROW_DIRECTION_BOTH
 
-# La misma batalla con dos luces, para comparar.
-func _elegir_hora() -> void:
+func _laboratorio() -> void:
 	_limpiar()
+	_fondo.self_modulate = Color(0.25, 0.25, 0.25)
 	var columna := VBoxContainer.new()
-	columna.position = Vector2(64, 96)
-	columna.custom_minimum_size.x = 600
-	columna.add_theme_constant_override("separation", 18)
+	columna.add_theme_constant_override("separation", 14)
 	_raiz.add_child(columna)
-	columna.add_child(Estilo.texto("Escena de prueba", 52))
-	var cuerpo := Estilo.texto("La línea del campo de tiro, sin niebla. Es para juzgar cómo se ve, cómo suena y cómo se siente. No da premios ni cambia tu partida. En la pausa puedes pasar de la tarde a la noche sin salir.", 23)
-	cuerpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	cuerpo.custom_minimum_size.x = 600
-	columna.add_child(cuerpo)
-	columna.add_child(Estilo.boton("DE TARDE", principal.desplegar.bind("prueba_tarde", false), true))
-	columna.add_child(Estilo.boton("DE NOCHE", principal.desplegar.bind("prueba_noche", false), true))
-	columna.add_child(Estilo.boton("Volver", _portada))
+	columna.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 28)
+	columna.add_child(Estilo.texto("Laboratorio de pruebas", 38))
+	columna.add_child(Estilo.texto("Arme su batalla en la línea del campo de tiro. No da premios ni cambia su partida.", 21, Estilo.GRIS))
+	columna.add_child(Laboratorio.panel())
+	var pie := HBoxContainer.new()
+	pie.add_theme_constant_override("separation", 14)
+	for boton: Button in [Estilo.boton("PROBAR", Laboratorio.salir.bind(principal), true), Estilo.boton("Volver", _volver)]:
+		boton.custom_minimum_size.x = 293
+		pie.add_child(boton)
+	columna.add_child(pie)
 
 # Sin prólogo superado no hay taller al que volver.
 func _continuar() -> void:

@@ -39,6 +39,10 @@ func _armar() -> void:
 	_deslizador(juego, "Sacudida de la cámara", "sacudida", 0, 100)
 	for e: Array in ELECCIONES:
 		_eleccion(juego, e)
+	var mueve := Estilo.boton("Mover y agrandar los botones", func() -> void: Botones.abrir(principal, al_cambiar))
+	mueve.custom_minimum_size.y = 52
+	mueve.add_theme_font_size_override("font_size", 20)
+	juego.add_child(mueve)
 
 func _columna(titulo: String) -> VBoxContainer:
 	var c := VBoxContainer.new()
@@ -48,7 +52,7 @@ func _columna(titulo: String) -> VBoxContainer:
 	add_child(c)
 	return c
 
-func _fila(c: VBoxContainer, nombre: String) -> HBoxContainer:
+static func _fila(c: VBoxContainer, nombre: String) -> HBoxContainer:
 	var f := HBoxContainer.new()
 	f.custom_minimum_size.y = 52
 	f.add_theme_constant_override("separation", 12)
@@ -59,13 +63,14 @@ func _fila(c: VBoxContainer, nombre: String) -> HBoxContainer:
 	c.add_child(f)
 	return f
 
-func _deslizador(c: VBoxContainer, nombre: String, clave: String, menor: int, mayor: int, prueba: String = "") -> void:
+# La barra con su cifra al lado, sin guardar nada.
+static func deslizador(c: VBoxContainer, nombre: String, menor: int, mayor: int, va: int = 100) -> HSlider:
 	var f := _fila(c, nombre)
 	var s := HSlider.new()
 	s.min_value = menor
 	s.max_value = mayor
 	s.step = 5
-	s.value = int(principal.datos[clave])
+	s.value = va
 	s.focus_mode = Control.FOCUS_NONE
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.size_flags_vertical = Control.SIZE_FILL
@@ -84,8 +89,12 @@ func _deslizador(c: VBoxContainer, nombre: String, clave: String, menor: int, ma
 	dice.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	dice.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	f.add_child(dice)
+	s.value_changed.connect(func(v: float) -> void: dice.text = str(int(v)))
+	return s
+
+func _deslizador(c: VBoxContainer, nombre: String, clave: String, menor: int, mayor: int, prueba: String = "") -> void:
+	var s := deslizador(c, nombre, menor, mayor, int(principal.datos[clave]))
 	s.value_changed.connect(func(v: float) -> void:
-		dice.text = str(int(v))
 		principal.datos[clave] = int(v)
 		_aplicar())
 	# Al soltar se oye cómo queda.
@@ -135,6 +144,7 @@ func _aplicar() -> void:
 
 func de_fabrica() -> void:
 	principal.datos.merge(Guardado.OPCIONES, true)
+	principal.datos.botones = {}
 	principal.datos.medida = -1
 	_aplicar()
 	Guardado.guardar(principal.datos)

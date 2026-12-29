@@ -44,8 +44,25 @@ var pose := ""
 # Hacia dónde mira si no hay nada que tirar.
 var vigila := Vector2.INF
 var callada := false
-# Cuánto lleva esperando a que le dejen pasar.
-var pita := 0.0
+# Ametralladora y casco, pero ni un proyectil.
+var sin_proyectiles := false
+# Dónde le toca estar y cuánto puede apartarse de ahí para pelear. Con 0 no se mueve.
+var puesto := Vector2.INF
+var correa := 260.0
+# Lo que hace ahora mismo con el casco: "", "embiste", "gira", "retrocede" o "vuelve".
+var manera := ""
+var _meta := Vector2.INF
+var _maneja := 0.0
+var _repasa := 0.0
+var _sentido := 1.0
+# A qué le apunta el cañón; la ametralladora va por su cuenta.
+var apunta := Vector2.INF
+# Rodear lo que estorba: cuánto se desvía, cuánto lleva parada y cuánto le queda de reversa.
+var _desvio := 0.0
+var _ojea := 0.0
+var _parada := 0.0
+var _recula := 0.0
+var _frena := 1.0
 # Antes de estallar, unos segundos echando humo.
 var agoniza := -1.0
 var nombre := ""
@@ -64,6 +81,7 @@ func preparar(cual: String, donde: Vector2, giro: float, artes: Array = [], cuan
 	ficha = FICHAS[cual]
 	nombre = ficha.nombre
 	position = donde
+	puesto = donde
 	rumbo = giro
 	torre = giro
 	radio = ficha.radio
@@ -108,10 +126,14 @@ func boca_chica() -> Vector2:
 func ir(puntos: PackedVector2Array, prisa: float = 1.0) -> void:
 	senda = puntos
 	tramo = 0
+	manera = ""
+	puesto = puntos[-1] if not puntos.is_empty() else position
 	velocidad = prisa
 
 func parar() -> void:
 	senda = PackedVector2Array()
+	puesto = position
+	manera = ""
 
 func llego() -> bool:
 	return tramo >= senda.size()
@@ -147,6 +169,7 @@ func _cae_uno() -> void:
 func avanzar(delta: float) -> void:
 	if caido:
 		return
+	_tactica(delta)
 	_andar(delta)
 	_busca -= delta
 	if _busca <= 0.0:
@@ -184,7 +207,13 @@ func _andar(delta: float) -> void:
 			tramo += 1
 		else:
 			deseo = falta.normalized()
-	var tope := float(ficha.vel) * velocidad * (1.0 - lastre)
+	elif _meta != Vector2.INF and agoniza < 0.0:
+		var falta := _meta - position
+		if falta.length() < 34.0:
+			_meta = Vector2.INF
+		else:
+			deseo = falta.normalized()
+	var tope := float(ficha.vel) * (velocidad if tramo < senda.size() else 1.0) * (1.0 - lastre)
 	if ficha.has("gente"):
 		marcha = lerpf(marcha, tope if deseo != Vector2.ZERO else 0.0, 1.0 - exp(-5.0 * delta))
 		if deseo != Vector2.ZERO:
@@ -203,26 +232,157 @@ func _andar(delta: float) -> void:
 			rumbo = rotate_toward(rumbo, impulso.angle(), 1.4 * delta)
 		torre = rumbo
 		return
-	var de_frente := 0.0
-	if deseo != Vector2.ZERO:
-		var gira := wrapf(deseo.angle() - rumbo, -PI, PI)
-		rumbo += clampf(gira, -1.15 * delta, 1.15 * delta)
-		de_frente = maxf(0.0, cos(gira)) * tope
-		# No se echa encima del de delante.
-		if op.unidades.estorba(self):
-			de_frente = 0.0
-	marcha = move_toward(marcha, de_frente, 150.0 * delta)
+	_rodar(deseo, tope, delta)
+
+# El casco: gira, avanza o recula, rodea lo que estorba y aplasta lo que se deja.
+func _rodar(deseo: Vector2, tope: float, delta: float) -> void:
+	var va_atras := manera == "retrocede" or manera == "vuelve"
+	var empuja := 0.0
+	if manera == "gira":
+		rumbo = wrapf(rumbo + 1.9 * _sentido * delta, -PI, PI)
+	elif deseo != Vector2.ZERO:
+		if _recula > 0.0:
+			# Trabada: marcha atrás, torciendo, y lo vuelve a intentar.
+			_recula -= delta
+			rumbo += 0.7 * _sentido * delta
+			empuja = -0.55 * tope
+		else:
+			if not va_atras:
+				_ojear(deseo, delta)
+				deseo = deseo.rotated(_desvio)
+			var gira := wrapf((-deseo if va_atras else deseo).angle() - rumbo, -PI, PI)
+			rumbo += clampf(gira, -1.35 * delta, 1.35 * delta)
+			empuja = maxf(0.0, cos(gira)) * tope * (-0.62 if va_atras else _frena)
+	marcha = move_toward(marcha, empuja, 190.0 * delta)
 	impulso = frente() * marcha
-	if marcha > 1.0:
-		var va := position + impulso * delta
-		# Lo que se aplasta no lo detiene.
-		if randf() < 0.3:
-			for o: Dictionary in op.mundo.cercanos(va, 240.0):
-				if o.vivo and o.solido and op.mundo.es(o, "a") and op.mundo.toca(o, va, radio):
-					op.romper(o)
-		position = op.mundo.ajustar(va, radio * 0.8)
-		if randf() < delta * 9.0:
-			op.humo.soltar(position - frente() * 80.0, -frente() * 20.0, 14.0, 34.0, 1.0, Color(0.34, 0.30, 0.24, 0.30))
+	if absf(marcha) <= 1.0 and (deseo == Vector2.ZERO or manera == "gira"):
+		_parada = 0.0
+		return
+	var antes := position
+	var va := position + impulso * delta
+	# Lo que se aplasta no lo detiene.
+	if randf() < 0.3:
+		for o: Dictionary in op.mundo.cercanos(va, 240.0):
+			if o.vivo and o.solido and op.mundo.es(o, "a") and op.mundo.toca(o, va, radio):
+				op.romper(o)
+	position = op.mundo.ajustar(va, radio * 0.8)
+	if absf(marcha) > 45.0:
+		var morro := position + frente() * signf(marcha) * (casco().x + 8.0)
+		var ancho := frente().orthogonal() * casco().y * 0.85
+		var pisa: Vector2i = op.marea.golpear(morro - ancho, morro + ancho, 24.0, 70.0, 24)
+		if pisa.y > 0 and op.vista.has_point(position):
+			op.sonido("topetazo", -9.0 - op.distancia(position) / 160.0, randf_range(0.8, 1.05))
+	if randf() < delta * 9.0:
+		op.humo.soltar(position - frente() * 80.0 * signf(marcha), -frente() * 20.0, 14.0, 34.0, 1.0, Color(0.34, 0.30, 0.24, 0.30))
+	if tramo >= senda.size() or _recula > 0.0:
+		return
+	_parada = _parada + delta if position.distance_to(antes) < tope * 0.12 * delta else maxf(0.0, _parada - delta * 2.0)
+	if _parada > 1.3:
+		_parada = 0.0
+		_recula = 1.2
+		_sentido = -_sentido
+		_ojea = 0.0
+		# Si lo trabado es una esquina de la ruta, busca el punto siguiente.
+		if tramo < senda.size() - 1:
+			tramo += 1
+
+# Por dónde cabe: el desvío más pequeño que no acaba contra otro vehículo o contra un muro.
+func _ojear(deseo: Vector2, delta: float) -> void:
+	_ojea -= delta
+	if _ojea > 0.0:
+		return
+	_ojea = 0.16
+	var hasta := radio + 120.0 + absf(marcha) * 0.8
+	var otros: Array[Node2D] = []
+	_frena = 1.0
+	for o: Node2D in op.escuadra + op.unidades.lista:
+		if o == self or o.caido or o.radio < 45.0 or o.position.distance_to(position) > hasta + 120.0:
+			continue
+		var d: Vector2 = o.position - position
+		if o.impulso.dot(deseo) > 40.0 and d.dot(deseo) > 0.0:
+			# Va para el mismo lado: se guarda la distancia, no se rodea.
+			if d.length() < radio + o.radio + 130.0 and absf(d.dot(deseo.orthogonal())) < radio + o.radio:
+				_frena = minf(_frena, clampf(o.impulso.length() / maxf(float(ficha.vel), 1.0) * 0.92, 0.0, 1.0))
+			continue
+		otros.append(o)
+	var final := tramo >= senda.size() - 1
+	for giro: float in [0.0, 0.4, 0.8, 1.2]:
+		for lado: float in ([_sentido] if giro == 0.0 else [_sentido, -_sentido]):
+			var d := deseo.rotated(giro * lado)
+			if _cabe(d, hasta, otros, giro != 0.0):
+				_desvio = giro * lado
+				if giro != 0.0:
+					_sentido = lado
+				return
+	_desvio = 0.0
+	_frena = 0.0
+	if final and position.distance_to(senda[-1]) < 320.0:
+		# El sitio está ocupado y ya llegó: se queda ahí.
+		tramo = senda.size()
+
+func _cabe(d: Vector2, hasta: float, otros: Array[Node2D], muros: bool) -> bool:
+	for o in otros:
+		var h: Vector2 = o.position - position
+		var delante := h.dot(d)
+		if delante > 0.0 and delante < hasta + o.radio and absf(h.dot(d.orthogonal())) < (radio + o.radio) * 0.92:
+			return false
+	return not muros or op.guia.libre(position + d * 120.0) and op.guia.libre(position + d * 230.0)
+
+# Un blindado parado no espera a que se lo coman: embiste al montón, gira para sacudirse o recula,
+# siempre cerca de su puesto. La infantería da unos pasos atrás.
+func _tactica(delta: float) -> void:
+	if not op.abierto or op.escena or callada or agoniza >= 0.0 or correa <= 0.0 or ficha.has("vuela") or not ficha.has("rafaga"):
+		return
+	if tramo < senda.size():
+		if manera != "":
+			manera = ""
+			_meta = Vector2.INF
+		return
+	_maneja -= delta
+	_repasa -= delta
+	if manera != "" and (_meta == Vector2.INF and manera != "gira" or _maneja <= 0.0):
+		if manera != "vuelve" and position.distance_to(puesto) > 60.0:
+			manera = "vuelve"
+			_meta = puesto
+			_maneja = 5.0
+		else:
+			manera = ""
+			_meta = Vector2.INF
+			_repasa = randf_range(1.2, 3.0)
+	if _repasa > 0.0 or manera != "":
+		return
+	_repasa = randf_range(0.35, 0.6)
+	if ficha.has("gente"):
+		var cerca: Vector2 = op.marea.cercana(position, 190.0)
+		if cerca != Vector2.INF:
+			var atras := position + cerca.direction_to(position) * 110.0
+			if atras.distance_to(puesto) < correa and op.guia.libre(atras):
+				manera = "retrocede"
+				_meta = atras
+				_maneja = 1.4
+		return
+	var apretan: int = op.marea.golpear(position, position, radio + 80.0, 0.0, 30).x
+	var encima: int = op.trepadores.cuantos(self)
+	if apretan < 9 and encima < 5:
+		return
+	var monton: Vector2 = op.marea.sector(position, 420.0, frente(), true)
+	if encima >= 5 and randf() < 0.45:
+		manera = "gira"
+		_sentido = 1.0 if randf() < 0.5 else -1.0
+		_maneja = randf_range(0.9, 1.8)
+		return
+	if monton == Vector2.INF:
+		return
+	var hacia := position.direction_to(monton)
+	# Con el cañón vacío o la horda pegada, el casco es el arma.
+	manera = "embiste" if sin_proyectiles or randf() < 0.62 or vida > maxima * 0.6 else "retrocede"
+	var meta := position + hacia * (correa if manera == "embiste" else -correa * 0.6)
+	meta = puesto + (meta - puesto).limit_length(correa)
+	if not op.guia.libre(meta):
+		manera = ""
+		return
+	_meta = meta
+	_maneja = 4.0
 
 func _andar_uno(g: Dictionary, delta: float, tope: float) -> void:
 	var meta: Vector2 = position + Vector2(g.d).rotated(rumbo)
@@ -253,34 +413,64 @@ func _andar_uno(g: Dictionary, delta: float, tope: float) -> void:
 
 func _buscar() -> void:
 	_blanco = Vector2.INF
+	apunta = Vector2.INF
 	if not ficha.has("rafaga") or agoniza >= 0.0:
 		return
-	_blanco = op.marea.cercana(position, 620.0)
-	if ficha.has("tiro") and _blanco == Vector2.INF or not ficha.has("gente"):
-		for c: Dictionary in op.colosos.lista:
-			if c.fase != "muere" and position.distance_to(c.p) < 820.0:
-				_blanco = c.p
+	_blanco = op.marea.cercana(position, 340.0)
+	if _blanco == Vector2.INF:
+		_blanco = op.marea.cercana(position + mira() * 330.0, 420.0)
+	var coloso := Vector2.INF
+	for c: Dictionary in op.colosos.lista:
+		if c.fase != "muere" and position.distance_to(c.p) < 820.0:
+			coloso = c.p
+	if coloso != Vector2.INF and not ficha.has("gente"):
+		_blanco = coloso
+	if not ficha.has("tiro"):
+		return
+	# El cañón va al montón más grande que nadie más tenga ya apuntado.
+	apunta = coloso
+	if apunta == Vector2.INF and not sin_proyectiles:
+		var ajenos := PackedVector2Array()
+		for u: Node2D in op.unidades.lista:
+			if u != self and u.apunta != Vector2.INF:
+				ajenos.append(u.apunta)
+		apunta = op.marea.sector(position, float(ficha.tiro[3]), mira(), true, ajenos)
 
 func _disparar(delta: float) -> void:
 	recarga = maxf(0.0, recarga - delta)
 	_rafaga -= delta
-	var hacia := (_blanco - position).angle() if _blanco != Vector2.INF else (vigila - position).angle() if vigila != Vector2.INF else rumbo
+	var foco_tiro := apunta if apunta != Vector2.INF else _blanco
+	var hacia := (foco_tiro - position).angle() if foco_tiro != Vector2.INF else (vigila - position).angle() if vigila != Vector2.INF else rumbo
 	if ficha.has("torreta") or ficha.has("vuela"):
-		torre = rotate_toward(torre, hacia, 1.5 * delta)
+		torre = rotate_toward(torre, hacia, 1.9 * delta)
 		if ficha.has("vuela") and _blanco != Vector2.INF:
 			rumbo = torre
 	else:
 		torre = hacia
-	if _blanco == Vector2.INF or absf(wrapf(hacia - torre, -PI, PI)) > 0.2:
+	if apunta != Vector2.INF and recarga <= 0.0 and not sin_proyectiles and absf(wrapf(hacia - torre, -PI, PI)) < 0.14:
+		var tira := position.distance_to(apunta)
+		if tira > 170.0 and tira < float(ficha.tiro[3]) and op.tanque.position.distance_to(apunta) > float(ficha.tiro[1]) + 40.0:
+			recarga = float(ficha.tiro[2]) * randf_range(0.9, 1.3)
+			op.unidades.canonazo(self, apunta)
+	if _rafaga > 0.0 or not ficha.has("rafaga"):
 		return
-	var lejos := position.distance_to(_blanco)
-	if ficha.has("tiro") and recarga <= 0.0 and lejos > 190.0 and lejos < float(ficha.tiro[3]):
-		recarga = float(ficha.tiro[2]) * randf_range(0.9, 1.3)
-		op.unidades.canonazo(self, _blanco)
-	if _rafaga > 0.0 or lejos > float(ficha.rafaga[2]):
+	if not ficha.has("vuela"):
+		# Primero se limpia a sí mismo, después al vecino que esté más cubierto.
+		var c: Dictionary = op.trepadores.sucio(self, 460.0)
+		if not c.is_empty():
+			_rafaga = float(ficha.rafaga[1]) * randf_range(0.9, 1.5)
+			var p: Vector2 = op.trepadores.lugar(c)
+			op.unidades.rafaga(self, position + position.direction_to(p) * (12.0 if c.t == self else 44.0), p, 0.0)
+			op.impactos.chispa(p, 16.0)
+			op.trepadores.quitar(c, position.direction_to(p) * randf_range(50.0, 100.0))
+			return
+	# La del techo gira aparte del cañón; un fusil o un helicóptero tiran hacia donde miran.
+	if _blanco == Vector2.INF or not ficha.has("torreta") and absf(wrapf((_blanco - position).angle() - torre, -PI, PI)) > 0.2:
+		return
+	if position.distance_to(_blanco) > float(ficha.rafaga[2]):
 		return
 	_rafaga = float(ficha.rafaga[1]) * randf_range(0.8, 1.3) * (9.0 if randf() < 0.07 else 1.0)
-	var desde := position + mira() * 40.0
+	var desde := position + position.direction_to(_blanco) * 40.0
 	if ficha.has("gente"):
 		var tiran := gente.filter(func(g: Dictionary) -> bool: return g.vivo and g.quieta > 0.1)
 		if tiran.is_empty():

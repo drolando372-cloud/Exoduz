@@ -29,9 +29,9 @@ const CAMPANA := [
 # Escenas sueltas para juzgar cómo se ve y se siente algo. No cuentan para la campaña: ni
 # premio ni avance.
 const PRUEBAS := [
-	{"id": "prueba_tarde", "prueba": true, "abierto": true, "hora": 0.0, "rotulo": "ESCENA DE PRUEBA", "nombre": "La línea, de tarde", "mapa": "irwin", "variante": "prologo", "guion": "campo_prueba", "empieza": "abrams",
+	{"id": "prueba_tarde", "prueba": true, "abierto": true, "hora": 0.0, "rotulo": "LABORATORIO", "nombre": "La línea, de tarde", "mapa": "irwin", "variante": "prologo", "guion": "campo_prueba", "empieza": "abrams",
 		"texto": "Campo de tiro de Fort Irwin, sin niebla. Es una prueba: no da premios ni cambia su partida."},
-	{"id": "prueba_noche", "prueba": true, "abierto": true, "hora": 1.0, "rotulo": "ESCENA DE PRUEBA", "nombre": "La línea, de noche", "mapa": "irwin", "variante": "prologo", "guion": "campo_prueba", "empieza": "abrams",
+	{"id": "prueba_noche", "prueba": true, "abierto": true, "hora": 1.0, "rotulo": "LABORATORIO", "nombre": "La línea, de noche", "mapa": "irwin", "variante": "prologo", "guion": "campo_prueba", "empieza": "abrams",
 		"texto": "Campo de tiro de Fort Irwin, sin niebla. Es una prueba: no da premios ni cambia su partida."}]
 # Repetir una misión superada rinde menos: el dinero grande está en avanzar.
 const RINDE_REPETIDA := 0.35
@@ -61,12 +61,31 @@ static func superada(datos: Dictionary, id: String) -> bool:
 		return false
 	return int(datos.avance) > lugar(id)
 
-# Con cuál se sale en la escena de prueba, para comparar disparos y explosiones.
-static var tanque_prueba := "abrams"
+# El laboratorio: qué se puede cambiar, sus valores y cuál viene puesto.
+const LAB := [
+	["tanque", "Su vehículo", ["abrams", "m26", "t34_85m", "m4a3e8", "m7", "brdm1"], 0],
+	["escuadra", "Su escuadra", [0, 1, 2], 0],
+	["tanques", "Abrams en la línea", [0, 1, 2, 3, 5], 4],
+	["blindados", "Bradley en la línea", [0, 1, 2, 3, 5], 4],
+	["pelotones", "Pelotones en la línea", [0, 2, 4, 6], 3],
+	["camiones", "Camiones que cruzan", [0, 2, 4], 0],
+	["horda", "Horda a la vez", [0, 100, 300, 600, 1300, 2500], 4],
+	["caudillos", "Caudillos a la vez", [0, 1, 2, 4], 2],
+	["grieta", "Grieta", ["No", "Sí"], 0],
+	["obuses", "Artillería de apoyo", ["No", "Sí"], 1],
+	["helices", "Helicópteros", ["No", "Sí"], 1],
+	["aviones", "Bombarderos", ["No", "Sí"], 1],
+	["hora", "Hora", ["Tarde", "Noche"], 0],
+	["dano", "Su vehículo recibe daño", ["Sí", "No"], 0]]
+static var lab := {}
 
-static func otro_tanque() -> String:
-	var todos := ["abrams", "m26", "t34_85m", "m4a3e8", "m7", "brdm1"]
-	return todos[(todos.find(tanque_prueba) + 1) % todos.size()]
+# El valor puesto en el laboratorio; para los de sí o no, su lugar en la lista.
+static func ajuste(clave: String) -> Variant:
+	for fila: Array in LAB:
+		if fila[0] == clave:
+			var i: int = lab.get(clave, fila[3])
+			return fila[2][i] if fila[2][i] is int or clave == "tanque" else i
+	return 0
 
 # Los vehículos que salen: el elegido, el ligero y la artillería. El sitio del que falte
 # o del que ya elegiste lo ocupa el primero de los otros que tengas.
@@ -74,7 +93,11 @@ static func escuadra(datos: Dictionary, id: String) -> Array[String]:
 	var cual := ficha(id)
 	var salen: Array[String] = [str(cual.get("empieza", datos.vehiculo))]
 	if cual.has("prueba"):
-		return [tanque_prueba]
+		salen = [str(ajuste("tanque"))]
+		for otro: String in ["m4a3e8", "brdm1", "t34_85m"]:
+			if salen.size() <= int(ajuste("escuadra")) and not salen.has(otro):
+				salen.append(otro)
+		return salen
 	if cual.has("empieza"):
 		return salen
 	if cual.has("escolta") and not superada(datos, id):

@@ -56,6 +56,9 @@ var auxilio := 0.0
 var libre := PackedFloat32Array()
 # Lo que pesan los que lleva encima: 0 nada, 1 no se mueve.
 var lastre := 0.0
+# Cuánta horda tiene metida bajo las orugas, de 0 a 1, y cuánto lo frena eso como mucho.
+var apreton := 0.0
+const APRIETO := {"abrams": 0.08, "pesado": 0.12, "medio": 0.18, "artilleria": 0.24, "ligero": 0.25}
 # Tras estallar queda el casco abierto y negro.
 var deshecho := false
 var _montadas: Array = [null, null, null, null]
@@ -129,7 +132,8 @@ func _embragar(mando: Vector2) -> void:
 func conducir(delta: float, mando: Vector2, punteria: Vector2) -> Vector2:
 	recarga = maxf(0.0, recarga - delta)
 	culatazo = lerpf(culatazo, 0.0, minf(1.0, 7.0 * delta))
-	var tope := float(v.velocidad) * prisa * (1.0 - lastre)
+	apreton = move_toward(apreton, 0.0, 0.9 * delta)
+	var tope := float(v.velocidad) * prisa * (1.0 - lastre) * (1.0 - apreton * float(APRIETO.get(v.id, APRIETO.get(v.get("clase", "medio"), 0.18))))
 	var rapidez := clampf(absf(marcha) / maxf(tope, 1.0), 0.0, 1.0)
 	var antes := marcha
 	var deseada := 0.0

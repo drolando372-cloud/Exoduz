@@ -1,4 +1,4 @@
-# Lo que tiene luz propia: las venas de la grieta, los puestos y los talleres.
+# Lo que tiene luz propia: los puestos y los talleres.
 # Va por encima de criaturas y cadáveres para que nada lo tape.
 extends Node2D
 
@@ -7,10 +7,8 @@ const CURA := 400.0
 const RESERVA := 0.5
 const GRANATE := Color("5c0808")
 var op: Node
-var _venas: Texture2D
 
 func _ready() -> void:
-	_venas = Datos.arte("grieta_brillo")
 	var suma := CanvasItemMaterial.new()
 	suma.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	material = suma
@@ -37,34 +35,12 @@ func _draw() -> void:
 		var p: Vector2 = o.p
 		if not op.vista.grow(420.0).has_point(p):
 			continue
-		if o.tipo == "grieta" and o.vivo:
-			var golpe := latido(t + p.x * 0.01)
-			var lado: Vector2 = Vector2(o.t) * float(o.abre) * op.mundo.entereza(o) * (1.0 + 0.035 * golpe)
-			draw_set_transform(p, o.g, Vector2.ONE)
-			var traga := float(o.get("carga", 0.0))
-			draw_texture_rect(_venas, Rect2(-lado * 0.5, lado), false, Color(1, 1, 1, minf(1.0, 0.34 + 0.60 * golpe + traga)))
-			if traga > 0.0:
-				# A punto de reventar: las venas se ponen casi blancas.
-				draw_texture_rect(_venas, Rect2(-lado * 0.5, lado), false, Color(1.0, 0.9, 0.7, traga * traga))
-		elif o.tipo == "grieta" and t - float(o.get("sello", -99.0)) < 6.0:
-			# Las venas siguen ardiendo un rato después de cerrarse.
-			var queda: float = 1.0 - (t - o.sello) / 6.0
-			var lado := Vector2(o.t) * (1.0 + 0.10 * queda)
-			draw_set_transform(p, o.g, Vector2.ONE)
-			draw_texture_rect(_venas, Rect2(-lado * 0.5, lado), false, Color(1, 1, 1, queda * queda * (0.85 + 0.15 * sin(t * 23.0))))
-		elif o.tipo == "estacion":
+		if o.tipo == "estacion":
 			_circulo(p, float(o.reserva) / RESERVA, energia(o.reserva, t), t)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if op.mundo.puesto != Vector2.INF:
 		_neon(op.mundo.puesto, Vector2(240, 400), 0.0, op.energia_puesto(), Estilo.SODIO)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# Grietas pequeñas: laten más flojo que las grandes.
-	for i in op.mundo.bocas.size():
-		var b: Vector2 = op.mundo.bocas[i]
-		if op.vista.grow(160.0).has_point(b) and op.manadas.boca_viva(i):
-			var golpe := latido(t + b.x * 0.013)
-			var lado := Vector2(230, 230) * (1.0 + 0.05 * golpe)
-			draw_texture_rect(_venas, Rect2(b - lado * 0.5, lado), false, Color(1, 1, 1, 0.40 + 0.60 * golpe))
 
 # Suelo rojo oscuro hasta donde cura. El aro se va cerrando según lo que queda por reparar.
 func _circulo(p: Vector2, queda: float, fuerza: float, t: float) -> void:

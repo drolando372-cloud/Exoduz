@@ -80,6 +80,9 @@ func _guion() -> void:
 	var etapa := int(_dato("etapa", "0"))
 	if etapa > 0:
 		principal.datos.puestos[_dato("mision", "prologo")] = {"etapa": etapa, "ruiz": 4, "doctor": true, "salvados": 37, "tina": true, "tanque": Datos.VEHICULOS[int(_dato("vehiculo", "0"))]}
+	# --lab=horda:3,tanques:2 pone el laboratorio: cada número es el lugar en su lista.
+	for par: String in _dato("lab", "").split(",", false):
+		Misiones.lab[par.get_slice(":", 0)] = int(par.get_slice(":", 1))
 	await principal.desplegar(_dato("mision", "prologo"), _hay("--puesto") or etapa > 0)
 	principal.actual.invulnerable = _hay("--recorrido")
 	if _hay("--luces"):
@@ -92,6 +95,10 @@ func _guion() -> void:
 		return
 	if _hay("--onda"):
 		await _onda(principal.actual)
+		get_tree().quit()
+		return
+	if _dato("fotos", "") != "":
+		await _lugares(op_actual())
 		get_tree().quit()
 		return
 	if _hay("--escala"):
@@ -227,8 +234,8 @@ func _tono(op: Node) -> void:
 func _escena(op: Node) -> void:
 	# --tanque=m26 la repite con otro vehículo.
 	for dato in OS.get_cmdline_user_args():
-		if dato.begins_with("--tanque=") and Misiones.tanque_prueba != dato.get_slice("=", 1):
-			Misiones.tanque_prueba = dato.get_slice("=", 1)
+		if dato.begins_with("--tanque=") and Misiones.ajuste("tanque") != dato.get_slice("=", 1):
+			Misiones.lab["tanque"] = Misiones.LAB[0][2].find(dato.get_slice("=", 1))
 			await principal.desplegar(principal.mision)
 			await _espera(3.0)
 			op = principal.actual
@@ -486,9 +493,9 @@ func _interfaz() -> void:
 	principal.menu()
 	await _espera(0.3)
 	await _capturar("portada_empezada")
-	principal.actual._elegir_hora()
+	principal.actual._laboratorio()
 	await _espera(0.3)
-	await _capturar("escena")
+	await _capturar("laboratorio")
 	principal.actual._leer()
 	await _espera(0.3)
 	await _capturar("libreta")
@@ -496,6 +503,10 @@ func _interfaz() -> void:
 	principal.actual._opciones()
 	await _espera(0.3)
 	await _capturar("opciones")
+	Botones.abrir(principal, Callable())
+	await _espera(0.3)
+	await _capturar("botones")
+	(principal.get_child(-1) as Botones)._cerrar()
 	datos.empezada = 1
 	datos.avance = 1
 	Guardado.agregar(datos, "t34_85m")
@@ -598,6 +609,20 @@ func _dedo(donde: Vector2) -> void:
 
 # Dos fotos a la vez comparten el dibujo: solo la última en terminar lo apaga.
 var _tomando := 0
+
+func op_actual() -> Node:
+	return principal.actual
+
+# --fotos=1930:860,2046:440 pone la cámara sobre esos metros del plano, uno tras otro.
+func _lugares(op: Node) -> void:
+	await _espera(2.0)
+	op.escena = true
+	for par: String in _dato("fotos", "").split(","):
+		var p := par.split(":")
+		op.camara = Vector2(float(p[0]), float(p[1])) * 25.6
+		op.ojo = op.camara
+		await _espera(0.8)
+		await _capturar("m%s_%s" % [p[0], p[1]])
 
 func _capturar(nombre: String) -> void:
 	_tomando += 1
@@ -775,22 +800,19 @@ func _process(delta: float) -> void:
 	if op.artilleria >= 38.0 and (op.marea.activas() > 260 or m.cerco) and blanco != Vector2.INF:
 		op._pedir_artilleria((fijo if fijo != Vector2.INF else blanco) - t.position)
 
-# Cada tanto prueba otra cosa: seguir, defender, atacar, cambiar de vehículo y que uno caiga.
+# Cada tanto prueba otra cosa: cambiar de vehículo y que uno caiga.
 var _toca := 0
 
 func _turnar(op: Node) -> void:
 	_toca += 1
 	match _toca % 7:
-		1: op.mandar(op.Escolta.Orden.DEFIENDE)
-		2: op.mandar(op.Escolta.Orden.SIGUE)
-		3: op.mandar(op.Escolta.Orden.ATACA)
 		5: op.cambiar(op.escuadra.size() - 2)
 		6 when _hay("--caidas"): (op.tanque if _toca > 7 else op.aliados()[0]).integridad = 0.0
 
 func _parte(op: Node) -> String:
 	var lineas := []
 	for t: Node2D in op.escuadra:
-		lineas.append("%s%s vida=%d a %d orden=%d%s" % ["* " if t == op.tanque else "", t.v.nombre, int(t.integridad), int(t.position.distance_to(op.tanque.position)), t.escolta.orden, " CAÍDO" if t.caido else ""])
+		lineas.append("%s%s vida=%d a %d%s" % ["* " if t == op.tanque else "", t.v.nombre, int(t.integridad), int(t.position.distance_to(op.tanque.position)), " CAÍDO" if t.caido else ""])
 	return " | ".join(lineas)
 
 # En el museo se lleva el vehículo que pidió la prueba.

@@ -3,7 +3,7 @@ extends Control
 
 signal cerrada
 # Estas no piden usar un control: solo leer y tocar para seguir.
-const LEER := ["mapa", "vida", "botin", "bajas", "orden", "cambiar", "ordenes", "texto"]
+const LEER := ["mapa", "vida", "botin", "bajas", "orden", "cambiar", "texto"]
 # Estas piden acertar: el mundo sigue vivo, para ver girar la torreta y dónde cae el tiro.
 const LIBRES := ["apuntar", "artilleria"]
 const ACIERTO := 150.0
@@ -98,22 +98,20 @@ func _marco() -> Rect2:
 		return (op.mapa.recuadro() as Rect2).grow(8.0)
 	if _foco == "cambiar":
 		return op.mandos.zona_cambiar()
-	if _foco == "ordenes":
-		return op.mandos.zona_ordenes()
 	return op.tablero.zona(_foco)
 
 func _centro() -> Array:
 	var m: Control = op.mandos
 	match _foco:
 		"mover":
-			return [m._centro_mover(), 150.0]
+			return [m.centro("palanca"), m.radio("palanca") * 1.2]
 		"apuntar":
 			return [Vector2(size.x * 0.70, size.y * 0.52), 125.0]
 		"fuego":
-			return [m._centro_fuego(), 108.0] if not m.al_soltar else [Vector2(size.x * 0.70, size.y * 0.52), 125.0]
+			return [m.centro("fuego"), m.radio("fuego") * 1.26] if not m.al_soltar else [Vector2(size.x * 0.70, size.y * 0.52), 125.0]
 		"apagar", "encender":
-			return [m._centro_motor(), 66.0]
-	return [m._centro_artilleria(), 84.0]
+			return [m.centro("motor"), 66.0]
+	return [m.centro("salva"), m.radio("salva") * 1.35]
 
 func _draw() -> void:
 	if not activa:

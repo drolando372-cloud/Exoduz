@@ -101,7 +101,6 @@ func _poner_cara(quien: String) -> void:
 		_retrato.texture = Datos.arte("retrato_" + cara)
 	var lejos := quien in LEJOS
 	_retrato.custom_minimum_size = Vector2(142, 156) if lejos else Vector2(84, 92)
-	_placa.offset_top = -190.0 if lejos else -128.0
 	_retrato.modulate = Color(0.86, 0.95, 1.0) if lejos else Color.WHITE
 	_quien.text = VOCES.get(quien, "")
 	_quien.visible = _quien.text != ""
@@ -192,9 +191,19 @@ func _atender() -> void:
 	_poner_cara(str(dato[1]))
 	_radio.text = dato[0]
 	_radio.add_theme_font_size_override("font_size", 27 if int(op.principal.datos.letra) == 1 else 22)
+	_medir()
 	_radio.visible_ratio = 0.0
 	_resto = 1.9 + str(dato[0]).length() * 0.052
 	op.sonido("radio", -3.0)
+
+# La caja crece hacia arriba lo que pida el texto: con letra grande tampoco se corta.
+func _medir() -> void:
+	var letra := _radio.get_theme_font_size("font_size")
+	var ancho := size.x * (_placa.anchor_right - _placa.anchor_left) - 14.0 - (_retrato.custom_minimum_size.x + 14.0 if _retrato.visible else 0.0) - (110.0 if _pista.visible else 0.0)
+	var alto := ThemeDB.fallback_font.get_multiline_string_size(_radio.text, HORIZONTAL_ALIGNMENT_LEFT, ancho, letra).y
+	var renglones := ceilf(alto / (letra * 1.2))
+	_radio.custom_minimum_size.y = renglones * (letra * 1.42)
+	_placa.offset_top = _placa.offset_bottom - maxf(_retrato.custom_minimum_size.y if _retrato.visible else 0.0, _radio.custom_minimum_size.y + (26.0 if _quien.visible else 0.0)) - 16.0
 
 func alertar(donde: Vector2) -> void:
 	_alerta = 4.5

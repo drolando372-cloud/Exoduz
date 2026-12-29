@@ -3,6 +3,8 @@
 extends Node2D
 
 const ALTURA := Vector2(150, 210)
+# El casco mide 15 m de verdad en tierra; en vuelo, siempre a la misma altura, se ve algo mayor.
+const POSADO := 384.0 / 456.0
 var op: Node
 # {a, b, c, d: curva; t: cuánto lleva; dura; p, g, lado: inclinación; tiro, cohete}
 var naves: Array[Dictionary] = []
@@ -20,6 +22,7 @@ func preparar(sombras: Node2D) -> void:
 
 # Pareja en escalón: entra por un lado, recorre la horda de punta a punta y sale por el otro.
 func pasada(centro: Vector2, este: bool) -> void:
+	centro = _al_monton(centro, 260.0)
 	var s := 1.0 if este else -1.0
 	for i in 2:
 		var fuera := Vector2(-s * i * 330.0, i * 210.0)
@@ -63,9 +66,15 @@ func _cargar(delta: float) -> float:
 				op.humo.soltar(n.p + a * randf_range(150.0, 330.0), a * randf_range(160.0, 420.0) + a.orthogonal() * 90.0, 46.0, 110.0, randf_range(1.0, 2.2), Color(0.66, 0.56, 0.43, 0.34))
 	return cerca
 
+# Atacan donde está la horda, no un punto del papel. `libra`: a qué distancia respetan a los nuestros.
+func _al_monton(centro: Vector2, libra: float) -> Vector2:
+	var p: Vector2 = op.marea.monton(centro, 1500.0, libra, op.en_pie) if op.abierto else Vector2.INF
+	return p if p != Vector2.INF else centro
+
 # Una hilera de bombas de oeste a este, o al revés, por donde vienen más.
 func bombardeo(centro: Vector2, este: bool) -> void:
 	var d := Vector2(1.0 if este else -1.0, randf_range(-0.10, 0.10)).normalized()
+	centro = _al_monton(centro, 620.0)
 	op.sonido("avion", 3.0)
 	aviones.append({"p": centro - d * 8800.0, "d": d, "t": 0.0})
 	for i in 7:
@@ -148,11 +157,11 @@ func _dibujar_sombras() -> void:
 			_sombras.draw_set_transform(n.p + ALTURA, n.g, Vector2.ONE)
 			_sombras.draw_texture_rect(casco, Rect2(-t * Vector2(0.693, 0.39), t), false, Color(0, 0, 0, 0.36))
 			_sombras.draw_texture_rect(Datos.arte("disco"), Rect2(-212, -212, 424, 424), false, Color(0, 0, 0, 0.13))
-	var g := t * 1.28
+	var g := t * (456.0 * POSADO / 422.0)
 	for n in cargueros:
 		_sombras.draw_set_transform(n.p + ALTURA * n.alto + Vector2(18, 26), n.g, Vector2.ONE)
 		_sombras.draw_texture_rect(casco, Rect2(-g * Vector2(0.693, 0.39), g), false, Color(0, 0, 0, lerpf(0.55, 0.34, n.alto)))
-		_sombras.draw_texture_rect(Datos.arte("disco"), Rect2(-272, -272, 544, 544), false, Color(0, 0, 0, 0.14))
+		_sombras.draw_texture_rect(Datos.arte("disco"), Rect2(-195, -195, 390, 390), false, Color(0, 0, 0, 0.14))
 	for a in aviones:
 		# Ala recta y dos motores atrás: la sombra cruza antes que el ruido.
 		_sombras.draw_set_transform(a.p, a.d.angle(), Vector2.ONE * 1.25)
@@ -178,7 +187,7 @@ func _dibujar() -> void:
 		if fmod(op.tiempo, 1.0) < 0.12:
 			Trazo.halo(self, Vector2(-250, 0), 34.0, Color(1.0, 0.25, 0.15, 0.9))
 	for n in cargueros:
-		var crece: float = 1.24 * (1.0 + 0.16 * n.alto)
+		var crece: float = POSADO * (1.0 + 0.16 * n.alto)
 		draw_set_transform(n.p, n.g, Vector2.ONE * crece)
 		draw_texture_rect(casco, Rect2(-t * Vector2(0.693, 0.39), t), false, Color(0.93, 0.92, 0.88))
 		for i in 2:

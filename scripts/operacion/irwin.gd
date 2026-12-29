@@ -533,7 +533,7 @@ func _llega_refuerzo(cuantos: int, aviso: String) -> void:
 	await volver()
 	op.unidades.quitar(nora)
 	op.tablero.anunciar("%s EN LA ESCUADRA" % str(t.v.nombre).to_upper())
-	await ensenar_ordenes()
+	await ensenar_escuadra()
 	await espera(2.0)
 
 # --- 3. El sector ---
