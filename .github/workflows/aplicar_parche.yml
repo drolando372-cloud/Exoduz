@@ -1,103 +1,76 @@
-name: Aplicar parche Neblina y compilar APK
+name: Aplicar parche Neblina y crear rama PR
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "neblina_parche.zip"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build:
+  crear-rama-parche:
+    name: Crear rama parche-prologo-m1 desde neblina
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Aplicar parche desde neblina_parche.zip
-        run: |
-          set -e
-          test -f neblina_parche.zip
-          rm -rf /tmp/parche && mkdir -p /tmp/parche
-          unzip -oq neblina_parche.zip -d /tmp/parche
-          if [ -f neblina/project.godot ]; then
-            TARGET="neblina"
-            OUT="../build/android/neblina.apk"
-          else
-            TARGET="."
-            OUT="build/android/neblina.apk"
-          fi
-          cp -rf /tmp/parche/neblina/. "$TARGET/"
-          echo "TARGET=$TARGET" >> "$GITHUB_ENV"
-          echo "OUT=$OUT" >> "$GITHUB_ENV"
-          echo "Parche aplicado en: $TARGET"
-
-      - uses: actions/setup-java@v4
+      - name: Descargar parche desde main
+        uses: actions/checkout@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          ref: main
+          path: main_repo
 
-      - name: Configurar Android SDK
+      - name: Descargar juego real desde rama neblina (PR 22)
+        uses: actions/checkout@v4
+        with:
+          ref: neblina
+          path: neblina_repo
+
+      - name: Verificar que sea Neblina y no EXODUS
         run: |
           set -e
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -type f -name sdkmanager | head -n 1)"
-          set +o pipefail; yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true; set -o pipefail
-          [ -d "$SDK_ROOT/platform-tools" ] && [ -d "$SDK_ROOT/platforms/android-34" ] && [ -d "$SDK_ROOT/build-tools/34.0.0" ] || \
-            "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          grep -q 'config/name="Neblina"' neblina_repo/project.godot || {
+            echo "ERROR: La rama neblina no tiene config/name=\"Neblina\""
+            cat neblina_repo/project.godot
+            exit 1
+          }
+          echo "OK: Confirmado proyecto Neblina."
 
-      - name: Instalar Godot 4.7 y plantillas
+      - name: Aplicar los 30 archivos corregidos de neblina_parche.zip
         run: |
           set -e
-          VER="4.7-stable"; TDIR="4.7.stable"
-          BASE="https://github.com/godotengine/godot-builds/releases/download/${VER}"
-          curl -fSL --retry 3 -o godot.zip "${BASE}/Godot_v${VER}_linux.x86_64.zip"
-          unzip -oq godot.zip -d /tmp/gbin
-          sudo mv "$(find /tmp/gbin -maxdepth 2 -type f -name 'Godot_v*' | head -n 1)" /usr/local/bin/godot
-          sudo chmod +x /usr/local/bin/godot
-          DEST="${HOME}/.local/share/godot/export_templates/${TDIR}"
-          mkdir -p "$DEST" /tmp/gtpl
-          curl -fSL --retry 3 -o tpl.tpz "${BASE}/Godot_v${VER}_export_templates.tpz"
-          unzip -oq tpl.tpz -d /tmp/gtpl
-          cp -r /tmp/gtpl/templates/* "$DEST/"
-          rm -rf /tmp/gbin /tmp/gtpl godot.zip tpl.tpz
-
-      - name: Keystore debug e importación
-        run: |
-          set -e
-          mkdir -p build/android "${HOME}/.config/godot"
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android \
-            -keystore debug.keystore -storepass android -dname "CN=Android Debug,O=NEBLINA,C=US" \
-            -validity 9999 -deststoretype pkcs12
-          godot --headless --path "$TARGET" --import --quit
           python3 - <<'PY'
-          import os, glob
-          sdk = os.environ["ANDROID_SDK_ROOT"]
-          ks = os.path.abspath("debug.keystore")
-          cfg = os.path.expanduser("~/.config/godot")
-          for path in set(glob.glob(f"{cfg}/editor_settings-*.tres") + [f"{cfg}/editor_settings-4.7.tres", f"{cfg}/editor_settings-4.tres"]):
-              lines = open(path).read().splitlines() if os.path.exists(path) else ['[godot_resource type="EditorSettings" format=3]', '', '[resource]']
-              e = {"export/android/android_sdk_path": f'"{sdk}"', "export/android/debug_keystore": f'"{ks}"', "export/android/debug_keystore_user": '"androiddebugkey"', "export/android/debug_keystore_pass": '"android"', "export/android/shutdown_adb_on_exit": "false"}
-              out, seen = [], set()
-              for l in lines:
-                  k = l.split("=", 1)[0].strip() if "=" in l else ""
-                  out.append(f"{k} = {e[k]}" if k in e else l)
-                  if k in e: seen.add(k)
-              out += [f"{k} = {v}" for k, v in e.items() if k not in seen]
-              open(path, "w").write("\n".join(out) + "\n")
+          import os, zipfile
+
+          zip_path = "main_repo/neblina_parche.zip"
+          dst_root = "neblina_repo"
+          count = 0
+          with zipfile.ZipFile(zip_path, "r") as z:
+              for info in z.infolist():
+                  name = info.filename
+                  if not name.startswith("neblina/") or name.endswith("/"):
+                      continue
+                  rel = name[len("neblina/"):]
+                  out_path = os.path.join(dst_root, rel)
+                  os.makedirs(os.path.dirname(out_path), exist_ok=True)
+                  with z.open(info, "r") as src, open(out_path, "wb") as dst:
+                      dst.write(src.read())
+                  print("Parcheado:", rel)
+                  count += 1
+          print(f"Total aplicados: {count}")
+          assert count > 0, "El ZIP no contenia archivos en neblina/"
           PY
 
-      - name: Exportar APK
+      - name: Subir rama nueva parche-prologo-m1 (sin tocar neblina ni main)
+        working-directory: neblina_repo
         run: |
           set -e
-          godot --headless --verbose --path "$TARGET" --export-debug "Android" "$OUT"
-          test -s build/android/neblina.apk
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: neblina-android-apk
-          path: build/android/neblina.apk
-          if-no-files-found: error
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B parche-prologo-m1
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No hubo cambios nuevos respecto a la rama neblina."
+            exit 0
+          fi
+          git diff --cached --stat
+          git commit -m "Parche Prologo y Mision 1 (grieta, 5 balizas, balanceo, audio y fixes)"
+          git push --force origin parche-prologo-m1
