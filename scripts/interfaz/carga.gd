@@ -25,6 +25,7 @@ var _fin := false
 func _ready() -> void:
 	var fondo := ColorRect.new()
 	fondo.color = Color(0.025, 0.032, 0.035)
+	fondo.z_index = -3
 	add_child(fondo)
 	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var medida := fondo.get_viewport_rect().size
@@ -112,6 +113,7 @@ func _calentar() -> void:
 		var punto := ColorRect.new()
 		punto.material = pintura
 		punto.size = Vector2(2.0, 2.0)
+		punto.z_index = -2
 		punto.position = Vector2(4.0 + i * 3.0, 4.0)
 		add_child(punto)
 		var malla := MultiMesh.new()
@@ -124,10 +126,12 @@ func _calentar() -> void:
 		var varios := MultiMeshInstance2D.new()
 		varios.multimesh = malla
 		varios.material = pintura
+		varios.z_index = -2
 		add_child(varios)
 	var tapa := ColorRect.new()
 	tapa.color = Color(0.025, 0.032, 0.035)
-	tapa.size = Vector2(60.0, 20.0)
+	tapa.size = Vector2(80.0, 20.0)
+	tapa.z_index = -1
 	add_child(tapa)
 
 func _process(_delta: float) -> void:

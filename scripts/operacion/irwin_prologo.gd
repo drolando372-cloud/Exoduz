@@ -542,10 +542,10 @@ func _la_avenida(retoma: bool) -> void:
 			await hasta(func() -> bool: return false)
 		var separado: float = op.distancia(_bus.position)
 		# Con el tanque al lado casi no lo tocan; si usted se va, dura poco.
-		if _bus.vida < antes and separado < 1100.0:
+		if _bus.vida < antes and (separado < 1100.0 or dicho == 3):
 			_bus.vida += (antes - _bus.vida) * 0.72
 		antes = _bus.vida
-		_bus.velocidad = (0.98 if _bus.position.y < 1120.0 * 25.6 else 1.15) if separado < 900.0 else 0.4
+		_bus.velocidad = (0.98 if _bus.position.y < 1120.0 * 25.6 else 1.15) if separado < 900.0 or dicho == 3 else 0.4
 		# Hay que ir delante: la flecha marca la avenida, no el autobús.
 		destino = m(2059, minf(1190.0, _bus.position.y / 25.6 + 24.0)) if dicho < 3 else m(2050, 1300)
 		for g in op.marea.MANADAS:
@@ -630,10 +630,19 @@ func _obus_del_muro() -> void:
 
 # --- 5. El museo ---
 
+const EXHIBIDOS := [["m4a3e8", 2026, 1349], ["m26", 2047, 1349], ["t34_85m", 2026, 1362], ["brdm1", 2047, 1362]]
+var _exhibidos := {}
+
 # Lo que hay dentro de los muros esta noche.
 func _patio() -> void:
 	fuerte(false)
 	op.alturas.porton_acero(m(PORTON[0], PORTON[2]), m(PORTON[1], PORTON[2]), 150.0)
+	# Los que Nora cuidó treinta años, cada uno en su pedestal.
+	limpiar(2018, 1342, 2070, 1370, ["fi_tanque_tapado", "fi_obus", "fi_josue"])
+	for q: Array in EXHIBIDOS:
+		if q[2] < 1356:
+			op.mundo._archivar(op.mundo._poner("fi_pedestal", m(q[1], q[2]), 0.0))
+		_exhibidos[q[0]] = op.aparcar(q[0], m(q[1], q[2]), 0.0)
 	# Lo que se atraviesa en el carril del autobús.
 	limpiar(2046, 1100, 2067, 1110, ["fi_camion_lona"])
 	limpiar(2046, 1180, 2054, 1190, ["fi_pena"])
@@ -699,8 +708,8 @@ func _el_museo() -> void:
 	_humea(op.tanque.position, 30.0)
 	await habla("El motor murió, capitán. No lo puedo levantar.", "wilk")
 	# Los niños bajan en fila, agarrados de la cuerda.
-	op.camara = m(2098, 1314)
-	op.acerca = 1.5
+	op.camara = m(2098, 1313)
+	op.acerca = 2.2
 	var marisol := persona("marisol", 2097, 1312.5, -0.6)
 	for i in 3:
 		var fila := aliado("gente", 2106 + i * 3.0, 1315, PI, range(8 if i == 0 else 7).map(func(_k: int) -> String: return "nino"))
@@ -713,14 +722,15 @@ func _el_museo() -> void:
 	await espera(3.0)
 	marisol.pose = "senala"
 	await habla("Veintidós. Están los veintidós.", "marisol")
+	op.atmosfera._foco(m(2085, 1331), 380.0, Color(1.0, 0.86, 0.62), 0.8, 0.9, "patio")
 	# La tripulación baja y Nora cruza el patio con las llaves.
 	var wilk := persona("wilk", 2081.5, 1332.8, -1.2)
 	var acosta := persona("acosta", 2084.5, 1331.6, -1.4)
 	var mori := persona("mori", 2087.3, 1332.4, -1.8)
 	var nora := persona("nora", 2091, 1308, PI / 2.0)
 	nora.ir(camino([[2090, 1313], [2085.5, 1328.2]]), 0.62)
-	op.camara = m(2085, 1328)
-	op.acerca = 1.75
+	op.camara = m(2085, 1332.6)
+	op.acerca = 3.0
 	await hasta(func() -> bool: return nora.llego(), 11.0)
 	nora.vigila = op.tanque.position
 	await espera(1.0)
@@ -729,13 +739,15 @@ func _el_museo() -> void:
 		u.vigila = nora.position
 	await habla("Sargento primero Whitlock, retirada. Ese portón aguanta diez minutos. ¿Cuántos quedan de su compañía?", "nora")
 	await habla("Los que está viendo.", "acosta")
-	op.camara = m(2050, 1355)
-	op.acerca = 0.85
+	for x: float in [2028.0, 2046.0]:
+		op.atmosfera._foco(m(x, 1355), 560.0, Color(1.0, 0.84, 0.58), 0.9, 0.9, "exhibicion")
+	op.camara = m(2037, 1359)
+	op.acerca = 1.45
 	op.suave = 0.5
 	await habla("Entonces escuchen. Estos tanques los mantuve yo, treinta años, para que nadie olvidara a quienes murieron adentro. Nunca quise volver a ver uno en combate.", "nora")
 	op.suave = 1.0
-	op.camara = m(2085, 1328)
-	op.acerca = 1.75
+	op.camara = m(2085, 1332.6)
+	op.acerca = 3.0
 	nora.pose = "ofrece"
 	await habla("Tienen combustible y tienen munición. Escoja uno, capitán. Cuando ese portón caiga, lo quiero a usted del otro lado.", "nora")
 	op.tablero.salta_todo = false
@@ -765,6 +777,10 @@ func _humea(p: Vector2, dura: float) -> void:
 			op.humo.soltar(p + Vector2(randf_range(-40, 40), randf_range(-20, 20)), Vector2(randf_range(10, 40), -70), 26.0, 60.0, randf_range(1.6, 3.2), Color(0.09, 0.085, 0.08, 0.5))
 
 func _sacar(cual: String) -> void:
+	if _exhibidos.has(cual):
+		op.parados.erase(_exhibidos[cual])
+		_exhibidos[cual].queue_free()
+		_exhibidos.erase(cual)
 	op.relevar(cual, m(2118, 1341), 0.0)
 	op.ojo = op.tanque.position
 	op.camara = Vector2.INF
