@@ -79,7 +79,7 @@ func _guion() -> void:
 	# --etapa=N retoma desde ese punto de control del guion.
 	var etapa := int(_dato("etapa", "0"))
 	if etapa > 0:
-		principal.datos.puestos[_dato("mision", "prologo")] = {"etapa": etapa, "ruiz": 4, "doctor": true, "salvados": 37, "tina": true, "tanque": Datos.VEHICULOS[int(_dato("vehiculo", "0"))]}
+		principal.datos.puestos[_dato("mision", "prologo")] = {"etapa": etapa, "v": 12, "ruiz": 4, "doctor": true, "salvados": 37, "tina": true, "tanque": Datos.VEHICULOS[int(_dato("vehiculo", "0"))]}
 	# --lab=horda:3,tanques:2 pone el laboratorio: cada número es el lugar en su lista.
 	for par: String in _dato("lab", "").split(",", false):
 		Misiones.lab[par.get_slice(":", 0)] = int(par.get_slice(":", 1))
@@ -489,7 +489,10 @@ func _interfaz() -> void:
 	var datos: Dictionary = principal.datos
 	await _capturar("portada")
 	datos.empezada = 1
-	datos.paginas = {"linea": 1, "minuto": 1}
+	datos.paginas = {}
+	for id: String in Libreta.PIEZAS:
+		if not id in ["ruiz_2", "ruiz_5"]:
+			datos.paginas[id] = 1
 	principal.menu()
 	await _espera(0.3)
 	await _capturar("portada_empezada")
@@ -498,7 +501,12 @@ func _interfaz() -> void:
 	await _capturar("laboratorio")
 	principal.actual._leer()
 	await _espera(0.3)
-	await _capturar("libreta")
+	for i in 4:
+		var c: Control = principal.actual._raiz.get_child(0)
+		c.hoja = i
+		c.queue_redraw()
+		await _espera(0.2)
+		await _capturar("libreta_%d" % i)
 	principal.actual._volver()
 	principal.actual._opciones()
 	await _espera(0.3)
@@ -750,6 +758,8 @@ func _process(delta: float) -> void:
 		freno = 430.0
 	elif ahora.begins_with("ABRA UNA") or ahora.begins_with("ROMPE"):
 		freno = 400.0
+		if ahora.begins_with("ABRA UNA"):
+			fijo = op.meta()
 	elif ahora.begins_with("DISPAR"):
 		fijo = op.meta()
 		freno = 99999.0
@@ -793,6 +803,8 @@ func _process(delta: float) -> void:
 		blanco = fijo
 	elif not op.colosos.lista.is_empty() and op.colosos.lista[0].p.distance_to(t.position) < 640.0:
 		blanco = op.colosos.lista[0].p
+	if ahora.begins_with("ABRA UNA") and fmod(op.tiempo, 12.0) > 7.0:
+		blanco = op.meta()
 	if blanco != Vector2.INF:
 		_tirar(op, blanco - t.position)
 	else:

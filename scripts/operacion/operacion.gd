@@ -25,6 +25,7 @@ const Escolta := preload("res://scripts/operacion/escolta.gd")
 const Alturas := preload("res://scripts/operacion/alturas.gd")
 const ImpactosReales := preload("res://scripts/operacion/impactos_reales.gd")
 const Hogueras := preload("res://scripts/operacion/hogueras.gd")
+const Cuaderno := preload("res://scripts/interfaz/cuaderno.gd")
 const Trepadores := preload("res://scripts/operacion/trepadores.gd")
 const Aviacion := preload("res://scripts/operacion/aviacion.gd")
 const Choques := preload("res://scripts/operacion/choques.gd")
@@ -335,7 +336,10 @@ func _ready() -> void:
 		ojo = tanque.position
 		encendido = 0.0
 		tiempo = 9.0
+	_premiar_hojas()
 	mision.empezar(principal.desde_puesto)
+	if Libreta.completa(principal.datos, Libreta.PUEBLO):
+		_llama_tina()
 
 # Lo que solo existe a cielo abierto, cada cosa en su altura.
 func _abrir_cielo(lienzo: Node) -> void:
@@ -1399,7 +1403,7 @@ func _tirar_casco(t: Node2D) -> bool:
 	var nota := INF
 	if colosos.encima(t):
 		# Con un Coloso subido no hay otra cosa: a bocajarro y sin soltar el gatillo.
-		_cupula[t] = 0.095
+		_cupula[t] = _cadencia_cupula
 		var c: Dictionary = colosos.jinete(t)
 		var va: Vector2 = (c.p - desde).normalized() if c.p.distance_to(desde) > 4.0 else Vector2.from_angle(c.g)
 		_cupulas_giro[t] = va.angle()
@@ -1433,7 +1437,7 @@ func _tirar_casco(t: Node2D) -> bool:
 		return false
 	var d := (hasta - desde).normalized()
 	_cupulas_giro[t] = d.angle()
-	_cupula[t] = 0.095
+	_cupula[t] = _cadencia_cupula
 	if not elegido.is_empty():
 		elegido.v -= 40.0
 		impactos.chispa(hasta, 15.0)
@@ -2307,6 +2311,35 @@ func _dibujar_mira() -> void:
 
 # --- Paneles ---
 
+# Cada cuánto dispara la cúpula: la hoja del Rastreador la hace un 10 % más rápida.
+var _cadencia_cupula := 0.095
+
+func _premiar_hojas() -> void:
+	_cadencia_cupula = 0.086 if Libreta.completa(principal.datos, Libreta.RASTREADOR) else 0.095
+	for t in escuadra:
+		t.emblema = Libreta.completa(principal.datos, Libreta.RUIZ)
+
+# Tina, desde el refugio, si su hoja está completa.
+func _llama_tina() -> void:
+	tablero.radio(["Hola, capitán. Soy Tina. Hoy le hice un dibujo del tanque. Vuelva para que lo vea.", "Capitán, dice la enfermera que ya es tarde para llamar. Buena suerte.", "Soy Tina. Si ve a un señor que diga cacahuate, es mi papá."][int(principal.datos.operaciones) % 3], "tina")
+
+# Entra la tarjeta de lo encontrado sin parar la batalla. Una a la vez.
+var _tarjeta: Control
+func apuntar(id: String) -> void:
+	if is_instance_valid(_tarjeta):
+		_tarjeta.queue_free()
+	_tarjeta = Cuaderno.tarjeta(principal.datos, id)
+	_capa.add_child(_tarjeta)
+	var h := Libreta.hoja_de(id)
+	if Libreta.completa(principal.datos, h):
+		tablero.anunciar("HOJA COMPLETA: " + str(Libreta.HOJAS[h].titulo).to_upper())
+	_premiar_hojas()
+
+func _ver_libreta() -> void:
+	var hoja := Cuaderno.abierta(principal.datos)
+	_capa.add_child(hoja)
+	hoja.cerrado.connect(hoja.queue_free)
+
 func _pausar() -> void:
 	if terminado or panel.visible:
 		return
@@ -2322,7 +2355,7 @@ func _menu_pausa() -> void:
 			mision.cambiar_hora()
 			_cerrar_panel(), false], ["Volver al menú", principal.menu, false]])
 		return
-	_mostrar("PAUSA", "Abandonar cuenta como perder el vehículo.", [["CONTINUAR", _cerrar_panel, true], ["Opciones", _menu_opciones, false], ["Abandonar la operación", _abandonar, false]])
+	_mostrar("PAUSA", "Abandonar cuenta como perder el vehículo.", [["CONTINUAR", _cerrar_panel, true], ["Libreta de Mori · %d de %d" % [Libreta.total(principal.datos), Libreta.PIEZAS.size()], _ver_libreta, false], ["Opciones", _menu_opciones, false], ["Abandonar la operación", _abandonar, false]])
 
 func _menu_laboratorio() -> void:
 	_mostrar("LABORATORIO", "", [["PROBAR", Laboratorio.salir.bind(principal), true], ["Volver", _menu_pausa, false]], Laboratorio.panel())

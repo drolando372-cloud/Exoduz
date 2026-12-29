@@ -32,7 +32,7 @@ func _tomar(h: Dictionary) -> void:
 		"pagina":
 			op.principal.datos.paginas[h.id] = 1
 			Guardado.guardar(op.principal.datos)
-			op.tablero.anunciar("LIBRETA: %s" % str(Libreta.PAGINAS[h.id][0]).to_upper())
+			op.apuntar(h.id)
 
 func _draw() -> void:
 	for h in lista:

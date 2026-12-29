@@ -19,6 +19,7 @@ var cabeceo := 0.0
 var _balanceo := 0.0
 var radio := 50.0
 var reversa := false
+var emblema := false
 var _falta := 0.0
 var _ultimo := Vector2.ZERO
 var rodado := 0.0
@@ -267,6 +268,10 @@ func _draw() -> void:
 	Trazo.sombra_sol(self, _torreta, eje + retroceso, torre, _torreta.get_size() * LARGO * _torre, 26.0, Vector2(0.5, 0.5) + pivote / _torreta.get_size())
 	_pieza(_torreta, eje + retroceso + Vector2(5, 6), torre, pivote, LARGO * _torre, sombra)
 	_pieza(_torreta, eje + retroceso, torre, pivote, talla * _torre, Color.WHITE)
+	if emblema:
+		# El de los cinco de Ruiz, ganado hoja por hoja.
+		draw_set_transform(eje + retroceso, torre, Vector2.ONE)
+		draw_texture_rect(preload("res://arte/libreta/emblema.png"), Rect2(-36.0, -9.0, 18.0, 18.0), false, Color(0.9, 0.9, 0.88))
 	if _montadas[0] != null:
 		var tubo: Texture2D = _montadas[0]
 		var fin := float(v.boca) * LARGO * _torre * (1.03 if int(v.piezas[0]) == 1 else 1.10)

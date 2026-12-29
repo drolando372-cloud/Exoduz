@@ -1,15 +1,44 @@
-# La libreta de Mori: lo que se va encontrando. Solo dice lo que alguien vio, y a veces se equivoca.
+# La libreta de Mori: cuatro hojas que se arman con lo que se encuentra. Solo dice lo que
+# alguien vio, y a veces se equivoca.
 class_name Libreta
 
-const PAGINAS := {
-	"linea": ["Lista de la línea de tiro", "Siete tanques, seis blindados, dos helicópteros. Taché los nombres hasta que se me acabó la hoja. Me falta uno: Blindado Dos no dejó de llamar."],
-	"hangar": ["Parte de vuelo, 17:09", "«Piloto reporta que la brújula gira sola. Se le ordena continuar.» La hora del siguiente renglón está en blanco."],
-	"hospital": ["Turno del doctor Ibarra", "Seis pacientes, una camioneta, un volante. Al pie, con otra tinta: «Si alguien lee esto, el de la cama cuatro prefiere que le hablen»."],
-	"garaje": ["Orden de Control, 17:26", "«Enciendan luces y sirenas para reagruparse.» La firmó Voss. Los tres garajes que obedecieron son los tres que están vacíos."],
-	"loma": ["La loma", "Seis tanques con las escotillas abiertas desde afuera. No hay sangre. No hay nada. Las sillas todavía estaban ajustadas."],
-	"tres_luces": ["Casa de las tres luces", "Una sola ventana encendida. Adentro había una mesa puesta para nadie y el interruptor lleno de barro. Alguien aprendió a encenderla."],
-	"helicoptero": ["Helicóptero del lago", "La piedra no pesa lo que debería. Vibra si uno se calla. Nora la guardó en una lata de café y la lata también vibra."],
-	"deposito": ["Inventario del depósito", "Faltan cuarenta cajas de munición. Sobran noventa bultos que nadie anotó. Respiran."],
-	"taller": ["Puerta del taller de autos", "Escrito con dedo sobre el polvo: «Aquí no hay nadie». Tres veces, cada vez más abajo."],
-	"goldstone": ["Los once segundos", "Kern los oyó mil veces. Dice que al final cambia: es más corto y viene de otro lado. No es ruido. Es alguien que contesta."],
-	"minuto": ["Es el mismo minuto", "París, 2:12. Tokio, 10:12. Río, 22:12. Pekín, 9:12. Hice la cuenta dos veces. Dejé de escribir."]}
+enum {RASTREADOR, RUIZ, PUEBLO, AVISOS}
+const HOJAS := [
+	{"titulo": "Rastreador", "premio": "su ametralladora limpia a los trepados un 10 % más rápido", "piezas": ["rastreador_1", "rastreador_2", "rastreador_3", "rastreador_4"]},
+	{"titulo": "Los cinco de Ruiz", "premio": "emblema con los cinco nombres para su torreta", "piezas": ["ruiz_1", "ruiz_2", "ruiz_3", "ruiz_4", "ruiz_5"]},
+	{"titulo": "El pueblo de mentira", "premio": "Tina lo llama antes de cada operación", "piezas": ["pueblo_1", "pueblo_2", "pueblo_3", "pueblo_4"]},
+	{"titulo": "Los once avisos", "premio": "Kern le avisa de cada grieta dos segundos antes", "piezas": ["avisos_1", "avisos_2", "avisos_3", "avisos_4"]}]
+# Dónde está (metros), qué dice la tarjeta al encontrarla y la pista mientras falta.
+const PIEZAS := {
+	"rastreador_1": [1948, 1326, "Rastreador", "No es hueso ni metal. Nora la pasó por la lima y se gastó la lima.", "cerca del museo"],
+	"rastreador_2": [1589, 1261, "Rastreador", "Nos dejaron entrar al almacén. Después apagaron la luz.", "en el almacén de munición"],
+	"rastreador_3": [499, 789, "Rastreador", "Una raya: vacía. Dos rayas: hay gente. Llevaban la cuenta.", "en una pared de la ciudad falsa"],
+	"rastreador_4": [954, 654, "Rastreador", "Estaba sentado en medio de la calle, moviendo la cola. Le dieron la vuelta.", "en la carretera del oeste"],
+	"ruiz_1": [1929, 871, "Tanque 1: ABUELA", "Si ella no se asustó con nada, este tampoco.", "donde duerme Ruiz"],
+	"ruiz_2": [1831, 789, "Tanque 3: DOÑA ROSA", "Hacen café en el motor. Está malísimo. Todos se lo toman.", "cerca del hospital"],
+	"ruiz_3": [2014, 799, "Tanque 4: MARTES", "Lo iban a dar de baja un martes. Van seis martes.", "al norte del cruce de la base"],
+	"ruiz_4": [1829, 959, "Tanque 2: SIN FRENOS", "Los frenos sirven. El que no sirve es Dawson, su conductor.", "en el patio de blindados"],
+	"ruiz_5": [2129, 869, "Tanque 5: ÚLTIMA CUOTA", "El recibo de su casa. Le faltaba un pago.", "donde comen los tanquistas"],
+	"pueblo_1": [559, 559, "El pueblo de mentira", "¿Otra vez te toca hacer de muerta hoy?", "al norte de la ciudad falsa"],
+	"pueblo_2": [795, 697, "El pueblo de mentira", "NO TIENEN CHALECO DE SEGURIDAD.", "donde descansan los actores"],
+	"pueblo_3": [699, 863, "El pueblo de mentira", "Cumpleaños de Tina. Torta: la de fresa, NO la de chocolate.", "en la avenida, al sur"],
+	"pueblo_4": [601, 769, "El pueblo de mentira", "Cacahuate, soy papá. Voy por ayuda. No le abras a nadie.", "por donde Andrés salió a buscar ayuda"],
+	"avisos_1": [2079, 1319, "Los once avisos", "Viene de aquí. Por favor, que alguien me llame.", "en el puesto de mando del museo"],
+	"avisos_2": [1519, 1299, "Los once avisos", "40 cajas vacías, forradas. Recoger llenas el 14.", "junto al depósito de munición"],
+	"avisos_3": [1447, 689, "Los once avisos", "Dos camiones negros, sin placas. Les hice señas. Me saludaron.", "en una patrulla de la carretera"],
+	"avisos_4": [301, 329, "Los once avisos", "Hoy me contestaron, por fin. Fue la señal.", "en Goldstone"]}
+
+static func hoja_de(id: String) -> int:
+	for i in HOJAS.size():
+		if id in HOJAS[i].piezas:
+			return i
+	return -1
+
+static func van(datos: Dictionary, hoja: int) -> int:
+	return HOJAS[hoja].piezas.filter(func(id: String) -> bool: return datos.paginas.has(id)).size()
+
+static func completa(datos: Dictionary, hoja: int) -> bool:
+	return van(datos, hoja) == HOJAS[hoja].piezas.size()
+
+static func total(datos: Dictionary) -> int:
+	return range(HOJAS.size()).reduce(func(suma: int, i: int) -> int: return suma + van(datos, i), 0)

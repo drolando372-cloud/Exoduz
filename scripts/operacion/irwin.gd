@@ -141,6 +141,8 @@ func _preparar_mapa() -> void:
 		limpiar(p.x - 9, p.y - 9, p.x + 9, p.y + 9, ["coche", "fi_"])
 	for dato: Array in [["chatarra", 1552, 1304, 40], ["chatarra", 1586, 1282, 40], ["chatarra", 1836, 1330, 45], ["chatarra", 1702, 914, 60], ["aleacion", 1757, 914, 2], ["chatarra", 1735, 905, 50], ["chatarra", 1966, 780, 60], ["aleacion", 1974, 777, 2], ["chatarra", 838, 547, 45], ["aleacion", 560, 640, 2], ["chatarra", 520, 700, 45], ["chatarra", 800, 700, 45], ["chatarra", 880, 548, 60], ["chatarra", 1500, 720, 45], ["aleacion", 300, 420, 2]]:
 		op.hallazgos.poner(dato[0], m(dato[1], dato[2]), dato[3], "")
+	for id: String in Libreta.PIEZAS:
+		op.hallazgos.poner("pagina", op.mundo.ajustar(m(Libreta.PIEZAS[id][0], Libreta.PIEZAS[id][1]), 70.0), 0, id)
 
 # --- Herramientas de esta noche ---
 
@@ -365,6 +367,11 @@ func _rasgar(grupo: int, cuantos: int, cada: float, dura: float = 2.6) -> void:
 	var o := _grieta(grupo)
 	if not o.has("dormida"):
 		return
+	if Libreta.completa(op.principal.datos, Libreta.AVISOS):
+		dice("Va a abrirse otra. Dos segundos.", "kern")
+		op.sonido("golpe", -2.0, 0.4)
+		op.sacudida = 4.0
+		await espera(2.0)
 	op.sonido("desgarro", 3.0, 0.7)
 	await op.abrir_grieta(o, dura)
 	while o.vivo:
@@ -617,6 +624,7 @@ func _emboscada() -> void:
 	orden = "ABRA UNA SALIDA"
 	destino = salida.p
 	var va2 := 0.0
+	var pide := 28.0
 	var muros := [[1570.0, 1270.5, NORTE, 5.0], [1535.7, 1270.5, NORTE, 12.0], [1558.6, 1318.0, PI / 2.0, 19.0]]
 	while _persianas.all(func(o: Dictionary) -> bool: return o.vivo):
 		va2 += await op.cuadro
@@ -624,6 +632,11 @@ func _emboscada() -> void:
 		if not muros.is_empty() and va2 > float(muros[0][3]):
 			_romper_muro(m(muros[0][0], muros[0][1]), muros[0][2])
 			muros.pop_front()
+			_presion = 130
+			_ritmo = 3.5
+		if va2 > pide:
+			pide += 25.0
+			dice("¡La puerta no aguanta un cañonazo, capitán! ¡Tírele a la persiana!", "wilk")
 	for o in _persianas:
 		if not o.vivo:
 			salida = o
@@ -1146,6 +1159,12 @@ func _calle_de_tina() -> void:
 	op.cine(true)
 	op.camara = puerta
 	op.acerca = 1.7
+	# Los tanques reculan a los lados: la puerta y lo que hay delante tienen que verse.
+	var lado := -1.0
+	for t: Node2D in op.escuadra:
+		if t.position.distance_to(puerta) < 360.0:
+			op.create_tween().tween_property(t, "position", op.mundo.ajustar(puerta + Vector2(270.0 * lado, 250.0), t.radio), 1.4).set_trans(Tween.TRANS_SINE)
+			lado = -lado if lado < 0.0 else -2.0
 	for i in 3:
 		op.sonido("golpe", -6.0, 1.5)
 		await espera(0.4)
@@ -1429,6 +1448,7 @@ func _escape(seguido: bool) -> void:
 	var aire := 1.5
 	var turno := 0
 	var cierra := false
+	var olvida := 0.0
 	var jefe_de_la_salida := {}
 	while op.tanque.position.distance_to(meta) > 520.0 or cierra and op.colosos.lista.any(func(c: Dictionary) -> bool: return is_same(c, jefe_de_la_salida)):
 		var delta: float = await op.cuadro
@@ -1439,12 +1459,23 @@ func _escape(seguido: bool) -> void:
 		# De lado a lado mientras quede lago; se va raleando hacia las primeras casas.
 		_presion = int(lerpf(90.0, 900.0, falta * falta))
 		_ritmo = lerpf(3.5, 1.2, falta)
+		# Los que se quedaron atrás dejan el sitio a los que salen por delante.
+		olvida -= delta
+		if olvida <= 0.0:
+			olvida = 1.0
+			for g in op.marea.MANADAS:
+				if op.marea.vivos[g] > 0 and op.distancia(op.marea.centro[g]) > 2600.0:
+					op.marea.olvidar(g)
 		aire -= delta
 		if aire <= 0.0 and not op.escena:
 			aire = 7.5
 			turno += 1
 			var frente: Vector2 = op.tanque.position + op.tanque.position.direction_to(destino) * 1050.0
-			if turno % 3 == 2:
+			# Tiran donde más hay, sin quemarle el camino.
+			if op.marea.monton(frente, 1500.0, 620.0, op.en_pie) == Vector2.INF:
+				aire = 1.0
+				turno -= 1
+			elif turno % 3 == 2:
 				op.aviacion.bombardeo(frente, turno % 2 == 0)
 			else:
 				op.aviacion.pasada(frente, turno % 2 == 0)
@@ -1494,7 +1525,7 @@ func _el_cerco(seguido: bool) -> void:
 	_boca.abre = 0.0
 	_fase = 1 if _corto else 3
 	_aguanta = 0.0
-	limpiar(b.x - 26, b.y - 24, b.x + 26, b.y + 100, ["coche", "fi_auto", "fi_patrulla", "fi_barricada", "fi_llantas", "fi_fuente"])
+	limpiar(b.x - 26, b.y - 24, b.x + 26, b.y + 40, ["coche", "fi_mercado", "fi_toldo", "fi_furgoneta", "fi_auto", "fi_patrulla", "fi_barricada", "fi_llantas", "fi_fuente"])
 	op.cine(true)
 	op.camara = boca + Vector2(0, 260)
 	op.acerca = 0.62
@@ -1506,12 +1537,12 @@ func _el_cerco(seguido: bool) -> void:
 			op.unidades.quitar(u)
 	_tanques.clear()
 	for i in 5:
-		var u := aliado("tanque", b.x + (i % 2) * 2.0 - 1.0, b.y + 34 + i * 11.0, NORTE)
+		var u := aliado("tanque", b.x + (i % 2) * 2.0 - 1.0, b.y - 2 + i * 9.0, NORTE)
 		u.intocable = true
 		u.callada = true
 		u.maxima = 4200.0
 		u.vida = 4200.0
-		u.ir(PackedVector2Array([u.position + Vector2(0, -2000)]), 0.42)
+		u.ir(PackedVector2Array([u.position + Vector2(0, -2000)]), 0.2)
 		_tanques.append(u)
 	await habla("Extracción completa. A todas las unidades: regresen al museo.", "control")
 	await habla("Copiado, Control. Mis cinco tanques ya van en columna.", "ruiz")
@@ -1535,6 +1566,7 @@ func _el_cerco(seguido: bool) -> void:
 	op.sonido("desgarro", 6.0, 0.7)
 	op.abrir_grieta(_boca, 3.4)
 	await _tragar_dos(boca)
+	op.principal.datos.oidos["06:41"] = 1
 	_tanques.resize(3)
 	await habla("¡Perdí dos tanques! ¡Hay algo saliendo de ahí abajo!", "ruiz")
 	op.camara = op.tanque.position
