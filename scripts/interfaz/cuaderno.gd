@@ -193,10 +193,11 @@ func _libreta() -> void:
 	_en(d_)
 	_caja(Rect2(26, 492, 586, 48), Color.TRANSPARENT, 11.0, TINTA, 3)
 	if Libreta.HOJAS[hoja].piezas.is_empty():
-		_texto(Vector2(43, 502), 565, "Vencido el 14 de noviembre. Bajas nuestras: ocho" if hoja == Libreta.CERCO else "Hasta que amanezca", 24, TINTA, _gruesa)
+		var pie := "Vencido el 14 de noviembre. Bajas nuestras: ocho" if hoja == Libreta.CERCO else ("Sin balizas negras en este sector" if hoja == Libreta.PUEBLO else "Hasta que amanezca")
+		_texto(Vector2(43, 502), 565, pie, 24, TINTA, _gruesa)
 		return
 	var faltan: int = Libreta.HOJAS[hoja].piezas.size() - Libreta.van(datos, hoja)
-	_texto(Vector2(43, 502), 565, "Hoja completa: %s" % Libreta.HOJAS[hoja].premio if faltan == 0 else ("Falta 1 pieza" if faltan == 1 else "Faltan %d piezas" % faltan), 22, TINTA, _gruesa)
+	_texto(Vector2(43, 502), 565, "Registro completo: %s" % Libreta.HOJAS[hoja].premio if faltan == 0 else ("Falta 1 baliza" if faltan == 1 else "Faltan %d balizas" % faltan), 22, TINTA, _gruesa)
 
 func _nota(o: Vector2, r: Rect2, id: String, titulo: String, que: String, roja: String = "") -> void:
 	if not _tiene(id):
@@ -213,17 +214,14 @@ func _rastreador(i: Vector2, d: Vector2) -> void:
 	var t: Texture2D = FOTOS.dibujo
 	if Libreta.van(datos, 0) > 0:
 		draw_texture_rect(t, Rect2(18, 84, 420, 420.0 * t.get_height() / t.get_width()), false)
-		_texto(Vector2(430, 276), 185, "Codos al revés. ¿Para trepar?")
-	_nota(i, Rect2(430, 92, 185, 160), "rastreador_1", "1. La uña", "No es hueso ni metal. Nora la pasó por la lima y se gastó la lima.")
-	_nota(i, Rect2(28, 448, 580, 88), "rastreador_2", "2. La claraboya", "Nos dejaron entrar al almacén. Después apagaron la luz.", "La apagaron ellos.")
-	_nota(d, Rect2(28, 16, 580, 110), "rastreador_3", "3. La mano en la pared", "En la ciudad falsa hay marcas en cada puerta. Una raya: vacía. Dos rayas: hay gente. Llevaban la cuenta.")
-	_nota(d, Rect2(28, 160, 580, 110), "rastreador_4", "4. El perro", "Estaba sentado en medio de la calle, moviendo la cola. Pasaron cientos. Le dieron la vuelta.")
-	if _tiene("rastreador_4"):
-		_huellas(d + Vector2(300, 268))
+		_texto(Vector2(430, 276), 185, "Articulación invertida. Uso confirmado en escalada vertical.")
+	_nota(i, Rect2(430, 92, 185, 165), "rastreador_1", "ALPHA-1 · Museo", "Espécimen de clase ligera. Tejido queratinizado de densidad anómala; melló herramienta de corte de taller.")
+	_nota(i, Rect2(28, 434, 580, 98), "rastreador_2", "BRAVO-2 · Depósito", "Corte eléctrico coordinado en sector de munición. Emboscada sobre accesos y claraboyas.", "Aislamiento intencional.")
+	_nota(d, Rect2(28, 16, 580, 128), "rastreador_3", "CHARLIE-3 · Pueblo Falso", "Marcaje táctico en puertas de práctica. Una raya: vacío. Dos rayas: personal en interior. Cuentan antes de entrar.")
 	if Libreta.van(datos, 0) > 1:
 		_en(d)
-		_texto(Vector2(28, 312), 250, "Un animal corre cuando tiene hambre o cuando tiene miedo.")
-		_texto(Vector2(28, 420), 250, "Estos no tienen ninguna de las dos.", 25, TINTA, _gruesa)
+		_texto(Vector2(28, 224), 560, "EVALUACIÓN DE INTELIGENCIA: No muestran huida ante fuego ni pérdida de cohesión tras bajas. Operan por reconocimiento previo.")
+		_texto(Vector2(28, 340), 560, "PRIORIDAD ALTA: Despejar rutas elevadas antes de avanzar.", 25, ROJA, _gruesa)
 
 # Las pisadas del perro, y las otras que se abren para no tocarlo.
 func _huellas(o: Vector2) -> void:
@@ -252,62 +250,50 @@ func _rotulo(o: Vector2, y: float, giro: float, id: String, nombre: String, que:
 	_caja(Rect2(0, 0, largo + 28, 27), Color("cfd2c4"), 0.0, Color.TRANSPARENT, 0, 3)
 	_texto(Vector2(14, 4), largo + 20, nombre, 22, TINTA, _letra)
 	_en(o + Vector2(30, y))
-	if datos.oidos.has("06:41") and (id == "ruiz_3" or id == "ruiz_5"):
+	if datos.oidos.has("06:41") and id == "ruiz_1":
 		_texto(Vector2(largo + 44, 2), 90, "06:41", 23, ROJA, _gruesa)
 	_texto(Vector2(0, 31), 575, que)
 
 func _ruiz(i: Vector2, d: Vector2) -> void:
-	_foto(i, Rect2(34, 84, 560, 250), -1.2, FOTOS.cinco, "La última foto de los cinco juntos. Jueves.")
+	_foto(i, Rect2(34, 84, 560, 250), -1.2, FOTOS.cinco, "Columna Ruiz · último registro conjunto antes del despliegue.")
 	_en(i)
-	_texto(Vector2(34, 356), 580, "Los tanquistas le ponen nombre a su tanque:", 25, TINTA, _gruesa)
-	_rotulo(i, 392, -1.0, "ruiz_1", "TANQUE 1: ABUELA", "El de Ruiz. En la escotilla lleva una foto de ella con cara de regaño. «Si ella no se asustó con nada, este tampoco».")
-	_rotulo(d, 18, 1.0, "ruiz_4", "TANQUE 2: SIN FRENOS", "Los frenos sirven. El que no sirve es Dawson, su conductor.")
-	_rotulo(d, 106, -1.0, "ruiz_2", "TANQUE 3: DOÑA ROSA", "Su tripulación hace café en el motor. Está malísimo. Todos se lo toman.")
-	_rotulo(d, 194, -0.6, "ruiz_3", "TANQUE 4: MARTES", "Lo iban a dar de baja un martes. Van seis martes. Tiene fotos de los seis.")
-	_rotulo(d, 282, 0.8, "ruiz_5", "TANQUE 5: ÚLTIMA CUOTA", "En el casillero de Ellis, su artillero: el recibo de su casa. Le faltaba un pago.")
-	if datos.oidos.has("06:41") and _tiene("ruiz_3") and _tiene("ruiz_5"):
+	_texto(Vector2(34, 356), 580, "Parte consolidado de los cinco blindados:", 25, TINTA, _gruesa)
+	_rotulo(i, 392, -0.8, "ruiz_1", "BALIZA DELTA-4 · COLUMNA RUIZ", "5 unidades M1/M60 sin munición de cañón. Defienden el pasillo de heridos.")
+	if _tiene("ruiz_1"):
 		_en(d)
-		_texto(Vector2(30, 382), 575, "Los dos tanques iban de últimos en la columna. Ruiz preguntó por ellos en la radio hasta que nos quedamos sin señal. Pagamos la cuota entre todos.", 25, ROJA)
+		for fila: Array in [
+			[22, "1 · ABUELA", "Vehículo de mando (Sargento Ruiz). Mantiene enlace de radio."],
+			[104, "2 · SIN FRENOS", "Transmisión operativa; conductor Dawson en turno continuo."],
+			[186, "3 · DOÑA ROSA", "Blindaje frontal dañado; sostienen flanco oeste."],
+			[268, "4 · MARTES", "Cierre de columna. Baja programada suspendida por emergencia."],
+			[350, "5 · ÚLTIMA CUOTA", "Cierre de columna junto a MARTES. Artillero: Ellis."]]:
+			_caja(Rect2(28, fila[0], _ancho(fila[1], 20, _letra) + 24, 26), Color("cfd2c4"), 0.0, Color.TRANSPARENT, 0, 3)
+			_texto(Vector2(40, float(fila[0]) + 4), 400, fila[1], 20, TINTA, _letra)
+			_texto(Vector2(28, float(fila[0]) + 32), 575, fila[2], 22)
+		if datos.oidos.has("06:41"):
+			_texto(Vector2(28, 434), 575, "06:41 — Unidades 4 y 5 perdidas tras apertura de grieta bajo la columna.", 23, ROJA)
+	else:
+		_hueco(d, Rect2(30, 36, 570, 380), "ruiz_1")
 
 func _pueblo(i: Vector2, d: Vector2) -> void:
-	for t: Array in [
-		[i, 24, 86, -2.0, "pueblo_1", "Mamá · 02:51", ["¿Otra vez te toca hacer de muerta hoy?", ">jaja sí. 14 dólares la hora por estar acostada", ">ma, hay ruido afuera", ">creo que esto no es el ejercicio"]],
-		[i, 328, 100, 1.5, "pueblo_2", "Grupo: Actores Turno Noche", ["Los del panadero escóndanse YA", ">¿es simulacro?", "NO TIENEN CHALECO DE SEGURIDAD", ">quién", "ELLOS"]],
-		[d, 24, 16, 1.6, "pueblo_4", "Andrés · nota de voz 0:22", ["«Cacahuate, soy papá. Voy por ayuda. No le abras a nadie. Si alguien dice que soy yo, pregúntale cómo te digo»"]],
-		[d, 328, 26, -1.6, "pueblo_3", "Recordatorio · 06:00", ["Cumpleaños de Tina", "Torta: la de fresa, NO la de chocolate", "Decirle a todos que lleguen disfrazados"]]]:
-		if _tiene(t[4]):
-			_telefono(t[0], Vector2(t[1], t[2]), t[3], t[5], t[6])
-		else:
-			_hueco(t[0], Rect2(t[1], t[2], 276, 300), t[4])
-	if _tiene("pueblo_1") or _tiene("pueblo_2"):
-		_en(i)
-		_texto(Vector2(28, 414), 580, "A esta gente le pagaban por fingir una guerra. Tenían disfraz, guion y hora de salida. Tina creció aquí. Creía que era un pueblo.")
-	if _tiene("pueblo_3"):
-		_en(d)
-		_texto(Vector2(28, 342), 580, "Cumple nueve hoy. Acosta consiguió una galleta y le puso un fósforo. Contó como torta.", 25, ROJA)
+	_en(i)
+	_texto(Vector2(30, 120), 570, "SECTOR: CIUDAD DE PRÁCTICA (FORT IRWIN)", 26, TINTA, _gruesa)
+	_texto(Vector2(30, 168), 570, "No hay balizas negras asignadas a esta carpeta. Las pruebas de marcaje táctico del pueblo falso están consolidadas en la baliza CHARLIE-3 (hoja Rastreador).")
+	_en(d)
+	_texto(Vector2(30, 120), 570, "NOTA DE RADIO: Se mantiene vigilancia sobre el cable de campaña civil y las familias evacuadas.", 24, Color(TINTA, 0.85))
 
 func _avisos(i: Vector2, d: Vector2) -> void:
+	_foto(i, Rect2(408, 92, 196, 218), 3.0, FOTOS.kern, "Dra. E. Kern")
 	if _tiene("avisos_1"):
-		_papel(i, Vector2(26, 88), 360, 252, -1.5, "DE: Dra. E. Kern, Goldstone\nAVISO 7 DE 11\n\nLa señal se repite. No viene de una estrella. Viene de aquí.\nPor favor, que alguien me llame.", "RECIBIDO. ARCHIVAR")
+		_papel(i, Vector2(26, 88), 360, 262, -1.5, "BALIZA ECHO-5 · GOLDSTONE\nREMITENTE: Dra. E. Kern\n\nOnce avisos de anomalía VLF enviados en once meses. La señal es subterránea y precede a cada grieta.", "ARCHIVADO SIN RESPUESTA")
 		_en(i)
-		_texto(Vector2(28, 372), 580, "Estaba en el puesto de mando del museo, debajo de un café. Alguien lo leyó, lo selló y siguió con su día.\n\nFaltan los otros diez. Alguien se los llevó.")
-	else:
-		_hueco(i, Rect2(26, 88, 360, 252), "avisos_1")
-	_foto(i, Rect2(408, 92, 196, 218), 3.0, FOTOS.kern, "Kern")
-	if _tiene("avisos_2"):
-		_papel(d, Vector2(24, 20), 300, 188, 1.2, "ORDEN DE RECOGIDA\n13 NOV, 09:00\n\n40 cajas vacías, forradas.\nRecoger llenas el 14.\nAutoriza: V.")
+		_texto(Vector2(28, 378), 580, "Registros de Goldstone verificados. Se activó alerta temprana de apertura sísmica en consola táctica.")
+		_papel(d, Vector2(28, 28), 576, 190, 0.6, "RESUMEN DE INTERCEPTACIÓN\n\n1. Orden logística previa al evento: 40 contenedores sellados.\n2. Dos camiones sin identificación en perímetro norte.\n3. La señal responde a la masa blindada en superficie.")
 		_en(d)
-		_texto(Vector2(28, 226), 580, "¿Quién pide cajas el día antes? ¿Llenas de qué?\nY ¿quién es V?")
+		_texto(Vector2(28, 262), 576, "ESTADO DE LA RED: Con las antenas en pie, Kern puede anticipar cada grieta con dos segundos de margen.", 24, ROJA, _gruesa)
 	else:
-		_hueco(d, Rect2(24, 20, 296, 188), "avisos_2")
-	if _tiene("avisos_3"):
-		_papel(d, Vector2(338, 26), 276, 178, -1.4, "PATRULLA 12, AUDIO\n\n«Dos camiones negros, sin placas. Les hice señas. Me saludaron.»")
-	else:
-		_hueco(d, Rect2(338, 26, 272, 182), "avisos_3")
-	if _tiene("avisos_4"):
-		_papel(d, Vector2(60, 312), 480, 108, 0.6, "Cuaderno de Kern: «Once avisos en once meses. Hoy me contestaron, por fin. Fue la señal.»")
-	else:
-		_hueco(d, Rect2(60, 304, 480, 108), "avisos_4")
+		_hueco(i, Rect2(26, 88, 360, 262), "avisos_1")
+		_hueco(d, Rect2(28, 28, 576, 220), "avisos_1")
 
 func _cerco(i: Vector2, d: Vector2) -> void:
 	_foto(i, Rect2(34, 88, 560, 338), -1.2, FOTOS.cerco, "06:41. Desde el dron, dos segundos antes de perderlo.", 21, true)

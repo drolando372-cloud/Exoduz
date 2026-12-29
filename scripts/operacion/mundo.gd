@@ -108,7 +108,7 @@ var _firme := {}
 # Calles sin asfaltar: levantan polvo y sus orillas se deshacen más.
 const SUELTOS := ["tierra", "fi_pista", "fi_lago"]
 # Lo que cuelga por encima del suelo y no mide lo de siempre.
-const ALTURAS := {"fi_antena_plato": 70.0, "fi_antena_menor": 40.0, "fi_red_camuflaje": 30.0}
+const ALTURAS := {"fi_antena_plato": 70.0, "fi_antena_menor": 40.0, "fi_red_camuflaje": 30.0, "fi_museo": 140.0, "fi_garaje_techo": 100.0, "fi_deposito_techo": 115.0, "fi_hangar": 120.0, "fi_taller_autos": 100.0, "fi_control": 130.0}
 # Material del campo abierto.
 var campo := "tierra"
 # Bosque cerrado dentro del mapa: ningún blindado pasa.
@@ -304,7 +304,7 @@ func _leer() -> void:
 		nidos.append({"p": _v(n), "n": int(n[2]), "duerme": str(n[3]) == "duerme", "hecho": false})
 	for m: Array in datos.techos:
 		var arte := Datos.arte(m[0])
-		_techos.append({"arte": m[0], "cercha": m[1], "p": Vector2(m[2], m[3]), "g": float(m[4]), "t": Vector2(m[5], float(m[5]) * arte.get_height() / arte.get_width()), "k": 0.0 if m[1] == "casa" else float(ALTURAS.get(m[0], 154.0)) * INCLINA, "alfa": 1.0})
+		_techos.append({"arte": m[0], "cercha": m[1], "p": Vector2(m[2], m[3]), "g": float(m[4]), "t": Vector2(m[5], float(m[5]) * arte.get_height() / arte.get_width()), "k": float(ALTURAS.get(m[0], 110.0 if m[1] == "casa" else 154.0)) * INCLINA, "alfa": 1.0})
 	for p: Array in datos.puentes:
 		# Tramos encadenados: el dibujo se repite de arriba abajo.
 		var tramo: float = float(p[3]) * 1590.0 / 560.0

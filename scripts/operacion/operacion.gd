@@ -924,10 +924,10 @@ func _process(delta: float) -> void:
 	if not colosos.lista.is_empty():
 		mundo.rutas_anchas.avanzar(perseguidos, atmosfera)
 	marea.acechan = not mision.cerco and not abierto
-	marea.avanzar(delta, perseguidos, 172.0, vista, mundo.rutas, en_pie.size())
+	marea.avanzar(delta, perseguidos, 172.0, vista, mundo.rutas, en_pie.size(), escena)
 	logica += (Time.get_ticks_usec() - antes) / 1000.0
 	_grito -= delta
-	if marea.acometidas > 24 and _grito <= 0.0:
+	if not escena and marea.acometidas > 24 and _grito <= 0.0:
 		_grito = 7.0
 		sonido("aullido", -7.0, randf_range(1.15, 1.35))
 	marea.acometidas = int(marea.acometidas * 0.8)
@@ -935,11 +935,12 @@ func _process(delta: float) -> void:
 		_avanzar_cielo(delta)
 	_polvareda()
 	pico_marea = maxi(pico_marea, marea.cantidad)
-	for t in en_pie:
-		if abierto:
-			_contacto_real(t, delta)
-		else:
-			_contacto(t, delta)
+	if not escena:
+		for t in en_pie:
+			if abierto:
+				_contacto_real(t, delta)
+			else:
+				_contacto(t, delta)
 	colosos.avanzar(delta)
 	_armas(delta)
 	_recoger_caidos()
@@ -1300,7 +1301,7 @@ func _contacto(t: Node2D, delta: float) -> void:
 	var rapidez := absf(t.marcha)
 	if rapidez > 60.0:
 		var morro: Vector2 = t.position + t.frente() * signf(t.marcha) * 34.0
-		var aplasta: Vector2i = marea.golpear(morro, morro, 54.0, float(t.v.embestida), 30)
+		var aplasta: Vector2i = marea.golpear(morro, morro, 54.0, float(t.v.embestida), 30, t == tanque)
 		if aplasta.y > 0:
 			# Atropellar frena: meterse de lleno en la marea sigue siendo peligroso.
 			t.marcha *= pow(0.9945, aplasta.y)
@@ -1326,7 +1327,7 @@ func _contacto_real(t: Node2D, delta: float) -> void:
 	if rapidez > 45.0:
 		var morro: Vector2 = t.position + t.frente() * sentido * (medio.x + 10.0)
 		var ancho: Vector2 = t.frente().orthogonal() * medio.y * 0.85
-		var pisa: Vector2i = marea.golpear(morro - ancho, morro + ancho, 24.0, float(t.v.embestida), 30)
+		var pisa: Vector2i = marea.golpear(morro - ancho, morro + ancho, 24.0, float(t.v.embestida), 30, t == tanque)
 		if pisa.y > 0:
 			# Se siente cada cuerpo, pero el tropel nunca detiene a un blindado: el tope está en `apreton`.
 			t.apreton = minf(1.0, t.apreton + pisa.y * 0.09)
@@ -1411,7 +1412,7 @@ func _tirar_casco(t: Node2D) -> bool:
 		var c: Dictionary = colosos.jinete(t)
 		var va: Vector2 = (c.p - desde).normalized() if c.p.distance_to(desde) > 4.0 else Vector2.from_angle(c.g)
 		_cupulas_giro[t] = va.angle()
-		colosos.soltar(c, 0.010, 26.0)
+		colosos.soltar(c, 0.010, 26.0, t == tanque)
 		var pega: Vector2 = desde + va * 52.0
 		impactos.sangre(pega, va, 20.0)
 		impactos.chispa(pega, 14.0)
@@ -1447,9 +1448,9 @@ func _tirar_casco(t: Node2D) -> bool:
 		impactos.chispa(hasta, 15.0)
 		impactos.sangre(hasta, d, 15.0)
 		if elegido.v <= 0.0:
-			trepadores.quitar(elegido, d * randf_range(60.0, 110.0))
+			trepadores.quitar(elegido, d * randf_range(60.0, 110.0), true, t == tanque)
 	else:
-		marea.golpear(hasta, hasta, 26.0, 34.0, 3)
+		marea.golpear(hasta, hasta, 26.0, 34.0, 3, t == tanque)
 		impactos.sangre(hasta, d, 14.0)
 		impactos.bala(hasta + d * randf_range(20.0, 90.0), d, 1.2)
 	var boca := desde + d * 34.0
@@ -1513,18 +1514,19 @@ func pisoton(donde: Vector2, giro: float, fuerza: float) -> void:
 # La horda levanta polvo en la tierra y agua en el asfalto, solo donde se ve.
 func _polvareda() -> void:
 	if abierto:
-		# Unos cuantos no levantan nada: hace falta una multitud que pise el mismo sitio, y aun
-		# así es un velo. En asfalto y concreto sale una suciedad gris, más tenue.
+		# Conteo por celda espacial O(N) para evitar tirones en Goldstone y oleadas grandes.
 		_huellas.append_array(marea.pisadas)
 		_cuaja -= get_process_delta_time()
 		if _cuaja <= 0.0 and not _huellas.is_empty():
-			_cuaja = 0.22
+			_cuaja = 0.24
+			var cubetas := {}
+			for q: Vector2 in _huellas:
+				var c := Vector2i(int(floor(q.x / 210.0)), int(floor(q.y / 170.0)))
+				cubetas[c] = int(cubetas.get(c, 0)) + 1
 			for i in mini(6, 2 + tantas(3.0)):
 				var p: Vector2 = _huellas[randi() % _huellas.size()]
-				var junto := 0
-				for q in _huellas:
-					if absf(q.x - p.x) < 210.0 and absf(q.y - p.y) < 170.0:
-						junto += 1
+				var c := Vector2i(int(floor(p.x / 210.0)), int(floor(p.y / 170.0)))
+				var junto: int = int(cubetas.get(c, 0)) + int(cubetas.get(c + Vector2i(1, 0), 0)) + int(cubetas.get(c + Vector2i(-1, 0), 0))
 				var monton := smoothstep(16.0, 60.0, junto)
 				if monton < 0.05:
 					continue
@@ -1548,10 +1550,14 @@ func empujar(fuerza: Vector2, t: Node2D) -> void:
 
 func _recoger_caidos() -> void:
 	var sangre := 0
-	for c in marea.caidos:
-		muertes.rastrero += 1
-		if muertes.rastrero % 20 == 0:
-			_recoger(1)
+	for i in marea.caidos.size():
+		var c: Vector4 = marea.caidos[i]
+		var es_propio: bool = i < marea.caidos_propio.size() and marea.caidos_propio[i]
+		# Solo cuentan y dan chatarra automática las bajas hechas por el jugador.
+		if es_propio:
+			muertes.rastrero += 1
+			if muertes.rastrero % 10 == 0:
+				_recoger(1)
 		var p := Vector2(c.x, c.y)
 		var lejos: Vector2 = p - presa(p).position
 		var empuje := lejos.normalized() * randf_range(4.0, 22.0)
@@ -1570,11 +1576,12 @@ func _recoger_caidos() -> void:
 					impactos.manchar(p, randf_range(40.0, 74.0), [5, 6, 7].pick_random())
 				continue
 			humo.soltar(p, lejos.normalized() * 90.0, 8.0, 40.0, 0.4, Color(0.035, 0.045, 0.025, 0.62))
-			for i in tantas(1.5):
+			for j in tantas(1.5):
 				restos.soltar(p, (empuje.normalized() + Vector2.from_angle(randf() * TAU) * 0.7) * randf_range(120.0, 420.0), randf_range(2.0, 5.0), 0.0, randf_range(3.0, 9.0), Color(0.05, 0.06, 0.035), restos.TERRON)
 	if sangre > 0:
 		sonido("muerte", -9.0)
 	marea.caidos.clear()
+	marea.caidos_propio.clear()
 	explosion = Vector3.ZERO
 
 # Lo que muere sobre una grieta viva se hunde en ella: así nunca queda enterrada.
@@ -1584,10 +1591,11 @@ func _tragado(p: Vector2) -> bool:
 			return true
 	return false
 
-func cayo_coloso(donde: Vector2, manada: int) -> void:
+func cayo_coloso(donde: Vector2, manada: int, propio: bool = false) -> void:
 	manadas.descabezar(manada)
-	muertes.coloso += 1
-	_recoger(20)
+	if propio:
+		muertes.coloso += 1
+		_recoger(25)
 	sonido("rugido", 3.0, 0.5)
 	sacudida = maxf(sacudida, 14.0)
 	impactos.manchar(donde, 250.0, 4)
@@ -1635,7 +1643,8 @@ func _armas(delta: float) -> void:
 		p.p += p.d * 2100.0 * delta
 		p.r -= 2100.0 * delta
 		var fin: bool = p.r <= 0.0 or not mundo.dentro(p.p)
-		marea.golpear(antes, p.p, 22.0, float(suyo.dano), 60)
+		var es_mio: bool = bool(p.get("propio", false))
+		marea.golpear(antes, p.p, 22.0, float(suyo.dano), 60, es_mio)
 		for c: Dictionary in colosos.lista:
 			if c.fase == "encima" and c.p.distance_to(p.sale) < 150.0:
 				continue
@@ -1660,11 +1669,11 @@ func _armas(delta: float) -> void:
 		if fin:
 			if abierto:
 				var mide: Array = ALCANCES.get(suyo.get("id", "aliado"), ALCANCES.aliado)
-				explotar(p.p, mide[0] * 25.6, float(suyo.dano), true, p.get("en", {}), p.sale, int(suyo.penetracion), false, mide[1] * 25.6)
+				explotar(p.p, mide[0] * 25.6, float(suyo.dano), true, p.get("en", {}), p.sale, int(suyo.penetracion), false, mide[1] * 25.6, es_mio)
 				# Las esquirlas llegan más lejos que el golpe, y a pocos.
-				marea.golpear(p.p, p.p, mide[0] * 43.0, float(suyo.dano) * 0.30, 14)
+				marea.golpear(p.p, p.p, mide[0] * 43.0, float(suyo.dano) * 0.30, 14, es_mio)
 			else:
-				explotar(p.p, float(suyo.radio), float(suyo.dano), true, p.get("en", {}), p.sale, int(suyo.penetracion))
+				explotar(p.p, float(suyo.radio), float(suyo.dano), true, p.get("en", {}), p.sale, int(suyo.penetracion), false, 0.0, es_mio)
 			proyectiles.remove_at(i)
 	artilleria = minf(RECARGA_ARTILLERIA, artilleria + delta)
 	mandos.carga = artilleria / RECARGA_ARTILLERIA
@@ -1673,7 +1682,7 @@ func _armas(delta: float) -> void:
 		if obuses[i].t <= 0.0:
 			if abierto:
 				sacudida = maxf(sacudida, 6.0)
-			explotar(obuses[i].p, 175.0, 260.0, true, {}, Vector2.INF, 3, true)
+			explotar(obuses[i].p, 175.0, 260.0, true, {}, Vector2.INF, 3, true, 0.0, true)
 			obuses.remove_at(i)
 
 # Va unida al cañón: dispara sola a lo que tenga delante la torreta.
@@ -1707,8 +1716,8 @@ func _ametrallar(t: Node2D, delta: float) -> void:
 		return
 	var tiro := (blanco - desde).normalized().rotated(randf_range(-0.03, 0.03))
 	var hasta := desde + tiro * minf(alcance, desde.distance_to(blanco) + 130.0)
-	marea.golpear(desde, hasta, 18.0 if abierto else 13.0, float(v.mg_dano) * (1.6 if abierto else 1.0), 3)
-	colosos.golpear(desde, hasta, 4.0, float(v.mg_dano), 1, desde)
+	marea.golpear(desde, hasta, 18.0 if abierto else 13.0, float(v.mg_dano) * (1.6 if abierto else 1.0), 3, t == tanque)
+	colosos.golpear(desde, hasta, 4.0, float(v.mg_dano), 1, desde, t == tanque)
 	fuego.trazo(desde.lerp(hasta, 0.12), hasta, 15.0 if abierto else 11.0, 0.08, Color(1.0, 0.8, 0.45, 0.95))
 	fuego.soltar(desde, Vector2.ZERO, 20.0, 0.0, 0.05, FUEGO)
 	atmosfera.destello(desde + d * 30.0, 330.0, Color(LUZ_BOCA, 0.42), 0.06, 0.0)
@@ -1736,13 +1745,13 @@ func _canon(t: Node2D) -> void:
 	var v: Dictionary = t.v
 	var d: Vector2 = t.mira()
 	var boca: Vector2 = t.boca()
-	var disparo := {"p": boca, "sale": t.position, "v": v, "d": d, "r": maxf(30.0, t.punteria.length() - t.position.distance_to(boca))}
+	var disparo := {"p": boca, "sale": t.position, "v": v, "d": d, "r": maxf(30.0, t.punteria.length() - t.position.distance_to(boca)), "propio": mio}
 	if not v.has("curvo") and not mundo.choque(t.anillo(), boca, 4.0).is_empty():
 		# Con el cañón pegado a un muro, el proyectil sale ya dentro de él.
 		disparo.p = t.anillo()
 	proyectiles.append(disparo)
 	# Rebufo: a quemarropa el disparo también barre lo que está pegado al casco.
-	marea.golpear(t.anillo(), boca + d * 90.0, 44.0, float(v.dano), 60)
+	marea.golpear(t.anillo(), boca + d * 90.0, 44.0, float(v.dano), 60, mio)
 	t.disparado()
 	var fuerza := float(v.retroceso)
 	if mio:
@@ -1755,8 +1764,8 @@ func _canon(t: Node2D) -> void:
 	if abierto:
 		var voz: Array = DISPAROS.get(v.id, DISPAROS.abrams)
 		sonido(voz[0], 4.0 + _apagado(t), voz[1] * randf_range(0.97, 1.03))
-		trepadores.barrer(t, d, 0.9, 0.5)
-		colosos.sacudir(t, fuerza)
+		trepadores.barrer(t, d, 0.9, 0.5, mio)
+		colosos.sacudir(t, fuerza, mio)
 		mundo.marcar("luz", boca + d * 60.0, 190.0, false, d.angle(), Rect2(), Color(0.10, 0.08, 0.06, 0.16))
 	else:
 		sonido(v.sonido, (3.0 if float(v.recarga) > 0.6 else -5.0) + _apagado(t), float(v.get("sonido_tono", 1.0)))
@@ -1772,19 +1781,19 @@ func _canon(t: Node2D) -> void:
 		humo.soltar(boca + d * i * 8.0, d * randf_range(60.0, 260.0) + d.orthogonal() * randf_range(-50.0, 50.0), 16.0, 70.0, 0.9, Color(0.55, 0.54, 0.5, 0.35))
 
 # `visible`: hasta dónde llega el polvo, cuando no es lo mismo que el daño.
-func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: Dictionary = {}, desde: Vector2 = Vector2.INF, penetracion: int = 3, salva: bool = false, visible: float = 0.0) -> void:
+func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: Dictionary = {}, desde: Vector2 = Vector2.INF, penetracion: int = 3, salva: bool = false, visible: float = 0.0, es_mio: bool = false) -> void:
 	explosion = Vector3(donde.x, donde.y, radio + 10.0)
 	# Lo que se ve reventar mata: el daño llega casi hasta donde llega la tierra.
 	var mata := maxf(radio * 1.12, visible * 0.94) if abierto else radio
-	marea.golpear(donde, donde, mata, dano, 4000)
+	marea.golpear(donde, donde, mata, dano, 4000, es_mio)
 	if dano > 0.0:
 		mision.estalla(donde, mata, dano)
 		if abierto:
 			# Al borde la metralla hiere: el que no cae queda para la ametralladora.
-			marea.golpear(donde, donde, mata * 1.45, minf(dano, 17.0), 4000)
-			trepadores.reventar(donde, mata * 0.8)
+			marea.golpear(donde, donde, mata * 1.45, minf(dano, 17.0), 4000, es_mio)
+			trepadores.reventar(donde, mata * 0.8, es_mio)
 		marea.espantar(donde, radio, radio * 1.9)
-		colosos.golpear(donde, donde, radio * 0.55, dano, penetracion, desde)
+		colosos.golpear(donde, donde, radio * 0.55, dano, penetracion, desde, es_mio)
 		# Suena donde cae: sirve para llamarles la atención lejos de ti.
 		sonar(donde, 30.0 if desde != Vector2.INF else 60.0)
 	if visible > 0.0:
@@ -2457,6 +2466,6 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	hoja.frase = texto
 	hoja.pago = [asegurado.chatarra, asegurado.aleacion, xp]
 	hoja.letra_chica = resumen()
-	hoja.filas = mision.cuentas() + [["i_rastrero", "Rastreadores", str(muertes.rastrero)], ["i_coloso", "Caudillos", str(muertes.coloso)], ["libreta/dibujo", "Piezas de la libreta", "%d de %d" % [Libreta.total(d), Libreta.PIEZAS.size()]]]
+	hoja.filas = mision.cuentas() + [["i_rastrero", "Rastreadores", str(muertes.rastrero)], ["i_coloso", "Caudillos", str(muertes.coloso)], ["libreta/dibujo", "Balizas de la libreta", "%d de %d" % [Libreta.total(d), Libreta.PIEZAS.size()]]]
 	_despejar(true)
 	_capa.add_child(hoja)

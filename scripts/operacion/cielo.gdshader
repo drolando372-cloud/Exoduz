@@ -83,8 +83,11 @@ void fragment() {
 	}
 	for (int i = 0; i < 3; i++) {
 		if (agujeros[i].w > 0.01) {
-			float cerca = min(distance(mundo, vehiculos[0]), min(distance(mundo, vehiculos[1]), distance(mundo, vehiculos[2])));
-			dobla += traga(mundo - agujeros[i].xy, agujeros[i].z, agujeros[i].w, tiempo) * smoothstep(75.0, 210.0, cerca);
+			vec2 q = mundo - agujeros[i].xy;
+			if (length(q) < agujeros[i].z * 5.0) {
+				float cerca = min(distance(mundo, vehiculos[0]), min(distance(mundo, vehiculos[1]), distance(mundo, vehiculos[2])));
+				dobla += traga(q, agujeros[i].z, agujeros[i].w, tiempo) * smoothstep(75.0, 210.0, cerca);
+			}
 		}
 	}
 	// Pegada al borde de la pantalla no hay suelo que torcer: se refleja el que sí se ve.

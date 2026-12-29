@@ -528,7 +528,7 @@ func _interfaz() -> void:
 	datos.empezada = 1
 	datos.paginas = {}
 	for id: String in Libreta.PIEZAS:
-		if not id in ["ruiz_2", "ruiz_5"]:
+		if id != "ruiz_1":
 			datos.paginas[id] = 1
 	principal.menu()
 	await _espera(0.3)
@@ -626,7 +626,7 @@ func _interfaz() -> void:
 		parte.titulo = "TODAVÍA" if gana else "LA DOTACIÓN NO RESPONDE"
 		parte.frase = "La doctora Kern está con ustedes y la escuadra ya tiene tres tanques."
 		parte.pago = [640, 6, 412]
-		parte.filas = [["retrato_nora", "Civiles a salvo", "43 de 43"], ["i_rastrero", "Rastreadores", "3712"], ["i_coloso", "Caudillos", "4"], ["libreta/dibujo", "Piezas de la libreta", "6 de 17"]]
+		parte.filas = [["retrato_nora", "Civiles a salvo", "43 de 43"], ["i_rastrero", "Rastreadores", "3712"], ["i_coloso", "Caudillos", "4"], ["libreta/dibujo", "Balizas de la libreta", "2 de 5"]]
 		parte.letra_chica = "Calidad Alta · Tiempo 38:12 · Rastreadores 3712 · Caudillos 4\nMarea máxima 1300 · FPS medio 52 · peor cuadro 61 ms (a los 12:04) · lógica 4.1 ms · visión 0.4 ms\nProceso 9.1 ms · envío 3.2 ms · órdenes 412"
 		datos.estrena = "m8" if gana else ""
 		principal.add_child(parte)

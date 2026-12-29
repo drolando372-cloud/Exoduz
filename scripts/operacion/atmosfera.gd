@@ -379,11 +379,13 @@ func _anotar() -> void:
 		else:
 			_contactos[o] = queda
 	var marea: Node = op.marea
-	for k in range(_turno % 7, marea.cantidad, 7):
+	var paso := 4 if abierto else 7
+	var pulso := 160 if abierto else 90
+	for k in range(_turno % paso, marea.cantidad, paso):
 		var p: Vector2 = marea.pos[k]
 		# Las que esperan escondidas no salen en el mapa.
 		if marea.modo[marea.grupo[k]] != marea.EMBOSCA and ve(p):
-			contacto(p, 90)
+			contacto(p, pulso)
 			visto = op.tiempo
 	for c: Dictionary in op.colosos.lista:
 		if ve(c.p):

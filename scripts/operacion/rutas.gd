@@ -18,6 +18,8 @@ var origen := Vector2.ZERO
 var columnas := 0
 var filas := 0
 var solido := PackedByteArray()
+var _base_solido := PackedByteArray()
+var _propio_solido := true
 var campo := PackedByteArray()
 var rumbos := PackedVector2Array()
 var _nuevo := PackedByteArray()
@@ -45,6 +47,8 @@ func preparar(mundo: Node2D) -> void:
 		for x in columnas:
 			if not mundo.dentro(origen + Vector2(x + 0.5, y + 0.5) * CELDA):
 				solido[y * columnas + x] = 1
+	_base_solido = solido.duplicate()
+	_propio_solido = true
 	for o: Dictionary in mundo.objetos:
 		if mundo.frena(o) if para_tanque else mundo.corta_paso(o):
 			pintar(mundo, o, 1)
@@ -56,6 +60,8 @@ func compartir(otro: RefCounted) -> void:
 	columnas = otro.columnas
 	filas = otro.filas
 	solido = otro.solido
+	_base_solido = otro._base_solido
+	_propio_solido = false
 	rumbos = otro.rumbos
 	campo.resize(columnas * filas)
 	campo.fill(NADA)
@@ -65,8 +71,35 @@ func pintar(mundo: Node2D, o: Dictionary, valor: int) -> void:
 	var r: float = Vector2(o.m).length() + CELDA + margen
 	var a := Vector2i((o.p - Vector2(r, r) - origen) / CELDA)
 	var b := Vector2i((o.p + Vector2(r, r) - origen) / CELDA)
-	for y in range(maxi(0, a.y), mini(filas, b.y + 1)):
-		for x in range(maxi(0, a.x), mini(columnas, b.x + 1)):
+	var x0 := maxi(0, a.x)
+	var y0 := maxi(0, a.y)
+	var x1 := mini(columnas - 1, b.x)
+	var y1 := mini(filas - 1, b.y)
+	if valor < 0 and not _base_solido.is_empty():
+		# Recalcula las celdas tocadas desde la reja base y los objetos aún activos: evita huecos o bloqueos fantasma.
+		var area := Rect2(origen + Vector2(x0, y0) * CELDA, Vector2(x1 - x0 + 1, y1 - y0 + 1) * CELDA).grow(CELDA + margen)
+		var centro := area.get_center()
+		var radio_area := area.size.length() * 0.5 + 160.0
+		var activos: Array[Dictionary] = []
+		for otro: Dictionary in mundo.cercanos(centro, radio_area):
+			if otro == o or not otro.vivo or not otro.solido:
+				continue
+			if mundo.frena(otro) if para_tanque else (mundo.corta_paso(otro) or otro.tipo == "bulto"):
+				activos.append(otro)
+		for y in range(y0, y1 + 1):
+			for x in range(x0, x1 + 1):
+				var p := origen + Vector2(x + 0.5, y + 0.5) * CELDA
+				if not mundo.toca(o, p, margen):
+					continue
+				var i := y * columnas + x
+				var v := int(_base_solido[i])
+				for otro: Dictionary in activos:
+					if mundo.toca(otro, p, margen):
+						v += 1
+				solido[i] = clampi(v, 0, 250)
+		return
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
 			if mundo.toca(o, origen + Vector2(x + 0.5, y + 0.5) * CELDA, margen):
 				var i := y * columnas + x
 				solido[i] = clampi(solido[i] + valor, 0, 250)

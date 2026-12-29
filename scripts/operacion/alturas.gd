@@ -111,6 +111,13 @@ func levantar_mapa() -> void:
 var _reparte := 0.0
 var _cerca_copas: Array[Dictionary] = []
 var _cerca_moles: Array[Dictionary] = []
+var _cerca_farolas: Array[Dictionary] = []
+var _cerca_postes: Array[Dictionary] = []
+var _cerca_cables: Array[Dictionary] = []
+var _cerca_redes: Array[Dictionary] = []
+var _cerca_portones: Array[Dictionary] = []
+var _cerca_cajas: Array[Dictionary] = []
+var _cerca_murallas: Array[Dictionary] = []
 
 # Solo se trabaja con lo que rodea a la vista: el mapa tiene cientos.
 func _escoger(delta: float) -> void:
@@ -122,6 +129,14 @@ func _escoger(delta: float) -> void:
 	_cerca_copas = copas.filter(func(c: Dictionary) -> bool: return c.o.vivo and r.has_point(c.p))
 	_cerca_moles = moles.filter(func(c: Dictionary) -> bool: return c.o.vivo and r.has_point(c.p))
 	_cerca_moles.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.p.y < b.p.y)
+	var r_chico: Rect2 = op.vista.grow(460.0)
+	_cerca_farolas = farolas.filter(func(f: Dictionary) -> bool: return r_chico.has_point(f.p))
+	_cerca_postes = postes.filter(func(o: Dictionary) -> bool: return r_chico.has_point(o.p))
+	_cerca_cables = cables.filter(func(c: Dictionary) -> bool: return r.has_point((c.a.p + c.b.p) * 0.5) or r_chico.has_point(c.a.p) or r_chico.has_point(c.b.p))
+	_cerca_redes = redes.filter(func(x: Dictionary) -> bool: return r.has_point(x.p))
+	_cerca_portones = portones.filter(func(x: Dictionary) -> bool: return r.has_point(x.p))
+	_cerca_cajas = cajas.filter(func(x: Dictionary) -> bool: return r.grow(float(x.t.x) * 0.6).has_point(x.p))
+	_cerca_murallas = murallas.filter(func(c: Dictionary) -> bool: return r_chico.has_point((c.r as Rect2).get_center()))
 
 # Cubierta sobre la vía, en cuatro patas: se cruza por el lado corto del dibujo.
 func porton(p: Vector2, ancho: float, giro: float) -> void:
@@ -220,22 +235,22 @@ func avanzar(delta: float) -> void:
 	_cae = Trazo.sol if Trazo.sol != Vector2.ZERO else Vector2(0.22, 0.30)
 	var paso := delta * 3.2
 	_escoger(delta)
-	for r in redes:
+	for r in _cerca_redes:
 		var q: Vector2 = (_yo - r.p).rotated(-r.g).abs()
 		r.a = move_toward(r.a, 0.42 if q.x < r.t.x * 0.5 + 20.0 and q.y < r.t.y * 0.5 + 20.0 else 1.0, paso)
-	for r in portones:
+	for r in _cerca_portones:
 		var q: Vector2 = (_yo - r.p).rotated(-r.g).abs()
 		r.a = move_toward(r.a, 0.40 if q.x < r.t.x * 0.5 and q.y < r.t.y * 0.5 + 60.0 else 1.0, paso)
 	for c in _cerca_copas:
 		c.a = move_toward(c.a, 0.45 if _yo.distance_to(_alto(c.p, c.h)) < c.t.x * 0.42 + 30.0 else 1.0, paso)
 	for t in torres:
 		t.a = move_toward(t.a, 0.32 if _yo.distance_to(_alto(t.p, t.h)) < t.w * 0.5 + 30.0 else 1.0, paso)
-	for f in farolas:
+	for f in _cerca_farolas:
 		var punta: Vector2 = _alto(f.p, f.h)
 		f.a = move_toward(f.a, 0.62 if Geometry2D.get_closest_point_to_segment(_yo, punta, punta + f.d * 150.0).distance_to(_yo) < 66.0 else 1.0, paso)
 		if not f.foco.is_empty():
 			f.foco.base = 0.72
-	for c in cajas:
+	for c in _cerca_cajas:
 		if c.abre:
 			c.a = move_toward(c.a, 0.0 if (c.r as Rect2).grow(float(c.get("asoma", 18.0))).has_point(_yo) else 1.0, paso)
 	for u in vigias:
@@ -275,19 +290,19 @@ func _dibujar_sombras() -> void:
 	var tinta := Color(0.045, 0.035, 0.06, 0.52 * Trazo.fuerza)
 	if Trazo.fuerza < 0.04:
 		return
-	for f in farolas:
+	for f in _cerca_farolas:
 		if _se_ve(f.p, 300.0):
 			var q: Vector2 = f.p + _cae * f.h
 			l.draw_line(f.p, q, tinta, 8.0)
 			l.draw_line(q, q + f.d * 118.0, tinta, 6.0)
 			l.draw_line(q + f.d * 108.0, q + f.d * 150.0, tinta, 19.0)
-	for o in postes:
+	for o in _cerca_postes:
 		if _se_ve(o.p, 300.0):
 			var q: Vector2 = o.p + _cae * o.h
 			var brazo := Vector2.from_angle(o.g) * 38.0
 			l.draw_line(o.p, q, tinta, 10.0)
 			l.draw_line(q - brazo, q + brazo, tinta, 7.0)
-	for c in cables:
+	for c in _cerca_cables:
 		if not _se_ve((c.a.p + c.b.p) * 0.5, c.a.p.distance_to(c.b.p) * 0.5):
 			continue
 		for j in [-1.0, 0.0, 1.0]:
@@ -299,10 +314,10 @@ func _dibujar_sombras() -> void:
 				if i > 0:
 					l.draw_line(antes, q, Color(tinta, tinta.a * 0.62), 3.2)
 				antes = q
-	for r in redes:
+	for r in _cerca_redes:
 		if _se_ve(r.p, r.t.x):
 			_lamina(l, Datos.arte("alto_red"), r.p + _cae * r.h, r.g, r.t, Color(tinta, tinta.a * 1.25))
-	for r in portones:
+	for r in _cerca_portones:
 		if _se_ve(r.p, r.t.x):
 			l.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			for q in ESQUINAS:
@@ -334,7 +349,7 @@ func _dibujar_sombras() -> void:
 			for q in [Vector2(-5, -3), Vector2(5, 2), Vector2(0, 6)]:
 				_lamina(l, Datos.arte(c.arte), c.p + _cae * c.h + q, c.g + _mece(c), c.t * 1.05, Color(tinta, tinta.a * 0.40))
 	l.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	for c in murallas:
+	for c in _cerca_murallas:
 		if _se_ve((c.r as Rect2).get_center(), 160.0):
 			_sombra_caja(l, c.r, _cae * c.h, tinta)
 	for t in torres:
@@ -342,7 +357,7 @@ func _dibujar_sombras() -> void:
 			for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 				l.draw_line(t.p + q * t.w * 0.36, t.p + q * t.w * 0.30 + _cae * t.h, tinta, 9.0)
 			Trazo.disco(l, t.p + _cae * t.h, t.w * 0.47, tinta)
-	for c in cajas:
+	for c in _cerca_cajas:
 		if _se_ve((c.r as Rect2).get_center(), c.t.x):
 			# La sombra del edificio entero, sin repetir donde ya hay edificio.
 			var r: Rect2 = c.r
@@ -380,7 +395,11 @@ func _sombra_caja(l: Node2D, r: Rect2, q: Vector2, tinta: Color) -> void:
 # --- Suelos bajo techo ---
 
 func _dibujar_suelos() -> void:
-	for c in cajas:
+	for c in _cerca_moles:
+		if c.o.vivo and c.o.tipo == "fi_casa_patio":
+			var medio := Vector2(c.o.m) * 0.96
+			_suelos.draw_rect(Rect2(c.p - medio, medio * 2.0), Color(0.36, 0.33, 0.28))
+	for c in _cerca_cajas:
 		if not _se_ve(c.p, c.t.x * 0.6):
 			continue
 		_suelos.draw_texture_rect(Datos.arte(c.arte), Rect2(c.p - c.t * 0.5, c.t), false, Color(0.93, 0.92, 0.90))
@@ -399,10 +418,10 @@ func _dibujar() -> void:
 	for c in _cerca_moles:
 		if c.o.vivo and _se_ve(c.p, c.t.x * 0.6):
 			_mole(c)
-	for c in cajas:
+	for c in _cerca_cajas:
 		if _se_ve(c.p, c.t.x * 0.6):
 			_techar(c)
-	for r in redes:
+	for r in _cerca_redes:
 		if not _se_ve(r.p, r.t.x):
 			continue
 		for q in [Vector2(-0.47, -0.45), Vector2(0.47, -0.45), Vector2(0.47, 0.45), Vector2(-0.47, 0.45), Vector2(0, -0.48), Vector2(0, 0.48)]:
@@ -410,7 +429,7 @@ func _dibujar() -> void:
 		var k: float = 1.0 + r.h * CORRE
 		_lamina(self, Datos.arte("alto_red"), _alto(r.p, r.h), r.g, r.t * k * (1.0 + 0.004 * sin(op.tiempo * 1.7)), Color(0.96, 0.92, 0.84, r.a))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	for r in portones:
+	for r in _cerca_portones:
 		if _se_ve(r.p, r.t.x):
 			for q in ESQUINAS:
 				_palo(r.p + (r.t * q).rotated(r.g), r.h, 14.0, Color(0.42, 0.33, 0.27))
@@ -433,14 +452,14 @@ func _dibujar() -> void:
 			for i in 5:
 				Trazo.disco(self, _alto(t.p, t.h - 70.0 + i * 14.0), ancho * 0.47, Color(0.33 + i * 0.03, 0.32 + i * 0.03, 0.31 + i * 0.03, t.a))
 			draw_texture_rect_region(Datos.arte("edi_torre_agua"), Rect2(p - Vector2(ancho, ancho) * 0.5, Vector2(ancho, ancho)), Rect2(0, 0, 287, 287), Color(1, 1, 1, t.a))
-	for o in postes:
+	for o in _cerca_postes:
 		if _se_ve(o.p, 200.0):
 			_palo(o.p, o.h, 13.0, Color(0.40, 0.32, 0.25))
 			var q := _alto(o.p, o.h)
 			var cruz := Datos.arte("alto_poste_luz")
 			_lamina(self, cruz, q, o.g, Vector2(92.0, 92.0 * cruz.get_height() / cruz.get_width()) * (1.0 + o.h * CORRE), Color.WHITE)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	for c in cables:
+	for c in _cerca_cables:
 		if not _se_ve((c.a.p + c.b.p) * 0.5, c.a.p.distance_to(c.b.p) * 0.5):
 			continue
 		for j in [-1.0, 0.0, 1.0]:
@@ -453,7 +472,7 @@ func _dibujar() -> void:
 					draw_line(antes, q, Color(0.07, 0.07, 0.07, 0.92), 2.6)
 				antes = q
 	var dibujo := Datos.arte("alto_farola")
-	for f in farolas:
+	for f in _cerca_farolas:
 		if not _se_ve(f.p, 200.0):
 			continue
 		_palo(f.p, f.h, 11.0, Color(0.46, 0.48, 0.50))
@@ -588,7 +607,12 @@ func _mole(c: Dictionary) -> void:
 			draw_colored_polygon(PackedVector2Array([Vector2(a.x, b.y), b, r.end, Vector2(r.position.x, r.end.y)]), Color(0.92, 0.91, 0.89), PackedVector2Array([Vector2(0.02, y0), Vector2(0.98, y0), Vector2(0.98, 1), Vector2(0.02, 1)]), dibujo)
 		else:
 			_ventanear(Vector2(r.position.x, r.end.y), r.end, c.h, true)
-	_lamina(self, dibujo, _alto(c.p, c.h), 0.0, c.t * k, tinte)
+	if c.f > 0.0:
+		var alto_uv := float(dibujo.get_height()) * (1.0 - float(c.f))
+		draw_set_transform(_alto(c.p, c.h), 0.0, Vector2.ONE)
+		draw_texture_rect_region(dibujo, Rect2(-c.t * k * 0.5, c.t * k), Rect2(0.0, 0.0, float(dibujo.get_width()), alto_uv), tinte)
+	else:
+		_lamina(self, dibujo, _alto(c.p, c.h), 0.0, c.t * k, tinte)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 # Paredes desde el suelo hasta el alero y el techo encima.
@@ -686,7 +710,7 @@ func _tapa_piedra(l: Node2D, r: Rect2, h: float) -> void:
 
 func _dibujar_murallas() -> void:
 	var l := _losas
-	var cerca := murallas.filter(func(c: Dictionary) -> bool: return _se_ve((c.r as Rect2).get_center(), 160.0))
+	var cerca := _cerca_murallas.filter(func(c: Dictionary) -> bool: return _se_ve((c.r as Rect2).get_center(), 160.0))
 	for c: Dictionary in cerca:
 		_caja_piedra(l, c.r, c.h)
 	if not acero.is_empty() and acero.cae < 1.0 and _se_ve(acero.a, 260.0):

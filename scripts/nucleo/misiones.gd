@@ -17,7 +17,7 @@ const CAMPANA := [
 	{"id": "mision_1", "lista": true, "abierto": true, "hora": 1.0, "rotulo": "MISIÓN 1", "nombre": "La noche más larga", "mapa": "irwin", "guion": "irwin",
 		"donde": "FORT IRWIN, 02:00", "foto": "menu/mision_1",
 		"texto": "Ruiz aguanta con cinco tanques y ni un proyectil. No se va porque detrás hay heridos. Y en el pueblo, una niña contesta el teléfono.",
-		"metas": ["Llévele munición a Ruiz", "Saque a las familias", "Que alguien vea amanecer"], "trae": "un vehículo ligero y 17 piezas", "foto_final": "cine_amanece", "pie": "06:52. Amaneció.",
+		"metas": ["Llévele munición a Ruiz", "Saque a las familias", "Que alguien vea amanecer"], "trae": "un vehículo ligero y 5 balizas", "foto_final": "cine_amanece", "pie": "06:52. Amaneció.",
 		"premio": [600, 6], "repetir": [20, 2], "entrega": "ligero", "escuadra": 3, "escolta": true,
 		"final": ["TODAVÍA", "La doctora Kern está con ustedes y la escuadra ya tiene tres tanques.", "Fort Irwin vuelve a quedar en silencio."]},
 	{"id": "vegas", "lista": false, "rotulo": "MISIÓN 2", "nombre": "La ciudad de la luz",

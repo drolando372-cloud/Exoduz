@@ -5,7 +5,7 @@ signal cerrada
 # Estas no piden usar un control: solo leer y tocar para seguir.
 const LEER := ["mapa", "vida", "botin", "bajas", "orden", "cambiar", "texto"]
 # Estas piden acertar: el mundo sigue vivo, para ver girar la torreta y dónde cae el tiro.
-const LIBRES := ["apuntar", "artilleria"]
+const LIBRES := ["apuntar", "fuego", "artilleria"]
 const ACIERTO := 150.0
 var op: Node
 var _donde := Callable()
@@ -133,6 +133,8 @@ func _draw() -> void:
 		draw_rect(Rect2(0, c.y - r, c.x - r, r * 2.0), noche)
 		draw_rect(Rect2(c.x + r, c.y - r, size.x - c.x - r, r * 2.0), noche)
 	Trazo.arco(self, c, r - 6.0 + 6.0 * late, 0.0, TAU, Color(Estilo.SODIO, 0.55 + 0.45 * late), 5.0)
+	if _foco == "fuego":
+		Trazo.arco(self, c, r + 6.0 + 14.0 * late, 0.0, TAU, Color(Estilo.SODIO, 0.45 * (1.0 - late)), 3.0)
 	if _foco == "apuntar" or _foco == "artilleria":
 		# Un punto que hace el gesto.
 		var viaje := fposmod(_t * 0.7, 1.0)
@@ -140,7 +142,7 @@ func _draw() -> void:
 		Trazo.disco(self, c + d * r * (0.8 if _foco == "apuntar" else 1.9) * viaje, 18.0, Color(Estilo.HUESO, 0.9 * (1.0 - viaje)))
 	elif _foco == "mover":
 		Trazo.disco(self, c + Vector2(r * 0.6 * fposmod(_t * 0.7, 1.0), 0), 18.0, Color(Estilo.HUESO, 0.8 * (1.0 - fposmod(_t * 0.7, 1.0))))
-	_textos(size.y * (0.25 if libre() else 0.40), false)
+	_textos(size.y * (0.20 if libre() else 0.40), false)
 
 # El blanco de la práctica: un aro que se cierra sobre lo que hay que apuntar.
 func _marcar(late: float) -> void:
@@ -148,9 +150,12 @@ func _marcar(late: float) -> void:
 	if not p.is_finite():
 		return
 	var c: Vector2 = op.en_pantalla(p)
-	var r: float = (ACIERTO if _foco == "artilleria" else 70.0) * op.zoom + 8.0 * late
-	Trazo.arco(self, c, r, 0.0, TAU, Color(0, 0, 0, 0.5), 7.0)
-	Trazo.arco(self, c, r, 0.0, TAU, Color(Estilo.SODIO, 0.6 + 0.4 * late), 3.5)
+	var r: float = (ACIERTO if _foco == "artilleria" else 72.0) * op.zoom + 8.0 * late
+	Trazo.arco(self, c, r, 0.0, TAU, Color(0, 0, 0, 0.6), 7.0)
+	Trazo.arco(self, c, r, 0.0, TAU, Color(Estilo.SODIO, 0.75 + 0.25 * late), 3.5)
+	for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+		draw_line(c + d * (r + 12.0), c + d * maxf(14.0, r - 10.0), Color(0, 0, 0, 0.7), 6.0)
+		draw_line(c + d * (r + 12.0), c + d * maxf(14.0, r - 10.0), Color(Estilo.SODIO, 0.95), 2.8)
 
 # Deja encendido el instrumento y une el texto con una línea.
 func _senalar(r: Rect2, noche: Color) -> void:

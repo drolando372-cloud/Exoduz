@@ -50,6 +50,7 @@ var origen := Vector2.ZERO
 var cuadro := 0
 var reloj := 0.0
 var caidos: Array[Vector4] = []
+var caidos_propio: Array[bool] = []
 # Manadas heridas antes de haberte visto.
 var provocadas: Array[int] = []
 var cuerpos: MultiMeshInstance2D
@@ -267,7 +268,8 @@ func activas() -> int:
 	return total
 
 # Cada criatura va por el vehículo que tiene más cerca.
-func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect2, rutas: RefCounted, tuyos: int = 1) -> void:
+func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect2, rutas: RefCounted, tuyos: int = 1, congelada: bool = false) -> void:
+	var dt := 0.0 if congelada else delta
 	var lugares := PackedVector2Array()
 	var medio := Vector2.ZERO
 	var miras := PackedVector2Array()
@@ -291,7 +293,7 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 			ejes.append(t.frente())
 			cascos.append(t.casco() + Vector2(15.0, 13.0) if t.casco() != Vector2.ZERO else Vector2.ZERO)
 	cuadro += 1
-	reloj += delta
+	reloj += dt
 	# Un cuadro de cada dos se repasa la horda entera; en el otro, solo la que se ve.
 	var entera := cuadro % 2 == 0 or _presentes.is_empty()
 	if entera:
@@ -312,10 +314,10 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 	var paso := int(reloj * 14.0)
 	var dibujados := 0
 	for g in MANADAS:
-		toca[g] -= delta
+		toca[g] -= dt
 		# Las que esperan o dan la vuelta van a oscuras.
 		var ardor: float = 0.0 if modo[g] == DUERME or modo[g] == EMBOSCA or papel[g] == CIERRA else (0.55 if modo[g] == VAGA else 1.0)
-		brasa[g] = move_toward(brasa[g], ardor, delta * (2.4 if ardor > brasa[g] else 0.5))
+		brasa[g] = move_toward(brasa[g], ardor, dt * (2.4 if ardor > brasa[g] else 0.5))
 	var lista: Variant = cantidad if entera else _presentes
 	var nuevos := PackedInt32Array()
 	for k: int in lista:
@@ -335,7 +337,7 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 		var objetivo := lugares[cual]
 		var m := modo[g]
 		# La que estaba fuera de la vista recupera el cuadro que se saltó.
-		var tramo := delta if a_la_vista[k] == 1 else delta * 2.0
+		var tramo := dt if a_la_vista[k] == 1 else dt * 2.0
 		if entera:
 			vivos[g] += 1
 			centro[g] += p
@@ -348,8 +350,8 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 						sigue[k] = cabeza[suya]
 						cabeza[suya] = k
 					continue
-				tramo = delta * 4.0
-		if k % 3 == fase:
+				tramo = dt * 4.0
+		if not congelada and k % 3 == fase:
 			var hacia := objetivo - p
 			var lejos := hacia.length()
 			if lejos < (105.0 if sabe[g] == 1 else 72.0):
@@ -531,7 +533,7 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 				bordea[k] = 0.5
 			sigue_en = pasa
 		p = sigue_en
-		if tropel and m == ATACA:
+		if not congelada and tropel and m == ATACA:
 			var h := p - objetivo
 			var tope := cascos[cual]
 			if tope.x > 0.0 and h.length_squared() < 22000.0:
@@ -607,7 +609,7 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 	_volar(delta)
 
 # Daña hasta `limite` criaturas junto a un segmento. Devuelve [golpes, bajas].
-func golpear(a: Vector2, b: Vector2, radio: float, dano: float, limite: int) -> Vector2i:
+func golpear(a: Vector2, b: Vector2, radio: float, dano: float, limite: int, propio: bool = false) -> Vector2i:
 	var golpes := 0
 	var bajas := 0
 	var r2 := radio * radio
@@ -629,6 +631,7 @@ func golpear(a: Vector2, b: Vector2, radio: float, dano: float, limite: int) -> 
 						if vida[k] <= 0.0:
 							bajas += 1
 							caidos.append(Vector4(pos[k].x, pos[k].y, cara[k].angle(), talla[k]))
+							caidos_propio.append(propio)
 					if golpes >= limite:
 						return Vector2i(golpes, bajas)
 				k = sigue[k]
@@ -673,6 +676,7 @@ func apagar(centro_onda: Vector2, radio: float, clave: int) -> void:
 		if vida[k] > 0.0 and raiz[grupo[k]] == clave and pos[k].distance_squared_to(centro_onda) < r2:
 			vida[k] = 0.0
 			caidos.append(Vector4(pos[k].x, pos[k].y, cara[k].angle(), talla[k]))
+			caidos_propio.append(false)
 
 # Desaparece en la niebla sin contar como baja.
 func olvidar(g: int) -> void:
