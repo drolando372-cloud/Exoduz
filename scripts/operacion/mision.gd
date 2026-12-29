@@ -31,6 +31,8 @@ var _hecho := {}
 
 # Amarillo: ir a mirar. Verde: rescatar. Rojo: terminar con algo o cerrarlo.
 func tinte() -> Color:
+	if op.abierto:
+		return MIRAR
 	var verbo := orden.get_slice(" ", 0)
 	if verbo in ["CIERRA", "DERRIBA", "AGUANTA", "DEFIENDE", "LIMPIA", "DISPARA", "ELIMINA", "APÚNTALE"]:
 		return CERRAR

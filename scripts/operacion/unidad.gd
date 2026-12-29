@@ -27,6 +27,8 @@ var impulso := Vector2.ZERO
 var marcha := 0.0
 var recarga := 0.0
 var caido := false
+# Lo que pesan los que lleva encima, de 0 a 1.
+var lastre := 0.0
 var libre := PackedFloat32Array()
 var lados := PackedFloat32Array([0, 0, 0, 0])
 # Nadie puede acabar con ella: el guion la necesita.
@@ -85,6 +87,20 @@ func mira() -> Vector2:
 
 func frente() -> Vector2:
 	return Vector2.from_angle(rumbo)
+
+func casco() -> Vector2:
+	if ficha.has("gente") or ficha.has("vuela"):
+		return Vector2.ZERO
+	var dibujo := Datos.arte(ficha.arte)
+	return Vector2(ficha.largo, float(ficha.largo) * dibujo.get_height() / dibujo.get_width()) * 0.47
+
+# De dónde sale una ráfaga suya.
+func boca_chica() -> Vector2:
+	if ficha.has("gente"):
+		for g in gente:
+			if g.vivo:
+				return g.p
+	return position + mira() * 40.0
 
 func ir(puntos: PackedVector2Array, prisa: float = 1.0) -> void:
 	senda = puntos
@@ -165,7 +181,7 @@ func _andar(delta: float) -> void:
 			tramo += 1
 		else:
 			deseo = falta.normalized()
-	var tope := float(ficha.vel) * velocidad
+	var tope := float(ficha.vel) * velocidad * (1.0 - lastre)
 	if ficha.has("gente"):
 		marcha = lerpf(marcha, tope if deseo != Vector2.ZERO else 0.0, 1.0 - exp(-5.0 * delta))
 		if deseo != Vector2.ZERO:
@@ -274,6 +290,7 @@ func _draw() -> void:
 			var arte := _pose(g)
 			var largo: float = Datos.arte(arte).get_width() * 0.32
 			var p: Vector2 = g.p - position
+			Trazo.sombra_sol(self, Datos.arte(arte), p, g.g, Datos.arte(arte).get_size() * 0.32, 34.0)
 			_poner(arte, p + Vector2(4, 6), g.g, largo, medio, Color(0, 0, 0, 0.45))
 			_poner(arte, p, g.g, largo, medio, Color.WHITE)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -287,6 +304,7 @@ func _draw() -> void:
 			draw_line(d * 12.0, d * 205.0, Color(0.05, 0.05, 0.05, 0.42), 11.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
+	Trazo.sombra_sol(self, Datos.arte(ficha.arte), Vector2.ZERO, rumbo, Vector2(1.0, float(Datos.arte(ficha.arte).get_height()) / Datos.arte(ficha.arte).get_width()) * float(ficha.largo), 50.0)
 	_poner(ficha.arte, Vector2(7, 10), rumbo, ficha.largo, medio, Color(0, 0, 0, 0.5))
 	var tinte := Color(0.95, 0.94, 0.92) if agoniza < 0.0 else Color(0.62, 0.56, 0.50)
 	_poner(ficha.arte, Vector2.ZERO, rumbo, ficha.largo, medio, tinte)

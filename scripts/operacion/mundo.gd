@@ -178,7 +178,7 @@ var _bosque: Array[PackedVector3Array] = []
 func _init(cual: String) -> void:
 	datos = Datos.leer("res://data/%s.json" % Misiones.mapa(cual))
 	# Un mismo mapa empieza distinto según la misión.
-	datos.merge(datos.get("variantes", {}).get(cual, {}), true)
+	datos.merge(datos.get("variantes", {}).get(Misiones.ficha(cual).get("variante", cual), {}), true)
 
 func _ready() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
@@ -734,6 +734,24 @@ func _archivar(o: Dictionary) -> void:
 		_trozos[c] = []
 	_trozos[c].append(o)
 
+# Algo suelto cambió de sitio: se guarda en su zona nueva.
+func trasladar(o: Dictionary, p: Vector2, giro: float) -> void:
+	p = ajustar_suelto(p)
+	var antes := Vector2i((o.p / TROZO).floor())
+	var ahora := Vector2i((p / TROZO).floor())
+	o.p = p
+	o.g = giro
+	if antes == ahora:
+		return
+	if _trozos.has(antes):
+		_trozos[antes] = _trozos[antes].filter(func(x: Dictionary) -> bool: return not is_same(x, o))
+	if not _trozos.has(ahora):
+		_trozos[ahora] = []
+	_trozos[ahora].append(o)
+
+func ajustar_suelto(p: Vector2) -> Vector2:
+	return _limitar(p, 40.0)
+
 # Objetos cuyo centro queda a menos de `radio`, sin recorrer el mapa entero.
 func cercanos(p: Vector2, radio: float) -> Array:
 	var lista := []
@@ -1165,6 +1183,8 @@ func _objeto(o: Dictionary) -> void:
 	if not o.vivo:
 		_resto(o)
 		return
+	if Trazo.sol != Vector2.ZERO and float(CLASES[tipo].get("h", 0.0)) > 6.0 and o.has("arte"):
+		Trazo.sombra_sol(self, Datos.arte(o.arte), o.p, o.g, t, minf(CLASES[tipo].h, 190.0))
 	if tipo == "muro":
 		_bloque(tipo, o.p, o.g, o.k)
 		return
@@ -1250,8 +1270,43 @@ func _pilar(o: Dictionary) -> void:
 	Trazo.disco(self, Vector2.ZERO, r, Color(0.36, 0.355, 0.33))
 	draw_texture_rect_region(dibujo, Rect2(-Vector2(r, r) * 0.712, Vector2(r, r) * 1.424), Rect2(medio - Vector2(lado, lado) * 0.5, Vector2(lado, lado)))
 
+# Un auto pisado o calcinado: el dibujo es de un sedán plateado y toma la pintura del que era.
+func _chafado(o: Dictionary) -> void:
+	var t: Vector2 = o.t
+	var arde: bool = o.has("quemado")
+	var dibujo := Datos.arte("sedan_quemado" if arde else "sedan_aplastado")
+	var mide := Vector2(1.0, float(dibujo.get_height()) / dibujo.get_width()) * t.x * (1.0 if arde else 1.06)
+	_imagen(Datos.arte("luz"), o.p, o.g, mide * Vector2(1.35, 1.6), Color(0, 0, 0, 0.55))
+	_imagen(dibujo, o.p + Vector2(3, 5), o.g, mide, Color(0, 0, 0, 0.5))
+	_imagen(dibujo, o.p, o.g, mide, Color(0.62, 0.58, 0.55) if arde else _pintura(o.arte))
+
+static var _pinturas := {}
+
+func _pintura(arte: String) -> Color:
+	if not _pinturas.has(arte):
+		var chica := Datos.arte(arte).get_image()
+		if chica.is_compressed():
+			chica.decompress()
+		# Franja del capó: ni vidrios ni ruedas.
+		var suma := Vector3.ZERO
+		var n := 0
+		for y in range(int(chica.get_height() * 0.35), int(chica.get_height() * 0.65), 3):
+			for x in range(int(chica.get_width() * 0.78), int(chica.get_width() * 0.93), 3):
+				var c := chica.get_pixel(x, y)
+				if c.a > 0.9:
+					suma += Vector3(c.r, c.g, c.b)
+					n += 1
+		suma /= maxf(1.0, n)
+		_pinturas[arte] = Color(minf(1.0, suma.x * 1.55), minf(1.0, suma.y * 1.55), minf(1.0, suma.z * 1.55))
+	return _pinturas[arte]
+
 func _resto(o: Dictionary) -> void:
 	var t: Vector2 = o.t
+	if o.has("oculto"):
+		return
+	if o.has("aplaste") or o.has("quemado"):
+		_chafado(o)
+		return
 	if es(o, "planta"):
 		var queda: String = CLASES[o.tipo].get("resto", "")
 		if queda == "":

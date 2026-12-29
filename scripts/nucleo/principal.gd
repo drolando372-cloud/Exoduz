@@ -32,6 +32,8 @@ func _ready() -> void:
 func _cambiar(nodo: Node) -> void:
 	if actual != null:
 		actual.queue_free()
+	sonido.callar_lazos()
+	Trazo.sol = Vector2.ZERO
 	actual = nodo
 	nodo.principal = self
 	add_child(nodo)

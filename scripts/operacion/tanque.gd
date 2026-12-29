@@ -54,6 +54,10 @@ var caido := false
 var auxilio := 0.0
 # Distancia despejada en cada dirección: hasta dónde ve y alumbra.
 var libre := PackedFloat32Array()
+# Lo que pesan los que lleva encima: 0 nada, 1 no se mueve.
+var lastre := 0.0
+# Tras estallar queda el casco abierto y negro.
+var deshecho := false
 var _montadas: Array = [null, null, null, null]
 # Dónde están las lámparas sobre el dibujo del casco, medidas desde su centro. Las dos
 # primeras de delante son las que alumbran.
@@ -125,14 +129,14 @@ func _embragar(mando: Vector2) -> void:
 func conducir(delta: float, mando: Vector2, punteria: Vector2) -> Vector2:
 	recarga = maxf(0.0, recarga - delta)
 	culatazo = lerpf(culatazo, 0.0, minf(1.0, 7.0 * delta))
-	var tope := float(v.velocidad) * prisa
-	var rapidez := clampf(absf(marcha) / tope, 0.0, 1.0)
+	var tope := float(v.velocidad) * prisa * (1.0 - lastre)
+	var rapidez := clampf(absf(marcha) / maxf(tope, 1.0), 0.0, 1.0)
 	var antes := marcha
 	var deseada := 0.0
 	var viraje := 0.0
 	if mando != Vector2.ZERO:
 		_embragar(mando)
-		var tope_giro := float(v.giro) * lerpf(1.0, 0.78, rapidez)
+		var tope_giro := float(v.giro) * lerpf(1.0, 0.78, rapidez) * (1.0 - 0.72 * lastre)
 		viraje = clampf(_falta * 3.6, -tope_giro, tope_giro)
 		# Con el rumbo muy cruzado pivota en el sitio; después arranca sin dejar de girar.
 		deseada = tope * mando.length() * smoothstep(1.75, 0.45, absf(_falta))
@@ -168,6 +172,14 @@ func conducir(delta: float, mando: Vector2, punteria: Vector2) -> Vector2:
 	torre = wrapf(torre + giro_torre * delta, -PI, PI)
 	queue_redraw()
 	return position + impulso * delta
+
+# Medio largo y medio ancho del casco, para chocar con él.
+func casco() -> Vector2:
+	return Vector2(_casco.get_width() * 0.5, _casco.get_height() * 0.5) * LARGO * 0.94
+
+# Un tumbo: la masa se levanta y vuelve a caer.
+func sacudir(cuanto: float) -> void:
+	_balanceo += 9.0 * cuanto * (1.0 if marcha >= 0.0 else -1.0)
 
 func revoluciones() -> float:
 	var r := clampf(absf(marcha) / float(v.velocidad), 0.0, 1.0)
@@ -205,6 +217,12 @@ func _orugas() -> void:
 		draw_texture_rect_region(_oruga, Rect2(-largo * 0.5, minf(fuera, fuera - lado * ancho), largo, ancho), Rect2(fposmod(-corrida * k, _oruga.get_width()), 0.0, largo * k, _oruga.get_height()), Color(0.72, 0.70, 0.68))
 
 func _draw() -> void:
+	if deshecho:
+		_pieza(_casco, Vector2(4, 6), rumbo, Vector2.ZERO, LARGO, Color(0, 0, 0, 0.6))
+		_pieza(_casco, Vector2.ZERO, rumbo, Vector2.ZERO, LARGO, Color(0.17, 0.15, 0.14))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	Trazo.sombra_sol(self, _casco, Vector2.ZERO, rumbo, _casco.get_size() * LARGO, 44.0)
 	var sombra := Color(0, 0, 0, 0.5)
 	var eje := (Vector2(v.anillo[0], v.anillo[1]) * LARGO).rotated(rumbo)
 	var pivote := Vector2(v.pivote[0], v.pivote[1])
@@ -233,6 +251,7 @@ func _draw() -> void:
 			Trazo.halo(self, p, 6.0, Color(1.0, 0.95, 0.85, 0.6) if reversa else Color(1.0, 0.12, 0.06, 0.6))
 			Trazo.disco(self, p, 1.6, Color(1.0, 0.95, 0.85) if reversa else Color(1.0, 0.22, 0.12))
 	eje += mece
+	Trazo.sombra_sol(self, _torreta, eje + retroceso, torre, _torreta.get_size() * LARGO * _torre, 26.0, Vector2(0.5, 0.5) + pivote / _torreta.get_size())
 	_pieza(_torreta, eje + retroceso + Vector2(5, 6), torre, pivote, LARGO * _torre, sombra)
 	_pieza(_torreta, eje + retroceso, torre, pivote, LARGO * _torre, Color.WHITE)
 	if _montadas[0] != null:

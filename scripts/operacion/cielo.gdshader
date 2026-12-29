@@ -1,0 +1,94 @@
+shader_type canvas_item;
+render_mode unshaded;
+// El mundo a cielo abierto, sin niebla: luz de la tarde o de la luna, más la de cada lámpara,
+// fuego y disparo. La onda del estallido y la succión de las grietas son las de atmosfera.gdshader.
+uniform sampler2D escena : filter_linear;
+uniform sampler2D luz : filter_linear;
+uniform sampler2D ruido : repeat_enable, filter_linear;
+uniform vec2 pantalla = vec2(1280.0, 720.0);
+uniform vec2 camara;
+uniform float zoom = 0.7;
+uniform float tiempo;
+uniform float brillo = 1.0;
+// 0: media tarde. 1: noche cerrada con luna.
+uniform float noche = 0.0;
+uniform vec4 pulsos[4];
+uniform vec4 tragos[2];
+// Un instante en blanco: algo enorme estalló encima.
+uniform float ciega = 0.0;
+
+void fragment() {
+	vec2 mundo = camara + (UV - 0.5) * pantalla / zoom;
+	vec2 dobla = vec2(0.0);
+	float filo = 0.0;
+	vec2 parte = vec2(0.0);
+	for (int i = 0; i < 4; i++) {
+		vec4 p = pulsos[i];
+		if (p.w > 0.01) {
+			vec2 q = mundo - p.xy;
+			float d = max(length(q), 1.0);
+			vec2 radial = q / d;
+			float ancho = 170.0 + 0.10 * p.z;
+			float x = (d - p.z) / ancho;
+			float frente = exp(-x * x);
+			float detras = exp(-pow((d - p.z * 0.74) / (ancho * 1.5), 2.0));
+			float dentro = smoothstep(p.z, p.z * 0.35, d) * exp(-p.z / 900.0);
+			dobla += radial * p.w * (-190.0 * frente + 105.0 * detras + 46.0 * dentro * sin(d * 0.022 - tiempo * 17.0));
+			parte += radial * p.w * frente * 8.0;
+			filo = max(filo, frente * p.w);
+		}
+	}
+	for (int i = 0; i < 2; i++) {
+		vec4 p = tragos[i];
+		if (p.w > 0.01) {
+			vec2 q = mundo - p.xy;
+			float r = length(q) / p.z;
+			if (r < 1.6) {
+				vec2 radial = q / max(length(q), 1.0);
+				float k = p.w * p.w * (0.85 + 0.15 * sin(tiempo * 38.0));
+				float falda = r * exp(-r * r * 2.2) * 2.3;
+				float corre = fract(1.0 - tiempo * (1.2 + p.w * 1.6));
+				float aro = exp(-pow((r - corre * 1.25) / 0.10, 2.0)) * corre * p.w;
+				dobla += radial * p.z * (0.42 * k * falda + 0.085 * aro);
+				dobla += vec2(-radial.y, radial.x) * p.z * 0.26 * k * falda;
+				filo = max(filo, aro * 0.55);
+			}
+		}
+	}
+	vec2 uv = clamp(UV + dobla * zoom / pantalla, vec2(0.001), vec2(0.999));
+	vec3 base = texture(escena, uv).rgb;
+	if (filo > 0.03) {
+		// Con el tiempo lento la onda se queda mirando: que no se vuelva un arcoíris.
+		parte *= min(1.0, 7.0 / max(length(parte), 0.001));
+		vec2 corre = parte * zoom / pantalla;
+		base.r = texture(escena, clamp(uv + corre, vec2(0.001), vec2(0.999))).r;
+		base.b = texture(escena, clamp(uv - corre, vec2(0.001), vec2(0.999))).b;
+	}
+	vec3 l = texture(luz, uv).rgb * 3.4;
+	l /= 1.0 + 0.40 * max(l.r, max(l.g, l.b));
+	// Nubes altas que pasan despacio: la luz del desierto no es un foco parejo.
+	float nube = smoothstep(0.35, 0.75, texture(ruido, mundo / 5200.0 + vec2(tiempo * 0.0035, tiempo * 0.0016)).r);
+	vec3 sol = vec3(1.20, 1.05, 0.86) * mix(1.0, 0.82, nube);
+	vec3 luna = vec3(0.215, 0.275, 0.400) * mix(1.0, 0.78, nube);
+	// De noche el ojo pierde el color antes que la forma; donde llega una lámpara, lo recupera.
+	float gris = dot(base, vec3(0.30, 0.59, 0.11));
+	float alumbrado = smoothstep(0.05, 0.55, max(l.r, max(l.g, l.b)));
+	vec3 tenue = mix(base, vec3(gris), 0.55 * noche * (1.0 - alumbrado));
+	vec3 color = tenue * mix(sol, luna, noche) + base * l * mix(0.42, 1.12, noche);
+	// El resplandor de lo que arde se queda en el polvo.
+	color += l * l * mix(0.010, 0.045, noche);
+	color += vec3(0.10, 0.11, 0.115) * filo;
+	float luma = dot(color, vec3(0.3, 0.59, 0.11));
+	color = mix(vec3(luma), color, 0.86) * brillo;
+	float tope = max(max(color.r, color.g), max(color.b, 0.001));
+	float nuevo = min(tope, 0.62) + 0.38 * (1.0 - exp(-max(tope - 0.62, 0.0) / 0.55));
+	vec3 tono = color * (nuevo / tope);
+	color = mix(tono, vec3(nuevo), clamp((tope - 1.6) * 0.16, 0.0, 0.55));
+	float fuerte = clamp(max(color.r, max(color.g, color.b)), 0.0, 1.0);
+	color *= mix(1.0, fuerte * (3.0 - 2.0 * fuerte), 0.30);
+	color = mix(color, vec3(1.0, 0.95, 0.86), ciega);
+	vec2 c = UV - 0.5;
+	color *= 1.0 - dot(c, c) * mix(0.30, 0.55, noche);
+	color += (fract(sin(dot(FRAGCOORD.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.012;
+	COLOR = vec4(color, 1.0);
+}

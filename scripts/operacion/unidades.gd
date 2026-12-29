@@ -45,6 +45,8 @@ func limpiar() -> void:
 func avanzar(delta: float) -> void:
 	blancos.clear()
 	for u in lista.duplicate():
+		if not is_instance_valid(u):
+			continue
 		u.avanzar(delta)
 		if not u.foco.is_empty():
 			u.foco.p = u.position + (u.frente() * 150.0 if not u.ficha.has("gente") else Vector2.ZERO)
@@ -109,6 +111,14 @@ func rafaga(u: Node2D, desde: Vector2, hasta: Vector2, dano: float) -> void:
 	if op.vista.grow(300.0).has_point(desde):
 		op.fuego.trazo(desde.lerp(hasta, 0.12), hasta, 9.0, 0.07, Color(1.0, 0.80, 0.45, 0.9))
 		op.fuego.soltar(desde, Vector2.ZERO, 14.0, 0.0, 0.05, Color(1.0, 0.7, 0.35, 0.8))
+		if op.abierto:
+			var d := (hasta - desde).normalized()
+			if randf() < 0.6:
+				op.impactos.bala(hasta + d * randf_range(10.0, 120.0), d, 1.0 if u.ficha.has("gente") else 1.3)
+			if randf() < 0.35:
+				op.atmosfera.destello(desde, 300.0, Color(1.0, 0.88, 0.68, 0.40), 0.07, 0.6)
+				op.sonido("rafaga", -13.0 - clampf(desde.distance_to(op.tanque.position) / 130.0, 0.0, 14.0), 1.35 if u.ficha.has("gente") else 0.92)
+			return
 		if randf() < 0.35:
 			op.atmosfera.destello(desde, 300.0, Color(1.0, 0.88, 0.68, 0.40), 0.07, 0.6)
 			op.sonido("ametralladora", -15.0 - clampf(desde.distance_to(op.tanque.position) / 150.0, 0.0, 12.0), 1.1 if u.ficha.has("gente") else 0.85)
@@ -120,7 +130,10 @@ func canonazo(u: Node2D, hasta: Vector2) -> void:
 	if not op.vista.grow(600.0).has_point(boca):
 		return
 	var cerca: float = clampf(1.0 - boca.distance_to(op.tanque.position) / 1500.0, 0.0, 1.0)
-	op.sonido("canon_m4", lerpf(-20.0, -4.0, cerca), 0.8)
+	if op.abierto:
+		op.sonido("tiro_120", lerpf(-19.0, -4.0, cerca), 0.94)
+	else:
+		op.sonido("canon_m4", lerpf(-20.0, -4.0, cerca), 0.8)
 	op.sacudida = maxf(op.sacudida, 5.0 * cerca)
 	op.atmosfera.destello(boca, 900.0, Color(1.0, 0.90, 0.72, 0.62), 0.18, 0.9)
 	op.impactos.fogonazo(boca, u.torre, 48.0)
@@ -132,8 +145,11 @@ func canonazo(u: Node2D, hasta: Vector2) -> void:
 func reventar(u: Node2D) -> void:
 	var clase: String = u.ficha.clase
 	op.mundo.caer(u.ficha.arte, u.position, u.ficha.largo, u.rumbo)
-	op.mundo.fuegos.append(Vector3(u.position.x, u.position.y, 34.0))
-	op.incendiar(u.position, 60.0, 14.0)
+	if op.abierto:
+		op.hogueras.prender(u.position, 62.0)
+	else:
+		op.mundo.fuegos.append(Vector3(u.position.x, u.position.y, 34.0))
+		op.incendiar(u.position, 60.0, 14.0)
 	if not u.foco.is_empty():
 		u.foco.clave = "fuego"
 		u.foco.c = Color(1.0, 0.70, 0.40)
@@ -164,6 +180,8 @@ func estallar(p: Vector2, clase: String, quien: Node2D = null, segundo: bool = f
 	if cerca > 0.35:
 		Input.vibrate_handheld(int(c[3] * cerca))
 	op.sonido("explosion", lerpf(-12.0, 5.0, cerca), lerpf(0.95, 0.45, clampf(r / 400.0, 0.0, 1.0)))
+	if op.abierto:
+		op.retumba(p, 5.0, 0.72)
 	op.sonar(p, 80.0)
 	for i in op.tantas(r * 0.10):
 		var a := Vector2.from_angle(randf() * TAU)

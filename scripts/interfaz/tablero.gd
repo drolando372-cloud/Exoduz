@@ -387,18 +387,29 @@ func _draw() -> void:
 	draw_rect(Rect2(bajo, Vector2(92, 5)), Color(0, 0, 0, 0.5))
 	draw_rect(Rect2(bajo, Vector2(92.0 * llena, 5)), Color(Estilo.HUESO if t.recarga_mg <= 0.0 else Estilo.ROJO, 0.75))
 	if not op.escena:
-		_dibujar_amenazas()
+		if not op.abierto:
+			_dibujar_amenazas()
 		_dibujar_flecha()
 
 # Flecha que sigue el camino real, no la línea recta.
 func _dibujar_flecha() -> void:
 	var t: Node2D = op.tanque
-	if op.guia.senda.size() < 2 or op.guia.largo < 560.0:
-		return
-	var dato: Array = op.guia.punto(210.0)
-	if dato.is_empty():
-		return
-	var hacia: Vector2 = (dato[0] - t.position).normalized()
+	var hacia := Vector2.ZERO
+	var lejos := 0.0
+	if op.abierto:
+		# Derecha al sitio y con la distancia de verdad. Nada de rutas.
+		if op.meta() == Vector2.ZERO or t.position.distance_to(op.meta()) < 230.0:
+			return
+		hacia = t.position.direction_to(op.meta())
+		lejos = t.position.distance_to(op.meta())
+	else:
+		if op.guia.senda.size() < 2 or op.guia.largo < 560.0:
+			return
+		var dato: Array = op.guia.punto(210.0)
+		if dato.is_empty():
+			return
+		hacia = (dato[0] - t.position).normalized()
+		lejos = op.guia.largo
 	_rumbo = _rumbo.slerp(hacia, 0.16).normalized() if _rumbo.dot(hacia) > -0.98 else hacia
 	var d := _rumbo
 	var centro: Vector2 = op.en_pantalla(t.position)
@@ -416,7 +427,7 @@ func _dibujar_flecha() -> void:
 		var cola := punta - d * 20.0
 		Trazo.lamina(self, PackedVector2Array([punta + d * g * 1.6, punta - d * (32.0 + g) + n * (21.0 + g), cola]), capa[1])
 		Trazo.lamina(self, PackedVector2Array([punta + d * g * 1.6, cola, punta - d * (32.0 + g) - n * (21.0 + g)]), capa[1])
-	var letra := "%d m" % roundi(op.guia.largo / 25.6)
+	var letra := "%d m" % roundi(lejos / 25.6)
 	var sitio := centro + d * (r + 46.0) + Vector2(-50, 7)
 	draw_string_outline(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 19, 6, filo)
 	draw_string(ThemeDB.fallback_font, sitio, letra, HORIZONTAL_ALIGNMENT_CENTER, 100, 19, tinta)

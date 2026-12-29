@@ -26,6 +26,13 @@ const CAMPANA := [
 		"texto": "Alguien sigue vivo en una garita. Sales con dos vehículos y vuelves con tres.",
 		"premio": [900, 24], "repetir": [140, 10], "entrega": "m7", "suma": "m7", "escuadra": 2, "escuadra_repetir": 3,
 		"final": ["VEGA A SALVO", "La sargento Vega se queda con ustedes, y la M7 también.", "El peaje queda en silencio otra vez."]}]
+# Escenas sueltas para juzgar cómo se ve y se siente algo. No cuentan para la campaña: ni
+# premio ni avance.
+const PRUEBAS := [
+	{"id": "prueba_tarde", "prueba": true, "abierto": true, "hora": 0.0, "rotulo": "ESCENA DE PRUEBA", "nombre": "La línea, de tarde", "mapa": "irwin", "variante": "prologo", "guion": "campo_prueba", "empieza": "abrams",
+		"texto": "Campo de tiro de Fort Irwin, sin niebla. Es una prueba: no da premios ni cambia tu partida."},
+	{"id": "prueba_noche", "prueba": true, "abierto": true, "hora": 1.0, "rotulo": "ESCENA DE PRUEBA", "nombre": "La línea, de noche", "mapa": "irwin", "variante": "prologo", "guion": "campo_prueba", "empieza": "abrams",
+		"texto": "Campo de tiro de Fort Irwin, sin niebla. Es una prueba: no da premios ni cambia tu partida."}]
 # Repetir una misión superada rinde menos: el dinero grande está en avanzar.
 const RINDE_REPETIDA := 0.35
 
@@ -37,6 +44,9 @@ static func lugar(id: String) -> int:
 	return 0
 
 static func ficha(id: String) -> Dictionary:
+	for p: Dictionary in PRUEBAS:
+		if p.id == id:
+			return p
 	return CAMPANA[lugar(id)]
 
 # Varias misiones pueden compartir lugar, cada una con su guion.
@@ -47,6 +57,8 @@ static func guion(id: String) -> String:
 	return ficha(id).get("guion", id)
 
 static func superada(datos: Dictionary, id: String) -> bool:
+	if ficha(id).has("prueba"):
+		return false
 	return int(datos.avance) > lugar(id)
 
 # Los vehículos que salen: el elegido, el ligero y la artillería. El sitio del que falte

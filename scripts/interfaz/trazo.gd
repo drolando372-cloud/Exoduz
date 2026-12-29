@@ -2,6 +2,20 @@
 # polígono nuevo en cada cuadro; aquí todo sale de tramos y texturas que se agrupan solos.
 class_name Trazo
 
+# Sombra larga del sol bajo: cuánto se alarga por cada unidad de alto y hacia dónde. En cero no
+# hay sol y cada cual dibuja solo su sombra corta.
+static var sol := Vector2.ZERO
+
+# La silueta repetida hacia donde cae la luz: densa junto al objeto y suave en la punta.
+static func sombra_sol(l: CanvasItem, textura: Texture2D, p: Vector2, giro: float, tamano: Vector2, alto: float, ancla: Vector2 = Vector2(0.5, 0.5)) -> void:
+	if sol == Vector2.ZERO:
+		return
+	var cae := sol * alto
+	var pasos := clampi(int(cae.length() / 9.0) + 1, 3, 9)
+	for i in pasos:
+		l.draw_set_transform(p + cae * (i + 1.0) / pasos, giro, Vector2.ONE)
+		l.draw_texture_rect(textura, Rect2(-tamano * ancla, tamano), false, Color(0.05, 0.035, 0.07, 0.70 / pasos + 0.03))
+
 static func quebrada(l: CanvasItem, puntos: PackedVector2Array, color: Color, ancho: float) -> void:
 	for i in range(1, puntos.size()):
 		l.draw_line(puntos[i - 1], puntos[i], color, ancho)
