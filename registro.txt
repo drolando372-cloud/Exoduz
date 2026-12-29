@@ -1,0 +1,129 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
+
+t=0  x=54528 vida=1100 dano=0 marea=0 bajas=0 ruido=0 colosos=0 activas=0 jefe=-1
+t=12  x=54528 vida=1100 dano=0 marea=0 bajas=0 ruido=9 colosos=0 activas=0 jefe=-1
+PASO VAYA A SU PUESTO a los 12 s
+PASO DISPARE A LOS BLANCOS a los 24 s
+t=24 DISPARE A LOS BLANCOS x=53206 vida=1100 dano=0 marea=0 bajas=0 ruido=36 colosos=0 activas=0 jefe=-1
+PASO  a los 29 s
+t=36  x=53210 vida=1100 dano=0 marea=0 bajas=0 ruido=18 colosos=0 activas=0 jefe=-1
+t=48  x=53210 vida=1100 dano=0 marea=0 bajas=0 ruido=10 colosos=0 activas=0 jefe=-1
+t=60  x=53210 vida=1100 dano=0 marea=0 bajas=0 ruido=9 colosos=0 activas=0 jefe=-1
+t=72  x=53210 vida=1100 dano=0 marea=0 bajas=0 ruido=9 colosos=0 activas=0 jefe=-1
+t=84  x=53210 vida=1100 dano=0 marea=0 bajas=0 ruido=9 colosos=0 activas=0 jefe=-1
+t=96  x=53210 vida=1100 dano=0 marea=0 bajas=0 ruido=9 colosos=0 activas=0 jefe=-1
+t=108  x=53210 vida=1100 dano=0 marea=0 bajas=0 ruido=9 colosos=0 activas=0 jefe=-1
+t=120  x=53210 vida=1100 dano=0 marea=0 bajas=0 ruido=9 colosos=0 activas=0 jefe=-1
+t=133  x=53210 vida=1100 dano=0 marea=1 bajas=0 ruido=9 colosos=0 activas=0 jefe=-1
+t=145  x=53210 vida=1100 dano=0 marea=0 bajas=1 ruido=9 colosos=0 activas=0 jefe=-1
+PASO MANTENGA SU PUESTO a los 147 s
+LECCION salva lejos: bien
+t=157 MANTENGA SU PUESTO x=53224 vida=1100 dano=0 marea=655 bajas=322 ruido=62 colosos=0 activas=655 jefe=-1
+t=169 MANTENGA SU PUESTO x=53246 vida=1100 dano=0 marea=816 bajas=1034 ruido=60 colosos=0 activas=816 jefe=-1
+t=181 MANTENGA SU PUESTO x=53260 vida=1099 dano=0 marea=1333 bajas=1577 ruido=62 colosos=0 activas=1333 jefe=-1
+t=193 MANTENGA SU PUESTO x=53265 vida=1090 dano=8 marea=1933 bajas=2193 ruido=67 colosos=0 activas=1933 jefe=-1
+t=205 MANTENGA SU PUESTO x=53274 vida=1090 dano=9 marea=1908 bajas=2489 ruido=24 colosos=0 activas=1908 jefe=-1
+t=217 MANTENGA SU PUESTO x=53286 vida=1090 dano=9 marea=1951 bajas=2790 ruido=48 colosos=0 activas=1951 jefe=-1
+t=230 MANTENGA SU PUESTO x=53281 vida=1090 dano=9 marea=1979 bajas=2971 ruido=16 colosos=0 activas=1965 jefe=-1
+t=242 MANTENGA SU PUESTO x=53281 vida=1090 dano=9 marea=1979 bajas=3066 ruido=10 colosos=0 activas=1965 jefe=-1
+PASO REPLIÉGUESE A LA BASE a los 251 s
+t=254 REPLIÉGUESE A LA BASE x=53174 vida=1015 dano=80 marea=1573 bajas=4105 ruido=25 colosos=0 activas=1565 jefe=-1
+t=266 REPLIÉGUESE A LA BASE x=53243 vida=1009 dano=85 marea=1299 bajas=4404 ruido=19 colosos=0 activas=1294 jefe=-1
+TRABADO en (53220.0, 10337.0) REPLIÉGUESE A LA BASE guía [(53209.35, 10381.35), (-0.145613, 0.989342)]
+t=278 REPLIÉGUESE A LA BASE x=51712 vida=1009 dano=85 marea=0 bajas=4493 ruido=18 colosos=0 activas=0 jefe=-1
+t=290 REPLIÉGUESE A LA BASE x=51712 vida=1009 dano=85 marea=0 bajas=4493 ruido=10 colosos=0 activas=0 jefe=-1
+PASO ABRA PASO AL AUTOBÚS a los 295 s
+t=302 ABRA PASO AL AUTOBÚS x=52191 vida=1009 dano=85 marea=64 bajas=4493 ruido=40 colosos=0 activas=24 jefe=-1
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _mole (res://scripts/operacion/alturas.gd:576)
+       [1] _dibujar (res://scripts/operacion/alturas.gd:393)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _mole (res://scripts/operacion/alturas.gd:576)
+       [1] _dibujar (res://scripts/operacion/alturas.gd:393)
+t=314 ABRA PASO AL AUTOBÚS x=52708 vida=1009 dano=85 marea=110 bajas=4519 ruido=40 colosos=0 activas=70 jefe=-1
+t=326 ABRA PASO AL AUTOBÚS x=52710 vida=1008 dano=87 marea=64 bajas=4600 ruido=28 colosos=0 activas=64 jefe=-1
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _mole (res://scripts/operacion/alturas.gd:576)
+       [1] _dibujar (res://scripts/operacion/alturas.gd:393)
+t=338 ABRA PASO AL AUTOBÚS x=52710 vida=1008 dano=87 marea=111 bajas=4668 ruido=31 colosos=0 activas=111 jefe=-1
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _mole (res://scripts/operacion/alturas.gd:576)
+       [1] _dibujar (res://scripts/operacion/alturas.gd:393)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _mole (res://scripts/operacion/alturas.gd:576)
+       [1] _dibujar (res://scripts/operacion/alturas.gd:393)
+t=350 ABRA PASO AL AUTOBÚS x=52710 vida=1008 dano=87 marea=121 bajas=4811 ruido=26 colosos=0 activas=121 jefe=-1
+t=362 ABRA PASO AL AUTOBÚS x=52710 vida=1008 dano=87 marea=121 bajas=4970 ruido=28 colosos=0 activas=121 jefe=-1
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _mole (res://scripts/operacion/alturas.gd:576)
+       [1] _dibujar (res://scripts/operacion/alturas.gd:393)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _mole (res://scripts/operacion/alturas.gd:576)
+       [1] _dibujar (res://scripts/operacion/alturas.gd:393)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _mole (res://scripts/operacion/alturas.gd:576)
+       [1] _dibujar (res://scripts/operacion/alturas.gd:393)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _mole (res://scripts/operacion/alturas.gd:576)
+       [1] _dibujar (res://scripts/operacion/alturas.gd:393)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _mole (res://scripts/operacion/alturas.gd:576)
+       [1] _dibujar (res://scripts/operacion/alturas.gd:393)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _mole (res://scripts/operacion/alturas.gd:576)
+       [1] _dibujar (res://scripts/operacion/alturas.gd:393)
+t=374 ABRA PASO AL AUTOBÚS x=52710 vida=1008 dano=87 marea=139 bajas=5112 ruido=29 colosos=0 activas=139 jefe=-1
+t=386 ABRA PASO AL AUTOBÚS x=52710 vida=1008 dano=87 marea=155 bajas=5256 ruido=25 colosos=0 activas=155 jefe=-1
+PASO ENTRE AL MUSEO a los 395 s
+t=398 ENTRE AL MUSEO x=52684 vida=1008 dano=87 marea=166 bajas=5325 ruido=38 colosos=0 activas=166 jefe=-1
+t=410 ENTRE AL MUSEO x=52557 vida=1008 dano=87 marea=237 bajas=5332 ruido=36 colosos=0 activas=237 jefe=-1
+TRABADO en (52554.0, 31539.0) ENTRE AL MUSEO guía [(52546.36, 31709.29), (-0.04221, 0.999109)]
+t=422 ENTRE AL MUSEO x=52479 vida=1008 dano=87 marea=121 bajas=5446 ruido=40 colosos=0 activas=121 jefe=-1
+t=434 ENTRE AL MUSEO x=52478 vida=1008 dano=87 marea=66 bajas=5569 ruido=12 colosos=0 activas=66 jefe=-1
+t=446 ENTRE AL MUSEO x=52478 vida=1008 dano=87 marea=103 bajas=5710 ruido=12 colosos=0 activas=103 jefe=-1
+PASO  a los 453 s
+t=458  x=53350 vida=997 dano=96 marea=162 bajas=5803 ruido=11 colosos=0 activas=162 jefe=-1
+t=470  x=53350 vida=997 dano=96 marea=162 bajas=5803 ruido=0 colosos=0 activas=162 jefe=-1
+t=482  x=53350 vida=997 dano=96 marea=162 bajas=5803 ruido=0 colosos=0 activas=162 jefe=-1
+t=494  x=53350 vida=997 dano=96 marea=162 bajas=5803 ruido=0 colosos=0 activas=162 jefe=-1
+t=506  x=53350 vida=997 dano=96 marea=162 bajas=5803 ruido=0 colosos=0 activas=162 jefe=-1
+PASO ENTRE AL TALLER a los 507 s
+t=518 ENTRE AL TALLER x=55233 vida=347 dano=96 marea=127 bajas=5806 ruido=77 colosos=0 activas=127 jefe=-1
+PASO DEFIENDA LA ENTRADA a los 520 s
+TRABADO en (55018.0, 32861.0) DEFIENDA LA ENTRADA guía [(54849.55, 32837.95), (-0.990867, -0.134842)]
+TRABADO en (55018.0, 32984.0) DEFIENDA LA ENTRADA guía [(54850.81, 32953.52), (-0.983448, -0.18119)]
+t=530 DEFIENDA LA ENTRADA x=55018 vida=460 dano=96 marea=127 bajas=5819 ruido=30 colosos=0 activas=127 jefe=-1
+TRABADO en (55024.0, 32956.0) DEFIENDA LA ENTRADA guía [(55136.73, 33078.08), (0.685335, 0.728228)]
+t=542 DEFIENDA LA ENTRADA x=54775 vida=460 dano=96 marea=121 bajas=5824 ruido=23 colosos=0 activas=121 jefe=-1
+t=554 DEFIENDA LA ENTRADA x=53547 vida=460 dano=96 marea=107 bajas=5869 ruido=23 colosos=0 activas=107 jefe=-1
+t=566 DEFIENDA LA ENTRADA x=52659 vida=460 dano=96 marea=100 bajas=5980 ruido=21 colosos=0 activas=100 jefe=-1
+t=578 DEFIENDA LA ENTRADA x=52644 vida=460 dano=96 marea=94 bajas=6113 ruido=8 colosos=0 activas=94 jefe=-1
+t=590 DEFIENDA LA ENTRADA x=52644 vida=460 dano=96 marea=147 bajas=6222 ruido=8 colosos=0 activas=147 jefe=-1
+LIMITE x=52644 Calidad Media · Tiempo 9:50 · Rastreadores 6227 · Caudillos 0
+Marea máxima 2111 · FPS medio 24 · peor cuadro 360 ms (a los 2:30) · lógica 2.7 ms · visión 1.3 ms
+Proceso 108.1 ms · envío 64.3 ms · órdenes 156

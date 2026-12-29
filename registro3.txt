@@ -1,0 +1,180 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
+
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+t=0  x=55296 vida=547 dano=0 marea=0 bajas=0 ruido=0 colosos=0 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=0 | BRDM-1 vida=270 a 226 orden=0 | M7 Priest vida=350 a 300 orden=0
+t=12  x=50380 vida=547 dano=0 marea=0 bajas=0 ruido=7 colosos=0 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=0 | BRDM-1 vida=270 a 226 orden=0 | M7 Priest vida=350 a 300 orden=0
+t=24  x=50380 vida=547 dano=0 marea=0 bajas=0 ruido=7 colosos=0 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=0 | BRDM-1 vida=270 a 226 orden=0 | M7 Priest vida=350 a 300 orden=0
+PASO LLEGUE AL ALMACÉN DE MUNICIÓN a los 28 s
+t=36 LLEGUE AL ALMACÉN DE MUNICIÓN x=49100 vida=547 dano=0 marea=60 bajas=0 ruido=39 colosos=0 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=0 | BRDM-1 vida=270 a 358 orden=0 | M7 Priest vida=350 a 634 orden=0
+t=48 LLEGUE AL ALMACÉN DE MUNICIÓN x=46551 vida=547 dano=0 marea=7 bajas=111 ruido=57 colosos=0 activas=7 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=0 | BRDM-1 vida=270 a 342 orden=0 | M7 Priest vida=350 a 828 orden=0
+t=60 LLEGUE AL ALMACÉN DE MUNICIÓN x=45202 vida=350 dano=0 marea=3 bajas=144 ruido=40 colosos=0 activas=3 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 169 orden=0 | BRDM-1 vida=270 a 166 orden=0 | * M7 Priest vida=350 a 0 orden=0
+t=72 LLEGUE AL ALMACÉN DE MUNICIÓN x=43090 vida=350 dano=0 marea=1 bajas=204 ruido=48 colosos=0 activas=1 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 176 orden=0 | BRDM-1 vida=270 a 177 orden=0 | * M7 Priest vida=350 a 0 orden=0
+PASO CUBRA A LOS CAMIONES MIENTRAS CARGAN a los 79 s
+t=84 CUBRA A LOS CAMIONES MIENTRAS CARGAN x=41474 vida=350 dano=0 marea=0 bajas=234 ruido=32 colosos=0 activas=0 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 121 orden=0 | BRDM-1 vida=270 a 145 orden=0 | * M7 Priest vida=350 a 0 orden=0
+t=96 CUBRA A LOS CAMIONES MIENTRAS CARGAN x=40537 vida=350 dano=0 marea=0 bajas=234 ruido=21 colosos=0 activas=0 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 821 orden=1 | BRDM-1 vida=270 a 1065 orden=1 | * M7 Priest vida=350 a 0 orden=0
+t=108 CUBRA A LOS CAMIONES MIENTRAS CARGAN x=40537 vida=350 dano=0 marea=26 bajas=234 ruido=8 colosos=0 activas=26 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 243 orden=0 | BRDM-1 vida=270 a 242 orden=0 | * M7 Priest vida=350 a 0 orden=0
+t=120 CUBRA A LOS CAMIONES MIENTRAS CARGAN x=40537 vida=350 dano=0 marea=33 bajas=279 ruido=12 colosos=0 activas=33 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 117 orden=2 | BRDM-1 vida=270 a 328 orden=0 | * M7 Priest vida=350 a 0 orden=0
+t=132 CUBRA A LOS CAMIONES MIENTRAS CARGAN x=40537 vida=350 dano=0 marea=0 bajas=284 ruido=9 colosos=0 activas=0 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 144 orden=2 | BRDM-1 vida=270 a 301 orden=0 | * M7 Priest vida=350 a 0 orden=0
+PASO ABRA UNA SALIDA a los 135 s
+t=144 ABRA UNA SALIDA x=40889 vida=349 dano=0 marea=33 bajas=319 ruido=31 colosos=0 activas=33 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 494 orden=2 | BRDM-1 vida=269 a 221 orden=0 | * M7 Priest vida=349 a 0 orden=0
+PASO SAQUE LOS CAMIONES a los 149 s
+t=156 SAQUE LOS CAMIONES x=40630 vida=349 dano=0 marea=105 bajas=410 ruido=33 colosos=0 activas=105 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 222 orden=2 | BRDM-1 vida=269 a 276 orden=0 | * M7 Priest vida=349 a 0 orden=0
+TRABADO en (40698.0, 33383.0) SAQUE LOS CAMIONES guía [(40622.39, 33377.99), (0.99801, 0.063056)]
+t=168 SAQUE LOS CAMIONES x=41554 vida=349 dano=0 marea=0 bajas=535 ruido=32 colosos=0 activas=0 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 1272 orden=0 | BRDM-1 vida=269 a 138 orden=0 | * M7 Priest vida=349 a 0 orden=0
+PASO  a los 174 s
+t=180  x=42565 vida=349 dano=0 marea=100 bajas=550 ruido=13 colosos=0 activas=100 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 316 orden=0 | BRDM-1 vida=269 a 273 orden=1 | * M7 Priest vida=349 a 0 orden=0
+t=192  x=42565 vida=349 dano=0 marea=21 bajas=602 ruido=8 colosos=0 activas=21 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 316 orden=0 | BRDM-1 vida=269 a 273 orden=1 | * M7 Priest vida=349 a 0 orden=0
+PASO LLEVE LOS CAMIONES HASTA RUIZ a los 193 s
+t=204 LLEVE LOS CAMIONES HASTA RUIZ x=40818 vida=349 dano=0 marea=52 bajas=657 ruido=33 colosos=0 activas=52 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 181 orden=0 | BRDM-1 vida=269 a 945 orden=0 | * M7 Priest vida=349 a 0 orden=0
+t=216 LLEVE LOS CAMIONES HASTA RUIZ x=38833 vida=349 dano=0 marea=65 bajas=757 ruido=41 colosos=0 activas=65 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 264 orden=0 | BRDM-1 vida=269 a 176 orden=0 | * M7 Priest vida=349 a 0 orden=0
+PASO DEFIENDA EL CÍRCULO a los 227 s
+t=228 DEFIENDA EL CÍRCULO x=37810 vida=269 dano=0 marea=80 bajas=860 ruido=58 colosos=0 activas=80 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 214 orden=0 | * BRDM-1 vida=269 a 0 orden=0 | M7 Priest vida=349 a 378 orden=0
+t=240 DEFIENDA EL CÍRCULO x=37811 vida=269 dano=0 marea=92 bajas=983 ruido=65 colosos=0 activas=92 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 239 orden=0 | * BRDM-1 vida=269 a 0 orden=0 | M7 Priest vida=349 a 395 orden=0
+t=252 DEFIENDA EL CÍRCULO x=37812 vida=269 dano=0 marea=177 bajas=1194 ruido=81 colosos=0 activas=177 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 133 orden=0 | * BRDM-1 vida=269 a 0 orden=0 | M7 Priest vida=349 a 375 orden=0
+t=264 DEFIENDA EL CÍRCULO x=37812 vida=268 dano=1 marea=162 bajas=1550 ruido=97 colosos=0 activas=162 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 283 orden=1 | * BRDM-1 vida=268 a 0 orden=0 | M7 Priest vida=343 a 317 orden=1
+t=276 DEFIENDA EL CÍRCULO x=37812 vida=268 dano=1 marea=260 bajas=1858 ruido=50 colosos=1 activas=260 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 293 orden=0 | * BRDM-1 vida=268 a 0 orden=0 | M7 Priest vida=343 a 151 orden=0
+t=288 DEFIENDA EL CÍRCULO x=37812 vida=268 dano=1 marea=225 bajas=2311 ruido=23 colosos=1 activas=225 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 1095 orden=2 | * BRDM-1 vida=268 a 0 orden=0 | M7 Priest vida=343 a 122 orden=2
+t=300 DEFIENDA EL CÍRCULO x=37812 vida=268 dano=1 marea=13 bajas=2806 ruido=48 colosos=1 activas=13 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=547 a 234 orden=2 | * BRDM-1 vida=268 a 0 orden=0 | M7 Priest vida=343 a 152 orden=2
+t=312 DEFIENDA EL CÍRCULO x=37634 vida=547 dano=1 marea=1 bajas=2819 ruido=11 colosos=1 activas=1 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=2 | BRDM-1 vida=268 a 253 orden=0 | M7 Priest vida=343 a 473 orden=2
+t=324 DEFIENDA EL CÍRCULO x=37634 vida=547 dano=1 marea=0 bajas=2820 ruido=8 colosos=1 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=2 | BRDM-1 vida=268 a 253 orden=0 | M7 Priest vida=343 a 473 orden=2
+t=336 DEFIENDA EL CÍRCULO x=37634 vida=547 dano=1 marea=0 bajas=2820 ruido=8 colosos=1 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=2 | BRDM-1 vida=268 a 253 orden=0 | M7 Priest vida=343 a 473 orden=2
+PASO  a los 340 s
+t=348  x=18688 vida=547 dano=1 marea=0 bajas=2820 ruido=8 colosos=0 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=2 | BRDM-1 vida=268 a 226 orden=1 | M7 Priest vida=343 a 299 orden=1
+t=360  x=18688 vida=547 dano=1 marea=0 bajas=2820 ruido=8 colosos=0 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=2 | BRDM-1 vida=268 a 226 orden=1 | M7 Priest vida=343 a 299 orden=1
+t=372  x=18688 vida=547 dano=1 marea=0 bajas=2820 ruido=8 colosos=0 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=2 | BRDM-1 vida=268 a 226 orden=1 | M7 Priest vida=343 a 299 orden=1
+t=384  x=18688 vida=547 dano=1 marea=0 bajas=2820 ruido=8 colosos=0 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=2 | BRDM-1 vida=268 a 226 orden=1 | M7 Priest vida=343 a 299 orden=1
+PASO DEFIENDA EL SECTOR a los 396 s
+t=396 DEFIENDA EL SECTOR x=18669 vida=547 dano=1 marea=0 bajas=2820 ruido=13 colosos=0 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=2 | BRDM-1 vida=268 a 239 orden=1 | M7 Priest vida=343 a 331 orden=1
+t=408 DEFIENDA EL SECTOR x=16483 vida=547 dano=1 marea=28 bajas=2835 ruido=39 colosos=0 activas=28 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=2 | BRDM-1 vida=268 a 470 orden=0 | M7 Priest vida=343 a 1124 orden=0
+t=420 DEFIENDA EL SECTOR x=16488 vida=547 dano=1 marea=30 bajas=2926 ruido=40 colosos=0 activas=30 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=2 | BRDM-1 vida=268 a 178 orden=0 | M7 Priest vida=343 a 512 orden=0
+t=432 DEFIENDA EL SECTOR x=16493 vida=547 dano=1 marea=107 bajas=3022 ruido=68 colosos=0 activas=107 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=2 | BRDM-1 vida=268 a 131 orden=1 | M7 Priest vida=343 a 227 orden=1
+t=444 DEFIENDA EL SECTOR x=16505 vida=547 dano=1 marea=95 bajas=3172 ruido=56 colosos=1 activas=95 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=547 a 0 orden=2 | BRDM-1 vida=268 a 291 orden=0 | M7 Priest vida=343 a 158 orden=0
+t=456 DEFIENDA EL SECTOR x=16507 vida=544 dano=3 marea=62 bajas=3358 ruido=65 colosos=1 activas=62 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=544 a 0 orden=2 | BRDM-1 vida=268 a 458 orden=2 | M7 Priest vida=342 a 236 orden=2
+t=468 DEFIENDA EL SECTOR x=16499 vida=544 dano=3 marea=11 bajas=3575 ruido=57 colosos=1 activas=11 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=544 a 0 orden=2 | BRDM-1 vida=268 a 829 orden=2 | M7 Priest vida=342 a 240 orden=2
+t=480 DEFIENDA EL SECTOR x=16272 vida=342 dano=3 marea=59 bajas=3710 ruido=9 colosos=1 activas=59 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=544 a 247 orden=0 | BRDM-1 vida=268 a 228 orden=0 | * M7 Priest vida=342 a 0 orden=2
+t=492 DEFIENDA EL SECTOR x=16249 vida=342 dano=3 marea=122 bajas=3949 ruido=12 colosos=1 activas=122 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=544 a 259 orden=0 | BRDM-1 vida=268 a 246 orden=0 | * M7 Priest vida=342 a 0 orden=2
+t=504 DEFIENDA EL SECTOR x=16227 vida=342 dano=3 marea=21 bajas=4159 ruido=19 colosos=1 activas=0 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=544 a 246 orden=0 | BRDM-1 vida=268 a 199 orden=0 | * M7 Priest vida=342 a 0 orden=2
+PASO LIMPIE LA CALLE DE TINA a los 513 s
+t=516 LIMPIE LA CALLE DE TINA x=16336 vida=342 dano=3 marea=0 bajas=4160 ruido=28 colosos=1 activas=0 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=544 a 131 orden=0 | BRDM-1 vida=268 a 150 orden=0 | * M7 Priest vida=342 a 0 orden=2
+t=528 LIMPIE LA CALLE DE TINA x=16989 vida=342 dano=3 marea=0 bajas=4160 ruido=38 colosos=0 activas=0 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=544 a 149 orden=0 | BRDM-1 vida=268 a 232 orden=0 | * M7 Priest vida=342 a 0 orden=2
+t=540 LIMPIE LA CALLE DE TINA x=17428 vida=342 dano=3 marea=0 bajas=4160 ruido=42 colosos=0 activas=0 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=544 a 1103 orden=0 | BRDM-1 vida=268 a 157 orden=0 | * M7 Priest vida=342 a 0 orden=2
+t=552 LIMPIE LA CALLE DE TINA x=17930 vida=342 dano=3 marea=0 bajas=4160 ruido=14 colosos=0 activas=0 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=544 a 889 orden=0 | BRDM-1 vida=268 a 898 orden=0 | * M7 Priest vida=342 a 0 orden=2
+PASO  a los 562 s
+t=564  x=19170 vida=342 dano=3 marea=0 bajas=4160 ruido=8 colosos=0 activas=0 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=544 a 300 orden=0 | BRDM-1 vida=268 a 226 orden=0 | * M7 Priest vida=342 a 0 orden=2
+t=576  x=19170 vida=342 dano=3 marea=0 bajas=4160 ruido=8 colosos=0 activas=0 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=544 a 300 orden=0 | BRDM-1 vida=268 a 226 orden=0 | * M7 Priest vida=342 a 0 orden=2
+PASO ESCOLTE EL CONVOY a los 580 s
+t=588 ESCOLTE EL CONVOY x=19556 vida=342 dano=3 marea=0 bajas=4160 ruido=32 colosos=0 activas=0 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=544 a 353 orden=0 | BRDM-1 vida=268 a 168 orden=0 | * M7 Priest vida=342 a 0 orden=2
+LIMITE x=20389 Calidad Baja · Tiempo 9:59 · Rastreadores 4160 · Caudillos 0
+Marea máxima 406 · FPS medio 24 · peor cuadro 363 ms (a los 0:36) · lógica 1.5 ms · visión 1.2 ms
+Proceso 71.6 ms · envío 42.7 ms · órdenes 248
+WARNING: 29 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2535)
+ERROR: 13 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)

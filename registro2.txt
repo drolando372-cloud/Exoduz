@@ -1,0 +1,120 @@
+Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.6 (Core Profile) Mesa 26.2.4-1ubuntu1~26.04.1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 22.1.2, 256 bits)
+
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+ERROR: Invalid polygon data, triangulation failed.
+   at: canvas_item_add_polygon (servers/rendering/renderer_canvas_cull.cpp:1770)
+   GDScript backtrace (most recent call first):
+       [0] _sombra_caja (res://scripts/operacion/alturas.gd:370)
+       [1] _dibujar_sombras (res://scripts/operacion/alturas.gd:333)
+t=0  x=55296 vida=480 dano=0 marea=0 bajas=0 ruido=0 colosos=0 activas=0 jefe=-1
+t=12  x=50380 vida=480 dano=0 marea=0 bajas=0 ruido=7 colosos=0 activas=0 jefe=-1
+t=24  x=50380 vida=480 dano=0 marea=0 bajas=0 ruido=7 colosos=0 activas=0 jefe=-1
+PASO LLEGUE AL ALMACÉN DE MUNICIÓN a los 28 s
+t=36 LLEGUE AL ALMACÉN DE MUNICIÓN x=49203 vida=480 dano=0 marea=60 bajas=0 ruido=38 colosos=0 activas=0 jefe=-1
+t=48 LLEGUE AL ALMACÉN DE MUNICIÓN x=46843 vida=480 dano=0 marea=0 bajas=118 ruido=72 colosos=0 activas=0 jefe=-1
+t=60 LLEGUE AL ALMACÉN DE MUNICIÓN x=44439 vida=480 dano=0 marea=5 bajas=142 ruido=60 colosos=0 activas=5 jefe=-1
+t=72 LLEGUE AL ALMACÉN DE MUNICIÓN x=42042 vida=480 dano=0 marea=18 bajas=187 ruido=54 colosos=0 activas=18 jefe=-1
+PASO CUBRA A LOS CAMIONES MIENTRAS CARGAN a los 73 s
+t=84 CUBRA A LOS CAMIONES MIENTRAS CARGAN x=40552 vida=480 dano=0 marea=0 bajas=205 ruido=38 colosos=0 activas=0 jefe=-1
+t=96 CUBRA A LOS CAMIONES MIENTRAS CARGAN x=40552 vida=480 dano=0 marea=0 bajas=205 ruido=10 colosos=0 activas=0 jefe=-1
+t=108 CUBRA A LOS CAMIONES MIENTRAS CARGAN x=40542 vida=480 dano=0 marea=31 bajas=226 ruido=55 colosos=0 activas=31 jefe=-1
+t=120 CUBRA A LOS CAMIONES MIENTRAS CARGAN x=40524 vida=480 dano=0 marea=0 bajas=260 ruido=34 colosos=0 activas=0 jefe=-1
+PASO ABRA UNA SALIDA a los 129 s
+t=132 ABRA UNA SALIDA x=40749 vida=480 dano=0 marea=7 bajas=269 ruido=44 colosos=0 activas=7 jefe=-1
+t=144 ABRA UNA SALIDA x=40879 vida=479 dano=0 marea=27 bajas=328 ruido=36 colosos=0 activas=27 jefe=-1
+PASO SAQUE LOS CAMIONES a los 153 s
+TRABADO en (40783.0, 33400.0) SAQUE LOS CAMIONES guía [(40628.19, 33381.59), (-0.992406, -0.123009)]
+t=156 SAQUE LOS CAMIONES x=40686 vida=479 dano=0 marea=134 bajas=409 ruido=64 colosos=0 activas=134 jefe=-1
+PASO  a los 167 s
+t=168  x=42291 vida=479 dano=0 marea=156 bajas=538 ruido=53 colosos=0 activas=156 jefe=-1
+t=180  x=42291 vida=479 dano=0 marea=28 bajas=590 ruido=11 colosos=0 activas=28 jefe=-1
+PASO LLEVE LOS CAMIONES HASTA RUIZ a los 185 s
+t=192 LLEVE LOS CAMIONES HASTA RUIZ x=41164 vida=479 dano=0 marea=4 bajas=674 ruido=40 colosos=0 activas=4 jefe=-1
+t=204 LLEVE LOS CAMIONES HASTA RUIZ x=38855 vida=479 dano=0 marea=78 bajas=713 ruido=34 colosos=0 activas=78 jefe=-1
+t=216 LLEVE LOS CAMIONES HASTA RUIZ x=37740 vida=479 dano=0 marea=70 bajas=767 ruido=24 colosos=0 activas=70 jefe=-1
+PASO DEFIENDA EL CÍRCULO a los 224 s
+t=228 DEFIENDA EL CÍRCULO x=37740 vida=479 dano=0 marea=77 bajas=918 ruido=60 colosos=0 activas=77 jefe=-1
+t=240 DEFIENDA EL CÍRCULO x=37746 vida=478 dano=1 marea=45 bajas=1023 ruido=48 colosos=0 activas=45 jefe=-1
+t=252 DEFIENDA EL CÍRCULO x=37746 vida=478 dano=1 marea=116 bajas=1278 ruido=24 colosos=0 activas=116 jefe=-1
+t=264 DEFIENDA EL CÍRCULO x=37750 vida=477 dano=1 marea=121 bajas=1614 ruido=44 colosos=0 activas=121 jefe=-1
+t=276 DEFIENDA EL CÍRCULO x=37758 vida=477 dano=1 marea=301 bajas=2050 ruido=53 colosos=1 activas=301 jefe=-1
+t=288 DEFIENDA EL CÍRCULO x=37767 vida=477 dano=1 marea=371 bajas=2415 ruido=69 colosos=1 activas=371 jefe=-1
+t=300 DEFIENDA EL CÍRCULO x=37764 vida=477 dano=1 marea=9 bajas=2782 ruido=20 colosos=1 activas=9 jefe=-1
+t=312 DEFIENDA EL CÍRCULO x=37764 vida=477 dano=1 marea=0 bajas=2812 ruido=8 colosos=1 activas=0 jefe=-1
+t=324 DEFIENDA EL CÍRCULO x=37764 vida=477 dano=1 marea=0 bajas=2812 ruido=8 colosos=1 activas=0 jefe=-1
+t=336 DEFIENDA EL CÍRCULO x=37764 vida=477 dano=1 marea=0 bajas=2812 ruido=8 colosos=1 activas=0 jefe=-1
+PASO  a los 337 s
+t=348  x=37764 vida=477 dano=1 marea=0 bajas=2812 ruido=8 colosos=1 activas=0 jefe=-1
+t=360  x=18688 vida=477 dano=1 marea=0 bajas=2812 ruido=8 colosos=0 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=477 a 0 orden=0 | BRDM-1 vida=270 a 226 orden=0
+t=372  x=18688 vida=477 dano=1 marea=0 bajas=2812 ruido=8 colosos=0 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=477 a 0 orden=0 | BRDM-1 vida=270 a 226 orden=0
+t=384  x=18688 vida=477 dano=1 marea=0 bajas=2812 ruido=8 colosos=0 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=477 a 0 orden=0 | BRDM-1 vida=270 a 226 orden=0
+t=396  x=18688 vida=477 dano=1 marea=0 bajas=2812 ruido=8 colosos=0 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=477 a 0 orden=0 | BRDM-1 vida=270 a 226 orden=0
+PASO DEFIENDA EL SECTOR a los 402 s
+t=408 DEFIENDA EL SECTOR x=17631 vida=477 dano=1 marea=0 bajas=2812 ruido=33 colosos=0 activas=0 jefe=-1
+  escuadra * M4A3E8 Easy Eight vida=477 a 0 orden=0 | BRDM-1 vida=270 a 383 orden=0
+t=420 DEFIENDA EL SECTOR x=16395 vida=270 dano=1 marea=46 bajas=2854 ruido=75 colosos=0 activas=46 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=477 a 222 orden=0 | * BRDM-1 vida=270 a 0 orden=0
+t=432 DEFIENDA EL SECTOR x=16395 vida=270 dano=1 marea=24 bajas=2977 ruido=83 colosos=0 activas=24 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=477 a 182 orden=0 | * BRDM-1 vida=270 a 0 orden=0
+t=444 DEFIENDA EL SECTOR x=16396 vida=270 dano=1 marea=5 bajas=3116 ruido=44 colosos=0 activas=5 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=477 a 178 orden=0 | * BRDM-1 vida=270 a 0 orden=0
+t=456 DEFIENDA EL SECTOR x=16397 vida=270 dano=1 marea=106 bajas=3223 ruido=55 colosos=1 activas=106 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=477 a 184 orden=1 | * BRDM-1 vida=270 a 0 orden=0
+t=468 DEFIENDA EL SECTOR x=16397 vida=270 dano=1 marea=77 bajas=3401 ruido=95 colosos=1 activas=77 jefe=-1
+  escuadra M4A3E8 Easy Eight vida=477 a 194 orden=0 | * BRDM-1 vida=270 a 0 orden=0
