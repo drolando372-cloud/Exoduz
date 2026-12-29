@@ -156,7 +156,9 @@ func _limpio(valor: Vector2) -> Vector2:
 	return valor.normalized() * (largo - 0.12) / 0.88
 
 func _tocar(dedo: int, donde: Vector2) -> void:
-	if viendo_mapa or Rect2(0.0, 0.0, Mapa.margen(self) + Mapa.LADO + 12.0, Mapa.LADO + 32.0).has_point(donde):
+	if viendo_mapa:
+		return
+	if Rect2(0.0, 0.0, Mapa.margen(self) + Mapa.LADO + 12.0, Mapa.LADO + 32.0).has_point(donde):
 		mapa.emit()
 		return
 	if donde.distance_to(_centro_pausa()) < 56.0:

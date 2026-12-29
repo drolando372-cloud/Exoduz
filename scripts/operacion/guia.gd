@@ -116,6 +116,12 @@ func _trazar(desde: Vector2, meta: Vector2) -> void:
 		largo += pasos[i].distance_to(pasos[j])
 		senda.append(pasos[j])
 		i = j
+	# Si el primer nodo queda detrás del tanque al salir de una celda bloqueada, se descarta.
+	while senda.size() >= 3 and (senda[2] - senda[0]).dot(senda[1] - senda[0]) < 0.0:
+		senda.remove_at(1)
+	if senda.size() >= 2 and senda[0].distance_to(meta) > 120.0 and (meta - senda[0]).dot(senda[1] - senda[0]) < -0.5 * senda[0].distance_to(senda[1]) * senda[0].distance_to(meta) and _campo.despejado(senda[0], meta):
+		senda = PackedVector2Array([senda[0], meta])
+		largo = senda[0].distance_to(meta)
 
 # Punto de la senda a cierta distancia del tanque, con su dirección.
 func punto(lejos: float) -> Array:

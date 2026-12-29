@@ -409,18 +409,20 @@ func _draw() -> void:
 			_dibujar_amenazas()
 		_dibujar_flecha()
 
+var _meta_antes := Vector2.INF
 # Flecha que sigue el camino real, no la línea recta.
 func _dibujar_flecha() -> void:
 	var t: Node2D = op.tanque
 	var hacia := Vector2.ZERO
 	var lejos := 0.0
+	var meta_actual: Vector2 = op.meta()
 	if op.abierto:
 		# Derecha al sitio y con la distancia de verdad. Solo si un muro o el monte cierran el
 		# paso apunta a la esquina por donde se rodea.
-		if op.meta() == Vector2.ZERO or t.position.distance_to(op.meta()) < 230.0:
+		if meta_actual == Vector2.ZERO or t.position.distance_to(meta_actual) < 230.0:
 			return
-		hacia = t.position.direction_to(op.meta())
-		lejos = t.position.distance_to(op.meta())
+		hacia = t.position.direction_to(meta_actual)
+		lejos = t.position.distance_to(meta_actual)
 		if op.guia.senda.size() > 2:
 			var esquina: Array = op.guia.punto(380.0)
 			if not esquina.is_empty():
@@ -433,7 +435,11 @@ func _dibujar_flecha() -> void:
 			return
 		hacia = (dato[0] - t.position).normalized()
 		lejos = op.guia.largo
-	_rumbo = _rumbo.slerp(hacia, 0.16).normalized() if _rumbo.dot(hacia) > -0.98 else hacia
+	if not _meta_antes.is_finite() or _meta_antes.distance_to(meta_actual) > 120.0 or _rumbo.dot(hacia) < -0.5:
+		_rumbo = hacia
+	else:
+		_rumbo = _rumbo.slerp(hacia, 0.22).normalized()
+	_meta_antes = meta_actual
 	var d := _rumbo
 	var centro: Vector2 = op.en_pantalla(t.position)
 	var r: float = maxf(262.0 * op.zoom, 140.0)

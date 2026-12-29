@@ -61,11 +61,12 @@ static func casco(t: Node2D) -> Vector2:
 	return t.casco()
 
 # Mata a uno de los que lleva encima; devuelve dónde estaba.
-func quitar(cual: Dictionary, empuje: Vector2, muere: bool = true) -> void:
+func quitar(cual: Dictionary, empuje: Vector2, muere: bool = true, propio: bool = false) -> void:
 	var p := lugar(cual)
 	lista.erase(cual)
 	if muere:
 		op.marea.caidos.append(Vector4(p.x, p.y, empuje.angle(), cual.s))
+		op.marea.caidos_propio.append(propio)
 		op.impactos.sangre(p, empuje.normalized(), 18.0)
 	elif op.marea.vivos[op.mision.manada_suelta()] >= 0:
 		op.marea.nacer(p + empuje, op.manadas.VIDA, op.mision.manada_suelta())
@@ -97,17 +98,17 @@ func de(t: Node2D) -> Array[Dictionary]:
 	return suyos
 
 # Un golpe de aire los barre: `mira` es hacia dónde dispara; INF los tira a todos.
-func barrer(t: Node2D, mira: Vector2, parte: float, detras: float = 0.0) -> void:
+func barrer(t: Node2D, mira: Vector2, parte: float, detras: float = 0.0, propio: bool = false) -> void:
 	for c in de(t):
 		if randf() < (parte if mira == Vector2.INF or (lugar(c) - t.position).dot(mira) > -12.0 else detras):
-			quitar(c, ((lugar(c) - t.position).normalized() + (mira if mira != Vector2.INF else Vector2.ZERO)) * randf_range(50.0, 120.0))
+			quitar(c, ((lugar(c) - t.position).normalized() + (mira if mira != Vector2.INF else Vector2.ZERO)) * randf_range(50.0, 120.0), true, propio)
 
 # Una explosión alcanza también a los que van subidos, sean de quien sean.
-func reventar(donde: Vector2, radio: float) -> void:
+func reventar(donde: Vector2, radio: float, propio: bool = false) -> void:
 	for i in range(lista.size() - 1, -1, -1):
 		var c := lista[i]
 		if is_instance_valid(c.t) and lugar(c).distance_to(donde) < radio:
-			quitar(c, (lugar(c) - donde).normalized() * randf_range(60.0, 130.0))
+			quitar(c, (lugar(c) - donde).normalized() * randf_range(60.0, 130.0), true, propio)
 
 func avanzar(delta: float) -> void:
 	var carga := {}

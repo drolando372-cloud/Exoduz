@@ -140,14 +140,14 @@ func _preparar_mapa() -> void:
 	for o: Dictionary in op.mundo.cercanos(m(CASA_TINA.x, CASA_TINA.y), 420.0):
 		if str(o.tipo).begins_with("fi_casa") and o.p.distance_to(m(CASA_TINA.x, CASA_TINA.y)) < 330.0:
 			o.vida = INF
-	# Un galpón de verdad al borde de la ciudad: la grieta está adentro.
-	limpiar(866, 540, 914, 575, ["fi_"])
-	op.alturas.caja("edi_taller", m(890, 556), 33.3 * 25.6, Rect2(20, 0, 764, 262), 125.0, "", Rect2(24, 262, 756, 36), true)
+	# Un galpón de verdad al borde de la ciudad: la grieta 15 está adentro.
+	limpiar(855, 598, 902, 626, ["fi_"])
+	op.alturas.caja("edi_taller", m(878, 610), 33.3 * 25.6, Rect2(20, 0, 764, 262), 125.0, "", Rect2(24, 262, 756, 36), true)
 	op.alturas.cajas[-1]["asoma"] = 460.0
 	for g: int in [ENTRADA, ESTE, CARRETERA, 14, 16, LAGUNA, 18, 19, 20]:
 		var p: Vector2 = _grieta(g).p / 25.6
 		limpiar(p.x - 9, p.y - 9, p.x + 9, p.y + 9, ["coche", "fi_"])
-	for dato: Array in [["chatarra", 1552, 1304, 40], ["chatarra", 1586, 1282, 40], ["chatarra", 1836, 1330, 45], ["chatarra", 1702, 914, 60], ["aleacion", 1757, 914, 2], ["chatarra", 1735, 905, 50], ["chatarra", 1966, 780, 60], ["aleacion", 1974, 777, 2], ["chatarra", 838, 547, 45], ["aleacion", 560, 640, 2], ["chatarra", 520, 700, 45], ["chatarra", 800, 700, 45], ["chatarra", 880, 548, 60], ["chatarra", 1500, 720, 45], ["aleacion", 300, 420, 2]]:
+	for dato: Array in [["chatarra", 1552, 1304, 40], ["chatarra", 1586, 1282, 40], ["chatarra", 1836, 1330, 45], ["chatarra", 1702, 914, 60], ["aleacion", 1757, 914, 2], ["chatarra", 1735, 905, 50], ["chatarra", 1966, 780, 60], ["aleacion", 1974, 777, 2], ["chatarra", 838, 547, 45], ["aleacion", 560, 640, 2], ["chatarra", 520, 700, 45], ["chatarra", 800, 700, 45], ["chatarra", 878, 604, 60], ["chatarra", 1500, 720, 45], ["aleacion", 300, 420, 2]]:
 		op.hallazgos.poner(dato[0], m(dato[1], dato[2]), dato[3], "")
 	for id: String in Libreta.PIEZAS:
 		op.hallazgos.poner("pagina", op.mundo.ajustar(m(Libreta.PIEZAS[id][0], Libreta.PIEZAS[id][1]), 70.0), 0, id)
@@ -351,9 +351,11 @@ var _toca := 0.0
 
 func _acosar(delta: float) -> void:
 	_toca -= delta
-	if _presion <= 0 or op.escena or _toca > 0.0 or op.marea.activas() >= _presion * (0.25 if _corto else 1.0):
+	var bal := presion_balance()
+	var meta := int(float(_presion) * clampf(bal * 0.85, 1.0, 1.9)) * (0.25 if _corto else 1.0)
+	if _presion <= 0 or op.escena or _toca > 0.0 or op.marea.activas() >= meta:
 		return
-	_toca = _ritmo * randf_range(0.8, 1.2)
+	_toca = _ritmo / clampf(bal * 0.72, 1.0, 1.6) * randf_range(0.8, 1.2)
 	var eje: float = op.tanque.rumbo if destino == Vector2.ZERO else (destino - op.tanque.position).angle()
 	_carga(op.tanque.position, eje + (randf_range(-1.3, 1.3) if randf() < 0.75 else PI), 1500.0, 26 + _presion / 4, randf_range(1.15, 1.45))
 
@@ -361,12 +363,13 @@ func _acosar(delta: float) -> void:
 func _carga(centro: Vector2, a: float, lejos: float, cuantos: int, brio: float = 1.2) -> void:
 	if op.marea.cantidad > (1500 if Calidad.nivel > 0 else 950):
 		return
+	var escalados := extra_oleada(cuantos)
 	var p := centro + Vector2.from_angle(a) * lejos
 	for i in 14:
 		if op.mundo.rutas.libre(p):
 			break
 		p = centro + Vector2.from_angle(a + randf_range(-0.6, 0.6)) * (lejos + randf_range(-160.0, 260.0))
-	var g := soltar(p, int(cuantos * (1.0 if Calidad.nivel > 0 else 0.65)), op.marea.ATACA, 60.0 + cuantos * 1.3)
+	var g := soltar(p, int(escalados * (1.0 if Calidad.nivel > 0 else 0.65)), op.marea.ATACA, 60.0 + escalados * 1.1)
 	if g >= 0:
 		op.marea.brio[g] = brio
 
@@ -384,8 +387,9 @@ func _rasgar(grupo: int, cuantos: int, cada: float, dura: float = 2.6) -> void:
 	await op.abrir_grieta(o, dura)
 	while o.vivo:
 		if op.marea.cantidad < 950 and op.distancia(o.p) < 3400.0:
-			brotar(o, int(cuantos * (1.0 if Calidad.nivel > 0 else 0.65)), randf_range(1.1, 1.4))
-		await espera(cada)
+			var tanda := extra_oleada(cuantos)
+			brotar(o, int(tanda * (1.0 if Calidad.nivel > 0 else 0.65)), randf_range(1.1, 1.4))
+		await espera(cada / clampf(presion_balance() * 0.72, 1.0, 1.45))
 
 func _cerrada(grupo: int) -> bool:
 	var o := _grieta(grupo)
@@ -1004,7 +1008,10 @@ func _el_sector(seguido: bool) -> void:
 					dice("Esa está adentro del galpón. Entre por la puerta grande o tire desde afuera.", "wilk")
 		if va > avisado:
 			avisado = va
-			op.colosos.nacer(afuera(op.tanque.position + Vector2(1400, 0).rotated(randf() * TAU), 240.0), 640.0 + 80.0 * va)
+			var bal := presion_balance()
+			var n_col := 2 if bal >= 1.75 else 1
+			for _k in n_col:
+				op.colosos.nacer(afuera(op.tanque.position + Vector2(1400, 0).rotated(randf() * TAU), 240.0), (640.0 + 80.0 * va) * clampf(bal * 0.72, 1.0, 1.5))
 			if va == 1:
 				op.aviacion.pasada(destino, randf() < 0.5)
 	op.tablero.cambiar_tema()
@@ -1103,7 +1110,10 @@ func _familias(seguido: bool) -> void:
 			# Por las dos puntas de la calle, a la vez.
 			_carga(m(700, 868), 0.0 if vuelta % 2 == 0 else PI, 1700.0, 90 + vuelta * 6, 1.35)
 			if vuelta == 4 or vuelta == 8:
-				op.colosos.nacer(afuera(m(700 + (90 if vuelta == 4 else -90), 868), 240.0), 640.0)
+				var bal_v := presion_balance()
+				op.colosos.nacer(afuera(m(700 + (90 if vuelta == 4 else -90), 868), 240.0), 640.0 * clampf(bal_v * 0.72, 1.0, 1.45))
+				if bal_v >= 1.85:
+					op.colosos.nacer(afuera(m(700 + (-90 if vuelta == 4 else 90), 868), 240.0), 640.0)
 			if vuelta == 6:
 				op.aviacion.pasada(m(700, 900), true)
 	_presion = 0
@@ -1914,8 +1924,9 @@ func _goldstone(seguido: bool) -> void:
 		_carga(centro, [PI / 2.0, 0.3, 2.8][(i + 1) % 3], 1700.0, 50 + i * 6, 1.25)
 		if i == 2:
 			dice("Vienen por tres lados. Dejan uno libre. Quieren que se vayan.", "kern")
-		if i == 3 or i == 7 or i == 10:
-			op.colosos.nacer(afuera(centro + Vector2((900 if i == 7 else -900), 1300), 200.0), 700.0)
+		if i == 3 or i == 7 or i == 10 or (i == 5 and presion_balance() >= 1.75):
+			var bal_g := presion_balance()
+			op.colosos.nacer(afuera(centro + Vector2((900 if i == 7 else -900), 1300), 200.0), 700.0 * clampf(bal_g * 0.72, 1.0, 1.5))
 		if i == 5:
 			op.aviacion.pasada(m(250, 372), false)
 		if i == 9:

@@ -167,13 +167,13 @@ func _refugio(c: Dictionary) -> Vector2:
 
 func avanzar(delta: float) -> void:
 	_caer(delta)
-	_grunir(delta)
 	if op.escena:
-		# Mientras te lo presentan, respira en su sitio.
+		# Mientras te lo presentan, respira en su sitio sin rugir ni atacar.
 		for c in lista:
 			c.aire += delta * 1.4
 		queue_redraw()
 		return
+	_grunir(delta)
 	for i in range(peligros.size() - 1, -1, -1):
 		peligros[i].t -= delta
 		if peligros[i].t <= 0.0:
@@ -188,7 +188,7 @@ func avanzar(delta: float) -> void:
 		if c.fase == "encima":
 			_montar(c, delta)
 			if c.vida <= 0.0:
-				_matar(i)
+				_matar(i, bool(c.get("ultimo_propio", false)))
 			continue
 		if c.fase == "cae":
 			_rodar(c, delta)
@@ -229,10 +229,10 @@ func _grunir(delta: float) -> void:
 		if cerca > 0.3:
 			Calidad.vibrar(int(150.0 * cerca))
 
-func _matar(i: int) -> void:
+func _matar(i: int, propio: bool = false) -> void:
 	var c := lista[i]
 	lista.remove_at(i)
-	op.cayo_coloso(c.p, c.manada)
+	op.cayo_coloso(c.p, c.manada, propio)
 	c.muere = 0.0
 	c.cayo = false
 	c.luz = 1.0
@@ -578,19 +578,21 @@ func _subirse(c: Dictionary, t: Node2D) -> void:
 		op._avisar("jinete", "¡Lo tenemos encima! Deje que tire la ametralladora, dispare el cañón y sacúdalo con reversa.")
 
 # Lo que lo afloja: balas, cañonazos y sacudidas. Sin agarre se cae y queda aturdido.
-func soltar(c: Dictionary, cuanto: float, dano: float = 0.0) -> void:
+func soltar(c: Dictionary, cuanto: float, dano: float = 0.0, propio: bool = false) -> void:
 	if c.sube < TREPA:
 		return
 	# De un ligero cuesta mucho más bajarlo: no tiene con qué.
 	c.agarre -= cuanto * clampf(float(montura(c.sobre)[2]) * 2.2, 0.3, 1.1)
 	c.vida -= dano
+	if dano > 0.0:
+		c["ultimo_propio"] = propio
 	c.luz = maxf(c.luz, 0.3 if dano < 60.0 else 1.0)
 
-func sacudir(t: Node2D, _fuerza: float) -> void:
+func sacudir(t: Node2D, _fuerza: float, propio: bool = false) -> void:
 	var c := jinete(t)
 	if not c.is_empty():
 		c.agarre -= float(montura(t)[2])
-		soltar(c, 0.0, float(t.v.dano) * 0.35)
+		soltar(c, 0.0, float(t.v.dano) * 0.35, propio)
 
 func _montar(c: Dictionary, delta: float) -> void:
 	var t: Variant = c.sobre
@@ -747,7 +749,7 @@ func apagar(donde: Vector2, radio: float, clave: int, todos: bool = false) -> vo
 # `desde` es de dónde viene el disparo; sin él (artillería, barriles) cuenta como costado.
 # Lo que no penetra hace solo el 30 % del daño, salta en chispas y suena a seco.
 # Lo que penetra de sobra entra hasta dentro: por eso conviene buscarle el costado.
-func golpear(a: Vector2, b: Vector2, radio: float, dano: float, penetracion: int, desde: Vector2 = Vector2.INF) -> int:
+func golpear(a: Vector2, b: Vector2, radio: float, dano: float, penetracion: int, desde: Vector2 = Vector2.INF, propio: bool = false) -> int:
 	var golpes := 0
 	for i in range(lista.size() - 1, -1, -1):
 		var c := lista[i]
@@ -763,6 +765,7 @@ func golpear(a: Vector2, b: Vector2, radio: float, dano: float, penetracion: int
 		var blindaje := FRENTE if de_frente else COSTADO
 		var entra := penetracion >= blindaje
 		c.vida -= dano * (0.3 if not entra else 1.25 if penetracion > blindaje else 1.0)
+		c["ultimo_propio"] = propio
 		c.luz = 1.0
 		if c.fase == "encima":
 			c.agarre -= clampf(dano / 420.0, 0.004, 0.45)
@@ -773,7 +776,7 @@ func golpear(a: Vector2, b: Vector2, radio: float, dano: float, penetracion: int
 		if dano > 200.0:
 			temer(c.p)
 		if c.vida <= 0.0:
-			_matar(i)
+			_matar(i, propio)
 	return golpes
 
 func _marcar_golpe(c: Dictionary, viene: Vector2, entra: bool, grande: bool) -> void:

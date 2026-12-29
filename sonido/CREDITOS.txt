@@ -2,6 +2,10 @@ Disparos, explosiones y ametralladoras de la escena de prueba (tiro_*, estalla_*
 hechos a partir de grabaciones CC0 1.0 (dominio público, uso comercial libre y sin obligación de crédito)
 de los paquetes de npm game-sound-effects (opengameart, freesound) y media-cut-workbench-sounds-sfx.
 
-Autos aplastados, árboles, metal, criaturas, motores, helicóptero, avión, ambiente, teléfono y multitud:
+Autos aplastados, árboles, metal, motores, helicóptero, avión, ambiente, teléfono y multitud:
 también de grabaciones reales CC0 1.0 de game-sound-effects (opengameart, freesound, impact-sounds) y
 media-cut-workbench-sounds-sfx, mezcladas y cambiadas de velocidad.
+
+Parche de Neblina (Misión 1 / Prólogo):
+- desgarro.wav: diseño acústico procedural propio inspirado en grabaciones abisales de fosa oceánica y resonancia electromagnética VLF.
+- rugido.wav, chillido.wav, aullido.wav: síntesis orgánica procedural propia inspirada en vocalizaciones de hiena moteada (whoop ascendente, gruñido gutural, chasquido mandibular y risita staccato).

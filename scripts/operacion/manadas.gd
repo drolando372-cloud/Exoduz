@@ -120,6 +120,8 @@ func _encolar(boca: Vector2, cuantas: int, retraso: float, flanco: float, coloso
 	_cola.append({"p": boca, "n": cuantas, "t": retraso, "f": flanco, "g": -1, "c": coloso, "papel": papel, "plan": plan, "r": int(madre.get("clave", -1)), "a": ancho * 0.30, "b": ancho * 0.46 if grande else 110.0})
 
 func avanzar(delta: float) -> void:
+	if op.escena:
+		return
 	_despertar()
 	_gotear()
 	if not sordas:

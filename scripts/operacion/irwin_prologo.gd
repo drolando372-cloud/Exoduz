@@ -112,7 +112,7 @@ func _ejercicio() -> void:
 	if blancos[0].vivo:
 		await leccion("apuntar", "ARRASTRE PARA APUNTAR\nLa torreta gira despacio: espere a que llegue al círculo.", func() -> Vector2: return blancos[0].p)
 	op.apuntar_a(blancos[0].p)
-	await leccion("fuego", "TOQUE FUEGO\nEl proyectil cae donde está la mira")
+	await leccion("fuego", "TOQUE FUEGO\nEl proyectil cae donde está la mira", func() -> Vector2: return blancos[0].p)
 	await hasta(func() -> bool: return blancos.any(func(o: Dictionary) -> bool: return not o.vivo))
 	await espera(0.5)
 	dice("Impacto. Blanco destruido.", "acosta")
@@ -561,7 +561,7 @@ func _la_avenida(retoma: bool) -> void:
 		if not chatarra and int(op.botin.chatarra) > 4 and va > 14.0:
 			chatarra = true
 			dice("Recoja ese blindaje, capitán. Con eso puedo mantenernos en marcha.", "wilk")
-			await leccion("botin", "CHATARRA\nLa dejan los que caen. Pase por encima:\ncon ella se repara y se mejora el tanque.")
+			await leccion("botin", "CHATARRA\nSe recoge automáticamente al eliminar enemigos:\ncon ella se repara y se mejora el tanque.")
 		if sale <= 0.0 and op.marea.cantidad < (420 if Calidad.nivel > 0 else 300) and separado < 1300.0:
 			sale = 6.5
 			cuantos = mini(80, cuantos + 8)
@@ -924,47 +924,52 @@ func _embiste_el_caudillo() -> void:
 	dice("¡Uno grande! ¡Va contra el portón!", "soldado")
 	for i in 3:
 		var de: Vector2 = c.p
-		var a := m(2047.5, 1230.5 if i < 2 else 1234.0)
+		var a := m(2047.5, 1228.5 if i < 2 else 1232.0)
 		var va := 0.0
 		while va < 1.0:
 			var delta: float = await op.cuadro
-			va = minf(1.0, va + delta / 0.95)
+			va = minf(1.0, va + delta / 1.15)
 			var antes: Vector2 = c.p
-			c.p = de.lerp(a, va * va)
+			c.p = de.lerp(a, ease(va, 1.8))
 			op.colosos._pisar(c, antes, op.colosos.GALOPE)
-			if randf() < 0.7:
-				op.humo.soltar(c.p + Vector2(randf_range(-50, 50), -60), Vector2(randf_range(-60, 60), -80), 30.0, 70.0, 1.2, Color(0.46, 0.41, 0.33, 0.35))
-		op.alturas.acero.golpe = 1.5
+			if randf() < 0.55:
+				op.humo.soltar(c.p + Vector2(randf_range(-42, 42), -50), Vector2(randf_range(-50, 50), -70), 28.0, 62.0, 1.1, Color(0.46, 0.41, 0.33, 0.32))
+		op.alturas.acero.golpe = 1.35
 		op.sonido("golpe", 6.0, 0.36)
 		op.sonido("topetazo", 4.0, 0.6)
 		op.sonido("reja", 0.0, 0.7)
-		op.sacudida = 18.0 + i * 8.0
+		op.sacudida = 16.0 + i * 7.0
 		Calidad.vibrar(120)
 		if i == 2:
 			break
-		await espera(0.35)
-		# Retrocede para tomar impulso otra vez.
+		await espera(0.55)
 		de = c.p
-		a = m(2047.5, 1190 - i * 6)
+		a = m(2047.5, 1196 - i * 4)
 		va = 0.0
 		while va < 1.0:
-			va = minf(1.0, va + (await op.cuadro) / 1.1)
+			va = minf(1.0, va + (await op.cuadro) / 1.25)
 			var antes: Vector2 = c.p
 			c.p = de.lerp(a, smoothstep(0.0, 1.0, va))
 			op.colosos._pisar(c, antes, op.colosos.ZANCADA)
+		await espera(0.28)
 	op.alturas.abrir_porton()
 	var a: Dictionary = op.alturas.acero
 	op.sonido("topetazo", 4.0, 0.5)
+	var sale_de: Vector2 = c.p
+	var sale_a := m(2047.5, 1242.0)
 	while a.cae < 1.0:
-		a.cae = minf(1.0, a.cae + (await op.cuadro) * (0.8 + a.cae * 3.4))
+		var delta: float = await op.cuadro
+		a.cae = minf(1.0, a.cae + delta * (0.8 + a.cae * 2.8))
+		var antes: Vector2 = c.p
+		c.p = sale_de.lerp(sale_a, smoothstep(0.0, 1.0, a.cae))
+		op.colosos._pisar(c, antes, op.colosos.ZANCADA)
 	op.sonido("explosion", 2.0, 0.5)
-	op.sacudida = 40.0
+	op.sacudida = 34.0
 	Calidad.vibrar(500)
 	op.mundo.marcar("fi_porton_roto", m(2047.5, 1239.4), 236.0, true, 0.0, Rect2(), Color(0.72, 0.72, 0.72))
 	op.mundo._zona_adornos = Rect2()
 	for i in op.tantas(46):
 		op.humo.soltar(m(2047.5 + randf_range(-6, 6), 1240), Vector2(randf_range(-160, 160), randf_range(-60, 190)), 40.0, 90.0, randf_range(1.4, 3.0), Color(0.42, 0.37, 0.30, 0.45))
-	c.p = m(2047.5, 1240)
 	await espera(0.7)
 	await volver()
 
