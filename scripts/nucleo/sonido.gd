@@ -4,7 +4,7 @@ extends Node
 
 # Cuántas versiones tiene cada sonido; se alternan para que no suene a máquina.
 const NOMBRES := {"canon_t34": 1, "canon_m4": 1, "cinta": 1, "aullido": 1, "taller": 1, "ametralladora": 3, "explosion": 1, "chasquidos": 2, "muerte": 3, "rugido": 1, "golpe": 2, "radio": 1, "recarga": 1, "chillido": 1, "arranque": 1, "latido": 1, "toque": 1, "elegir": 1, "montar": 1, "apagado": 1, "desgarro": 1,
-	"tiro_120": 2, "estalla_cerca": 3, "estalla_lejos": 3, "bala_arena": 3, "bala_metal": 3, "rafaga": 3, "coaxial": 3, "tiro_76": 2, "tiro_30": 1, "tiro_105": 1, "avion": 1, "silbido": 2, "aplasta": 3, "arbol": 2, "garras": 3, "topetazo": 2, "sube_bengala": 1, "muere_tanque": 1, "pitido": 1, "cohete": 1}
+	"tiro_120": 2, "estalla_cerca": 3, "estalla_lejos": 3, "bala_arena": 3, "bala_metal": 3, "rafaga": 3, "coaxial": 3, "tiro_76": 2, "tiro_30": 1, "tiro_105": 1, "avion": 1, "silbido": 2, "aplasta": 3, "arbol": 2, "garras": 3, "topetazo": 2, "sube_bengala": 1, "muere_tanque": 1, "pitido": 1, "cohete": 1, "telefono": 1, "multitud": 1, "reja": 1}
 # Milisegundos mínimos entre dos repeticiones del mismo sonido.
 const PAUSA := {"taller": 900, "ametralladora": 60, "muerte": 70, "golpe": 160, "explosion": 90, "chasquidos": 900, "chillido": 700, "rafaga": 45, "coaxial": 40, "bala_arena": 70, "bala_metal": 90, "topetazo": 130, "garras": 110, "estalla_lejos": 120, "estalla_cerca": 60}
 const NIVEL := [-80.0, 0.0, -9.0, -18.0]

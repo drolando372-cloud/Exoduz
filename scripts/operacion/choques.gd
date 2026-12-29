@@ -63,8 +63,8 @@ func _aplastar(t: Node2D, o: Dictionary) -> void:
 	o.solido = false
 	o["aplaste"] = t.rumbo - o.g
 	op.mapa.roto(o)
-	op.sonido("aplasta", 2.0, 0.82)
-	op.sonido("topetazo", 0.0, 0.7)
+	op.sonido("aplasta", 3.0, randf_range(0.92, 1.04))
+	op.sonido("topetazo", -5.0, 0.7)
 	op.sacudida = maxf(op.sacudida, 9.0)
 	t.marcha *= 0.55
 	t.impulso *= 0.55
