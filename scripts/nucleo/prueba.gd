@@ -785,7 +785,7 @@ func _turnar(op: Node) -> void:
 		2: op.mandar(op.Escolta.Orden.SIGUE)
 		3: op.mandar(op.Escolta.Orden.ATACA)
 		5: op.cambiar(op.escuadra.size() - 2)
-		6: (op.tanque if _toca > 7 else op.aliados()[0]).integridad = 0.0
+		6 when _hay("--caidas"): (op.tanque if _toca > 7 else op.aliados()[0]).integridad = 0.0
 
 func _parte(op: Node) -> String:
 	var lineas := []

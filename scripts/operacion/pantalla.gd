@@ -22,7 +22,14 @@ var _plano: Node2D
 var _figuras: Node2D
 var _polvo: Array[Dictionary] = []
 var telefono := {}
-var _salto: Button
+# La luz del cielo, vista desde arriba: cuánto lleva encendida; negativo, apagada.
+var _luz_alta := -1.0
+
+func encender_luz() -> void:
+	_luz_alta = 0.0
+
+func apagar_luz() -> void:
+	_luz_alta = -1.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -121,6 +128,8 @@ func _process(delta: float) -> void:
 	if op.terminado:
 		telefono = {}
 	_t += delta
+	if _luz_alta >= 0.0:
+		_luz_alta += delta
 	_tapa = move_toward(_tapa, _tapa_va, delta / maxf(_tapa_dura, 0.01))
 	if not telefono.is_empty():
 		telefono.entra = move_toward(telefono.entra, 0.0 if telefono.sale else 1.0, delta * 3.0)
@@ -219,10 +228,30 @@ class Encima extends Control:
 	func _process(_delta: float) -> void:
 		queue_redraw()
 	func _draw() -> void:
+		if p._luz_alta >= 0.0:
+			p.dibujar_luz(self)
 		if p._tapa > 0.0:
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, p._tapa))
 		if not p.telefono.is_empty():
 			p.dibujar_telefono(self)
+
+# Entre la cámara y el suelo: una aguja mirada de punta. Abajo todo se queda sin color.
+func dibujar_luz(l: Control) -> void:
+	var c := size * 0.5
+	var k := smoothstep(0.0, 1.6, _luz_alta)
+	var tiembla := 1.0 + 0.05 * sin(_t * 3.1) + 0.03 * sin(_t * 7.7)
+	l.draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.05, 0.42 * k))
+	var salta := maxf(0.0, 1.0 - _luz_alta * 2.2) if _luz_alta > 0.05 else 1.0
+	Trazo.halo(l, c, 560.0 * k * tiembla, Color(0.72, 0.84, 1.0, 0.24 * k))
+	Trazo.halo(l, c, 230.0 * k * tiembla, Color(0.86, 0.93, 1.0, 0.50 * k))
+	Trazo.halo(l, c, 84.0 * k, Color(1, 1, 1, 0.95 * k))
+	Trazo.disco(l, c, 15.0 * k * tiembla, Color.WHITE)
+	for i in 4:
+		var d := Vector2.from_angle(i * PI / 2.0 + PI / 4.0)
+		var n := d.orthogonal() * 3.4
+		l.draw_colored_polygon(PackedVector2Array([c + n, c + d * 250.0 * k * tiembla, c - n]), Color(0.93, 0.97, 1.0, 0.36 * k))
+	if salta > 0.0:
+		l.draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.85 * salta))
 
 func dibujar_telefono(l: Control) -> void:
 	var f := telefono
@@ -231,7 +260,7 @@ func dibujar_telefono(l: Control) -> void:
 	var w: float = f.ancho
 	var h: float = w * cara.get_height() / cara.get_width()
 	# A la derecha, entre el botón de pausa y los de disparo.
-	var centro := Vector2(size.x - w * 0.5 - 54.0, 124.0 + h * 0.5 + (1.0 - entra) * -(h + 160.0))
+	var centro := Vector2(size.x - w * 0.5 - (54.0 if op.escena else 190.0), 124.0 + h * 0.5 + (1.0 - entra) * -(h + 160.0))
 	var tiembla := Vector2(sin(_t * 1.7) * 1.6, sin(_t * 2.3) * 1.3)
 	l.draw_set_transform(centro + tiembla, -0.025 + 0.008 * sin(_t * 1.1), Vector2.ONE)
 	var r := Rect2(-w * 0.5, -h * 0.5, w, h)

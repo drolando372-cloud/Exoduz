@@ -99,6 +99,8 @@ func levantar_mapa() -> void:
 		var clase: Dictionary = op.mundo.CLASES[o.tipo]
 		if clase.has("planta") and clase.has("tapa") and float(clase.h) >= 60.0 and not clase.has("llano") and absf(wrapf(o.g, -PI, PI)) < 0.02 and o.tipo != "fi_garita":
 			o["dentro"] = true
+			if o.tipo in RAROS:
+				_contorno(o.arte)
 			moles.append({"o": o, "p": o.p, "t": o.t, "h": minf(float(clase.h), 190.0), "raro": o.tipo in RAROS, "f": float(FACHADAS.get(o.tipo, 0.0))})
 
 var _reparte := 0.0
@@ -305,14 +307,16 @@ func _dibujar_sombras() -> void:
 		if not c.o.vivo:
 			continue
 		# La silueta corrida varias veces hacia donde cae la luz; el edificio tapa el arranque.
-		var dibujo := Datos.arte(c.o.arte)
 		l.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		var q: Vector2 = _cae * c.h
 		var r := Rect2(c.p - Vector2(c.o.m), Vector2(c.o.m) * 2.0)
 		if c.raro:
-			for i in 4:
-				_lamina(l, dibujo, c.p + q * (i + 1) / 4.0, 0.0, c.t, Color(tinta, tinta.a * 0.42))
-			l.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			# Todo lo que barre el contorno al caer, en una sola pieza.
+			var barre := PackedVector2Array()
+			for v in _contorno(c.o.arte):
+				barre.append(c.p + v * c.t)
+				barre.append(c.p + v * c.t + q)
+			l.draw_colored_polygon(_sin_cierre(Geometry2D.convex_hull(barre)), tinta)
 			continue
 		var x: float = r.end.x if q.x > 0.0 else r.position.x
 		l.draw_primitive(PackedVector2Array([Vector2(x, r.position.y), Vector2(x, r.position.y) + q, Vector2(x, r.end.y) + q, Vector2(x, r.end.y)]), PackedColorArray([tinta]), PackedVector2Array())
@@ -507,15 +511,50 @@ func _copa(c: Dictionary, talla: float, dentro: float, fuera: float, gira: float
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), indices, puntos, PackedColorArray([color]), uvs, PackedInt32Array(), PackedFloat32Array(), Datos.arte(c.arte).get_rid())
 
 # Un edificio del mapa: el suelo que ocupa, sus paredes y el techo en alto con su dibujo.
+# Contorno de un edificio visto desde arriba, en partes de su dibujo y con el centro en cero.
+var _contornos := {}
+func _contorno(arte: String) -> PackedVector2Array:
+	if _contornos.has(arte):
+		return _contornos[arte]
+	var foto: Image = Datos.arte(arte).get_image()
+	if foto.is_compressed():
+		foto.decompress()
+	foto.resize(96, 96, Image.INTERPOLATE_BILINEAR)
+	var mapa := BitMap.new()
+	mapa.create_from_image_alpha(foto, 0.55)
+	var mejor := PackedVector2Array()
+	for lazo in mapa.opaque_to_polygons(Rect2i(0, 0, 96, 96), 2.4):
+		if lazo.size() > 2 and (mejor.is_empty() or Rect2(lazo[0], Vector2.ZERO).expand(lazo[lazo.size() / 2]).get_area() > Rect2(mejor[0], Vector2.ZERO).expand(mejor[mejor.size() / 2]).get_area()):
+			mejor = lazo
+	var sale := PackedVector2Array()
+	for v in mejor:
+		sale.append(v / 96.0 - Vector2(0.5, 0.5))
+	_contornos[arte] = sale
+	return sale
+
+func _sin_cierre(p: PackedVector2Array) -> PackedVector2Array:
+	if p.size() > 1 and p[0].is_equal_approx(p[-1]):
+		p.remove_at(p.size() - 1)
+	return p
+
 func _mole(c: Dictionary) -> void:
 	var dibujo := Datos.arte(c.o.arte)
 	var tinte: Color = c.o.tinte
 	var k: float = 1.0 + c.h * CORRE
 	if c.raro:
-		for i in 5:
-			var h: float = c.h * i / 5.0
-			var s := lerpf(0.26, 0.52, i / 4.0)
-			_lamina(self, dibujo, _alto(c.p, h), 0.0, c.t * (1.0 + h * CORRE), Color(s, s * 0.96, s * 0.92))
+		var borde := _contorno(c.o.arte)
+		var corre: Vector2 = _alto(c.p, c.h) - c.p
+		for i in borde.size():
+			var u: Vector2 = borde[i] * c.t
+			var w: Vector2 = borde[(i + 1) % borde.size()] * c.t
+			var sale := (w - u).orthogonal().normalized()
+			if sale.dot(u + w) < 0.0:
+				sale = -sale
+			# Solo las caras que quedan del lado contrario al que se corre el techo.
+			if sale.dot(corre) > 0.0:
+				continue
+			var claro := 0.46 + 0.12 * sale.y - 0.06 * sale.x
+			_pared(c.p + u, c.p + w, _alto(c.p, c.h) + w * k, _alto(c.p, c.h) + u * k, Color(claro, claro * 0.96, claro * 0.90))
 		_lamina(self, dibujo, _alto(c.p, c.h), 0.0, c.t * k, tinte)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return

@@ -193,6 +193,11 @@ func cielo_abierto() -> void:
 	op.permite.motor = false
 	op.avisos_dados["apagado"] = true
 	op.marea.ascuas.visible = false
+	for o: Dictionary in op.mundo.objetos:
+		if o.tipo == "grieta_chica":
+			op.alturas.quitar(o)
+			o["dentro"] = true
+	op.mundo.selladas.fill(true)
 	op.alturas.levantar_mapa()
 
 # Muralla del museo. Al norte, el portón entre dos baluartes; `oeste` deja el paso de camiones.
