@@ -228,7 +228,7 @@ func tirar_del_muro(delta: float) -> void:
 	_cinta -= delta
 	if _cinta > 0.0:
 		return
-	_cinta = 0.07
+	_cinta = 0.13
 	for v: Dictionary in op.alturas.vigias:
 		if not v.has("arma") or fposmod(op.tiempo + v.p.x, 2.7) > 2.1:
 			continue
@@ -241,7 +241,8 @@ func tirar_del_muro(delta: float) -> void:
 			continue
 		var fin := p + Vector2(randfn(0.0, 16.0), randfn(0.0, 16.0))
 		v.arma = 0.05
-		op.marea.golpear(p, fin + d * 30.0, 16.0, 40.0, 4)
+		# Casi no matan: se ven, avisan y espantan. La pelea es de usted.
+		op.marea.golpear(p, fin + d * 30.0, 12.0, 9.0, 2)
 		op.fuego.trazo(op.alturas._alto(v.p, v.h) + d * 60.0, fin, 8.0, 0.06, Color(1.0, 0.74, 0.38, 1.0))
 		op.impactos.bala(fin, d, 1.5)
 		if randf() < 0.5 and op.distancia(v.p) < 1900.0:

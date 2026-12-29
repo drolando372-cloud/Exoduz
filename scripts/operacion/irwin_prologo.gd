@@ -20,7 +20,10 @@ var _muro_tira := false
 # El ciclo de la grieta del patio: abierta del todo solo mientras deja salir a uno.
 var _ciclo := -1.0
 var _intacta := 0.0
-var _musica_radio := 0.0
+# Afuera del portón: cuántos se mantienen golpeando, y cuándo suelta otra tanda la grieta de la línea.
+var _afuera := 0
+var _llega := 0.0
+var _suelta_en := 0.0
 var _obus := {}
 
 func empezar(_desde_puesto: bool) -> void:
@@ -138,10 +141,6 @@ func _practicar() -> void:
 
 # --- 2. Once segundos ---
 
-# El sonido de todas las radios: no se corta aunque la cámara cambie de lugar.
-func _suena(si: bool) -> void:
-	_musica_radio = 0.01 if si else 0.0
-
 func _once_segundos() -> void:
 	_dispara = false
 	op.permite.canon = false
@@ -151,19 +150,14 @@ func _once_segundos() -> void:
 	op.principal.sonido.musica(0.0)
 	op.atmosfera.pasar_a(0.24, 40.0)
 	op.tablero.anunciar("17:12")
-	_suena(true)
+	# Un solo golpe seco y el pitido que deja aturdido: dura once segundos y no lo corta la cámara.
+	op.sonido("aturde", -2.0)
+	Calidad.vibrar(90)
 	await espera(2.4)
 	await _el_anillo()
-	_suena(false)
 	op.pantalla.cerrar()
 	op.sacudida = 0.0
-	await espera(1.4)
-	# Después del silencio, el temblor.
-	for i in 5:
-		op.sacudida = 9.0
-		op.sonido("golpe", -2.0, 0.32)
-		Calidad.vibrar(180)
-		await espera(0.35)
+	await espera(1.2)
 	await habla("Capitán, eso entró por todas las frecuencias a la vez. También por la radio que está apagada.", "mori")
 	await _nueve_luces()
 	await _ciudades()
@@ -200,8 +194,7 @@ func _el_anillo() -> void:
 	# Se va la luz; cuando vuelve, no hay nadie, y en la máquina falta el suelo.
 	op.sonido("apagado", 4.0, 0.6)
 	p.luz = 0.0
-	op.sacudida = 14.0
-	Calidad.vibrar(500)
+	op.sacudida = 6.0
 	await espera(1.5)
 	p.gente.clear()
 	p.partir(Vector2(937, 380), 128.0)
@@ -250,22 +243,29 @@ func _ciudades() -> void:
 	var p: Control = op.pantalla
 	var todos := ["oficinista", "abrigo", "estudiante", "abuela", "gorra", "madre", "joven", "hombre", "nino", "anciano"]
 	var ancho: float = maxf(p.size.x / 1024.0, p.size.y / 505.0)
-	for c: Array in [["fondo_tokio", "TOKIO · 10:12", Vector2(500, 275), 1.0, [Rect2(385, 100, 260, 340), Rect2(300, 215, 420, 110)], 105, todos],
-			["fondo_paris", "PARÍS · 02:12", Vector2(330, 408), 0.55, [Rect2(275, 30, 90, 440), Rect2(275, 380, 460, 90), Rect2(650, 60, 80, 380)], 60, ["abrigo", "oficinista", "estudiante", "madre", "joven", "anciano"]],
-			["fondo_rio", "RÍO DE JANEIRO · 22:12", Vector2(515, 130), 0.62, [Rect2(150, 60, 740, 150), Rect2(60, 215, 900, 40)], 90, ["playera", "playero", "gorra", "joven", "nino", "playera", "playero"]],
-			["fondo_nueva_york", "NUEVA YORK · 20:12", Vector2(495, 235), 0.66, [Rect2(380, 175, 210, 130), Rect2(20, 200, 960, 100), Rect2(170, 330, 130, 120)], 85, todos + ["policia"]]]:
+	# Lugar, rótulo, dónde se abre, radio, por dónde se camina, cuántos y quiénes.
+	var gentio := 1.0 if Calidad.nivel > 0 else 0.55
+	for c: Array in [["fondo_tokio", "TOKIO · 10:12", Vector2(505, 262), 120.0, [Rect2(385, 60, 270, 390), Rect2(20, 215, 980, 110), Rect2(610, 330, 90, 110), Rect2(330, 330, 80, 100)], 250, todos],
+			["fondo_paris", "PARÍS · 02:12", Vector2(345, 415), 112.0, [Rect2(215, 20, 72, 450), Rect2(735, 20, 72, 450), Rect2(230, 455, 560, 40), Rect2(230, 4, 560, 34), Rect2(275, 150, 90, 200), Rect2(395, 380, 230, 80)], 120, ["abrigo", "oficinista", "estudiante", "madre", "joven", "anciano"]],
+			["fondo_rio", "RÍO DE JANEIRO · 22:12", Vector2(800, 225), 122.0, [Rect2(10, 90, 1000, 160), Rect2(10, 255, 1000, 145)], 230, ["playera", "playero", "gorra", "joven", "nino", "playera", "playero"]],
+			["fondo_nueva_york", "NUEVA YORK · 20:12", Vector2(690, 240), 116.0, [Rect2(20, 200, 985, 118), Rect2(485, 40, 120, 165), Rect2(620, 20, 190, 180), Rect2(405, 300, 130, 200), Rect2(170, 320, 200, 160)], 230, todos + ["policia"]]]:
 		p.abrir(c[0], 10.5, c[2] + Vector2(20, 0), ancho * 1.12, Vector2(0.55, 0.35))
-		p.luz = c[3]
-		p.multitud(c[4], c[5], c[6], 7, "telefono")
+		p.calles.assign(c[4])
+		if c[0] == "fondo_paris":
+			p.torre = {"r": Rect2(285, 26, 450, 442), "punta": Vector2(512, 248), "cede": 0.0}
+		p.multitud(c[4], int(c[5] * gentio), c[6], 7, "telefono")
 		op.tablero.anunciar(c[1])
 		await _acercar(c[2] + Vector2(10, 0), ancho * 1.2, 1.2)
-		p.partir(c[2], 118.0)
+		p.partir(c[2], c[3])
 		op.sonido("desgarro", 5.0, 0.62)
 		op.sonido("estalla_lejos", 2.0, 0.7)
 		op.sonido("multitud", 0.0)
-		Calidad.vibrar(300)
-		op.sacudida = 26.0
-		await _acercar(c[2], ancho * 1.05, 2.3)
+		op.sacudida = 12.0
+		if c[0] == "fondo_paris":
+			op.sonido("reja", 4.0, 0.4)
+			await _acercar(Vector2(430, 330), ancho * 1.05, 3.4)
+		else:
+			await _acercar(c[2], ancho * 1.05, 2.5)
 	p.cerrar()
 
 func _el_primero() -> void:
@@ -282,7 +282,8 @@ func _el_primero() -> void:
 	op.suave = 1.0
 	await espera(1.2)
 	var g: int = op.marea.nueva_manada(op.marea.VAGA, boca, 0.4)
-	op.marea.nacer(boca, op.manadas.VIDA, g)
+	_brecha["suelta"] = op.tiempo
+	op.marea.nacer(boca, op.manadas.VIDA, g, 1.6)
 	op.marea.brio[g] = 0.45
 	op.marea.meta[g] = boca + Vector2(0, 260)
 	op.sonido("garras", 0.0, 0.8)
@@ -350,8 +351,8 @@ func _la_linea(retoma: bool) -> void:
 	destino = m(PUESTO.x, PUESTO.y)
 	cerco = true
 	_tope = 170
-	soltar(m(2070, 344), 60, op.marea.ATACA, 220.0)
-	soltar(m(2110, 340), 50, op.marea.ATACA, 220.0)
+	brotar(_brecha, 45)
+	soltar(m(2110, 320), 60, op.marea.ATACA, 220.0)
 	dice("A todas las unidades: nadie abandona la línea. Artillería en camino, diez segundos.", "control")
 	await espera(9.0)
 	# 1. La nube de polvo y la artillería.
@@ -387,10 +388,8 @@ func _la_linea(retoma: bool) -> void:
 		var delta: float = await op.cuadro
 		baja += delta
 		op.amplia = lerpf(1.0, 0.52, smoothstep(0.0, 5.0, baja))
-	dice("Control, no puedo darle un número. Llegan hasta las montañas.", "mori")
-	dice("Repita, Blindado Uno.", "control")
-	dice("Hasta las montañas, señor.", "mori")
-	await espera(11.0)
+	# Nadie lo explica: la luz los muestra hasta donde alcanza.
+	await espera(9.0)
 	baja = 0.0
 	while baja < 3.0:
 		var delta: float = await op.cuadro
@@ -593,6 +592,11 @@ func _la_avenida(retoma: bool) -> void:
 		await hasta(func() -> bool: return false)
 	_bus.intocable = true
 	_bus.oculta = true
+	_muro_tira = false
+	_afuera = 950 if Calidad.nivel > 0 else 620
+	for i in 9:
+		_llega = 0.0
+		_apretar(0.01)
 
 func _abrir_hojas() -> void:
 	op.sonido("reja", 3.0)
@@ -632,6 +636,8 @@ func _obus_del_muro() -> void:
 
 const EXHIBIDOS := [["m4a3e8", 2026, 1349], ["m26", 2047, 1349], ["t34_85m", 2026, 1362], ["brdm1", 2047, 1362]]
 var _exhibidos := {}
+# Delante de cada pedestal, con el paso libre hacia el taller.
+var SALIDAS := {"m4a3e8": m(2036, 1354), "m26": m(2057, 1349), "t34_85m": m(2036, 1356), "brdm1": m(2057, 1356)}
 
 # Lo que hay dentro de los muros esta noche.
 func _patio() -> void:
@@ -678,17 +684,22 @@ func _el_museo() -> void:
 	op.sonido("golpe", 5.0, 0.4)
 	op.sacudida = 12.0
 	# Los que venían pegados se estrellan contra el acero.
-	for g in op.marea.MANADAS:
-		if op.marea.vivos[g] > 0 and op.marea.centro[g].y > 1236.0 * 25.6:
-			op.marea.olvidar(g)
-	soltar(m(2047, 1212), 70, op.marea.ATACA, 130.0)
-	soltar(m(2040, 1190), 90, op.marea.ATACA, 200.0)
+	for i in 5:
+		op.sonido("rafaga", -4.0, randf_range(0.7, 0.8))
+	op.marea.golpear(m(2047.5, 1258), m(2047.5, 1258), 19.0 * 25.6, 99999.0, 400)
 	for i in 3:
 		op.sonido("aplasta", 2.0, 0.6)
 		op.alturas.acero.golpe = 1.0
 		await espera(0.4)
 	_golpean = 1.0
+	# La cámara trepa el muro: afuera está la horda entera, golpeando.
+	op.sonido("aullido", 4.0, 0.6)
+	await viaje(m(2047.5, 1246), op.zoom, m(2047.5, 1196), 0.21, 5.2)
+	await espera(2.6)
 	op.tablero.anunciar("EL MUSEO · 18:15")
+	op.pantalla.fundir(true, 0.35)
+	await espera(0.4)
+	op.pantalla.fundir(false, 0.5)
 	# El tanque llega al centro del patio y ahí se queda.
 	var fin := m(2084, 1337)
 	op.camara = m(2084, 1330)
@@ -759,6 +770,7 @@ func _el_museo() -> void:
 		datos.garaje.clear()
 		Guardado.agregar(datos, cual)
 		datos.vehiculo = cual
+	_afuera = 420 if Calidad.nivel > 0 else 300
 	_guardar(4, {"tanque": cual})
 	for u: Node2D in [wilk, acosta, mori, nora, marisol]:
 		op.unidades.quitar(u)
@@ -781,7 +793,8 @@ func _sacar(cual: String) -> void:
 		op.parados.erase(_exhibidos[cual])
 		_exhibidos[cual].queue_free()
 		_exhibidos.erase(cual)
-	op.relevar(cual, m(2118, 1341), 0.0)
+	# Sale del sitio donde Nora lo cuidó treinta años.
+	op.relevar(cual, SALIDAS.get(cual, m(2068, 1349)), 0.0)
 	op.ojo = op.tanque.position
 	op.camara = Vector2.INF
 	op.alumbrado = {}
@@ -796,8 +809,7 @@ func _la_entrada(retoma: bool) -> void:
 		_bus.oculta = true
 		_casco_muerto()
 		_golpean = 1.0
-		_muro_tira = true
-		_obus_del_muro()
+		_afuera = 420
 		_sacar(str(guardado("tanque", op.principal.datos.vehiculo)))
 	await volver()
 	op.permite.canon = true
@@ -820,19 +832,28 @@ func _la_entrada(retoma: bool) -> void:
 	orden = "DEFIENDA LA ENTRADA"
 	destino = m(2049, 1270)
 	for y: Array in [[2036, 1262], [2060, 1262]]:
-		var u := aliado("peloton", y[0], y[1], NORTE, [], 5)
+		var u := aliado("peloton", y[0], y[1], NORTE, [], 6)
 		u.vigila = m(2047, 1200)
 		u.vida *= 2.0
 		u.maxima = u.vida
-	await hasta(func() -> bool: return op.tanque.position.distance_to(destino) < 620.0, 40.0)
-	await _cae_el_porton()
-	for tanda: Array in [[90, 1186, 1.2, 9.0], [120, 1180, 1.25, 11.0], [150, 1178, 1.35, 9.0], [150, 1172, 1.4, 14.0]]:
-		for i in 2:
-			var g := soltar(m(2047 + randf_range(-9, 9), tanda[1] - i * 14), int(tanda[0] * (0.55 if Calidad.nivel > 0 else 0.4)), op.marea.ATACA, 210.0)
-			if g >= 0:
-				op.marea.brio[g] = tanda[2]
-		await espera(tanda[3])
-	await hasta(func() -> bool: return op.marea.cantidad < 90, 26.0)
+	# Los que llegaron vivos de la línea.
+	for y: Array in [["tanque", 2034, 1274], ["blindado", 2064, 1276]]:
+		var u := aliado(y[0], y[1], y[2], NORTE)
+		u.vigila = m(2047, 1200)
+		u.correa = 420.0
+	_afuera = 620
+	dice("¡Capitán, desde el muro no se ve el asfalto! ¡La avenida entera se está moviendo!", "soldado")
+	await hasta(func() -> bool: return op.tanque.position.distance_to(destino) < 620.0, 60.0)
+	await _embiste_el_caudillo()
+	# Entran por el hueco los que estaban golpeando, y detrás siguen llegando.
+	_muro_tira = true
+	op.manadas.sordas = true
+	for tanda: Array in [[520, 16.0], [680, 18.0], [840, 20.0]]:
+		_afuera = int(tanda[0] * (1.0 if Calidad.nivel > 0 else 0.7))
+		op.bengala(m(2053, 1218), 15.0, 1300.0)
+		await espera(tanda[1])
+	_afuera = 0
+	await hasta(func() -> bool: return op.marea.cantidad < 90 and op.colosos.lista.is_empty(), 45.0)
 	# De pronto se van, todos a la vez.
 	orden = ""
 	destino = Vector2.ZERO
@@ -845,13 +866,16 @@ func _la_entrada(retoma: bool) -> void:
 	await habla("¿Se van?", "acosta")
 	await habla("No. Están esperando algo.", "wilk")
 	_muro_tira = false
-	vaciar()
 	op.camara = _boca.p
 	op.acerca = 0.9
-	op.sacudida = 8.0
+	await espera(0.9)
+	vaciar()
 	op.sonido("desgarro", 4.0, 0.7)
-	await op.abrir_grieta(_boca, 2.8)
+	await op.abrir_grieta(_boca, 3.6)
 	op.sonido("multitud", 2.0)
+	# Sube el primero, despacio, desde lo negro.
+	brotar(_boca, 6, 0.8)
+	op.acerca = 1.25
 	await habla("¡No pudieron pasar por la entrada, así que abrieron otra adentro!", "mori")
 	_intacta = float(_boca.vida)
 	_ciclo = 0.0
@@ -872,32 +896,63 @@ func _la_entrada(retoma: bool) -> void:
 	await habla("Control, Blindado Uno. Se pueden cerrar. Repito: se pueden cerrar. Tengo la grabación.", "mori")
 	await habla("Envíela por todos los canales, Blindado Uno. El mundo entero necesita verla.", "control")
 	op.hallazgos.poner("aleacion", _boca.p + Vector2(0, 210), 3)
-	orden = "RECOJA LA ALEACIÓN"
+	orden = "RECOJA LO QUE QUEDÓ EN EL SUELO"
 	destino = _boca.p + Vector2(0, 210)
 	var antes: int = int(op.botin.aleacion) + op.asegurado.aleacion
 	await hasta(func() -> bool: return int(op.botin.aleacion) + op.asegurado.aleacion > antes, 60.0)
 	orden = ""
 	destino = Vector2.ZERO
-	await leccion("botin", "ALEACIÓN\nQueda donde se cierra una grieta.\nEs lo que piden las mejores piezas.")
+	await leccion("botin", "UN METAL EXTRAÑO\nQueda donde se cierra una grieta.\nEs lo que piden las mejores piezas.")
 	await habla("Cuarenta años entre blindados y nunca toqué un metal así. Está tibio.", "nora")
 	await _dos_mejoras()
 	await _alba_del_museo()
 	op.ganar()
 
-func _cae_el_porton() -> void:
+# Un Caudillo solo, contra el portón, tres veces y a la vista. A la tercera entra con él.
+func _embiste_el_caudillo() -> void:
 	op.cine(true)
 	op._salto.visible = false
-	op.camara = m(2047.5, 1240)
-	op.acerca = 1.0
+	op.camara = m(2047.5, 1214)
+	op.acerca = 0.62
 	_golpean = 0.0
-	await espera(0.8)
-	for i in 4:
-		op.alturas.acero.golpe = 1.4
-		op.sonido("golpe", 5.0, 0.4)
-		op.sonido("reja", -2.0, 0.7)
-		op.sacudida = 14.0 + i * 5.0
-		Calidad.vibrar(200)
-		await espera(0.62 - i * 0.08)
+	op.colosos.nacer(m(2047.5, 1178), 900.0)
+	op.bengala(m(2058, 1208), 20.0, 1500.0)
+	var c: Dictionary = op.colosos.lista[-1]
+	c.g = PI / 2.0
+	op.sonido("rugido", 4.0, 0.62)
+	op.marea.espantar(m(2047.5, 1205), 130.0, 260.0)
+	await espera(1.5)
+	dice("¡Uno grande! ¡Va contra el portón!", "soldado")
+	for i in 3:
+		var de: Vector2 = c.p
+		var a := m(2047.5, 1230.5 if i < 2 else 1234.0)
+		var va := 0.0
+		while va < 1.0:
+			var delta: float = await op.cuadro
+			va = minf(1.0, va + delta / 0.95)
+			var antes: Vector2 = c.p
+			c.p = de.lerp(a, va * va)
+			op.colosos._pisar(c, antes, op.colosos.GALOPE)
+			if randf() < 0.7:
+				op.humo.soltar(c.p + Vector2(randf_range(-50, 50), -60), Vector2(randf_range(-60, 60), -80), 30.0, 70.0, 1.2, Color(0.46, 0.41, 0.33, 0.35))
+		op.alturas.acero.golpe = 1.5
+		op.sonido("golpe", 6.0, 0.36)
+		op.sonido("topetazo", 4.0, 0.6)
+		op.sonido("reja", 0.0, 0.7)
+		op.sacudida = 18.0 + i * 8.0
+		Calidad.vibrar(120)
+		if i == 2:
+			break
+		await espera(0.35)
+		# Retrocede para tomar impulso otra vez.
+		de = c.p
+		a = m(2047.5, 1190 - i * 6)
+		va = 0.0
+		while va < 1.0:
+			va = minf(1.0, va + (await op.cuadro) / 1.1)
+			var antes: Vector2 = c.p
+			c.p = de.lerp(a, smoothstep(0.0, 1.0, va))
+			op.colosos._pisar(c, antes, op.colosos.ZANCADA)
 	op.alturas.abrir_porton()
 	var a: Dictionary = op.alturas.acero
 	op.sonido("topetazo", 4.0, 0.5)
@@ -910,6 +965,7 @@ func _cae_el_porton() -> void:
 	op.mundo._zona_adornos = Rect2()
 	for i in op.tantas(46):
 		op.humo.soltar(m(2047.5 + randf_range(-6, 6), 1240), Vector2(randf_range(-160, 160), randf_range(-60, 190)), 40.0, 90.0, randf_range(1.4, 3.0), Color(0.42, 0.37, 0.30, 0.45))
+	c.p = m(2047.5, 1240)
 	await espera(0.7)
 	await volver()
 
@@ -941,15 +997,8 @@ func avanzar(delta: float) -> void:
 	_caen_obuses(delta)
 	if _muro_tira:
 		tirar_del_muro(delta)
-	if _musica_radio > 0.0:
-		_musica_radio -= delta
-		if _musica_radio <= 0.0:
-			_musica_radio = 0.42
-			op.sonido("desgarro", 1.0, 0.32)
-			op.sonido("rugido", -2.0, 0.24)
-			op.sonido("radio", 2.0, 0.4)
-			op.sacudida = maxf(op.sacudida, 5.0)
-			Calidad.vibrar(300)
+	if _afuera > 0:
+		_apretar(delta)
 	if _golpean > 0.0:
 		_golpe_en -= delta
 		if _golpe_en <= 0.0:
@@ -958,16 +1007,28 @@ func avanzar(delta: float) -> void:
 			var lejos: float = op.distancia(m(2047.5, 1236))
 			op.sonido("golpe", 1.0 - lejos / 260.0, randf_range(0.42, 0.55))
 			op.sacudida = maxf(op.sacudida, 3.0)
-			if op.marea.cantidad < 120:
-				soltar(m(2047 + randf_range(-10, 10), 1196), 14, op.marea.ATACA, 90.0)
 			for i in 3:
 				op.humo.soltar(m(2047.5 + randf_range(-9, 9), 1239), Vector2(randf_range(-20, 20), 40), 14.0, 40.0, 1.4, Color(0.46, 0.41, 0.33, 0.35))
 	if _ciclo >= 0.0 and _boca.vivo:
 		_latir(delta)
 
-# La horda de la línea nace en el horizonte y en la grieta.
+# Los que siguen llegando por la avenida, desde donde no se ven, hasta juntar `_afuera`.
+func _apretar(delta: float) -> void:
+	_llega -= delta
+	if _llega > 0.0 or op.marea.cantidad >= _afuera:
+		return
+	_llega = 0.35
+	var g := soltar(m(2050 + randf_range(-22, 26), randf_range(1118.0, 1196.0)), 36, op.marea.ATACA, 190.0)
+	if g >= 0:
+		op.marea.brio[g] = randf_range(1.1, 1.4)
+
+# La horda de la línea viene del horizonte y de la grieta.
 func _verter(delta: float) -> void:
 	_vierte -= delta
+	_suelta_en -= delta
+	if _tope > 0 and _suelta_en <= 0.0 and _brecha.vivo and op.marea.cantidad < _tope:
+		_suelta_en = 4.0
+		brotar(_brecha, 14, 1.3)
 	if _tope <= 0 or _vierte > 0.0 or op.marea.cantidad >= mini(_tope, op.marea.MAXIMO - 130):
 		return
 	_vierte = 0.16 if _tope >= 900 else 0.40
@@ -1013,6 +1074,4 @@ func _latir(delta: float) -> void:
 		op.sonido("aullido", 0.0, 0.7)
 		op.sacudida = maxf(op.sacudida, 7.0)
 	if k > 0.5 and k < 2.3 and op.marea.cantidad < 260 and randf() < delta * 9.0:
-		var g := soltar(_boca.p, 2, op.marea.ATACA, 30.0)
-		if g >= 0:
-			op.marea.brio[g] = 1.3
+		brotar(_boca, 3, 1.3)

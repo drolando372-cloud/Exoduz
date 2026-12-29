@@ -193,7 +193,8 @@ func quitar(o: Dictionary, busca: bool = true) -> void:
 		return
 	if busca and op.mundo.frena(o):
 		op.guia.abrir(o)
-	if op.mundo.corta_paso(o):
+	# Lo que puso `_solido` cierra el plano de la horda aunque no tape la vista.
+	if op.mundo.corta_paso(o) or o.tipo == "bulto":
 		op.mundo.rutas.pintar(op.mundo, o, -1)
 		op.mundo.rutas_anchas.pintar(op.mundo, o, -1)
 	o.solido = false
