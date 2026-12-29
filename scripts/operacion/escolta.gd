@@ -495,7 +495,7 @@ func _camino(destino: Vector2, delta: float) -> Vector2:
 func _esquivar(va: Vector2) -> Vector2:
 	for c: Dictionary in op.colosos.lista:
 		var hueco: Vector2 = t.position - c.p
-		if c.presa == t and (c.fase == "anuncia" or c.fase == "embiste") and hueco.length() < 760.0:
+		if c.presa == t and (c.fase == "anuncia" or c.fase == "embiste" or c.fase == "salta") and hueco.length() < 760.0:
 			# Embiste en línea recta: se quita de la línea por el lado más corto.
 			var linea := Vector2.from_angle(c.g)
 			var fuera := linea.orthogonal() * (1.0 if hueco.dot(linea.orthogonal()) >= 0.0 else -1.0)

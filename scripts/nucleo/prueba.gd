@@ -259,6 +259,27 @@ func _escena(op: Node) -> void:
 			await _capturar("arma_%s_%d" % [arma, i])
 		await _espera(3.5)
 	op.camara = Vector2.INF
+	if solo.contains("coloso"):
+		# El salto cuadro a cuadro, con gente encima y alrededor; después cambia la hora.
+		_llevar(op, m.call(2098, 414), -PI / 2.0)
+		op.colosos.lista.clear()
+		for i in 60:
+			op.marea.nacer(op.tanque.position + Vector2.from_angle(randf() * TAU) * randf_range(120, 420), op.manadas.VIDA, op.mision.manada_suelta())
+		await _espera(2.5)
+		op.colosos.nacer(op.tanque.position + Vector2(-330, -160), 900.0)
+		op.colosos.lista[-1].descansa = 0.0
+		op.colosos._cerebro.saber(op.colosos.lista[-1], op.tanque.position, 1.0)
+		op.colosos.lista[-1].presa = op.tanque
+		op.colosos._encender(op.colosos.lista[-1], "anuncia", op.colosos.SE_ENCOGE, 0.16)
+		for i in 28:
+			await _espera(0.12)
+			await _capturar("coloso_%02d" % i)
+		print("PASO agarre=%.2f vida=%d" % [op.colosos.lista[-1].get("agarre", -1.0), op.tanque.integridad])
+	if solo.contains("hora"):
+		op.mision.cambiar_hora()
+		for i in 18:
+			await _espera(0.9)
+			await _capturar("hora_%02d" % i)
 	if solo != "" and not solo.contains("resto"):
 		get_tree().quit()
 		return

@@ -152,6 +152,8 @@ func conducir(delta: float, mando: Vector2, punteria: Vector2) -> Vector2:
 	else:
 		marcha = move_toward(marcha, deseada, float(v.freno) * (1.0 if deseada != 0.0 else 0.62) * delta)
 	rodado += marcha * delta
+	_rebote += (-hundido * 420.0 - _rebote * 11.0) * delta
+	hundido = clampf(hundido + _rebote * delta, -0.5, 1.0)
 	# El casco cabecea con los cambios de velocidad.
 	var tiron := clampf((marcha - antes) / maxf(delta, 0.001) / 260.0, -1.0, 1.0)
 	_balanceo += (-tiron * 55.0 - cabeceo * 90.0 - _balanceo * 9.0) * delta
@@ -176,6 +178,12 @@ func conducir(delta: float, mando: Vector2, punteria: Vector2) -> Vector2:
 # Medio largo y medio ancho del casco, para chocar con él.
 func casco() -> Vector2:
 	return Vector2(_casco.get_width() * 0.5, _casco.get_height() * 0.5) * LARGO * 0.94
+
+# Algo muy pesado le cae encima: la suspensión se hunde y rebota.
+var hundido := 0.0
+var _rebote := 0.0
+func aplastar(cuanto: float) -> void:
+	_rebote += 17.0 * cuanto
 
 # Un tumbo: la masa se levanta y vuelve a caer.
 func sacudir(cuanto: float) -> void:
@@ -226,11 +234,12 @@ func _draw() -> void:
 	var sombra := Color(0, 0, 0, 0.5)
 	var eje := (Vector2(v.anillo[0], v.anillo[1]) * LARGO).rotated(rumbo)
 	var pivote := Vector2(v.pivote[0], v.pivote[1])
+	var talla := LARGO * (1.0 - 0.07 * hundido)
 	var retroceso := -mira() * culatazo * float(v.retroceso) * 0.55
 	var mece := frente() * cabeceo * 5.0
 	_pieza(_casco, Vector2(5, 7) - mece * 0.7, rumbo, Vector2.ZERO, LARGO, sombra)
 	_orugas()
-	_pieza(_casco, retroceso * 0.25 + mece * 0.4, rumbo, Vector2.ZERO, LARGO, Color.WHITE)
+	_pieza(_casco, retroceso * 0.25 + mece * 0.4, rumbo, Vector2.ZERO, talla, Color.WHITE)
 	draw_set_transform(retroceso * 0.25 + mece * 0.4, rumbo, Vector2.ONE)
 	if _montadas[1] != null:
 		var humo: Texture2D = _montadas[1]
@@ -253,7 +262,7 @@ func _draw() -> void:
 	eje += mece
 	Trazo.sombra_sol(self, _torreta, eje + retroceso, torre, _torreta.get_size() * LARGO * _torre, 26.0, Vector2(0.5, 0.5) + pivote / _torreta.get_size())
 	_pieza(_torreta, eje + retroceso + Vector2(5, 6), torre, pivote, LARGO * _torre, sombra)
-	_pieza(_torreta, eje + retroceso, torre, pivote, LARGO * _torre, Color.WHITE)
+	_pieza(_torreta, eje + retroceso, torre, pivote, talla * _torre, Color.WHITE)
 	if _montadas[0] != null:
 		var tubo: Texture2D = _montadas[0]
 		var fin := float(v.boca) * LARGO * _torre * (1.03 if int(v.piezas[0]) == 1 else 1.10)

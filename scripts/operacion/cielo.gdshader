@@ -12,6 +12,8 @@ uniform float tiempo;
 uniform float brillo = 1.0;
 // 0: media tarde. 1: noche cerrada con luna.
 uniform float noche = 0.0;
+// 0: el sol se está poniendo. 1: está saliendo.
+uniform float alba = 0.0;
 uniform vec4 pulsos[4];
 uniform vec4 tragos[2];
 // Un instante en blanco: algo enorme estalló encima.
@@ -70,11 +72,15 @@ void fragment() {
 	float nube = smoothstep(0.35, 0.75, texture(ruido, mundo / 5200.0 + vec2(tiempo * 0.0035, tiempo * 0.0016)).r);
 	vec3 sol = vec3(1.20, 1.05, 0.86) * mix(1.0, 0.82, nube);
 	vec3 luna = vec3(0.215, 0.275, 0.400) * mix(1.0, 0.78, nube);
+	// De camino a la noche: primero la luz se vuelve cobre, después queda un azul sin sombras.
+	vec3 ocaso = mix(vec3(1.16, 0.70, 0.42), vec3(1.02, 0.74, 0.60), alba) * mix(1.0, 0.86, nube);
+	vec3 azul = mix(vec3(0.42, 0.41, 0.54), vec3(0.45, 0.47, 0.58), alba);
+	vec3 cielo = noche < 0.34 ? mix(sol, ocaso, smoothstep(0.0, 0.34, noche)) : noche < 0.62 ? mix(ocaso, azul, smoothstep(0.34, 0.62, noche)) : mix(azul, luna, smoothstep(0.62, 1.0, noche));
 	// De noche el ojo pierde el color antes que la forma; donde llega una lámpara, lo recupera.
 	float gris = dot(base, vec3(0.30, 0.59, 0.11));
 	float alumbrado = smoothstep(0.05, 0.55, max(l.r, max(l.g, l.b)));
 	vec3 tenue = mix(base, vec3(gris), 0.55 * noche * (1.0 - alumbrado));
-	vec3 color = tenue * mix(sol, luna, noche) + base * l * mix(0.42, 1.12, noche);
+	vec3 color = tenue * cielo + base * l * mix(0.42, 1.12, noche);
 	// Lo que arde se alumbra solo: la luna no lo vuelve azul ni la distancia lo apaga.
 	float arde = smoothstep(0.34, 0.62, base.r - base.b) * smoothstep(0.55, 0.85, base.r);
 	color = mix(color, base * vec3(1.18, 1.0, 0.86), arde * noche * 0.92);

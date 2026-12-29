@@ -3,8 +3,7 @@
 extends Node2D
 
 enum { ESCONDIDA, VIENE, HUYE, A_BORDO, PERDIDA, GUIADA }
-# Lo que mide el dibujo, con los brazos abiertos.
-const TALLA := 38.0
+const QUIENES := ["hombre", "joven", "nino", "madre", "anciano"]
 const PASO := 120.0
 const CARRERA := 190.0
 # Segundos que alguien aguanta rodeado.
@@ -93,7 +92,9 @@ func _andar(u: Dictionary, rapido: float, delta: float) -> void:
 	if u.p.distance_to(antes) < rapido * delta * 0.3:
 		# Topó con algo de frente: lo rodea por un lado.
 		u.p = op.mundo.ajustar(antes + falta.normalized().rotated(1.3) * rapido * delta, 12.0)
-	u.anda += u.p.distance_to(antes)
+	u["corre"] = rapido > PASO
+	u.anda += u.p.distance_to(antes) / Figuras.ciclo(Figuras.CORRE if u.corre else Figuras.CAMINA)
+	u["movio"] = op.tiempo
 	for t: Node2D in op.escuadra + op.parados:
 		var d: Vector2 = u.p - t.position
 		if d.length() < t.radio + 12.0:
@@ -115,13 +116,8 @@ func _draw() -> void:
 	for u in lista:
 		if not _a_la_vista(u):
 			continue
-		# Dos pasos: el pie que va delante cambia cada medio metro.
-		var dibujo := Datos.arte("persona_%d_%d" % [u.quien, int(u.anda / 13.0) % 2])
-		var medio := Vector2.ONE * TALLA * 0.5
-		draw_set_transform(u.p + Vector2(4.0, 5.0), u.g, Vector2.ONE)
-		draw_texture_rect(dibujo, Rect2(-medio, medio * 2.0), false, Color(0, 0, 0, 0.45))
-		draw_set_transform(u.p, u.g, Vector2.ONE)
-		draw_texture_rect(dibujo, Rect2(-medio, medio * 2.0), false)
+		var anda: bool = op.tiempo - float(u.get("movio", -9.0)) < 0.1
+		Figuras.poner(self, QUIENES[int(u.quien) % QUIENES.size()], u.p, u.g, (Figuras.CORRE if u.get("corre", false) else Figuras.CAMINA) if anda else Figuras.QUIETO, fposmod(u.anda, 1.0), op.tiempo)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 # La linterna tiembla: quien la lleva también.

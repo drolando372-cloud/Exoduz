@@ -138,9 +138,12 @@ var choques: Node2D
 var polvo: MultiMeshInstance2D
 # A qué paso corre el tiempo: al morir se frena.
 var ritmo := 1.0
+# Un golpe enorme congela la partida unos cuadros.
+var frenazo := 0.0
 # Explosión de cada arma en metros: hasta dónde hiere y hasta dónde llega el polvo.
 const ALCANCES := {"brdm1": [0.9, 1.1], "m4a3e8": [2.7, 3.2], "t34_85m": [3.1, 3.6], "m26": [3.4, 4.0], "abrams": [4.2, 5.0], "m7": [5.2, 6.4], "aliado": [3.8, 4.8]}
 const DISPAROS := {"brdm1": ["tiro_30", 1.0], "m4a3e8": ["tiro_76", 1.06], "t34_85m": ["tiro_76", 0.96], "m26": ["tiro_76", 0.86], "abrams": ["tiro_120", 1.0], "m7": ["tiro_105", 1.0]}
+const EMPUJE := {"abrams": 0.993, "pesado": 0.989, "medio": 0.982, "artilleria": 0.976, "ligero": 0.945}
 var _cupulas_giro := {}
 var _huellas := PackedVector2Array()
 var _cuaja := 0.0
@@ -217,6 +220,7 @@ func _ready() -> void:
 	abierto = Misiones.ficha(principal.mision).get("abierto", false)
 	atmosfera.abierto = abierto
 	atmosfera.noche = float(Misiones.ficha(principal.mision).get("hora", 0.0))
+	atmosfera.hora = atmosfera.noche
 	add_child(atmosfera)
 	var lienzo: SubViewport = atmosfera.escena
 	mundo = Mundo.new(principal.mision)
@@ -832,7 +836,8 @@ func _process(delta: float) -> void:
 	envio_ms += RenderingServer.get_frame_setup_time_cpu()
 	for marco: Viewport in medidos:
 		envio_ms += RenderingServer.viewport_get_measured_render_time_cpu(marco.get_viewport_rid())
-	delta = minf(delta, 0.05) * ritmo
+	frenazo -= delta
+	delta = minf(delta, 0.05) * (ritmo if frenazo <= 0.0 else 0.04)
 	tiempo += delta
 	for grupo: Node in [humo, fuego, restos, impactos]:
 		grupo.reloj(tiempo)
@@ -1119,7 +1124,7 @@ func _apuntar(delta: float) -> void:
 func _elegir_blanco(maximo: float) -> Vector2:
 	var mira: Vector2 = tanque.mira()
 	for c: Dictionary in colosos.lista:
-		if tanque.position.distance_to(c.p) < maximo and atmosfera.ve(c.p):
+		if tanque.position.distance_to(c.p) < maximo and atmosfera.ve(c.p) and c.fase != "encima":
 			return c.p
 	var monton: Vector2 = marea.sector(tanque.position, minf(maximo, 520.0), mira)
 	if monton != Vector2.INF and atmosfera.alumbra(monton, tanque) > 0:
@@ -1282,7 +1287,8 @@ func _contacto_real(t: Node2D, delta: float) -> void:
 		var pisa: Vector2i = marea.golpear(morro - ancho, morro + ancho, 24.0, float(t.v.embestida), 30)
 		if pisa.y > 0:
 			# Cada cuerpo quita impulso: meterse en el tropel te va frenando hasta pararte.
-			t.marcha *= pow(0.978, pisa.y)
+			# Sesenta toneladas los aplastan sin sentirlos; seis se atascan en ellos.
+			t.marcha *= pow(EMPUJE.get(t.v.id, EMPUJE.get(t.v.get("clase", "medio"), 0.978)), pisa.y)
 			if t == tanque:
 				sacudida = maxf(sacudida, minf(7.0, 2.0 + pisa.y * 0.8))
 				sonido("topetazo", -5.0, randf_range(0.85, 1.1))
@@ -1330,7 +1336,7 @@ func _dibujar_empellones() -> void:
 			Trazo.arco(avisos, quien, (150.0 + j * 13.0), a - 0.52, a + 0.52, Color(0.92, 0.16, 0.08, fuerza * (0.75 - j * 0.22)), (9.0 - j * 2.0) * trazo)
 	var n: int = trepadores.cuantos(tanque)
 	if n > 0 and not tanque.caido:
-		var preso: bool = tanque.lastre >= 0.45
+		var preso: bool = n > trepadores.lleno(tanque) * 0.6
 		_letrero(quien + Vector2(0, -172), "%d ENCIMA · MARCHA AL %d %%" % [n, roundi((1.0 - tanque.lastre) * 100.0)] if tanque.lastre > 0.10 else "%d ENCIMA" % n, Color(1.0, 0.45, 0.30, 0.85 + 0.15 * sin(tiempo * 9.0)) if preso else Color(Estilo.HUESO, 0.9))
 
 # La ametralladora pesada del techo. Primero limpia el casco, dispares hacia donde dispares;
@@ -1343,6 +1349,20 @@ func _barrer_casco(t: Node2D, delta: float) -> void:
 	var mira: float = _cupulas_giro.get(t, t.mira().angle())
 	var elegido := {}
 	var nota := INF
+	if colosos.encima(t):
+		# Con un Coloso subido no hay otra cosa: a bocajarro y sin soltar el gatillo.
+		_cupula[t] = 0.095
+		var c: Dictionary = colosos.jinete(t)
+		var va: Vector2 = (c.p - desde).normalized() if c.p.distance_to(desde) > 4.0 else Vector2.from_angle(c.g)
+		_cupulas_giro[t] = va.angle()
+		colosos.soltar(c, 0.010, 26.0)
+		var pega: Vector2 = desde + va * 52.0
+		impactos.sangre(pega, va, 20.0)
+		impactos.chispa(pega, 14.0)
+		fuego.trazo(desde + va * 20.0, pega, 13.0, 0.06, Color(1.0, 0.80, 0.42, 1.0))
+		impactos.lamina(impactos.LENGUA, desde + va * 34.0, 19.0, 9.0, 0.055, Color.WHITE, 0.0, va.angle())
+		sonido("rafaga", -1.5 + _apagado(t), randf_range(0.96, 1.04))
+		return
 	for c: Dictionary in trepadores.lista:
 		if c.t != t or c.n < 0.25:
 			continue
@@ -1555,6 +1575,8 @@ func _armas(delta: float) -> void:
 		var fin: bool = p.r <= 0.0 or not mundo.dentro(p.p)
 		marea.golpear(antes, p.p, 22.0, float(suyo.dano), 60)
 		for c: Dictionary in colosos.lista:
+			if c.fase == "encima" and c.p.distance_to(p.sale) < 150.0:
+				continue
 			if Geometry2D.get_closest_point_to_segment(c.p, antes, p.p).distance_to(c.p) < 78.0:
 				fin = true
 		for g in especiales:
@@ -1672,6 +1694,7 @@ func _canon(t: Node2D) -> void:
 		var voz: Array = DISPAROS.get(v.id, DISPAROS.abrams)
 		sonido(voz[0], 4.0 + _apagado(t), voz[1] * randf_range(0.97, 1.03))
 		trepadores.barrer(t, d, 0.55)
+		colosos.sacudir(t, fuerza)
 		mundo.marcar("luz", boca + d * 60.0, 190.0, false, d.angle(), Rect2(), Color(0.10, 0.08, 0.06, 0.16))
 	else:
 		sonido(v.sonido, (3.0 if float(v.recarga) > 0.6 else -5.0) + _apagado(t), float(v.get("sonido_tono", 1.0)))

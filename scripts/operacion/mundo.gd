@@ -1132,6 +1132,9 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _plantar(o: Dictionary) -> void:
+	if o.has("dentro"):
+		# Lo dibuja otra capa: un árbol con copa o un edificio con su techo en alto.
+		return
 	var clase: Dictionary = CLASES[o.tipo]
 	var dibujo := Datos.arte(o.arte)
 	var caja := Rect2(-o.t * 0.5, o.t)

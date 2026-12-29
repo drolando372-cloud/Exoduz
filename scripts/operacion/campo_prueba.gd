@@ -29,6 +29,8 @@ var _aire := 20.0
 var _bombas := 46.0
 var _luz := 0.0
 var _refuerzo := 14.0
+# De cuando en cuando, un Coloso busca subirse a tu tanque.
+var _coloso := 34.0
 var _obuses: Array[Dictionary] = []
 # La medida: cuadros por segundo de los dos últimos segundos y lo más que sostuvo.
 var _cuadros := 0
@@ -57,6 +59,7 @@ func empezar(_desde_puesto: bool) -> void:
 			op.alturas.copa(o, COPAS[a[0]] if i % 3 > 0 or a[0] != "fi_josue_alto" else "alto_copa_josue", a[4], a[5])
 			i += 1
 	_levantar()
+	op.alturas.levantar_mapa()
 	colocar(m(1948, 455), 0.0)
 	for x: int in PUESTOS:
 		_tanques.append(_en_linea("tanque", x, 402))
@@ -134,7 +137,6 @@ func _guion() -> void:
 
 func avanzar(delta: float) -> void:
 	_medir()
-	op.atmosfera.noche = move_toward(op.atmosfera.noche, hora, delta / 5.0)
 	op.marea.ascuas.visible = false
 	op.alturas.avanzar(delta)
 	_verter(delta)
@@ -142,6 +144,11 @@ func avanzar(delta: float) -> void:
 	_reforzar(delta)
 	if not cerco:
 		return
+	_coloso -= delta
+	if _coloso <= 0.0:
+		_coloso = 46.0
+		if op.colosos.lista.size() < 2:
+			op.colosos.nacer(m(clampf(op.tanque.position.x / 25.6 + randf_range(-16, 16), 1890, 2210), 352), 900.0)
 	_toca_flanco -= delta
 	if _toca_flanco <= 0.0:
 		# El peso del ataque cambia de sitio y con él la flecha.
@@ -237,6 +244,7 @@ func _reforzar(delta: float) -> void:
 
 func cambiar_hora() -> void:
 	hora = 0.0 if hora >= 0.5 else 1.0
+	op.atmosfera.pasar_a(hora, 14.0, hora < 0.5)
 
 # --- La medida ---
 
