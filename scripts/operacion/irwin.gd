@@ -132,6 +132,10 @@ func _preparar_mapa() -> void:
 		t.solido = false
 		t["dentro"] = true
 		op.especiales.append(t)
+	# La casa de Tina aguanta todo: sin ella no hay escena.
+	for o: Dictionary in op.mundo.cercanos(m(CASA_TINA.x, CASA_TINA.y), 420.0):
+		if str(o.tipo).begins_with("fi_casa") and o.p.distance_to(m(CASA_TINA.x, CASA_TINA.y)) < 330.0:
+			o.vida = INF
 	# Un galpón de verdad al borde de la ciudad: la grieta está adentro.
 	limpiar(866, 540, 914, 575, ["fi_"])
 	op.alturas.caja("edi_taller", m(890, 556), 33.3 * 25.6, Rect2(20, 0, 764, 262), 125.0, "", Rect2(24, 262, 756, 36), true)
@@ -1153,17 +1157,24 @@ func _calle_de_tina() -> void:
 	await hasta(func() -> bool: return op.tanque.position.distance_to(puerta) < 520.0, 40.0)
 	# Lo que está en la puerta habla con la voz de su papá.
 	vaciar()
-	var falso := soltar(puerta + Vector2(0, 40), 1, op.marea.VAGA, 4.0)
-	op.marea.meta[falso] = puerta
-	op.marea.brio[falso] = 0.1
+	# Su puerta, en el frente de la casa: ahí toca y por ahí sale ella.
+	var casa: Dictionary = {}
+	for o: Dictionary in op.mundo.cercanos(m(CASA_TINA.x, CASA_TINA.y), 420.0):
+		if str(o.tipo).begins_with("fi_casa") and (casa.is_empty() or o.p.distance_to(m(CASA_TINA.x, CASA_TINA.y)) < casa.p.distance_to(m(CASA_TINA.x, CASA_TINA.y))):
+			casa = o
+	var umbral: Vector2 = puerta if casa.is_empty() else casa.p + Vector2(0, float(casa.t.y) * 0.5 + 34.0)
+	var falso: int = op.marea.nueva_manada(op.marea.VAGA, umbral, 0.05)
+	op.marea.nacer(umbral + Vector2(0, 14), 4.0, falso)
+	op.marea.cara[op.marea.cantidad - 1] = Vector2.UP
+	op.marea.talla[op.marea.cantidad - 1] = 1.35
 	op.cine(true)
-	op.camara = puerta
-	op.acerca = 1.7
+	op.camara = umbral + Vector2(0, 70)
+	op.acerca = 1.9
 	# Los tanques reculan a los lados: la puerta y lo que hay delante tienen que verse.
 	var lado := -1.0
 	for t: Node2D in op.escuadra:
-		if t.position.distance_to(puerta) < 360.0:
-			op.create_tween().tween_property(t, "position", op.mundo.ajustar(puerta + Vector2(270.0 * lado, 250.0), t.radio), 1.4).set_trans(Tween.TRANS_SINE)
+		if t.position.distance_to(umbral) < 420.0:
+			op.create_tween().tween_property(t, "position", op.mundo.ajustar(umbral + Vector2(300.0 * lado, 270.0), t.radio), 1.4).set_trans(Tween.TRANS_SINE)
 			lado = -lado if lado < 0.0 else -2.0
 	for i in 3:
 		op.sonido("golpe", -6.0, 1.5)
@@ -1176,13 +1187,13 @@ func _calle_de_tina() -> void:
 	await habla("Dice... «Tina, abre».", "tina_puerta")
 	await habla("Ese no es tu papá. Aléjate de la puerta, despacio. Capitán, por favor.", "mori")
 	op.sonido("rafaga", 2.0, 0.8)
-	op.marea.golpear(puerta + Vector2(0, 40), puerta, 220.0, 9000.0, 400)
+	op.marea.golpear(umbral + Vector2(0, 40), umbral, 220.0, 9000.0, 400)
 	vaciar()
 	await espera(1.0)
 	# Mori baja del tanque a buscarla y la lleva al camión.
-	var x := puerta.x / 25.6
-	var y := puerta.y / 25.6
-	op.camara = puerta + Vector2(30, 110)
+	var x := umbral.x / 25.6
+	var y := umbral.y / 25.6
+	op.camara = umbral + Vector2(30, 110)
 	op.acerca = 2.9
 	var tina := persona("tina", x, y - 0.4, PI / 2.0, "telefono")
 	var mori := persona("mori", x + 5.0, y + 6.5, NORTE)
