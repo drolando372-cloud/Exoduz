@@ -139,6 +139,12 @@ func _medir_escala(op: Node) -> void:
 		op.escena = false
 		op.zoom = op.ZOOM_CERCA
 		_llevar(op, sitio[1], sitio[2])
+		if _dato("lejos", "") != "":
+			# Para armar un lugar: se ve entero, desde muy alto.
+			op.camara = sitio[1]
+			op.acerca = float(_dato("lejos", "0.3")) / op.ZOOM_ESCENA
+			op.ojo = sitio[1]
+			await _espera(3.0)
 		await _espera(0.5)
 		await _capturar(sitio[0])
 		print("ESCALA %s zoom=%.2f ordenes=%d proceso=%.1f ms" % [sitio[0], op.zoom, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
