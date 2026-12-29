@@ -139,6 +139,12 @@ func _medir_escala(op: Node) -> void:
 		op.escena = false
 		op.zoom = op.ZOOM_CERCA
 		_llevar(op, sitio[1], sitio[2])
+		if _dato("lejos", "") != "":
+			# Para armar un lugar: se ve entero, desde muy alto.
+			op.camara = sitio[1]
+			op.acerca = float(_dato("lejos", "0.3")) / op.ZOOM_ESCENA
+			op.ojo = sitio[1]
+			await _espera(3.0)
 		await _espera(0.5)
 		await _capturar(sitio[0])
 		print("ESCALA %s zoom=%.2f ordenes=%d proceso=%.1f ms" % [sitio[0], op.zoom, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
@@ -259,6 +265,27 @@ func _escena(op: Node) -> void:
 			await _capturar("arma_%s_%d" % [arma, i])
 		await _espera(3.5)
 	op.camara = Vector2.INF
+	if solo.contains("coloso"):
+		# El salto cuadro a cuadro, con gente encima y alrededor; después cambia la hora.
+		_llevar(op, m.call(2098, 414), -PI / 2.0)
+		op.colosos.lista.clear()
+		for i in 60:
+			op.marea.nacer(op.tanque.position + Vector2.from_angle(randf() * TAU) * randf_range(120, 420), op.manadas.VIDA, op.mision.manada_suelta())
+		await _espera(2.5)
+		op.colosos.nacer(op.tanque.position + Vector2(-330, -160), 900.0)
+		op.colosos.lista[-1].descansa = 0.0
+		op.colosos._cerebro.saber(op.colosos.lista[-1], op.tanque.position, 1.0)
+		op.colosos.lista[-1].presa = op.tanque
+		op.colosos._encender(op.colosos.lista[-1], "anuncia", op.colosos.SE_ENCOGE, 0.16)
+		for i in 28:
+			await _espera(0.12)
+			await _capturar("coloso_%02d" % i)
+		print("PASO agarre=%.2f vida=%d" % [op.colosos.lista[-1].get("agarre", -1.0), op.tanque.integridad])
+	if solo.contains("hora"):
+		op.mision.cambiar_hora()
+		for i in 18:
+			await _espera(0.9)
+			await _capturar("hora_%02d" % i)
 	if solo != "" and not solo.contains("resto"):
 		get_tree().quit()
 		return
@@ -440,12 +467,12 @@ func _partidas() -> void:
 	var antigua := Guardado.convertir({"version": 2, "chatarra": 500, "sonido": 0})
 	var pasos := {
 		"vehiculo y piezas": d.vehiculo == "m4a3e8" and d.garaje.m4a3e8 == [1, 0, 2, 0] and d.garaje.m7 == [0, 1, 0, 0],
-		"recursos": d.chatarra == 812 and d.aleacion == 31 and d.xp == 940 and d.luz == 1,
+		"recursos": d.chatarra == 812 and d.aleacion == 31 and d.xp == 940 and d.brillo == 70,
 		"puesto": d.puestos.has("mision_1"),
 		"ligero para quien superó la misión 1": d.garaje.has("brdm1") and d.estrena == "brdm1",
 		"ida y vuelta": vuelta == d,
 		"sin regalos de más": jugada.garaje.keys() == ["brdm1"] and jugada.estrena == "",
-		"anterior a la 0.5.2": antigua.chatarra == 0 and antigua.sonido == 0,
+		"anterior a la 0.5.2": antigua.chatarra == 0 and antigua.vol_general == 0,
 		"sigue la misión 1": Misiones.siguiente(jugada).id == "mision_1"}
 	for paso: String in pasos:
 		print("GUARDADO %s: %s" % [paso, "bien" if pasos[paso] else "FALLA"])
@@ -465,12 +492,10 @@ func _interfaz() -> void:
 	principal.actual._leer()
 	await _espera(0.3)
 	await _capturar("libreta")
-	principal.intro()
-	for i in 7:
-		await _espera(3.6)
-		await _capturar("intro_%d" % (i + 1))
-		if i < 6:
-			principal.actual._seguir()
+	principal.actual._volver()
+	principal.actual._opciones()
+	await _espera(0.3)
+	await _capturar("opciones")
 	datos.empezada = 1
 	datos.avance = 1
 	Guardado.agregar(datos, "t34_85m")
@@ -620,6 +645,18 @@ func _process(delta: float) -> void:
 			_mirada = -1e9
 			_elegir(op)
 		return
+	if op.panel.visible:
+		# Una pregunta del guion: se lee y se contesta la primera.
+		_mirada += delta
+		if _mirada > 1.0:
+			_mirada = -1e9
+			await _capturar("pregunta")
+			_mirada = 0.0
+			for hijo: Node in op.panel.find_children("*", "Button", true, false):
+				if hijo is Button:
+					hijo.pressed.emit()
+					break
+		return
 	if op.leccion.activa:
 		_calma = op.tiempo
 		_ensenar(op)
@@ -658,7 +695,7 @@ func _process(delta: float) -> void:
 				_capturar("gente")
 				break
 	if op.tiempo > _proxima:
-		_proxima = op.tiempo + 12.0
+		_proxima = op.tiempo + float(_dato("cada", "12"))
 		var jefe: Dictionary = m.jefe()
 		print("t=%d %s x=%d vida=%d dano=%d marea=%d bajas=%d ruido=%d colosos=%d activas=%d jefe=%d" % [int(op.tiempo), ahora, int(t.position.x), int(t.integridad), int(op.dano_total), op.marea.cantidad, op.muertes.rastrero, int(op.ruido), op.colosos.lista.size(), op.marea.activas(), int(float(jefe.get("parte", -0.01)) * 100.0)])
 		_capturar("t%03d" % int(op.tiempo))
@@ -677,25 +714,25 @@ func _process(delta: float) -> void:
 	var meta: Vector2 = op.meta() - t.position
 	var fijo: Vector2 = op.marca
 	var freno := 60.0
-	if ahora.begins_with("CIERRA"):
+	if ahora.begins_with("CIERR"):
 		fijo = op.meta()
 		freno = 540.0
 	elif op.derribado() != null:
 		meta = op.derribado().position - t.position
 		freno = 150.0
-	elif ahora.begins_with("DERRIBA") and not op.colosos.lista.is_empty():
+	elif ahora.begins_with("DERRIB") and not op.colosos.lista.is_empty():
 		meta = op.colosos.lista[0].p - t.position
 		freno = 430.0
-	elif ahora.begins_with("ROMPE"):
+	elif ahora.begins_with("ABRA UNA") or ahora.begins_with("ROMPE"):
 		freno = 400.0
-	elif ahora.begins_with("DISPARA"):
+	elif ahora.begins_with("DISPAR"):
 		fijo = op.meta()
 		freno = 99999.0
-	elif ahora.begins_with("ESCOLTA"):
+	elif ahora.begins_with("ESCOLT") and op.meta().distance_to(t.position) < 5000.0:
 		freno = 330.0
-	elif ahora.begins_with("DEFIENDE") or ahora.begins_with("LIMPIA"):
+	elif ahora.begins_with("DEFIEND") or ahora.begins_with("LIMPI") or ahora.begins_with("PROTEJA") or ahora.begins_with("MANTENGA"):
 		freno = 260.0
-	elif ahora.begins_with("AGUANTA") or ahora.begins_with("APUNTA") or op.meta() == Vector2.ZERO:
+	elif ahora.begins_with("AGUANT") or ahora.begins_with("MARQUE") or ahora.begins_with("APUNTA") or op.meta() == Vector2.ZERO:
 		freno = 99999.0
 	if ahora.begins_with("NO TOQUES"):
 		_soltar(op)
@@ -716,7 +753,7 @@ func _process(delta: float) -> void:
 			_ancla = t.position
 		if _rodeo > 0.0:
 			mando = mando.rotated(1.9 * _vuelta)
-	elif ahora.begins_with("CIERRA") or ahora.begins_with("DERRIBA"):
+	elif ahora.begins_with("CIERR") or ahora.begins_with("DERRIB"):
 		# Da vueltas alrededor sin quedarse quieto.
 		mando = meta.orthogonal().normalized() * 0.9 * _vuelta
 		_reloj += delta
@@ -748,7 +785,7 @@ func _turnar(op: Node) -> void:
 		2: op.mandar(op.Escolta.Orden.SIGUE)
 		3: op.mandar(op.Escolta.Orden.ATACA)
 		5: op.cambiar(op.escuadra.size() - 2)
-		6: (op.tanque if _toca > 7 else op.aliados()[0]).integridad = 0.0
+		6 when _hay("--caidas"): (op.tanque if _toca > 7 else op.aliados()[0]).integridad = 0.0
 
 func _parte(op: Node) -> String:
 	var lineas := []
@@ -792,7 +829,7 @@ func _ensenar(op: Node) -> void:
 				# Primero una salva mal tirada: la lección no debe darla por buena.
 				op._pedir_artilleria(Vector2(-700.0, 0.0))
 				print("LECCION salva lejos: ", "FALLA" if op.artilleria < op.RECARGA_ARTILLERIA else "bien")
-				op._pedir_artilleria(op.meta() - op.tanque.position)
+				op._pedir_artilleria(op.leccion._objetivo() - op.tanque.position)
 		"apagar", "encender":
 			op._llave()
 		_:

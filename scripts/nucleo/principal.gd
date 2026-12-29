@@ -1,9 +1,8 @@
-# Alterna entre portada, hangar, introducción y misión.
+# Alterna entre portada, hangar y misión.
 extends Node
 
 const Sonido := preload("res://scripts/nucleo/sonido.gd")
 const Menu := preload("res://scripts/interfaz/menu.gd")
-const Intro := preload("res://scripts/interfaz/intro.gd")
 const Hangar := preload("res://scripts/interfaz/hangar.gd")
 const Carga := preload("res://scripts/interfaz/carga.gd")
 const Operacion := preload("res://scripts/operacion/operacion.gd")
@@ -22,7 +21,7 @@ func _ready() -> void:
 	Calidad.aplicar(datos)
 	sonido = Sonido.new()
 	add_child(sonido)
-	sonido.activar(int(datos.sonido))
+	sonido.activar(datos)
 	if OS.get_cmdline_user_args().has("--prueba"):
 		var prueba := Prueba.new()
 		prueba.principal = self
@@ -49,7 +48,8 @@ func hangar() -> void:
 	_cambiar(Hangar.new())
 
 func intro() -> void:
-	_cambiar(Intro.new())
+	# La historia empieza dentro del juego.
+	desplegar("prologo", false)
 
 func desplegar(cual: String, puesto: bool = false) -> void:
 	mision = cual

@@ -6,7 +6,9 @@ const RESPALDO := "user://neblina.bak"
 const VERSION := 4
 # Hasta la versión 3 los vehículos se guardaban por su número en esta lista. No cambiar.
 const ANTES := ["t34_85m", "m4a3e8", "brdm1", "m26", "m7"]
-const AJUSTES := ["sonido", "luz", "calidad", "medida", "disparo"]
+# Lo que se cambia en el menú de opciones, con sus valores de fábrica.
+const OPCIONES := {"vol_general": 100, "vol_armas": 75, "vol_motores": 75, "vol_criaturas": 75, "vol_voces": 75, "vol_ambiente": 75, "vol_musica": 75,
+	"brillo": 50, "calidad": 3, "disparo": 0, "tutorial": 1, "vibracion": 1, "sacudida": 100, "letra": 0}
 
 # avance: cuántas misiones de la campaña están superadas, contando el prólogo.
 # garaje: las cuatro piezas de cada vehículo que tienes, por nombre.
@@ -16,8 +18,10 @@ const AJUSTES := ["sonido", "luz", "calidad", "medida", "disparo"]
 # paginas: las que ya están en la libreta de Mori.
 # estrena: vehículo recién recibido que el taller todavía no te presentó.
 static func nuevo() -> Dictionary:
-	return {"version": VERSION, "chatarra": 0, "aleacion": 0, "xp": 0, "vehiculo": "t34_85m", "sonido": 1, "luz": 0, "calidad": 3, "medida": -1, "disparo": 0, "operaciones": 0, "completadas": 0, "bajas": 0,
-		"empezada": 0, "tutorial": 1, "ordenes": 0, "avance": 0, "estrena": "", "garaje": {}, "puestos": {}, "oidos": {}, "paginas": {}}
+	var datos := {"version": VERSION, "chatarra": 0, "aleacion": 0, "xp": 0, "vehiculo": "t34_85m", "medida": -1, "operaciones": 0, "completadas": 0, "bajas": 0,
+		"empezada": 0, "ordenes": 0, "avance": 0, "estrena": "", "garaje": {}, "puestos": {}, "oidos": {}, "paginas": {}}
+	datos.merge(OPCIONES)
+	return datos
 
 static func tiene(datos: Dictionary, vehiculo: String) -> bool:
 	return datos.garaje.has(vehiculo)
@@ -47,8 +51,13 @@ static func convertir(leido: Dictionary) -> Dictionary:
 	var version := int(leido.get("version", 1))
 	for clave: String in datos:
 		# La campaña cambió de estructura en la 0.5.2: de antes solo se conservan los ajustes.
-		if datos[clave] is int and (version >= 3 or AJUSTES.has(clave)):
+		if datos[clave] is int and (version >= 3 or OPCIONES.has(clave) or clave == "medida"):
 			datos[clave] = int(leido.get(clave, datos[clave]))
+	# Hasta la 0.10.0 el sonido eran cuatro pasos y el brillo dos.
+	if leido.has("sonido"):
+		datos.vol_general = [0, 100, 70, 45][clampi(int(leido.sonido), 0, 3)]
+	if leido.has("luz"):
+		datos.brillo = 70 if int(leido.get("luz", 0)) == 1 else 50
 	datos.version = VERSION
 	if version == 3:
 		_de_numeros(datos, leido)

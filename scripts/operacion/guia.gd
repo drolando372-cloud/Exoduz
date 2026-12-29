@@ -69,6 +69,11 @@ func avanzar(delta: float, desde: Vector2, meta: Vector2) -> void:
 		largo = desde.distance_to(meta)
 		return
 	if meta.distance_to(_destino) > 90.0 and not _calculando:
+		# Mientras se busca, derecho: la senda vieja llevaría a otra parte.
+		if meta.distance_to(_destino) > 900.0:
+			senda = PackedVector2Array([desde, meta])
+			largo = desde.distance_to(meta)
+			_reloj = 0.3
 		_destino = meta
 		_calculando = true
 		_adelantado = false

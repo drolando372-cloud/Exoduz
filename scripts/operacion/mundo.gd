@@ -908,6 +908,11 @@ const APAGA := Color(0.82, 0.80, 0.79)
 var _adornos_cerca: Array[Dictionary] = []
 var _zona_adornos := Rect2()
 
+func quitar_adornos(donde: Vector2, radio: float, tipos: Array) -> void:
+	for c: Vector2i in _adornos:
+		_adornos[c] = _adornos[c].filter(func(a: Dictionary) -> bool: return not (a.tipo in tipos and a.p.distance_to(donde) < radio))
+	_zona_adornos = Rect2()
+
 # Restos que quedan para siempre donde cayeron.
 func caer(arte: String, donde: Vector2, largo_dibujo: float, giro: float) -> void:
 	marcar(arte, donde, largo_dibujo, true, giro, Rect2(), Color(0.26, 0.23, 0.21))
@@ -1132,6 +1137,9 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _plantar(o: Dictionary) -> void:
+	if o.has("dentro"):
+		# Lo dibuja otra capa: un árbol con copa o un edificio con su techo en alto.
+		return
 	var clase: Dictionary = CLASES[o.tipo]
 	var dibujo := Datos.arte(o.arte)
 	var caja := Rect2(-o.t * 0.5, o.t)

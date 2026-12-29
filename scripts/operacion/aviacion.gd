@@ -6,8 +6,9 @@ const ALTURA := Vector2(150, 210)
 var op: Node
 # {a, b, c, d: curva; t: cuánto lleva; dura; p, g, lado: inclinación; tiro, cohete}
 var naves: Array[Dictionary] = []
-var cohetes: Array[Dictionary] = []
 var aviones: Array[Dictionary] = []
+# Los de carga: bajan, esperan con las palas girando y vuelven a subir. alto: 1 en vuelo, 0 en tierra.
+var cargueros: Array[Dictionary] = []
 var _bombas: Array[Dictionary] = []
 var _pala := 0.0
 var _sombras: Node2D
@@ -24,6 +25,44 @@ func pasada(centro: Vector2, este: bool) -> void:
 		var fuera := Vector2(-s * i * 330.0, i * 210.0)
 		naves.append({"a": centro + Vector2(-2900.0 * s, 1500.0) + fuera, "b": centro + Vector2(-1500.0 * s, -250.0) + fuera, "c": centro + Vector2(700.0 * s, -520.0) + fuera, "d": centro + Vector2(3300.0 * s, -1500.0) + fuera, "t": -0.35 * i, "dura": 6.6, "p": centro + Vector2(-2900.0 * s, 1500.0), "g": 0.0, "lado": 0.0, "tiro": 0.0, "cohete": 0.0, "va": Vector2(s, 0)})
 
+func traer(sitio: Vector2, desde: Vector2, tarda: float, giro: float) -> Dictionary:
+	var n := {"de": desde, "a": sitio, "p": desde, "t": 0.0, "dura": tarda, "g": (sitio - desde).angle(), "giro": giro, "alto": 1.0, "baja": true, "vivo": true}
+	cargueros.append(n)
+	return n
+
+func llevar(n: Dictionary, hacia: Vector2) -> void:
+	n.de = n.p
+	n.a = hacia
+	n.t = 0.0
+	n.dura = 8.0
+	n.baja = false
+
+func _cargar(delta: float) -> float:
+	var cerca := INF
+	for i in range(cargueros.size() - 1, -1, -1):
+		var n := cargueros[i]
+		n.t += delta
+		var k := clampf(n.t / n.dura, 0.0, 1.0)
+		if n.baja:
+			n.p = (n.de as Vector2).lerp(n.a, 1.0 - pow(1.0 - minf(1.0, k / 0.72), 2.6))
+			n.alto = 1.0 - smoothstep(0.55, 1.0, k)
+			n.g = lerp_angle(n.g, n.giro, smoothstep(0.45, 0.85, k) * 0.12)
+		else:
+			n.alto = smoothstep(0.0, 0.45, k)
+			n.p = (n.de as Vector2).lerp(n.a, pow(maxf(0.0, k - 0.18) / 0.82, 2.2))
+			n.g = lerp_angle(n.g, (n.a - n.de).angle(), smoothstep(0.1, 0.5, k) * 0.07)
+			if k >= 1.0:
+				cargueros.remove_at(i)
+				continue
+		cerca = minf(cerca, n.p.distance_to(op.tanque.position))
+		# El rotor levanta el polvo en un anillo, más fuerte cuanto más bajo.
+		var sopla: float = (1.0 - n.alto) * (1.0 if k < 1.0 else 0.16)
+		if randf() < sopla * delta * 60.0:
+			for j in op.tantas(4.0):
+				var a := Vector2.from_angle(randf() * TAU)
+				op.humo.soltar(n.p + a * randf_range(150.0, 330.0), a * randf_range(160.0, 420.0) + a.orthogonal() * 90.0, 46.0, 110.0, randf_range(1.0, 2.2), Color(0.66, 0.56, 0.43, 0.34))
+	return cerca
+
 # Una hilera de bombas de oeste a este, o al revés, por donde vienen más.
 func bombardeo(centro: Vector2, este: bool) -> void:
 	var d := Vector2(1.0 if este else -1.0, randf_range(-0.10, 0.10)).normalized()
@@ -34,7 +73,7 @@ func bombardeo(centro: Vector2, este: bool) -> void:
 
 func avanzar(delta: float) -> void:
 	_pala += delta * 23.0
-	var cerca := INF
+	var cerca := _cargar(delta)
 	for i in range(naves.size() - 1, -1, -1):
 		var n := naves[i]
 		n.t += delta
@@ -57,16 +96,6 @@ func avanzar(delta: float) -> void:
 		cerca = minf(cerca, n.p.distance_to(op.tanque.position))
 		if k > 0.30 and k < 0.80:
 			_ametrallar(n, delta)
-	for i in range(cohetes.size() - 1, -1, -1):
-		var c := cohetes[i]
-		c.t += delta
-		var antes: Vector2 = c.p
-		c.p = (c.a as Vector2).lerp(c.b, ease(minf(1.0, c.t / c.dura), 1.6))
-		op.impactos._humo(antes, 9.0, 24.0, 1.1, Color(0.78, 0.76, 0.72, 0.5))
-		op.fuego.soltar(c.p, Vector2.ZERO, 17.0, 0.0, 0.05, Color(1.0, 0.75, 0.4, 0.9), op.fuego.BRILLO)
-		if c.t >= c.dura:
-			cohetes.remove_at(i)
-			op.explotar(c.b, 66.0, 170.0, true, {}, c.a, 3, false, 78.0)
 	for i in range(aviones.size() - 1, -1, -1):
 		var a := aviones[i]
 		a.t += delta
@@ -90,24 +119,26 @@ func avanzar(delta: float) -> void:
 func _ametrallar(n: Dictionary, delta: float) -> void:
 	var d := Vector2.from_angle(n.g)
 	n.tiro -= delta
-	n.cohete -= delta
-	var morro: Vector2 = n.p + d * 190.0
-	if n.tiro <= 0.0:
-		n.tiro = 0.045
-		var suelo: Vector2 = n.p + d * randf_range(560.0, 760.0) + d.orthogonal() * randf_range(-46.0, 46.0)
-		op.marea.golpear(suelo, suelo, 34.0, 60.0, 6)
-		op.fuego.trazo(morro, suelo, 11.0, 0.10, Color(1.0, 0.72, 0.36, 0.95))
+	# Dos ametralladoras pesadas, una por costado, en ráfagas largas: el suelo se abre en dos
+	# hileras que avanzan con la nave.
+	n.cohete += delta
+	if fmod(n.cohete, 1.15) > 0.86:
+		return
+	var morro: Vector2 = n.p + d * 120.0
+	while n.tiro <= 0.0:
+		n.tiro += 0.032
+		n["costado"] = -float(n.get("costado", 1.0))
+		morro = n.p + d * 120.0 + d.orthogonal() * 40.0 * float(n.costado)
+		var suelo: Vector2 = n.p + d * randf_range(600.0, 720.0) + d.orthogonal() * (52.0 * float(n.costado) + randfn(0.0, 13.0))
+		op.marea.golpear(suelo - d * 26.0, suelo + d * 26.0, 21.0, 95.0, 4)
+		op.colosos.golpear(suelo, suelo, 6.0, 26.0, 2, n.p)
+		op.fuego.trazo(morro.lerp(suelo, randf_range(0.0, 0.5)), suelo, 9.0, 0.06, Color(1.0, 0.66, 0.30, 1.0))
 		op.fuego.soltar(morro, Vector2.ZERO, 26.0, 0.0, 0.05, Color(1.0, 0.75, 0.42, 0.9), op.fuego.BRILLO)
 		op.impactos.bala(suelo, d, 1.7)
-		op.sonido("rafaga", -7.0 - clampf(n.p.distance_to(op.tanque.position) / 260.0, 0.0, 10.0), 0.78)
-		if randf() < 0.3:
-			op.atmosfera.destello(morro, 420.0, Color(1.0, 0.86, 0.62, 0.5), 0.07, 0.0)
-	if n.cohete <= 0.0:
-		n.cohete = 0.30
-		for lado: float in [-1.0, 1.0]:
-			var sale: Vector2 = n.p + d.orthogonal() * lado * 46.0
-			cohetes.append({"a": sale, "p": sale, "b": n.p + d * randf_range(820.0, 1080.0) + d.orthogonal() * (lado * 90.0 + randf_range(-70, 70)), "t": 0.0, "dura": randf_range(0.42, 0.55)})
-		op.sonido("cohete", -5.0 - clampf(n.p.distance_to(op.tanque.position) / 300.0, 0.0, 10.0))
+		if randf() < 0.55:
+			op.sonido("rafaga", -6.0 - clampf(n.p.distance_to(op.tanque.position) / 260.0, 0.0, 10.0), randf_range(0.66, 0.72))
+		if randf() < 0.18:
+			op.atmosfera.destello(morro, 420.0, Color(1.0, 0.80, 0.52, 0.4), 0.08, 0.0)
 
 func _dibujar_sombras() -> void:
 	var casco := Datos.arte("fi_helicoptero_solo")
@@ -117,6 +148,11 @@ func _dibujar_sombras() -> void:
 			_sombras.draw_set_transform(n.p + ALTURA, n.g, Vector2.ONE)
 			_sombras.draw_texture_rect(casco, Rect2(-t * Vector2(0.693, 0.39), t), false, Color(0, 0, 0, 0.36))
 			_sombras.draw_texture_rect(Datos.arte("disco"), Rect2(-212, -212, 424, 424), false, Color(0, 0, 0, 0.13))
+	var g := t * 1.28
+	for n in cargueros:
+		_sombras.draw_set_transform(n.p + ALTURA * n.alto + Vector2(18, 26), n.g, Vector2.ONE)
+		_sombras.draw_texture_rect(casco, Rect2(-g * Vector2(0.693, 0.39), g), false, Color(0, 0, 0, lerpf(0.55, 0.34, n.alto)))
+		_sombras.draw_texture_rect(Datos.arte("disco"), Rect2(-272, -272, 544, 544), false, Color(0, 0, 0, 0.14))
 	for a in aviones:
 		# Ala recta y dos motores atrás: la sombra cruza antes que el ruido.
 		_sombras.draw_set_transform(a.p, a.d.angle(), Vector2.ONE * 1.25)
@@ -141,6 +177,13 @@ func _dibujar() -> void:
 		draw_set_transform(n.p, n.g, Vector2.ONE)
 		if fmod(op.tiempo, 1.0) < 0.12:
 			Trazo.halo(self, Vector2(-250, 0), 34.0, Color(1.0, 0.25, 0.15, 0.9))
+	for n in cargueros:
+		var crece: float = 1.24 * (1.0 + 0.16 * n.alto)
+		draw_set_transform(n.p, n.g, Vector2.ONE * crece)
+		draw_texture_rect(casco, Rect2(-t * Vector2(0.693, 0.39), t), false, Color(0.93, 0.92, 0.88))
+		for i in 2:
+			draw_set_transform(n.p, _pala * (1.0 if i == 0 else 0.73) + i * 0.7, Vector2.ONE * crece)
+			draw_texture_rect(rotor, Rect2(-232, -232, 464, 464), false, Color(1, 1, 1, 0.85 if i == 0 else 0.4))
 	for a in aviones:
 		# Muy por encima: su sombra va lejos de él.
 		draw_set_transform(a.p - ALTURA * 1.6, a.d.angle(), Vector2.ONE * 1.45)

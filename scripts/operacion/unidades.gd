@@ -106,7 +106,7 @@ func estorba(u: Node2D) -> bool:
 
 func rafaga(u: Node2D, desde: Vector2, hasta: Vector2, dano: float) -> void:
 	hasta += Vector2.from_angle(randf() * TAU) * randf_range(0.0, 26.0)
-	op.marea.golpear(desde, hasta, 13.0, dano, 3)
+	op.marea.golpear(desde, hasta, 18.0 if op.abierto else 13.0, dano * (1.4 if op.abierto else 1.0), 3)
 	op.colosos.golpear(desde, hasta, 4.0, dano * 0.6, 1, desde)
 	if op.vista.grow(300.0).has_point(desde):
 		op.fuego.trazo(desde.lerp(hasta, 0.12), hasta, 9.0, 0.07, Color(1.0, 0.80, 0.45, 0.9))
@@ -117,7 +117,7 @@ func rafaga(u: Node2D, desde: Vector2, hasta: Vector2, dano: float) -> void:
 				op.impactos.bala(hasta + d * randf_range(10.0, 120.0), d, 1.0 if u.ficha.has("gente") else 1.3)
 			if randf() < 0.35:
 				op.atmosfera.destello(desde, 300.0, Color(1.0, 0.88, 0.68, 0.40), 0.07, 0.6)
-				op.sonido("rafaga", -13.0 - clampf(desde.distance_to(op.tanque.position) / 130.0, 0.0, 14.0), 1.35 if u.ficha.has("gente") else 0.92)
+				op.sonido("rafaga", -9.0 - clampf(desde.distance_to(op.tanque.position) / 130.0, 0.0, 14.0), 1.35 if u.ficha.has("gente") else 0.92)
 			return
 		if randf() < 0.35:
 			op.atmosfera.destello(desde, 300.0, Color(1.0, 0.88, 0.68, 0.40), 0.07, 0.6)
@@ -131,7 +131,7 @@ func canonazo(u: Node2D, hasta: Vector2) -> void:
 		return
 	var cerca: float = clampf(1.0 - boca.distance_to(op.tanque.position) / 1500.0, 0.0, 1.0)
 	if op.abierto:
-		op.sonido("tiro_120", lerpf(-19.0, -4.0, cerca), 0.94)
+		op.sonido("tiro_120", lerpf(-10.0, -2.0, cerca), 0.94)
 	else:
 		op.sonido("canon_m4", lerpf(-20.0, -4.0, cerca), 0.8)
 	op.sacudida = maxf(op.sacudida, 5.0 * cerca)
@@ -178,7 +178,7 @@ func estallar(p: Vector2, clase: String, quien: Node2D = null, segundo: bool = f
 	op.estallido.soltar_onda(p, r * 3.4, 0.0)
 	op.sacudida = maxf(op.sacudida, float(c[2]) * cerca)
 	if cerca > 0.35:
-		Input.vibrate_handheld(int(c[3] * cerca))
+		Calidad.vibrar(int(c[3] * cerca))
 	op.sonido("explosion", lerpf(-12.0, 5.0, cerca), lerpf(0.95, 0.45, clampf(r / 400.0, 0.0, 1.0)))
 	if op.abierto:
 		op.retumba(p, 5.0, 0.72)

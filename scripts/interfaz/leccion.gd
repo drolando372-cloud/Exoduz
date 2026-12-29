@@ -3,7 +3,7 @@ extends Control
 
 signal cerrada
 # Estas no piden usar un control: solo leer y tocar para seguir.
-const LEER := ["mapa", "vida", "botin", "bajas", "orden", "cambiar", "ordenes"]
+const LEER := ["mapa", "vida", "botin", "bajas", "orden", "cambiar", "ordenes", "texto"]
 # Estas piden acertar: el mundo sigue vivo, para ver girar la torreta y dónde cae el tiro.
 const LIBRES := ["apuntar", "artilleria"]
 const ACIERTO := 150.0
@@ -29,7 +29,7 @@ func _objetivo() -> Vector2:
 func acepta(p: Vector2) -> bool:
 	if _foco != "artilleria" or _objetivo() == Vector2.INF or p.distance_to(_objetivo()) < ACIERTO:
 		return true
-	_orden = "TODAVÍA NO\nArrastra hasta que el círculo quede encima de la marca"
+	_orden = "TODAVÍA NO\nArrastre hasta que el círculo quede encima de la marca"
 	op.sonido("toque")
 	return false
 
@@ -92,6 +92,8 @@ func _input(evento: InputEvent) -> void:
 			cerrar()
 
 func _marco() -> Rect2:
+	if _foco == "texto":
+		return Rect2(size.x * 0.5, 0, 0, 0)
 	if _foco == "mapa":
 		return (op.mapa.recuadro() as Rect2).grow(8.0)
 	if _foco == "cambiar":
@@ -159,7 +161,8 @@ func _senalar(r: Rect2, noche: Color) -> void:
 	draw_rect(Rect2(0, r.position.y, r.position.x, r.size.y), noche)
 	draw_rect(Rect2(r.end.x, r.position.y, size.x - r.end.x, r.size.y), noche)
 	var late := 0.5 + 0.5 * sin(_t * 5.0)
-	draw_rect(r.grow(3.0 + 3.0 * late), Color(Estilo.SODIO, 0.6 + 0.4 * late), false, 4.0)
+	if r.has_area():
+		draw_rect(r.grow(3.0 + 3.0 * late), Color(Estilo.SODIO, 0.6 + 0.4 * late), false, 4.0)
 	_textos(size.y * 0.46, true)
 
 func _textos(y: float, tocar: bool) -> void:
@@ -172,4 +175,4 @@ func _textos(y: float, tocar: bool) -> void:
 		y += 42.0
 	if tocar and _t > 0.6:
 		var alfa := 0.55 + 0.45 * sin(_t * 4.0)
-		draw_string(fuente, Vector2(0, y + 34.0), "Toca para seguir", HORIZONTAL_ALIGNMENT_CENTER, size.x, 23, Color(Estilo.GRIS.lightened(0.25), alfa))
+		draw_string(fuente, Vector2(0, y + 34.0), "Toque para seguir", HORIZONTAL_ALIGNMENT_CENTER, size.x, 23, Color(Estilo.GRIS.lightened(0.25), alfa))

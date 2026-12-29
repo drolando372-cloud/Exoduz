@@ -63,8 +63,8 @@ func _aplastar(t: Node2D, o: Dictionary) -> void:
 	o.solido = false
 	o["aplaste"] = t.rumbo - o.g
 	op.mapa.roto(o)
-	op.sonido("aplasta", 2.0, 0.82)
-	op.sonido("topetazo", 0.0, 0.7)
+	op.sonido("aplasta", 3.0, randf_range(0.92, 1.04))
+	op.sonido("topetazo", -5.0, 0.7)
 	op.sacudida = maxf(op.sacudida, 9.0)
 	t.marcha *= 0.55
 	t.impulso *= 0.55
@@ -73,7 +73,7 @@ func _aplastar(t: Node2D, o: Dictionary) -> void:
 	op.impactos.desplomar(o.p, 74.0)
 	for i in op.tantas(9.0):
 		op.restos.soltar(o.p, Vector2.from_angle(randf() * TAU) * randf_range(90.0, 330.0), randf_range(2.0, 6.0), 0.0, randf_range(20.0, 50.0), Color(0.24, 0.23, 0.22), op.restos.TERRON)
-	Input.vibrate_handheld(120)
+	Calidad.vibrar(120)
 
 func _partir(t: Node2D, o: Dictionary) -> void:
 	var d: Vector2 = t.impulso.normalized() if t.impulso.length() > 5.0 else t.frente()

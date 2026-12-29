@@ -109,13 +109,13 @@ func _p(clave: String) -> Vector2:
 # En una escena que se está saltando no se detiene.
 func espera(segundos: float) -> void:
 	var queda := segundos
-	while queda > 0.0 and not (op.escena and op.tablero.saltando):
+	while queda > 0.0 and not (op.escena and (op.tablero.saltando or op.tablero.salta_todo)):
 		queda -= await op.cuadro
 
 # Espera a que se cumpla algo; con `tope` no se queda esperando para siempre.
 func hasta(cierto: Callable, tope: float = INF) -> void:
 	var queda := tope
-	while queda > 0.0 and not cierto.call():
+	while queda > 0.0 and not cierto.call() and not (op.escena and op.tablero.salta_todo):
 		queda -= await op.cuadro
 
 # Llegar a un sitio abre otro tema: lo que quedaba por decir del anterior se olvida.
@@ -149,9 +149,117 @@ func mirar(p: Vector2, luz: Color = Color(0.62, 0.66, 0.60, 0.34), radio: float 
 	op.alumbrado = {"p": p, "c": luz, "r": radio} if luz.a > 0.0 else {}
 	await espera(1.3)
 
+# La cámara viaja de un sitio a otro en un solo plano. Los zoom son los de verdad: 0.5 es el de jugar.
+func viaje(de: Vector2, z0: float, a: Vector2, z1: float, dura: float) -> void:
+	var va := 0.0
+	while va < dura and not (op.escena and op.tablero.salta_todo):
+		va += await op.cuadro
+		var k := smoothstep(0.0, 1.0, minf(1.0, va / dura))
+		# El tamaño cambia por proporción: así no acelera al acercarse.
+		var z := z0 * pow(z1 / z0, k)
+		var p := de.lerp(a, k if is_equal_approx(z0, z1) else (1.0 - z0 / z) / (1.0 - z0 / z1))
+		op.zoom = z
+		op.ojo = p
+		op.camara = p
+		op.acerca = z / op.ZOOM_ESCENA
+	op.zoom = z1
+	op.ojo = a
+	op.camara = a
+	op.acerca = z1 / op.ZOOM_ESCENA
+
+# La manada de los que caen vivos de un casco: siempre hay una.
+var _suelta := -1
+func manada_suelta() -> int:
+	if _suelta < 0 or op.marea.vivos[_suelta] <= 0:
+		_suelta = op.marea.nueva_manada(op.marea.ATACA, op.tanque.position, 1.2)
+	return maxi(0, _suelta)
+
+# Alguien de pie en el mapa, solo, para una escena.
+func persona(quien: String, x: float, y: float, giro: float = 0.0, pose: String = "") -> Node2D:
+	var u := aliado("gente", x, y, giro, [quien])
+	u.intocable = true
+	u.oculta = true
+	u.pose = pose
+	u.radio = 9.0
+	return u
+
+# --- A cielo abierto ---
+
+# Lo que comparten el prólogo y la misión 1: nadie los oye ni los huele, todo tiene altura.
+func cielo_abierto() -> void:
+	guardia = [0, 0]
+	goteo = 0
+	op.manadas.sordas = true
+	op.mundo.nidos.clear()
+	op.permite.motor = false
+	op.avisos_dados["apagado"] = true
+	op.marea.ascuas.visible = false
+	for o: Dictionary in op.mundo.objetos:
+		if o.tipo == "grieta_chica":
+			op.alturas.quitar(o)
+			o["dentro"] = true
+	op.mundo.selladas.fill(true)
+	op.mundo.quitar_adornos(Vector2.ZERO, INF, ["fi_herida_0", "fi_herida_1", "fi_herida_2", "fi_herida_3", "fi_cerco_palma", "fi_clavo_hueso"])
+	op.alturas.levantar_mapa()
+
+# Muralla del museo. Al norte, el portón entre dos baluartes; `oeste` deja el paso de camiones.
+const PORTON := [2043.2, 2051.8, 1236.0]
+func fuerte(oeste: bool) -> void:
+	var alto: Node2D = op.alturas
+	limpiar(1945, 1230, 2210, 1425, ["fi_muro", "fi_torre"])
+	var tramos := [[1950, 1236, PORTON[0], 1236], [PORTON[1], 1236, 2205, 1236], [2205, 1236, 2205, 1420], [1950, 1420, 2205, 1420]]
+	tramos.append_array([[1950, 1236, 1950, 1312], [1950, 1337, 1950, 1420]] if oeste else [[1950, 1236, 1950, 1420]])
+	for t: Array in tramos:
+		alto.muralla(m(t[0], t[1]), m(t[2], t[3]), 58.0, 135.0)
+	for p: Array in [[2039.6, 1237.4], [2055.4, 1237.4], [1951.5, 1238], [2203.5, 1238], [1951.5, 1418.5], [2203.5, 1418.5]]:
+		alto.muralla(m(p[0] - 3.3, p[1]), m(p[0] + 3.3, p[1]), 176.0, 165.0)
+	for p: Array in [["soldado", 2039.6, 1234.6, true], ["joven", 2055.4, 1234.6, true], ["hombre", 2024, 1236, false], ["soldado", 2070, 1236, false], ["policia", 2085, 1236, false], ["gorra", 2010, 1236, false]]:
+		var v := {"p": m(p[1], p[2]), "h": 165.0 if p[3] else 122.0, "quien": p[0], "g": -PI / 2.0}
+		if p[3]:
+			v["arma"] = 0.0
+		alto.vigias.append(v)
+	# El patio tiene luz propia: los generadores de Nora no fallan.
+	for f: Array in [[2037.5, 1247, 0.7], [2057.5, 1247, 2.4], [2037.0, 1229.5, -0.6], [2058.0, 1229.5, -2.5], [2066, 1296, 0.4], [2078, 1318, 0.8], [2106, 1306, 2.0], [2116, 1332, 2.6], [2092, 1348, -1.4], [2140, 1306, 0.5], [2178, 1306, 2.7], [2042, 1300, 0.0]]:
+		alto.farola(m(f[0], f[1]), f[2])
+
+# Las dos ametralladoras del muro barren la avenida mientras quede alguien en ella.
+var _cinta := 0.0
+func tirar_del_muro(delta: float) -> void:
+	_cinta -= delta
+	if _cinta > 0.0:
+		return
+	_cinta = 0.07
+	for v: Dictionary in op.alturas.vigias:
+		if not v.has("arma") or fposmod(op.tiempo + v.p.x, 2.7) > 2.1:
+			continue
+		var p: Vector2 = op.marea.cercana(v.p + Vector2(0, -420), 760.0)
+		if not p.is_finite() or p.y > 1238.0 * 25.6:
+			continue
+		var d: Vector2 = (p - v.p).normalized()
+		v.g = lerp_angle(v.g, d.angle(), 0.5)
+		if absf(angle_difference(v.g, d.angle())) > 0.3:
+			continue
+		var fin := p + Vector2(randfn(0.0, 16.0), randfn(0.0, 16.0))
+		v.arma = 0.05
+		op.marea.golpear(p, fin + d * 30.0, 16.0, 40.0, 4)
+		op.fuego.trazo(op.alturas._alto(v.p, v.h) + d * 60.0, fin, 8.0, 0.06, Color(1.0, 0.74, 0.38, 1.0))
+		op.impactos.bala(fin, d, 1.5)
+		if randf() < 0.5 and op.distancia(v.p) < 1900.0:
+			op.sonido("rafaga", -9.0 - op.distancia(v.p) / 260.0, randf_range(0.70, 0.76))
+
+# Suelo despejado: lo que crece o estorba en un rectángulo (en metros) no está en esta historia.
+func limpiar(x0: float, y0: float, x1: float, y1: float, tipos: Array) -> void:
+	for o: Dictionary in op.mundo.objetos:
+		if o.p.x > x0 * 25.6 and o.p.x < x1 * 25.6 and o.p.y > y0 * 25.6 and o.p.y < y1 * 25.6 and o.vivo:
+			if tipos.any(func(t: String) -> bool: return str(o.tipo).begins_with(t)):
+				op.alturas.quitar(o)
+
 func volver() -> void:
+	op.cine(false)
+	op.suave = 1.0
 	op.camara = Vector2.INF
 	op.alumbrado = {}
+	op.escena = true
 	await espera(0.9)
 	op.escena = false
 
@@ -167,8 +275,8 @@ func ensenar_ordenes() -> void:
 	var datos: Dictionary = op.principal.datos
 	if op.escuadra.size() < 2 or int(datos.ordenes) == 1:
 		return
-	await leccion("cambiar", "CAMBIA DE VEHÍCULO\nToca un compañero para conducirlo.\nEl que dejas te sigue y pelea solo.")
-	await leccion("ordenes", "DALE UNA ORDEN\nQue te siga, que defienda donde estás\no que ataque lo que marca tu mira.")
+	await leccion("cambiar", "CAMBIE DE VEHÍCULO\nToque la tarjeta de un compañero para conducirlo.\nEl que deja lo sigue y pelea solo.")
+	await leccion("ordenes", "DELE UNA ORDEN\nQue lo siga, que defienda donde está\no que ataque lo que marca su mira.")
 	datos.ordenes = 1
 	Guardado.guardar(datos)
 

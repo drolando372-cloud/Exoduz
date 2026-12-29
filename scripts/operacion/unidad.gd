@@ -12,7 +12,8 @@ const FICHAS := {
 	"helicoptero": {"nombre": "Halcón", "arte": "fi_helicoptero", "largo": 422.0, "vida": 400.0, "vel": 330.0, "radio": 0.0, "clase": "medio", "vuela": true, "rafaga": [16.0, 0.10, 760.0], "luz": 620.0},
 	"peloton": {"nombre": "Infantería", "gente": true, "vida": 26.0, "vel": 100.0, "radio": 40.0, "rafaga": [9.0, 0.20, 520.0], "luz": 300.0},
 	"gente": {"nombre": "Civiles", "gente": true, "vida": 20.0, "vel": 92.0, "radio": 34.0, "luz": 0.0}}
-const PASO := 18.0
+# Los nombres viejos de cada dibujo, con quién es ahora.
+const QUIEN := {"soldado_linterna": "soldado", "soldado_guia": "soldado", "soldado_sentado": "pena", "andres_sentado": "andres"}
 
 var op: Node
 var tipo := ""
@@ -38,6 +39,8 @@ var oculta := false
 var senda := PackedVector2Array()
 var tramo := 0
 var velocidad := 1.0
+# Lo que hacen con las manos mientras no andan: ver Figuras.POSES.
+var pose := ""
 # Hacia dónde mira si no hay nada que tirar.
 var vigila := Vector2.INF
 var callada := false
@@ -76,7 +79,7 @@ func preparar(cual: String, donde: Vector2, giro: float, artes: Array = [], cuan
 				# La gente no forma: cada cual mira a los suyos.
 				d = Vector2(-(i / 3) * 62.0, (i % 3 - 1) * 66.0) + Vector2(fposmod(i * 17.3, 40.0) - 20.0, fposmod(i * 23.1, 44.0) - 22.0)
 				suyo += fposmod(i * 2.4, TAU)
-			gente.append({"p": donde + d.rotated(giro), "d": d, "g": suyo, "anda": i * 0.31, "vivo": true, "arte": lista[i], "quieta": 0.0})
+			gente.append({"p": donde + d.rotated(giro), "d": d, "g": suyo, "anda": i * 0.31, "vivo": true, "arte": QUIEN.get(lista[i], lista[i]), "quieta": 0.0, "corre": false})
 		vida *= lista.size()
 	maxima = vida
 	libre.resize(180)
@@ -177,7 +180,7 @@ func _andar(delta: float) -> void:
 	var deseo := Vector2.ZERO
 	if tramo < senda.size() and agoniza < 0.0:
 		var falta := senda[tramo] - position
-		if falta.length() < (26.0 if tramo == senda.size() - 1 else 90.0):
+		if falta.length() < ((26.0 if radio > 10.0 else 5.0) if tramo == senda.size() - 1 else 90.0):
 			tramo += 1
 		else:
 			deseo = falta.normalized()
@@ -224,16 +227,29 @@ func _andar(delta: float) -> void:
 func _andar_uno(g: Dictionary, delta: float, tope: float) -> void:
 	var meta: Vector2 = position + Vector2(g.d).rotated(rumbo)
 	var falta: Vector2 = meta - g.p
-	if falta.length() > (10.0 if marcha > 8.0 else 26.0):
+	if falta.length() > (10.0 if marcha > 8.0 else 26.0 if radio > 10.0 else 5.0):
 		var paso := minf(falta.length(), tope * (1.35 if falta.length() > 60.0 else 1.0) * delta)
 		g.p += falta.normalized() * paso
 		g.g = lerp_angle(g.g, falta.angle(), 1.0 - exp(-9.0 * delta))
-		g.anda = fposmod(float(g.anda) + paso / PASO, 2.0)
+		var va := paso / maxf(delta, 0.001)
+		g.corre = va > (62.0 if g.corre else 74.0)
+		g.anda = fposmod(float(g.anda) + paso / Figuras.ciclo(Figuras.CORRE if g.corre else Figuras.CAMINA, Figuras.talla(g.arte)), 1.0)
 		g.quieta = 0.0
 	else:
 		g.quieta += delta
 		var hacia: float = (_blanco - g.p).angle() if _blanco != Vector2.INF else (vigila - g.p).angle() if vigila != Vector2.INF else rumbo
 		g.g = lerp_angle(g.g, hacia, 1.0 - exp(-6.0 * delta))
+	# Nadie se deja pisar: se apartan del blindado que se les viene encima.
+	for quien: Variant in op.perseguidos:
+		if not is_instance_valid(quien):
+			continue
+		var t: Node2D = quien
+		if t != self and t.radio > 45.0 and absf(t.position.x - g.p.x) < 130.0 and absf(t.position.y - g.p.y) < 130.0:
+			var d: Vector2 = (g.p - t.position).rotated(-t.rumbo)
+			var medio: Vector2 = t.casco() + Vector2(20.0, 18.0)
+			if absf(d.x) < medio.x and absf(d.y) < medio.y:
+				d.y = lerpf(d.y, medio.y * (1.0 if d.y >= 0.0 else -1.0), minf(1.0, 9.0 * delta))
+				g.p = t.position + d.rotated(t.rumbo)
 
 func _buscar() -> void:
 	_blanco = Vector2.INF
@@ -287,12 +303,10 @@ func _draw() -> void:
 		for g in gente:
 			if not g.vivo:
 				continue
-			var arte := _pose(g)
-			var largo: float = Datos.arte(arte).get_width() * 0.32
-			var p: Vector2 = g.p - position
-			Trazo.sombra_sol(self, Datos.arte(arte), p, g.g, Datos.arte(arte).get_size() * 0.32, 34.0)
-			_poner(arte, p + Vector2(4, 6), g.g, largo, medio, Color(0, 0, 0, 0.45))
-			_poner(arte, p, g.g, largo, medio, Color.WHITE)
+			if not op.vista.grow(80.0).has_point(g.p):
+				continue
+			var quieta: bool = g.quieta > 0.1
+			Figuras.poner(self, g.arte, g.p - position, g.g, Figuras.QUIETO if quieta else Figuras.CORRE if g.corre else Figuras.CAMINA, g.anda, op.tiempo + g.d.x, pose if quieta else "bebe" if pose == "bebe" else "")
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 	if ficha.has("vuela"):
@@ -314,15 +328,3 @@ func _draw() -> void:
 		_poner(ficha.torreta, aro + Vector2(6, 8), torre, ficha.largo_torreta, ficha.pivote, Color(0, 0, 0, 0.45))
 		_poner(ficha.torreta, aro + atras, torre, ficha.largo_torreta, ficha.pivote, tinte)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-func _pose(g: Dictionary) -> String:
-	var par := 1 if fposmod(g.anda, 2.0) < 1.0 else 2
-	if g.arte == "soldado":
-		if g.quieta < 0.1:
-			return "fi_soldado_%s_%d" % ["corre" if float(ficha.vel) * velocidad > 80.0 else "anda", par]
-		if _blanco != Vector2.INF or vigila != Vector2.INF:
-			return "fi_soldado_apunta" if int(float(g.d.y) + 90.0) % 2 == 0 else "fi_soldado_rodilla"
-		return "fi_soldado_anda_1"
-	if ResourceLoader.exists("res://arte/fi_%s_2.png" % g.arte):
-		return "fi_%s_%d" % [g.arte, 1 if g.quieta > 0.1 else par]
-	return "fi_%s" % g.arte

@@ -1,12 +1,15 @@
-# Los que se suben a un vehículo. Cada uno pesa: con el casco lleno se arrastra. Salen con la
-# ametralladora, con un cañonazo, girando a fondo o porque los tuyos te limpian a tiros.
+# Los que se suben a un vehículo. Cada uno pesa como dos personas: unos pocos no se notan, y
+# cuántos caben depende del tonelaje. Quieto se te suben en chorro y muerden a gusto; en marcha
+# apenas se agarran. Salen con la ametralladora, con un cañonazo o girando a fondo.
 extends Node2D
 
 const Unidades := preload("res://scripts/operacion/unidades.gd")
 
-# Cuántos hacen falta para cargarlo del todo, según lo que pesa. Nunca lo clavan: lo frenan.
-const LLENOS := {"ligero": 9, "medio": 18, "artilleria": 16, "pesado": 26, "abrams": 32}
-const FRENO := 0.72
+# Según lo que pesa: cuántos caben, cuánto frenan todos juntos y cuánto desgarra cada uno por
+# segundo. Sin techo llegan a la tripulación: caben pocos y hacen mucho daño.
+const PESOS := {
+	"ligero": [18, 0.42, 1.15], "medio": [38, 0.26, 0.62], "artilleria": [26, 0.34, 0.80],
+	"pesado": [52, 0.17, 0.42], "abrams": [64, 0.12, 0.34], "abierto": [12, 0.40, 2.10]}
 const VIDA := 40.0
 var op: Node
 # {t: vehículo, q: lugar sobre el casco, g: giro, v: vida, n: desde cuándo, s: talla, f: fase}
@@ -22,9 +25,14 @@ func _ready() -> void:
 	draw.connect(_dibujar)
 
 static func lleno(t: Node2D) -> int:
+	return peso(t)[0]
+
+static func peso(t: Node2D) -> Array:
 	if t is Unidades.Unidad:
-		return 24 if t.ficha.get("clase", "") == "pesado" else 12
-	return LLENOS.get(t.v.id, LLENOS.get(t.v.get("clase", "medio"), 18))
+		return PESOS.pesado if t.ficha.get("clase", "") == "pesado" else PESOS.medio if t.ficha.get("clase", "") == "medio" else PESOS.ligero
+	if t.v.id == "m7":
+		return PESOS.abierto
+	return PESOS.get(t.v.id, PESOS.get(t.v.get("clase", "medio"), PESOS.medio))
 
 func cuantos(t: Node2D) -> int:
 	var n := 0
@@ -39,7 +47,8 @@ func subir(t: Node2D, desde: Vector2, talla: float, tope: int = 99) -> bool:
 		return false
 	if op.tiempo < float(_turno.get(t, 0.0)):
 		return false
-	_turno[t] = op.tiempo + randf_range(0.10, 0.20) * (1.0 if t == op.tanque else 1.6)
+	# A un casco que corre casi nadie se agarra; parado, suben por todas partes.
+	_turno[t] = op.tiempo + randf_range(0.11, 0.19) * lerpf(1.0, 4.0, clampf(absf(t.marcha) / 150.0, 0.0, 1.0)) * (1.0 if t == op.tanque else 1.6)
 	var e: Vector2 = desde - t.position
 	var medio: Vector2 = casco(t)
 	var q := e.rotated(-t.rumbo).clamp(-medio, medio) * randf_range(0.35, 0.92)
@@ -73,10 +82,17 @@ func de(t: Node2D) -> Array[Dictionary]:
 	return suyos
 
 # Un golpe de aire los barre: `mira` es hacia dónde dispara; INF los tira a todos.
-func barrer(t: Node2D, mira: Vector2, parte: float) -> void:
+func barrer(t: Node2D, mira: Vector2, parte: float, detras: float = 0.0) -> void:
 	for c in de(t):
-		if randf() < parte and (mira == Vector2.INF or (lugar(c) - t.position).dot(mira) > -12.0):
+		if randf() < (parte if mira == Vector2.INF or (lugar(c) - t.position).dot(mira) > -12.0 else detras):
 			quitar(c, ((lugar(c) - t.position).normalized() + (mira if mira != Vector2.INF else Vector2.ZERO)) * randf_range(50.0, 120.0))
+
+# Una explosión alcanza también a los que van subidos, sean de quien sean.
+func reventar(donde: Vector2, radio: float) -> void:
+	for i in range(lista.size() - 1, -1, -1):
+		var c := lista[i]
+		if is_instance_valid(c.t) and lugar(c).distance_to(donde) < radio:
+			quitar(c, (lugar(c) - donde).normalized() * randf_range(60.0, 130.0))
 
 func avanzar(delta: float) -> void:
 	var carga := {}
@@ -90,10 +106,12 @@ func avanzar(delta: float) -> void:
 	for t: Node2D in op.perseguidos:
 		if is_instance_valid(t):
 			var n: int = carga.get(t, 0)
-			# Los primeros casi no se notan; de la mitad en adelante pesan de verdad.
-			t.lastre = FRENO * pow(clampf(float(n) / lleno(t), 0.0, 1.0), 1.25)
+			var suyo := peso(t)
+			t.lastre = maxf(minf(0.28 if t is Unidades.Unidad else 1.0, float(suyo[1]) * pow(clampf(float(n) / float(suyo[0]), 0.0, 1.0), 1.6)), op.colosos.carga(t))
 			if n > 0:
-				op.herir(delta * n * 2.4, Vector2.INF, false, t) if t != op.tanque else op.roer(delta * n * 0.9)
+				# En marcha bastante tienen con no caerse.
+				var muerde: float = n * float(suyo[2]) * lerpf(1.5, 0.5, clampf(absf(t.marcha) / 110.0, 0.0, 1.0))
+				op.herir(delta * muerde * 2.4, Vector2.INF, false, t) if t != op.tanque else op.roer(delta * muerde)
 	var mio: Node2D = op.tanque
 	var encima: int = carga.get(mio, 0)
 	_rasca -= delta
@@ -108,11 +126,17 @@ func avanzar(delta: float) -> void:
 		quitar(c, (lugar(c) - mio.position).normalized() * randf_range(60.0, 110.0))
 	# Los de la línea te limpian el casco cuando te ven cubierto.
 	_limpia -= delta
-	if encima >= 9 and _limpia <= 0.0:
-		_limpia = randf_range(0.5, 1.1)
+	var sucio: Node2D = mio if encima >= 9 else null
+	if sucio == null:
+		for t: Node2D in carga:
+			if t != mio and carga[t] >= 4:
+				sucio = t
+				break
+	if sucio != null and _limpia <= 0.0:
+		_limpia = randf_range(0.12, 0.3)
 		for u: Node2D in op.unidades.lista:
-			if not u.caido and u.ficha.has("rafaga") and not u.ficha.has("vuela") and u.position.distance_to(mio.position) < 620.0:
-				var c: Dictionary = de(mio).pick_random()
+			if not u.caido and u.ficha.has("rafaga") and not u.ficha.has("vuela") and u != sucio and u.position.distance_to(sucio.position) < 620.0:
+				var c: Dictionary = de(sucio).pick_random()
 				op.unidades.rafaga(u, u.boca_chica(), lugar(c), 0.0)
 				op.impactos.chispa(lugar(c), 16.0)
 				quitar(c, (lugar(c) - u.position).normalized() * randf_range(40.0, 90.0))
@@ -120,6 +144,7 @@ func avanzar(delta: float) -> void:
 	queue_redraw()
 
 func _dibujar() -> void:
+	op.colosos.dibujar_encima(self)
 	var celda := Vector2(_hoja.get_width() / 4.0, _hoja.get_height() / 6.0)
 	for c in lista:
 		var p := lugar(c)

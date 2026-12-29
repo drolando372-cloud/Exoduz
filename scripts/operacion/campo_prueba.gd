@@ -16,7 +16,6 @@ const COPAS := {"fi_josue_alto": "alto_copa_mezquite", "fi_josue_joven": "alto_c
 const CARRILES := [1935, 1968, 2016, 2069, 2100, 2147, 2190]
 
 var hora := 0.0
-var _suelta := -1
 var _tanques: Array = []
 var _blindados: Array = []
 var _pelotones: Array = []
@@ -29,6 +28,8 @@ var _aire := 20.0
 var _bombas := 46.0
 var _luz := 0.0
 var _refuerzo := 14.0
+# De cuando en cuando, un Coloso busca subirse a tu tanque.
+var _coloso := 34.0
 var _obuses: Array[Dictionary] = []
 # La medida: cuadros por segundo de los dos últimos segundos y lo más que sostuvo.
 var _cuadros := 0
@@ -57,6 +58,7 @@ func empezar(_desde_puesto: bool) -> void:
 			op.alturas.copa(o, COPAS[a[0]] if i % 3 > 0 or a[0] != "fi_josue_alto" else "alto_copa_josue", a[4], a[5])
 			i += 1
 	_levantar()
+	op.alturas.levantar_mapa()
 	colocar(m(1948, 455), 0.0)
 	for x: int in PUESTOS:
 		_tanques.append(_en_linea("tanque", x, 402))
@@ -106,12 +108,6 @@ func _en_linea(tipo: String, x: float, y: float, cuantos: int = 0) -> Node2D:
 	u.maxima = u.vida
 	return u
 
-# La manada de los que caen vivos de un casco: siempre hay una.
-func manada_suelta() -> int:
-	if _suelta < 0 or op.marea.vivos[_suelta] <= 0:
-		_suelta = op.marea.nueva_manada(op.marea.ATACA, op.tanque.position, 1.2)
-	return maxi(0, _suelta)
-
 func _guion() -> void:
 	op.tablero.anunciar("FORT IRWIN, CAMPO DE TIRO")
 	orden = "VAYA A SU PUESTO EN LA LÍNEA"
@@ -134,7 +130,6 @@ func _guion() -> void:
 
 func avanzar(delta: float) -> void:
 	_medir()
-	op.atmosfera.noche = move_toward(op.atmosfera.noche, hora, delta / 5.0)
 	op.marea.ascuas.visible = false
 	op.alturas.avanzar(delta)
 	_verter(delta)
@@ -142,6 +137,11 @@ func avanzar(delta: float) -> void:
 	_reforzar(delta)
 	if not cerco:
 		return
+	_coloso -= delta
+	if _coloso <= 0.0:
+		_coloso = 46.0
+		if op.colosos.lista.size() < 2:
+			op.colosos.nacer(m(clampf(op.tanque.position.x / 25.6 + randf_range(-16, 16), 1890, 2210), 352), 900.0)
 	_toca_flanco -= delta
 	if _toca_flanco <= 0.0:
 		# El peso del ataque cambia de sitio y con él la flecha.
@@ -237,6 +237,7 @@ func _reforzar(delta: float) -> void:
 
 func cambiar_hora() -> void:
 	hora = 0.0 if hora >= 0.5 else 1.0
+	op.atmosfera.pasar_a(hora, 14.0, hora < 0.5)
 
 # --- La medida ---
 

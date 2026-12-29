@@ -121,7 +121,7 @@ func _reventar(o: Dictionary) -> void:
 	op.atmosfera.apartar(p, r * 1.8)
 	op.sacudida = maxf(op.sacudida, 34.0 if jefe else 24.0)
 	op.zoom *= 0.90 if jefe else 0.94
-	Input.vibrate_handheld(420 if jefe else 220)
+	Calidad.vibrar(420 if jefe else 220)
 	op.sonido("explosion", 5.0, 0.42 if jefe else 0.55)
 	op.sonido("rugido", 3.0, 0.42 if jefe else 0.5)
 	op.sonido("desgarro", 2.0, 0.55)
@@ -138,7 +138,7 @@ func _reventar(o: Dictionary) -> void:
 func cerrar_boca(p: Vector2) -> void:
 	op.marea.golpear(p, p, 230.0, 200.0, 200)
 	op.sacudida = maxf(op.sacudida, 11.0)
-	Input.vibrate_handheld(140)
+	Calidad.vibrar(140)
 	op.sonido("desgarro", -2.0, 0.9)
 	soltar_onda(p, 900.0, 0.0)
 

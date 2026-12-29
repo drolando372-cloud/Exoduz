@@ -8,14 +8,14 @@ class_name Misiones
 # empieza: el vehículo que presta la misión, sea cual sea el tuyo.
 # entrega: vehículo que se recibe. Sin `lista`, solo tiene ficha en el taller.
 const CAMPANA := [
-	{"id": "prologo", "lista": true, "rotulo": "PRÓLOGO", "nombre": "El último sol", "mapa": "irwin", "guion": "irwin_prologo", "empieza": "abrams",
-		"texto": "Fort Irwin, 13 de noviembre, 16:51. Tarde clara, prueba de tiro. Faltan veintiún minutos.",
+	{"id": "prologo", "lista": true, "rotulo": "PRÓLOGO", "nombre": "El último ejercicio", "abierto": true, "hora": 0.0, "mapa": "irwin", "guion": "irwin_prologo", "empieza": "abrams",
+		"texto": "Fort Irwin, California, 16:30. Último ejercicio de la jornada en el campo de tiro.",
 		"premio": [320, 0], "repetir": [40, 0],
-		"final": ["LA PRIMERA QUE SE CIERRA", "Una grieta se puede cerrar. En el museo hay sesenta personas y un taller.", "La luz del museo sigue encendida."]},
-	{"id": "mision_1", "lista": true, "rotulo": "MISIÓN 1", "nombre": "La noche más larga", "mapa": "irwin", "guion": "irwin",
-		"texto": "Son las nueve de la noche. Lo que siga en la base al amanecer ya no va a existir. Crúzala hasta Goldstone y saca a quien puedas.",
+		"final": ["LA PRIMERA QUE SE CIERRA", "Las grietas se pueden cerrar, y ahora el mundo lo sabe. El museo de Nora es el nuevo centro de mando.", "El museo sigue en pie."]},
+	{"id": "mision_1", "lista": true, "abierto": true, "hora": 1.0, "rotulo": "MISIÓN 1", "nombre": "La noche más larga", "mapa": "irwin", "guion": "irwin",
+		"texto": "Son las 02:00. Queda un almacén de munición, cinco tanques sin proyectiles y cuarenta y tres civiles. Hay que llegar al amanecer.",
 		"premio": [600, 6], "repetir": [20, 2], "entrega": "brdm1", "escuadra": 3, "escolta": true,
-		"final": ["ES EL MISMO MINUTO", "La doctora Kern está con ustedes. Entre lo que quedó en la base, Nora levantó otro vehículo para la escuadra.", "Fort Irwin vuelve a quedar en silencio."]},
+		"final": ["TODAVÍA", "La doctora Kern está con ustedes y la escuadra ya tiene tres tanques.", "Fort Irwin vuelve a quedar en silencio."]},
 	{"id": "vegas", "lista": false, "rotulo": "MISIÓN 2", "nombre": "La ciudad de la luz",
 		"texto": "Las Vegas encendida es una muralla. Algo hecho de tanques muertos viene por el desierto."},
 	{"id": "hoover", "lista": false, "rotulo": "MISIÓN 3", "nombre": "La presa",
@@ -30,9 +30,9 @@ const CAMPANA := [
 # premio ni avance.
 const PRUEBAS := [
 	{"id": "prueba_tarde", "prueba": true, "abierto": true, "hora": 0.0, "rotulo": "ESCENA DE PRUEBA", "nombre": "La línea, de tarde", "mapa": "irwin", "variante": "prologo", "guion": "campo_prueba", "empieza": "abrams",
-		"texto": "Campo de tiro de Fort Irwin, sin niebla. Es una prueba: no da premios ni cambia tu partida."},
+		"texto": "Campo de tiro de Fort Irwin, sin niebla. Es una prueba: no da premios ni cambia su partida."},
 	{"id": "prueba_noche", "prueba": true, "abierto": true, "hora": 1.0, "rotulo": "ESCENA DE PRUEBA", "nombre": "La línea, de noche", "mapa": "irwin", "variante": "prologo", "guion": "campo_prueba", "empieza": "abrams",
-		"texto": "Campo de tiro de Fort Irwin, sin niebla. Es una prueba: no da premios ni cambia tu partida."}]
+		"texto": "Campo de tiro de Fort Irwin, sin niebla. Es una prueba: no da premios ni cambia su partida."}]
 # Repetir una misión superada rinde menos: el dinero grande está en avanzar.
 const RINDE_REPETIDA := 0.35
 

@@ -4,10 +4,21 @@ extends Node
 
 # Cuántas versiones tiene cada sonido; se alternan para que no suene a máquina.
 const NOMBRES := {"canon_t34": 1, "canon_m4": 1, "cinta": 1, "aullido": 1, "taller": 1, "ametralladora": 3, "explosion": 1, "chasquidos": 2, "muerte": 3, "rugido": 1, "golpe": 2, "radio": 1, "recarga": 1, "chillido": 1, "arranque": 1, "latido": 1, "toque": 1, "elegir": 1, "montar": 1, "apagado": 1, "desgarro": 1,
-	"tiro_120": 2, "estalla_cerca": 3, "estalla_lejos": 3, "bala_arena": 3, "bala_metal": 3, "rafaga": 3, "coaxial": 3, "tiro_76": 2, "tiro_30": 1, "tiro_105": 1, "avion": 1, "silbido": 2, "aplasta": 3, "arbol": 2, "garras": 3, "topetazo": 2, "sube_bengala": 1, "muere_tanque": 1, "pitido": 1, "cohete": 1}
+	"tiro_120": 2, "estalla_cerca": 3, "estalla_lejos": 3, "bala_arena": 3, "bala_metal": 3, "rafaga": 3, "coaxial": 3, "tiro_76": 2, "tiro_30": 1, "tiro_105": 1, "avion": 1, "silbido": 2, "aplasta": 3, "arbol": 2, "garras": 3, "topetazo": 2, "sube_bengala": 1, "muere_tanque": 1, "pitido": 1, "cohete": 1, "telefono": 1, "multitud": 1, "reja": 1}
 # Milisegundos mínimos entre dos repeticiones del mismo sonido.
 const PAUSA := {"taller": 900, "ametralladora": 60, "muerte": 70, "golpe": 160, "explosion": 90, "chasquidos": 900, "chillido": 700, "rafaga": 45, "coaxial": 40, "bala_arena": 70, "bala_metal": 90, "topetazo": 130, "garras": 110, "estalla_lejos": 120, "estalla_cerca": 60}
-const NIVEL := [-80.0, 0.0, -9.0, -18.0]
+# Cada clase de sonido sale por su propio canal, con su volumen en las opciones.
+const CANALES := ["armas", "motores", "criaturas", "voces", "ambiente", "musica"]
+const DE := {
+	"criaturas": ["aullido", "chasquidos", "muerte", "rugido", "chillido", "latido", "desgarro", "garras", "topetazo", "golpe", "b_garganta", "b_estampida"],
+	"motores": ["arranque", "apagado", "b_helice", "avion"],
+	"voces": ["radio", "telefono", "multitud", "pitido"],
+	"ambiente": ["b_fuego_vivo", "arbol", "reja", "taller", "toque", "elegir", "montar"]}
+# Los que mandan: tienen voces propias para que una ráfaga no los corte a medias.
+const GRANDES := ["estalla_cerca", "estalla_lejos", "tiro_120", "tiro_105", "tiro_76", "muere_tanque", "explosion", "avion", "rugido"]
+var _canal := {}
+var _mayores: Array[AudioStreamPlayer] = []
+var _turno_mayor := 0
 const CAPAS := ["musica_calma", "musica_tension", "musica_combate"]
 var activo := true
 var _sonidos := {}
@@ -33,15 +44,25 @@ func _ready() -> void:
 		for i in int(NOMBRES[nombre]):
 			versiones.append(load("res://sonido/%s%s.wav" % [nombre, "_%d" % i if NOMBRES[nombre] > 1 else ""]))
 		_sonidos[nombre] = versiones
+	for canal: String in CANALES:
+		if AudioServer.get_bus_index(canal) < 0:
+			AudioServer.add_bus()
+			AudioServer.set_bus_name(AudioServer.bus_count - 1, canal)
+			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+	for canal: String in DE:
+		for nombre: String in DE[canal]:
+			_canal[nombre] = canal
 	for i in 26:
 		_voces.append(_voz())
-	_motor = _voz()
+	for i in 12:
+		_mayores.append(_voz())
+	_motor = _voz("motores")
 	_motor.finished.connect(_motor.play)
-	_ambiente = _voz()
+	_ambiente = _voz("ambiente")
 	_ambiente.stream = _bucle("ambiente")
 	_ambiente.volume_db = -11.0
 	_ambiente.play()
-	_murmullo = _voz()
+	_murmullo = _voz("criaturas")
 	_murmullo.stream = _bucle("murmullo")
 	_murmullo.volume_db = -60.0
 	_murmullo.play()
@@ -49,7 +70,7 @@ func _ready() -> void:
 	_mezcla.stream_count = CAPAS.size()
 	for i in CAPAS.size():
 		_mezcla.set_sync_stream(i, _bucle(CAPAS[i]))
-	_musica = _voz()
+	_musica = _voz("musica")
 	_musica.stream = _mezcla
 	_repartir()
 	_musica.play()
@@ -59,8 +80,9 @@ func _bucle(nombre: String) -> AudioStream:
 	pista.loop = true
 	return pista
 
-func _voz() -> AudioStreamPlayer:
+func _voz(canal: String = "armas") -> AudioStreamPlayer:
 	var voz := AudioStreamPlayer.new()
+	voz.bus = canal
 	add_child(voz)
 	return voz
 
@@ -85,11 +107,16 @@ func acecho(cuanto: float, delta: float) -> void:
 	_murmullo.volume_db = lerpf(-44.0, -3.0, sqrt(_cerca)) if _cerca > 0.01 else -80.0
 	_murmullo.pitch_scale = lerpf(0.86, 1.08, _cerca)
 
-# 0 apagado, 1 alto, 2 medio, 3 bajo.
-func activar(nivel: int) -> void:
-	activo = nivel != 0
+# De 0 a 100 cada uno. En los canales, 75 es la mezcla pensada: se puede subir o bajar.
+func activar(datos: Dictionary) -> void:
+	activo = int(datos.vol_general) > 0
 	AudioServer.set_bus_mute(0, not activo)
-	AudioServer.set_bus_volume_db(0, NIVEL[clampi(nivel, 0, 3)])
+	AudioServer.set_bus_volume_db(0, linear_to_db(pow(maxf(0.01, int(datos.vol_general) / 100.0), 1.6)))
+	for canal: String in CANALES:
+		var i := AudioServer.get_bus_index(canal)
+		var nivel := int(datos["vol_" + canal])
+		AudioServer.set_bus_mute(i, nivel == 0)
+		AudioServer.set_bus_volume_db(i, linear_to_db(pow(maxf(0.01, nivel / 75.0), 1.6)))
 
 # Sonidos que siguen mientras dura su causa: fuego, estampida, hélice. `fuerza` de 0 a 1.
 var _lazos := {}
@@ -102,7 +129,7 @@ func lazo(nombre: String, fuerza: float, delta: float, tono: float = 1.0) -> voi
 		pista.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		pista.loop_begin = 0
 		pista.loop_end = int(pista.get_length() * pista.mix_rate)
-		var voz := _voz()
+		var voz := _voz(_canal.get(nombre, "armas"))
 		voz.stream = pista
 		voz.volume_db = -60.0
 		_lazos[nombre] = {"voz": voz, "va": 0.0}
@@ -126,8 +153,14 @@ func tocar(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> void:
 	if not activo or ahora - int(_ultimo.get(nombre, -9999)) < int(PAUSA.get(nombre, 30)):
 		return
 	_ultimo[nombre] = ahora
-	var voz := _voces[_turno]
-	_turno = (_turno + 1) % _voces.size()
+	var voz: AudioStreamPlayer
+	if GRANDES.has(nombre):
+		voz = _mayores[_turno_mayor]
+		_turno_mayor = (_turno_mayor + 1) % _mayores.size()
+	else:
+		voz = _voces[_turno]
+		_turno = (_turno + 1) % _voces.size()
+	voz.bus = _canal.get(nombre, "armas")
 	voz.stream = _sonidos[nombre].pick_random()
 	voz.volume_db = volumen
 	voz.pitch_scale = tono * randf_range(0.93, 1.07)

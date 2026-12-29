@@ -61,6 +61,11 @@ var muro := -1e6
 # Sin niebla ni memoria: se ve todo y solo cambia la hora, de 0 (tarde) a 1 (noche).
 var abierto := false
 var noche := 0.0
+# Adónde va la hora y cuántos segundos tardaría en recorrer un día entero.
+var hora := 0.0
+var tarda := 5.0
+# El sol que asoma sale por el otro lado: 0 atardece, 1 amanece.
+var alba := 0.0
 var ciega := 0.0
 
 func _ready() -> void:
@@ -436,7 +441,62 @@ func _pintar(lienzo: Node2D, f: Dictionary, color: Color) -> void:
 func _visible(f: Dictionary) -> bool:
 	return op.vista.grow(f.r).has_point(f.p)
 
+# La hora corre sola hacia donde pide el guion. Las sombras se alargan al bajar el sol, se
+# disuelven en el crepúsculo y vuelven cortas con la luna.
+func _correr_hora(delta: float) -> void:
+	noche = move_toward(noche, hora, delta / maxf(tarda, 0.01))
+	var lado := 1.0 if alba < 0.5 else -1.0
+	var bajo := smoothstep(0.0, 0.42, noche)
+	var luna := smoothstep(0.62, 0.95, noche)
+	Trazo.sol = (Vector2(0.84 * lado, 0.54) * lerpf(1.25, 2.3, bajo)).lerp(Vector2(0.38, 0.24), smoothstep(0.52, 0.66, noche))
+	Trazo.fuerza = maxf((1.0 - smoothstep(0.34, 0.54, noche)), luna * 0.62)
+
+func pasar_a(hacia: float, segundos: float, amanece: bool = false) -> void:
+	hora = hacia
+	alba = 1.0 if amanece else 0.0
+	tarda = segundos / maxf(absf(hacia - noche), 0.01)
+
+# Un cupo de luces por cuadro: entran las que más alumbran lo que se ve, y ninguna aparece ni se
+# va de golpe. Antes, al pasar del cupo, unas y otras se turnaban en cada cuadro y parpadeaban.
+func _luces_del_cielo() -> void:
+	var cupo := int(Calidad.v("luces") * (0.6 if Calidad.recorte >= 3 else 1.0))
+	var centro: Vector2 = op.vista.get_center()
+	var medio: float = op.vista.size.length() * 0.5
+	var delta := get_process_delta_time()
+	var a_la_vista: Array[Dictionary] = []
+	for f in focos:
+		if (f.e > 0.01 or float(f.get("va", 0.0)) > 0.0) and _visible(f):
+			f["peso"] = f.e * f.r / (medio * 0.35 + centro.distance_to(f.p)) * (1.25 if float(f.get("va", 0.0)) > 0.5 else 1.0)
+			a_la_vista.append(f)
+		elif f.has("va"):
+			f.va = 0.0
+	if a_la_vista.size() > cupo:
+		a_la_vista.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.peso > b.peso)
+	for i in a_la_vista.size():
+		var f := a_la_vista[i]
+		f["va"] = move_toward(float(f.get("va", 1.0 if op.tiempo < 0.5 else 0.0)), 1.0 if i < cupo else 0.0, delta * 1.8)
+		if f.va > 0.01:
+			var c: Color = f.c
+			_pintar(_lienzo, f, Color(c.r, c.g, c.b, f.e * MARGEN * f.va))
+	# Los fogonazos chicos se reparten: veinte ametralladoras a la vez eran una luz estroboscópica.
+	var chicos := 0
+	for i in range(destellos.size() - 1, -1, -1):
+		var f := destellos[i]
+		if f.e <= 0.01 or not _visible(f):
+			continue
+		var fuerza: float = f.e
+		if f.r < 520.0:
+			chicos += 1
+			if chicos > 5:
+				continue
+			fuerza *= 0.62
+		var c: Color = f.c
+		_pintar(_lienzo, f, Color(c.r, c.g, c.b, fuerza * MARGEN * lerpf(0.35, 1.0, noche)))
+
 func _dibujar_luces() -> void:
+	if abierto:
+		_luces_del_cielo()
+		return
 	var quedan := int(Calidad.v("luces") * (0.5 if Calidad.recorte >= 3 else 1.0))
 	for lista: Array[Dictionary] in [focos, destellos]:
 		for i in range(lista.size() - 1, -1, -1):
@@ -479,6 +539,10 @@ func _alumbrar(delta: float) -> void:
 				f.e = f.base * (0.82 + 0.10 * sin(t * 9.0 + f.p.x) + 0.08 * sin(t * 23.0 + f.p.y))
 				if abierto:
 					f.e *= lerpf(0.45, 1.0, noche)
+			"farola", "casa", "taller", "unidad", "estacion" when abierto:
+				# Lámparas firmes: se van encendiendo al caer la tarde, cada una a su hora.
+				var prende := 0.42 + 0.16 * fposmod(f.p.x * 0.0137 + f.p.y * 0.0071, 1.0)
+				f.e = f.base * smoothstep(prende, prende + 0.10, noche)
 			_:
 				# Algún reflector falla de vez en cuando.
 				var falla := 0.30 if f.clave == "farola" and sin(t * 1.7 + f.p.x) > 0.88 and fmod(t * 13.0, 1.0) > 0.5 else 1.0
@@ -532,16 +596,16 @@ func avanzar(delta: float) -> void:
 			# De día los faros no se notan.
 			m.faros.modulate.a = lerpf(0.10, 1.0, noche)
 			m.ojos.visible = false
-		# Sol bajo de la tarde; de noche queda la sombra corta de la luna.
-		Trazo.sol = Vector2(0.84, 0.54) * lerpf(1.25, 0.45, noche)
-		(op.marea.sombras.material as ShaderMaterial).set_shader_parameter("cae", Vector2(17.0, 11.0) * lerpf(1.0, 0.4, noche))
+		_correr_hora(delta)
+		(op.marea.sombras.material as ShaderMaterial).set_shader_parameter("cae", Trazo.sol * 20.0 / 1.25 * Vector2(1.0, 1.0))
 		_lienzo.queue_redraw()
 		_tinta.set_shader_parameter("noche", noche)
+		_tinta.set_shader_parameter("alba", alba)
 		_tinta.set_shader_parameter("ciega", ciega)
 		_tinta.set_shader_parameter("tiempo", op.tiempo)
 		_tinta.set_shader_parameter("pulsos", op.estallido.pulsos)
 		_tinta.set_shader_parameter("tragos", op.estallido.tragos)
-		_tinta.set_shader_parameter("brillo", 1.15 if op.principal.datos.luz == 1 else 1.0)
+		_tinta.set_shader_parameter("brillo", lerpf(0.70, 1.30, op.principal.datos.brillo / 100.0))
 		return
 	_tinta.set_shader_parameter("despejes", claras)
 	_tinta.set_shader_parameter("dia", dia)
@@ -556,8 +620,8 @@ func avanzar(delta: float) -> void:
 	_tinta.set_shader_parameter("tragos", op.estallido.tragos)
 	_tinta.set_shader_parameter("vehiculos", op.lugares)
 	_tinta.set_shader_parameter("espesor", op.espesor)
-	_tinta.set_shader_parameter("brillo", 1.22 if op.principal.datos.luz == 1 else 1.0)
-	_tinta.set_shader_parameter("ambiente", Vector3(0.20, 0.225, 0.235) if op.principal.datos.luz == 1 else Vector3(0.090, 0.104, 0.112))
+	_tinta.set_shader_parameter("brillo", lerpf(0.65, 1.35, op.principal.datos.brillo / 100.0))
+	_tinta.set_shader_parameter("ambiente", Vector3(0.090, 0.104, 0.112).lerp(Vector3(0.20, 0.225, 0.235), clampf(op.principal.datos.brillo / 50.0 - 1.0, 0.0, 1.0)))
 
 func _abrir_ojos(m: Dictionary, k: float) -> void:
 	var t: Node2D = m.t
@@ -623,7 +687,7 @@ func _titilar(delta: float) -> void:
 	var meta := 0.93 + 0.07 * sin(t * 2.3) * sin(t * 5.1 + 1.0)
 	if _bajon > 0.0:
 		meta = lerpf(0.55, 0.28, cerca)
-	_pulso = lerpf(_pulso, meta, 1.0 - exp(-32.0 * delta))
+	_pulso = lerpf(_pulso, meta, 1.0 - exp(-32.0 * delta)) if not abierto else 1.0
 
 # La bruma vuelve a cerrarse poco a poco sobre lo que se apartó.
 func _disipar() -> void:
