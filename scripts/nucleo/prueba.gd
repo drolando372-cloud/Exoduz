@@ -104,6 +104,10 @@ func _guion() -> void:
 		await _lugares(op_actual())
 		get_tree().quit()
 		return
+	if _hay("--hoyo"):
+		await _hoyo(principal.actual)
+		get_tree().quit()
+		return
 	if _hay("--escala"):
 		await _medir_escala(principal.actual)
 		get_tree().quit()
@@ -123,6 +127,25 @@ func _guion() -> void:
 	if _hay("--rapido"):
 		RenderingServer.render_loop_enabled = false
 	set_process(true)
+
+# Una grieta abierta en la arena: cómo dobla el espacio y si un vehículo consigue meterse.
+func _hoyo(op: Node) -> void:
+	await _espera(1.0)
+	op.invulnerable = true
+	var o: Dictionary = op.especiales.filter(func(q: Dictionary) -> bool: return q.tipo == "grieta")[0]
+	op.mundo.trasladar(o, op.tanque.position + Vector2(620, 40), 0.0)
+	op.abrir_grieta(o, 1.5)
+	await _espera(2.2)
+	for i in 3:
+		await _capturar("hoyo_%d" % i)
+		await _espera(0.35)
+	var menos := INF
+	for vuelta in 60:
+		op.mandos.mover = op.tanque.position.direction_to(o.p)
+		await _espera(0.1)
+		menos = minf(menos, op.tanque.position.distance_to(o.p))
+	await _capturar("hoyo_borde")
+	print("HOYO lo más cerca ", int(menos), " de un agujero de ", int(op.negras.agujeros[0].z), " con un casco de ", int(op.tanque.radio))
 
 # Qué tiene pegado un vehículo: sirve para saber por qué no avanza.
 func _estorbos(op: Node, p: Vector2, radio: float) -> String:
@@ -573,12 +596,20 @@ func _interfaz() -> void:
 		await _espera(0.4)
 		await _capturar("taller_ajeno_" + id)
 	principal.actual._levantar("m26")
+	principal.actual._lado(true)
+	datos.chatarra = 2000
+	var ropa := ["ameba_1941", "invierno_1944", "merdc_1975", "tres_tonos", "digital_china", "brasil_dos", "alba", "selva_colombia"]
 	for id: String in ["m8", "m18", "kv2", "isu122s", "gongchen", "is2", "su100", "cascavel"]:
 		Guardado.agregar(datos, id)
 		datos.garaje[id] = [2, 2, 2, 2]
 		principal.actual._abrir(id)
-		await _espera(0.2)
-		await _capturar("lleno_" + id)
+		principal.actual._probar_pintura(ropa.pop_back())
+		if id == "kv2":
+			principal.actual._pintar(400)
+		await _espera(0.6)
+		await _capturar("pintado_" + id)
+	print("CAMUFLAJES ", datos.pintas, " ", datos.camuflajes, " chatarra ", datos.chatarra)
+	principal.actual._lado(false)
 	await _espera(0.5)
 	await _capturar("taller_m26")
 	principal.actual._ir("misiones")

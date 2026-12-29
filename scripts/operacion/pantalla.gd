@@ -26,7 +26,6 @@ var _polvo: Array[Dictionary] = []
 var calles: Array[Rect2] = []
 # Algo alto que se vence hacia la grieta: el rectángulo que ocupa en la foto, su punta y cuánto cedió.
 var torre := {}
-var _copia: BackBufferCopy
 var _agujero: Sprite2D
 var telefono := {}
 # La luz del cielo, vista desde arriba: cuánto lleva encendida; negativo, apagada.
@@ -45,10 +44,9 @@ func _ready() -> void:
 	_plano = Node2D.new()
 	_plano.draw.connect(_dibujar_plano)
 	add_child(_plano)
-	_copia = BackBufferCopy.new()
-	_copia.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
-	_copia.visible = false
-	add_child(_copia)
+	var dobla := ShaderMaterial.new()
+	dobla.shader = load("res://scripts/operacion/grieta_foto.gdshader")
+	_plano.material = dobla
 	_agujero = Sprite2D.new()
 	_agujero.texture = Datos.arte("luz")
 	var m := ShaderMaterial.new()
@@ -75,12 +73,12 @@ func abrir(cual: String, metro: float, desde: Vector2, z: float, sol: Vector2 = 
 	calles.clear()
 	torre = {}
 	grieta = {}
-	_copia.visible = false
+	_plano.material.set_shader_parameter("tira", 0.0)
 	_agujero.visible = false
 
 func cerrar() -> void:
 	_foto = null
-	_copia.visible = false
+	_plano.material.set_shader_parameter("tira", 0.0)
 	_agujero.visible = false
 	gente.clear()
 	grieta = {}
@@ -232,8 +230,7 @@ func _process(delta: float) -> void:
 
 # La misma grieta del mapa: curva lo que tenga debajo, aquí la foto.
 func _tragar() -> void:
-	var hay_grieta: bool = not grieta.is_empty() and Calidad.nivel > 0
-	_copia.visible = hay_grieta
+	var hay_grieta: bool = not grieta.is_empty()
 	_agujero.visible = hay_grieta
 	if not hay_grieta:
 		return
@@ -241,8 +238,11 @@ func _tragar() -> void:
 	var mide_g: float = grieta.r * 3.75 * abre * zoom
 	_agujero.position = _plano.position + (grieta.p as Vector2) * zoom
 	_agujero.scale = Vector2.ONE * mide_g / _agujero.texture.get_width()
-	_agujero.material.set_shader_parameter("fuerza", minf(1.0, abre * 1.6) + 0.45 * sin(minf(1.0, grieta.abre) * PI))
-	_agujero.material.set_shader_parameter("lado", Vector2.ONE * mide_g / get_viewport_rect().size)
+	var f := minf(1.0, abre * 1.6) + 0.45 * sin(minf(1.0, grieta.abre) * PI)
+	_agujero.material.set_shader_parameter("fuerza", f)
+	_plano.material.set_shader_parameter("boca", grieta.p)
+	_plano.material.set_shader_parameter("ancho", grieta.r * 0.6 * abre)
+	_plano.material.set_shader_parameter("tira", f)
 	if not torre.is_empty():
 		torre.cede = minf(1.0, torre.cede + get_process_delta_time() / 2.6)
 
@@ -275,12 +275,6 @@ func _dibujar_plano() -> void:
 	_plano.draw_texture(_foto, Vector2.ZERO, Color(luz, luz, luz * 1.04))
 	if not torre.is_empty():
 		_dibujar_torre()
-	if not grieta.is_empty() and Calidad.nivel <= 0:
-		var a: float = ease(grieta.abre, 0.45)
-		var lado: float = grieta.r * 2.0 * a
-		var dibujo := Datos.arte("grieta")
-		Trazo.halo(_plano, grieta.p, lado * 0.62, Color(0, 0, 0, 0.7))
-		_plano.draw_texture_rect(dibujo, Rect2(grieta.p - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), false, Color(0.9, 0.92, 0.86) * Color(luz, luz, luz, 1.0))
 	for q in _polvo:
 		Trazo.halo(_plano, q.p, q.r * (1.0 + q.t * 2.0), Color(0.30, 0.28, 0.25, 0.42 * (1.0 - q.t / 1.4)))
 

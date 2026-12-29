@@ -266,9 +266,9 @@ func _recursos(datos: Dictionary) -> void:
 const TanqueVivo := preload("res://scripts/operacion/tanque.gd")
 
 # Un tanque visto desde arriba, centrado en el hueco. `escala` 0 lo ajusta a lo que quepa.
-func _tanque(v: Dictionary, niveles: Array, r: Rect2, padre: Control, escala: float = 0.0) -> Node2D:
+func _tanque(v: Dictionary, niveles: Array, r: Rect2, padre: Control, escala: float = 0.0, pinta: String = "") -> Node2D:
 	var t: Node2D = TanqueVivo.new()
-	t.preparar(Piezas.montar(v, niveles))
+	t.preparar(Piezas.montar(v, niveles).merged({"pinta": pinta}, true))
 	t.faros = false
 	var largo := float(v.get("escala", 0.31))
 	var delante := maxf(236.0, float(v.anillo[0]) + float(v.boca) * float(v.get("torre_escala", 0.9)) * 1.1)

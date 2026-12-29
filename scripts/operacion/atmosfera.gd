@@ -595,6 +595,8 @@ func avanzar(delta: float) -> void:
 		_tinta.set_shader_parameter("noche", noche)
 		_tinta.set_shader_parameter("alba", alba)
 		_tinta.set_shader_parameter("ciega", ciega)
+		_tinta.set_shader_parameter("agujeros", op.negras.agujeros)
+		_tinta.set_shader_parameter("vehiculos", op.lugares)
 		_tinta.set_shader_parameter("aire", 1.0 if Calidad.nivel > 0 and Calidad.recorte < 3 else 0.0)
 		_tinta.set_shader_parameter("tiempo", op.tiempo)
 		_tinta.set_shader_parameter("pulsos", op.estallido.pulsos)
