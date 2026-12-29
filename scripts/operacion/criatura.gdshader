@@ -13,5 +13,7 @@ void vertex() {
 }
 
 void fragment() {
-	COLOR.a *= mix(1.0, smoothstep(0.08, 0.42, texture(vision, SCREEN_UV).r), oculta);
+	if (oculta > 0.5) {
+		COLOR.a *= smoothstep(0.08, 0.42, texture(vision, SCREEN_UV).r);
+	}
 }

@@ -310,6 +310,7 @@ func _ready() -> void:
 		var todo := _todo_a_la_vista()
 		for pintura: Material in [marea.material, marea.sombras.material, colosos.material]:
 			(pintura as ShaderMaterial).set_shader_parameter("vision", todo)
+			(pintura as ShaderMaterial).set_shader_parameter("oculta", 0.0)
 	ojo = tanque.position
 	_medir_vista()
 	atmosfera.preparar()
