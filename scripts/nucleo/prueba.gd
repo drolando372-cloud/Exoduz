@@ -97,6 +97,9 @@ func _guion() -> void:
 		await _onda(principal.actual)
 		get_tree().quit()
 		return
+	for sitio: String in _dato("sitios", "").split(",", false):
+		var q := Vector2(float(sitio.get_slice(":", 0)), float(sitio.get_slice(":", 1)))
+		print("SITIO ", q, " ajusta ", (op_actual().mundo.ajustar(q, 52.0) - q).round(), " ", _estorbos(op_actual(), q, 52.0))
 	if _dato("fotos", "") != "":
 		await _lugares(op_actual())
 		get_tree().quit()
@@ -120,6 +123,17 @@ func _guion() -> void:
 	if _hay("--rapido"):
 		RenderingServer.render_loop_enabled = false
 	set_process(true)
+
+# Qué tiene pegado un vehículo: sirve para saber por qué no avanza.
+func _estorbos(op: Node, p: Vector2, radio: float) -> String:
+	var lista := []
+	for o: Dictionary in op.mundo.cercanos(p, 360.0):
+		if o.vivo and o.solido and op.mundo.toca(o, p, radio + 45.0):
+			lista.append("%s %s m=%s g=%.2f" % [o.tipo, o.p.round(), o.m, o.g])
+	for u: Node2D in op.escuadra + op.parados + op.unidades.lista:
+		if u.position.distance_to(p) < radio + u.radio + 30.0 and u.position != p:
+			lista.append("%s a %s" % [u.name, (u.position - p).round()])
+	return "roca %d · " % op.mundo.roca(p) + ", ".join(lista)
 
 # Los mismos sitios siempre: el tanque quieto junto a edificios.
 func _medir_escala(op: Node) -> void:
@@ -812,6 +826,7 @@ func _process(delta: float) -> void:
 				_rodeo = 1.4
 				_vuelta = -_vuelta
 				print("TRABADO en ", t.position.round(), " ", ahora, " guía ", op.guia.punto(170.0))
+				print("  estorba ", _estorbos(op, t.position, t.radio))
 			_ancla = t.position
 		if _rodeo > 0.0:
 			mando = mando.rotated(1.9 * _vuelta)

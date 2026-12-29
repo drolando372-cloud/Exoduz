@@ -580,7 +580,7 @@ func _mole(c: Dictionary) -> void:
 		_ventanear(Vector2(r.end.x, r.position.y), r.end, c.h, false)
 	if a.y > r.position.y:
 		_pared(r.position, Vector2(r.end.x, r.position.y), Vector2(b.x, a.y), a, Color(0.38, 0.37, 0.36))
-	if b.y < r.end.y:
+	if r.end.y - b.y > 0.5:
 		_pared(Vector2(r.position.x, r.end.y), r.end, b, Vector2(a.x, b.y), Color(0.62, 0.58, 0.52))
 		if c.f > 0.0:
 			# La franja de abajo del dibujo es su fachada: se estira hasta el suelo.
