@@ -1,46 +1,73 @@
 name: Aplicar parche Neblina y crear rama PR
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "neblina_parche*.zip"
   workflow_dispatch:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   crear-rama-parche:
-    name: Crear rama parche-prologo-m1 desde neblina
+    name: Aplicar parche mas reciente y abrir PR hacia neblina
     runs-on: ubuntu-latest
     steps:
-      - name: Descargar parche desde main
+      - name: Descargar main con historial para detectar el ZIP mas reciente
         uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
           path: main_repo
 
-      - name: Descargar juego real desde rama neblina (PR 22)
+      - name: Descargar juego real desde rama neblina
         uses: actions/checkout@v4
         with:
           ref: neblina
           path: neblina_repo
 
-      - name: Verificar que sea Neblina y no EXODUS
+      - name: Verificar que sea Neblina / Exterminio y no EXODUS
         run: |
           set -e
-          grep -q 'config/name="Neblina"' neblina_repo/project.godot || {
-            echo "ERROR: La rama neblina no tiene config/name=\"Neblina\""
+          grep -qE 'config/name="(Neblina|Exterminio)"' neblina_repo/project.godot || {
+            echo "ERROR: La rama neblina no tiene config/name=\"Neblina\" ni \"Exterminio\""
             cat neblina_repo/project.godot
             exit 1
           }
-          echo "OK: Confirmado proyecto Neblina."
+          echo "OK: Confirmado proyecto Neblina / Exterminio."
 
-      - name: Aplicar los 30 archivos corregidos de neblina_parche.zip
+      - name: Detectar el ZIP mas reciente y extraer sobre neblina_repo
         run: |
           set -e
           python3 - <<'PY'
-          import os, zipfile
+          import glob, os, re, subprocess, zipfile
 
-          zip_path = "main_repo/neblina_parche.zip"
+          repo_dir = "main_repo"
           dst_root = "neblina_repo"
+          zips = glob.glob(os.path.join(repo_dir, "neblina_parche*.zip"))
+          assert zips, "No se encontro ningun archivo neblina_parche*.zip en main"
+
+          def rank_zip(path: str):
+              rel = os.path.relpath(path, repo_dir)
+              try:
+                  ts = int(subprocess.check_output(
+                      ["git", "-C", repo_dir, "log", "-1", "--format=%ct", "--", rel],
+                      text=True
+                  ).strip() or "0")
+              except Exception:
+                  ts = 0
+              m = re.search(r"\((\d+)\)\.zip$", rel)
+              num = int(m.group(1)) if m else 0
+              return (ts, num, os.path.getsize(path), rel)
+
+          zips.sort(key=rank_zip, reverse=True)
+          zip_path = zips[0]
+          print("ZIP seleccionado automaticamente:", zip_path, "tamano:", os.path.getsize(zip_path))
+
           count = 0
           with zipfile.ZipFile(zip_path, "r") as z:
               for info in z.infolist():
@@ -58,13 +85,15 @@ jobs:
           assert count > 0, "El ZIP no contenia archivos en neblina/"
           PY
 
-      - name: Subir rama nueva parche-prologo-m1 (sin tocar neblina ni main)
+      - name: Subir rama parche-exterminio y abrir PR hacia neblina
         working-directory: neblina_repo
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B parche-prologo-m1
+          git checkout -B parche-exterminio
           git add -A
           git status --short
           if git diff --cached --quiet; then
@@ -72,5 +101,11 @@ jobs:
             exit 0
           fi
           git diff --cached --stat
-          git commit -m "Parche Prologo y Mision 1 (grieta, 5 balizas, balanceo, audio y fixes)"
-          git push --force origin parche-prologo-m1
+          git commit -m "Parche Exterminio: banda sonora sinfonica, menu, mandos, A-10 y remolque"
+          git push --force origin parche-exterminio
+          gh pr create \
+            --base neblina \
+            --head parche-exterminio \
+            --title "PR Exterminio: Sinfónica épica, menú blindado, mandos, A-10 y remolque" \
+            --body "Parche extraído automáticamente desde el ZIP más reciente en main. Al hacer Merge se compilará el APK final en Actions." \
+            || echo "El PR para parche-exterminio ya existe y fue actualizado."
