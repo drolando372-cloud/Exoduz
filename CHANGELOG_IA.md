@@ -4,6 +4,24 @@
 
 ---
 
+## PR #27 — 2026-12-30 · Gemini (sobre PR #26)
+**Estado:** Parche preparado y validado estáticamente (sin CLI de Godot en este entorno).
+**No tocados (bloqueo explícito):** techos/tejados, círculo rojo del taller, marcas de entrada e historia de Prólogo (`irwin_prologo.gd`) y Misión 1 (`irwin.gd`); pistas de audio (pendientes del documento y pistas nuevas del usuario).
+
+### Cambios realizados
+- **Corrección de «Abandonar la operación» (`scripts/operacion/operacion.gd`):**
+  - `_abandonar()` dejaba caer la vida a `0.0` y dependía de `_morir()` (espera `await cuadro` ~8.5 s en cámara lenta), atrapando al jugador si la partida estaba frenada o con fundido negro. Ahora reinicia `escena`, `ritmo`, `frenazo`, `pantalla._tapa`, `_lamina` y `tablero`, guarda la mitad del botín y abre de inmediato la hoja de parte (`OPERACIÓN ABANDONADA`).
+  - `_terminar()` ahora protege contra doble disparo, limpia fundidos negros/estado de escena, oculta el panel de pausa y comprueba `mision != null`.
+- **Seguridad al retomar misión (`scripts/operacion/operacion.gd`, `scripts/operacion/irwin.gd`, `scripts/interfaz/tablero.gd`, `scripts/nucleo/guardado.gd`):**
+  - `operacion._ready()` limpia `pantalla._tapa`, comprueba existencia de `pasos.desde_puesto` antes de reposicionar y ejecuta `_encuadrar(0.0)` y `atmosfera.avanzar(0.0)` para asegurar encuadre válido desde el cuadro 1.
+  - `irwin.gd`: acota `etapa` a `1..9`, corta `_abre()`/`_historia()` si `op.terminado` es verdadero y comprueba `op.trepadores != null`.
+  - `tablero.gd`: comprueba `op.mision != null` en `_dibujar_jefe()`.
+  - `guardado.gd`: valida que `puestos`, `botones`, `garaje`, `oidos`, `paginas`, `pintas` y `camuflajes` tengan el tipo esperado al cargar el JSON.
+- **Identificador visual (`scripts/interfaz/menu.gd`):**
+  - Pie del menú actualizado a `PR #27 · RETOMAR/SALIR`.
+
+---
+
 ## PR #26 — 2026-12-30 · Gemini (sobre PR #25)
 **Estado:** Parche completo preparado y verificado estáticamente (compilación APK en GitHub Actions).
 **No tocados:** `scripts/operacion/trepadores.gd`, cadencia de ametralladora, `scripts/nucleo/guardado.gd`, posiciones guardadas `botones` en `mandos.gd`, raíz de `EXODUS`.

@@ -67,15 +67,17 @@ static func convertir(leido: Dictionary) -> Dictionary:
 		for clave: String in ["vehiculo", "estrena"]:
 			datos[clave] = str(leido.get(clave, datos[clave]))
 		# JSON solo conoce decimales: los niveles vuelven a ser enteros.
-		var garaje: Dictionary = leido.get("garaje", {})
-		for vehiculo: String in garaje:
-			datos.garaje[vehiculo] = (garaje[vehiculo] as Array).map(func(n: Variant) -> int: return int(n))
-		datos.puestos = leido.get("puestos", {})
-		datos.oidos = leido.get("oidos", {})
-		datos.paginas = leido.get("paginas", {})
-		datos.botones = leido.get("botones", {})
-		datos.pintas = leido.get("pintas", {})
-		datos.camuflajes = leido.get("camuflajes", [])
+		var garaje: Variant = leido.get("garaje", {})
+		if garaje is Dictionary:
+			for vehiculo: String in garaje:
+				if garaje[vehiculo] is Array:
+					datos.garaje[vehiculo] = (garaje[vehiculo] as Array).map(func(n: Variant) -> int: return int(n))
+		datos.puestos = leido.get("puestos", {}) if leido.get("puestos", {}) is Dictionary else {}
+		datos.oidos = leido.get("oidos", {}) if leido.get("oidos", {}) is Dictionary else {}
+		datos.paginas = leido.get("paginas", {}) if leido.get("paginas", {}) is Dictionary else {}
+		datos.botones = leido.get("botones", {}) if leido.get("botones", {}) is Dictionary else {}
+		datos.pintas = leido.get("pintas", {}) if leido.get("pintas", {}) is Dictionary else {}
+		datos.camuflajes = leido.get("camuflajes", []) if leido.get("camuflajes", []) is Array else []
 	return datos
 
 static func _de_numeros(datos: Dictionary, leido: Dictionary) -> void:

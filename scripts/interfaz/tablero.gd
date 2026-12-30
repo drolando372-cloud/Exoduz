@@ -349,6 +349,9 @@ var _parte := 1.0
 var _rastro := 1.0
 
 func _dibujar_jefe(fuente: Font) -> void:
+	if op.mision == null:
+		_jefe = ""
+		return
 	var dato: Dictionary = op.mision.jefe()
 	if dato.is_empty():
 		_jefe = ""
