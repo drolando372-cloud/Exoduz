@@ -104,22 +104,22 @@ void fragment() {
 	l /= 1.0 + 0.40 * max(l.r, max(l.g, l.b));
 	// Nubes altas que pasan despacio: la luz del desierto no es un foco parejo.
 	float nube = smoothstep(0.35, 0.75, texture(ruido, mundo / 5200.0 + vec2(tiempo * 0.0035, tiempo * 0.0016)).r);
-	vec3 sol = vec3(1.20, 1.05, 0.86) * mix(1.0, 0.82, nube);
-	vec3 luna = vec3(0.215, 0.275, 0.400) * mix(1.0, 0.78, nube);
-	// De camino a la noche: primero la luz se vuelve cobre, después queda un azul sin sombras.
-	vec3 ocaso = mix(vec3(1.16, 0.70, 0.42), vec3(1.02, 0.74, 0.60), alba) * mix(1.0, 0.86, nube);
-	vec3 azul = mix(vec3(0.42, 0.41, 0.54), vec3(0.45, 0.47, 0.58), alba);
+	vec3 sol = vec3(1.05, 0.99, 0.90) * mix(1.0, 0.82, nube);
+	vec3 luna = vec3(0.20, 0.255, 0.375) * mix(1.0, 0.78, nube);
+	// De camino a la noche: primero la luz se vuelve cobre sobrio, después azul frío.
+	vec3 ocaso = mix(vec3(1.02, 0.68, 0.46), vec3(0.92, 0.72, 0.60), alba) * mix(1.0, 0.86, nube);
+	vec3 azul = mix(vec3(0.38, 0.39, 0.50), vec3(0.42, 0.45, 0.55), alba);
 	vec3 cielo = noche < 0.34 ? mix(sol, ocaso, smoothstep(0.0, 0.34, noche)) : noche < 0.62 ? mix(ocaso, azul, smoothstep(0.34, 0.62, noche)) : mix(azul, luna, smoothstep(0.62, 1.0, noche));
 	// De noche el ojo pierde el color antes que la forma; donde llega una lámpara, lo recupera.
 	float gris = dot(base, vec3(0.30, 0.59, 0.11));
 	float alumbrado = smoothstep(0.05, 0.55, max(l.r, max(l.g, l.b)));
 	vec3 tenue = mix(base, vec3(gris), 0.55 * noche * (1.0 - alumbrado));
-	vec3 color = tenue * cielo + base * l * mix(0.42, 1.12, noche);
-	// Lo que arde se alumbra solo: la luna no lo vuelve azul ni la distancia lo apaga.
+	vec3 color = tenue * cielo + base * l * mix(0.26, 0.78, noche);
+	// Lo que arde se alumbra solo sin encandilar.
 	float arde = smoothstep(0.34, 0.62, base.r - base.b) * smoothstep(0.55, 0.85, base.r);
-	color = mix(color, base * vec3(1.18, 1.0, 0.86), arde * noche * 0.92);
-	// El resplandor de lo que arde se queda en el polvo.
-	color += l * l * mix(0.010, 0.045, noche);
+	color = mix(color, base * vec3(1.06, 0.92, 0.78), arde * noche * 0.72);
+	// El resplandor de lo que arde se queda en el polvo (65-75% más sobrio).
+	color += l * l * mix(0.006, 0.030, noche);
 	if (aire > 0.0) {
 		// Polvo que cruza por encima del suelo: vela lo de abajo y se enciende donde hay luz.
 		vec2 va = (camara + (UV - 0.5) * pantalla / (zoom * 0.86)) * vec2(0.00042, 0.00078) + vec2(-tiempo * 0.021, tiempo * 0.006);

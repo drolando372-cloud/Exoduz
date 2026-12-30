@@ -29,10 +29,17 @@ var _motor: AudioStreamPlayer
 var _ambiente: AudioStreamPlayer
 var _murmullo: AudioStreamPlayer
 var _musica: AudioStreamPlayer
+var _pulso: AudioStreamPlayer
+var _metal: AudioStreamPlayer
 var _mezcla: AudioStreamSynchronized
 var _peligro := 0.0
 var _meta := 0.0
 var _cerca := 0.0
+var _estado := "calma"
+var _pulso_meta := -60.0
+var _pulso_vol := -60.0
+var _metal_meta := -60.0
+var _metal_vol := -60.0
 
 func _ready() -> void:
 	add_to_group("sonido")
@@ -72,6 +79,24 @@ func _ready() -> void:
 		_mezcla.set_sync_stream(i, _bucle(CAPAS[i]))
 	_musica = _voz("musica")
 	_musica.stream = _mezcla
+	_pulso = _voz("musica")
+	if ResourceLoader.exists("res://sonido/musica_alerta.wav"):
+		var alerta_wav: AudioStreamWAV = load("res://sonido/musica_alerta.wav").duplicate()
+		alerta_wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		alerta_wav.loop_begin = 0
+		alerta_wav.loop_end = maxi(1, int(alerta_wav.get_length() * alerta_wav.mix_rate))
+		_pulso.stream = alerta_wav
+		_pulso.volume_db = -60.0
+		_pulso.play()
+	_metal = _voz("musica")
+	if ResourceLoader.exists("res://sonido/musica_metal.wav"):
+		var metal_wav: AudioStreamWAV = load("res://sonido/musica_metal.wav").duplicate()
+		metal_wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		metal_wav.loop_begin = 0
+		metal_wav.loop_end = maxi(1, int(metal_wav.get_length() * metal_wav.mix_rate))
+		_metal.stream = metal_wav
+		_metal.volume_db = -60.0
+		_metal.play()
 	_repartir()
 	_musica.play()
 
@@ -90,16 +115,96 @@ func _process(delta: float) -> void:
 	_calar(delta)
 	# Sube en un par de segundos y tarda bastante más en soltar.
 	_peligro = move_toward(_peligro, _meta, delta * (0.45 if _meta > _peligro else 0.10))
+	_pulso_vol = move_toward(_pulso_vol, _pulso_meta, delta * 24.0)
+	_metal_vol = move_toward(_metal_vol, _metal_meta, delta * 20.0)
 	_repartir()
 
 func _repartir() -> void:
-	var fuerza := [lerpf(-7.0, -13.0, _peligro), lerpf(-46.0, -5.5, smoothstep(0.10, 0.50, _peligro)), lerpf(-54.0, -5.0, smoothstep(0.45, 0.95, _peligro))]
+	var c_db := lerpf(-7.0, -13.0, _peligro)
+	var t_db := lerpf(-46.0, -5.5, smoothstep(0.10, 0.50, _peligro))
+	var k_db := lerpf(-54.0, -5.0, smoothstep(0.45, 0.95, _peligro))
+	var pitch := 1.0
+	var pulso_pitch := 1.0
+	var metal_pitch := 1.0
+	match _estado:
+		"menu":
+			c_db = -18.0
+			t_db = -54.0
+			k_db = -60.0
+			pitch = 1.0
+			_pulso_meta = -60.0
+			_metal_meta = -5.5
+			pulso_pitch = 1.0
+			metal_pitch = 0.98
+		"combate":
+			c_db = minf(c_db, -14.0)
+			t_db = maxf(t_db, -8.0)
+			k_db = lerpf(k_db, -8.0, 0.6)
+			pitch = 1.0
+			_pulso_meta = -22.0
+			_metal_meta = -8.0
+			pulso_pitch = 1.0
+			metal_pitch = 1.0
+		"grieta":
+			t_db = maxf(t_db, -4.0)
+			k_db = lerpf(k_db, -18.0, 0.5)
+			pitch = 0.96
+			_pulso_meta = -11.0
+			_metal_meta = -11.5
+			pulso_pitch = 0.90
+			metal_pitch = 0.96
+		"horda":
+			c_db = minf(c_db, -16.0)
+			t_db = maxf(t_db, -7.0)
+			k_db = maxf(k_db, -3.5)
+			pitch = 1.02
+			_pulso_meta = -15.0
+			_metal_meta = -4.2
+			pulso_pitch = 1.0
+			metal_pitch = 1.02
+		"evacuacion":
+			c_db = minf(c_db, -22.0)
+			t_db = maxf(t_db, -4.5)
+			k_db = maxf(k_db, -2.5)
+			pitch = 1.06
+			_pulso_meta = -7.0
+			_metal_meta = -2.8
+			pulso_pitch = 1.12
+			metal_pitch = 1.05
+		_:
+			_pulso_meta = -60.0
+			_metal_meta = -60.0
+	var fuerza := [c_db, t_db, k_db]
 	for i in CAPAS.size():
 		_mezcla.set_sync_stream_volume(i, fuerza[i])
+	_musica.pitch_scale = lerpf(_musica.pitch_scale, pitch, 0.08)
+	if _pulso != null and _pulso.stream != null:
+		_pulso.volume_db = _pulso_vol
+		_pulso.pitch_scale = lerpf(_pulso.pitch_scale, pulso_pitch, 0.1)
+	if _metal != null and _metal.stream != null:
+		_metal.volume_db = _metal_vol
+		_metal.pitch_scale = lerpf(_metal.pitch_scale, metal_pitch, 0.1)
 
 # De 0, calma, a 1, combate.
 func musica(peligro: float) -> void:
 	_meta = peligro
+
+# Estados musicales dinámicos: menu, calma, combate, grieta, horda, evacuacion.
+func musica_estado(estado: String) -> void:
+	_estado = estado
+	match estado:
+		"menu":
+			_meta = 0.0
+		"evacuacion":
+			_meta = 1.0
+		"horda":
+			_meta = maxf(_meta, 0.88)
+		"combate":
+			_meta = maxf(_meta, 0.65)
+		"grieta":
+			_meta = maxf(_meta, 0.55)
+		_:
+			_meta = minf(_meta, 0.25)
 
 # El murmullo de la horda que te está oyendo, de 0 a 1.
 func acecho(cuanto: float, delta: float) -> void:

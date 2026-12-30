@@ -54,6 +54,13 @@ var _primera := true
 var _acto := 0
 # Camiones que cayeron con familias a bordo.
 var perdidos := 0
+# Grietas cuyo aviso de radio ya se emitió (evita repetir tarjetas de Wilk).
+var _anunciadas := {}
+# Grieta dinámica abierta dentro del almacén durante la emboscada.
+var _grieta_almacen := {}
+# Ruta fija para escolta de convoy (lenta, frena ante grietas abiertas).
+var _fijo_ruta := PackedVector2Array()
+var _fijo_frenado := false
 # Solo para las pruebas: combates breves, para repasar las escenas.
 var _corto := OS.get_cmdline_user_args().has("--corto")
 
@@ -136,6 +143,10 @@ func _preparar_mapa() -> void:
 		t["dentro"] = true
 		op.especiales.append(t)
 		op.mundo.cruz(t.p)
+		op.mundo.marcar("marca_entrada", t.p + Vector2(0, 120), 190.0, true, 0.0)
+	# Marca también las entradas transitables del almacén.
+	for o in _persianas:
+		op.mundo.marcar("marca_entrada", o.p + Vector2(85.0 if o.p.x > 1570.0 * 25.6 else -85.0, 0.0), 190.0, true, 0.0)
 	# La casa de Tina aguanta todo: sin ella no hay escena.
 	for o: Dictionary in op.mundo.cercanos(m(CASA_TINA.x, CASA_TINA.y), 420.0):
 		if str(o.tipo).begins_with("fi_casa") and o.p.distance_to(m(CASA_TINA.x, CASA_TINA.y)) < 330.0:
@@ -226,6 +237,11 @@ func _nueva_escena() -> void:
 	_cuida = {}
 	_presion = 0
 	cerco = false
+	_fijo_ruta.clear()
+	_fijo_frenado = false
+	if op.marea != null:
+		op.marea.objetivo_prioritario = Vector2.INF
+		op.marea.peso_prioritario = 0.0
 	op.permite.canon = true
 	op.permite.artilleria = true
 	op.amplia = 1.0
@@ -305,13 +321,70 @@ func _enganchar(lista: Array[Node2D], hueco: float = 270.0, delante: float = 310
 		for j in n:
 			_rastro.append(via[i].lerp(via[i + 1], float(j) / n))
 
+func _ruta_fija(puntos: Array) -> void:
+	_fijo_ruta.clear()
+	for q: Array in puntos:
+		_fijo_ruta.append(m(q[0], q[1]))
+	_fijo_frenado = false
+
+func _hay_grieta_adelante(p: Vector2, rumbo_v: Vector2, dist: float = 820.0) -> bool:
+	for o: Dictionary in op.especiales:
+		if o.tipo == "grieta" and o.vivo:
+			var h: Vector2 = o.p - p
+			if h.length() < dist and (rumbo_v.length_squared() < 0.01 or h.normalized().dot(rumbo_v.normalized()) > 0.25):
+				return true
+	return false
+
+# Estado de los camiones de convoy para mostrar siluetas numeradas 1-2-3 con vida % en el HUD.
+func convoy_estado() -> Array:
+	var salida := []
+	for i in _camiones.size():
+		var t: Node2D = _camiones[i]
+		if is_instance_valid(t):
+			salida.append({
+				"num": i + 1,
+				"vida": maxf(0.0, t.vida),
+				"maxima": maxf(1.0, t.maxima),
+				"caido": t.caido,
+				"frenado": _fijo_frenado
+			})
+	return salida
+
 func _seguir_columna(delta: float) -> void:
-	for t in _en_pie(_camiones):
+	var vivos_cam := _en_pie(_camiones)
+	for t in vivos_cam:
 		# Los que van atrás tiran desde la lona: si nadie los muerde, el camión se repone.
-		t.vida = minf(t.maxima, t.vida + 25.0 * delta)
+		t.vida = minf(t.maxima, t.vida + 20.0 * delta)
 		if t.vida < t.maxima * 0.45 and op.tiempo > _aviso_camion and not op.escena:
 			_aviso_camion = op.tiempo + 22.0
 			dice("¡Se nos suben al camión! ¡Quítennoslos de encima!", "conductor")
+	# Modo ruta fija lenta con freno automático ante grietas abiertas delante.
+	if not _fijo_ruta.is_empty() and not vivos_cam.is_empty() and not op.escena:
+		var lider: Node2D = vivos_cam[0]
+		var objetivo_pt: Vector2 = _fijo_ruta[0]
+		var dir_cam := (objetivo_pt - lider.position)
+		if dir_cam.length() < 180.0 and _fijo_ruta.size() > 1:
+			_fijo_ruta.remove_at(0)
+			objetivo_pt = _fijo_ruta[0]
+			dir_cam = (objetivo_pt - lider.position)
+		var frenar := _hay_grieta_adelante(lider.position, dir_cam, 860.0)
+		if frenar != _fijo_frenado:
+			_fijo_frenado = frenar
+			dice("Grieta abierta delante. Frenando el convoy hasta que la cierre." if frenar else "Camino libre. Reanudamos la marcha.", "conductor")
+		_ordena -= delta
+		if _ordena <= 0.0:
+			_ordena = 0.45
+			for idx in vivos_cam.size():
+				var u: Node2D = vivos_cam[idx]
+				if _fijo_frenado:
+					u.senda = PackedVector2Array()
+				else:
+					var desfase := Vector2(idx * 240.0, 0.0) if idx > 0 else Vector2.ZERO
+					var via_c := PackedVector2Array()
+					for k in _fijo_ruta.size():
+						via_c.append(_fijo_ruta[k] + desfase if k == _fijo_ruta.size() - 1 else _fijo_ruta[k])
+					u.ir(via_c, 0.58)
+		return
 	var p: Vector2 = op.tanque.position
 	if _columna.is_empty() or _rastro.is_empty():
 		return
@@ -348,16 +421,23 @@ func _seguir_columna(delta: float) -> void:
 var _presion := 0
 var _ritmo := 4.5
 var _toca := 0.0
+var _toca_coloso := 24.0
 
 func _acosar(delta: float) -> void:
 	_toca -= delta
+	_toca_coloso -= delta
 	var bal := presion_balance()
-	var meta := int(float(_presion) * clampf(bal * 0.85, 1.0, 1.9)) * (0.25 if _corto else 1.0)
+	dureza = clampf(0.55 + (bal - 1.0) * 0.42, 0.55, 1.85)
+	var meta := int(float(_presion) * clampf(bal * 0.92, 1.0, 2.5)) * (0.25 if _corto else 1.0)
 	if _presion <= 0 or op.escena or _toca > 0.0 or op.marea.activas() >= meta:
 		return
-	_toca = _ritmo / clampf(bal * 0.72, 1.0, 1.6) * randf_range(0.8, 1.2)
+	_toca = _ritmo / clampf(bal * 0.78, 1.0, 2.1) * randf_range(0.8, 1.2)
 	var eje: float = op.tanque.rumbo if destino == Vector2.ZERO else (destino - op.tanque.position).angle()
-	_carga(op.tanque.position, eje + (randf_range(-1.3, 1.3) if randf() < 0.75 else PI), 1500.0, 26 + _presion / 4, randf_range(1.15, 1.45))
+	_carga(op.tanque.position, eje + (randf_range(-1.3, 1.3) if randf() < 0.75 else PI), 1500.0, 28 + _presion / 3, randf_range(1.18, 1.50))
+	# Más Colosales según el poder real de la escuadra.
+	if _toca_coloso <= 0.0 and op.colosos.lista.size() < maxi(1, roundi(bal * 1.3)):
+		_toca_coloso = lerpf(32.0, 12.0, clampf((bal - 1.0) / 2.6, 0.0, 1.0))
+		op.colosos.nacer(afuera(op.tanque.position + Vector2.from_angle(eje + randf_range(-1.1, 1.1)) * 1450.0, 220.0), 660.0 * clampf(bal * 0.78, 1.0, 1.9))
 
 # Una carga que viene de un lado, siempre desde donde no se ve.
 func _carga(centro: Vector2, a: float, lejos: float, cuantos: int, brio: float = 1.2) -> void:
@@ -461,8 +541,8 @@ func _almacen() -> void:
 	await volver()
 	for o in _persianas:
 		_abrir_persiana(o)
-	_enganchar(_camiones)
-	orden = "LLEVE LOS CAMIONES AL ALMACÉN"
+	_ruta_fija([[1920, 1325], [1850, 1325], [1720, 1312], [1626, 1308]])
+	orden = "ESCOLTE LOS CAMIONES AL ALMACÉN"
 	_presion = 70
 	_toca = 3.0
 	for x: float in [1546.0, 1570.0, 1594.0]:
@@ -489,42 +569,39 @@ func _almacen() -> void:
 
 # Bajan de los camiones y pasan caja por caja. Lo de arriba se oye primero, después se ve.
 func _cargar() -> void:
+	_fijo_ruta.clear()
+	_fijo_frenado = false
 	var van := _acto
 	_cajas = 0
-	_claraboyas = 1.0
+	_claraboyas = 0.0
+	_pasan.clear()
+	_techo.clear()
 	for q: Array in [["soldado", 1597, 1311.6, 1575, 1311.6, 1587, 1311.6], ["joven", 1598, 1304.4, 1578, 1304.0, 1588, 1304.6], ["hombre", 1608, 1311.6, 1580, 1313.2, 1600, 1311.8], ["soldado", 1608, 1304.4, 1582, 1302.8, 1600, 1304.6]]:
 		var u := persona(q[0], q[1], q[2], PI)
 		_tropa.append(u)
 		_cargador(u, m(q[3], q[4]), m(q[5], q[6]), van)
-	_presion = 60
-	_ritmo = 7.0
+	_presion = 45
+	_ritmo = 8.0
 	var hito := 0
 	while _cajas < (4 if _corto else CAJAS):
 		var delta: float = await op.cuadro
 		_pierden_camiones()
 		orden = "CUBRA LA CARGA · CAJA %d DE %d" % [mini(_cajas, CAJAS), CAJAS]
-		if _cajas >= 3 and randf() < delta * 2.2:
-			# Pasos arriba: cae polvo de las vigas por donde van.
-			op.sonido("garras", -9.0 + _cajas * 0.6, randf_range(0.6, 1.0))
-			var x: float = VIGAS.pick_random()
-			var y := randf_range(1276.0, 1312.0)
-			for i in op.tantas(4):
-				op.humo.soltar(m(x + randf_range(-1.5, 1.5), y), Vector2(randf_range(-12, 12), 10), 8.0, 26.0, 1.3, Color(0.52, 0.46, 0.38, 0.4))
-		if _cajas >= 5 and randf() < delta * (0.8 + 0.25 * _cajas):
-			var a := randf() * TAU
-			var c: Vector2 = CLARABOYAS.pick_random()
-			_pasan.append({"p": m(c.x, c.y) - Vector2.from_angle(a) * 190.0, "g": a, "t": 0.0, "f": randi() & 15})
-		if hito == 0 and _cajas >= 4:
+		if _cajas >= 3 and randf() < delta * 1.4:
+			op.humo.soltar(m(randf_range(1545.0, 1595.0), randf_range(1278.0, 1310.0)), Vector2(randf_range(-10, 10), 8), 6.0, 22.0, 1.3, Color(0.50, 0.45, 0.37, 0.32))
+		if hito == 0 and _cajas >= 3:
 			hito = 1
-			dice("¿Oyen? Algo camina en el techo.", "wilk")
+			# La horda se retira: silencio tenso antes de la trampa.
+			_presion = 0
+			op.marea.olvidar(manada_suelta())
+			dice("Se callaron. Afuera dejaron de embestir.", "wilk")
 		elif hito == 1 and _cajas >= 7:
 			hito = 2
-			dice("Hay sombras en las claraboyas. No es una. Son muchas.", "mori")
-			_presion = 0
+			dice("No es retirada. El suelo está vibrando debajo del hormigón.", "mori")
 		elif hito == 2 and _cajas >= 10:
 			hito = 3
-			op.sonido("chasquidos", 1.0, 0.7)
-			dice("¡Muevan esas cajas! ¡Más rápido!", "conductor")
+			op.sonido("golpe", -1.0, 0.42)
+			dice("¡Últimas cajas! ¡Todos a los vehículos!", "conductor")
 	await _emboscada()
 
 func _cargador(u: Node2D, de: Vector2, a: Vector2, van: int) -> void:
@@ -572,94 +649,75 @@ func _emboscada() -> void:
 	_presion = 0
 	orden = ""
 	destino = Vector2.ZERO
-	op.cine(true)
-	op.camara = m(1584, 1303)
-	op.acerca = 0.9
-	# Primero la luz.
-	op.sonido("golpe", 0.0, 0.5)
-	op.atmosfera.focos = op.atmosfera.focos.filter(func(f: Dictionary) -> bool: return f.clave != "almacen")
-	await espera(1.1)
-	op.sonido("reja", 5.0, 0.6)
-	for o in _persianas:
-		_cerrar_persiana(o)
-	op.sacudida = 13.0
-	op.sonido("golpe", 5.0, 0.4)
-	Calidad.vibrar(200)
-	var azar := RandomNumberGenerator.new()
-	azar.seed = 11
-	for x: float in VIGAS:
-		for i in 17:
-			_techo.append({"p": m(x + azar.randf_range(-1.3, 1.3), 1273.5 + i * 2.6 + azar.randf_range(-0.7, 0.7)), "g": PI / 2.0 * (1.0 if azar.randf() < 0.5 else -1.0) + azar.randf_range(-0.4, 0.4), "s": azar.randf_range(0.95, 1.35), "f": azar.randi() & 63, "ve": 0.0, "cae": -1.0, "tarda": azar.randf_range(0.0, 20.0)})
-	await espera(1.0)
-	# Se encienden las lámparas de emergencia: por fin se ve el techo.
-	for x: float in [1547.0, 1570.0, 1593.0]:
-		op.atmosfera._foco(m(x, 1294), 760.0, Color(1.0, 0.66, 0.36), 1.0, 1.0, "emergencia")
-		op.sonido("toque", -2.0, 0.6)
-		await espera(0.28)
-	op.sonido("chasquidos", 2.0, 0.7)
-	var va := 0.0
-	op.suave = 0.45
-	op.camara = m(1572, 1294)
-	op.acerca = 0.62
-	while va < 4.0:
-		var delta: float = await op.cuadro
-		va += delta
-		for c in _techo:
-			c.ve = move_toward(c.ve, 1.0 if va * 26.0 > absf(c.p.x / 25.6 - 1604.0) else 0.0, delta * 1.4)
-		if randf() < delta * 2.4:
-			op.sonido("garras", -6.0, randf_range(0.7, 1.2))
-		if op.tablero.salta_todo:
-			break
-	for c in _techo:
-		c.ve = 1.0
-	op.suave = 1.0
-	await habla("Es una emboscada. Lo dejaron en pie para que viniéramos.", "mori")
-	op.sonido("chillido", 5.0, 0.8)
-	op.sonido("aullido", 3.0, 0.9)
 	_claraboyas = 0.0
 	_pasan.clear()
+	_techo.clear()
+	op.cine(true)
+	op.camara = m(1580, 1296)
+	op.acerca = 0.85
+	op.sonido("golpe", 1.0, 0.42)
+	op.atmosfera.focos = op.atmosfera.focos.filter(func(f: Dictionary) -> bool: return f.clave != "almacen")
+	await espera(0.8)
+	# Luces de emergencia sobrias dentro del almacén.
+	for x: float in [1547.0, 1570.0, 1593.0]:
+		op.atmosfera._foco(m(x, 1294), 680.0, Color(1.0, 0.62, 0.32), 0.70, 0.85, "emergencia")
+		op.sonido("toque", -2.0, 0.6)
+		await espera(0.22)
 	_llevan.clear()
 	for u in _tropa:
 		if is_instance_valid(u):
 			op.unidades.quitar(u)
 	_tropa.clear()
-	# Revientan los vidrios y caen con ellos.
-	for c: Vector2 in CLARABOYAS:
-		for i in op.tantas(26):
-			op.restos.soltar(m(c.x, c.y) + Vector2(randf_range(-90, 90), randf_range(-60, 60)), Vector2.from_angle(randf() * TAU) * randf_range(40, 260), randf_range(2, 6), 0.0, randf_range(1, 6), Color(0.62, 0.74, 0.80, 0.9), op.restos.TERRON)
-	op.sonido("chillido", 2.0, 1.4)
-	for c in _techo:
-		c.cae = 0.0
-	await volver()
-	dice("¡Contacto arriba! ¡Están en el techo!", "acosta")
+	# Se abre una grieta dentro del almacén.
+	var punto_g := m(1556, 1294)
+	if _grieta_almacen.is_empty():
+		_grieta_almacen = op.mundo._poner("grieta", punto_g, 0.0, 320.0)
+		_grieta_almacen["grupo"] = 99
+		_grieta_almacen["clave"] = op.especiales.size()
+		_grieta_almacen.vida = 850.0 * clampf(presion_balance() * 0.72, 1.0, 1.6)
+		_grieta_almacen["total"] = _grieta_almacen.vida
+		_grieta_almacen["abre"] = 0.0
+		_grieta_almacen["dormida"] = true
+		op.especiales.append(_grieta_almacen)
+	op.camara = punto_g
+	op.acerca = 1.0
+	op.sacudida = 15.0
+	op.sonido("desgarro", 5.0, 0.68)
+	await op.abrir_grieta(_grieta_almacen, 2.0)
+	brotar(_grieta_almacen, extra_oleada(28), 1.25)
+	# Un Colosal bloquea la salida principal del almacén.
 	var salida: Dictionary = _persianas[0] if _persianas[0].p.x > _persianas[1].p.x else _persianas[1]
-	orden = "ABRA UNA SALIDA"
-	destino = salida.p
-	var va2 := 0.0
-	var pide := 28.0
-	var muros := [[1570.0, 1270.5, NORTE, 5.0], [1535.7, 1270.5, NORTE, 12.0], [1558.6, 1318.0, PI / 2.0, 19.0]]
-	while _persianas.all(func(o: Dictionary) -> bool: return o.vivo):
-		va2 += await op.cuadro
+	_abrir_persiana(salida)
+	var p_col := salida.p + Vector2(180.0, 0.0)
+	op.camara = p_col
+	op.acerca = 0.92
+	op.colosos.nacer(p_col, 720.0 * clampf(presion_balance() * 0.78, 1.0, 1.7))
+	op.sonido("rugido", 5.0, 0.55)
+	await espera(1.0)
+	await habla("Se abrió una grieta adentro y un Colosal nos cerró la salida. Están rodeando el edificio.", "mori")
+	await habla("Cierren la grieta interior o abran paso a cañonazos. ¡Los camiones no pueden quedarse aquí!", "wilk")
+	await volver()
+	# La horda rodea el exterior mientras se combate adentro.
+	_presion = 140
+	_ritmo = 3.8
+	for ang: float in [-0.7, 0.0, 0.7, PI]:
+		_carga(m(1570, 1296), ang, 1300.0, 48, 1.25)
+	orden = "ELIMINE LA GRIETA Y AL COLOSAL"
+	destino = _grieta_almacen.p
+	var tanda_t := 4.5
+	while _grieta_almacen.vivo:
+		var dt_a: float = await op.cuadro
 		_pierden_camiones()
-		if not muros.is_empty() and va2 > float(muros[0][3]):
-			_romper_muro(m(muros[0][0], muros[0][1]), muros[0][2])
-			muros.pop_front()
-			_presion = 130
-			_ritmo = 3.5
-		if va2 > pide:
-			pide += 25.0
-			dice("¡La puerta no aguanta un cañonazo, capitán! ¡Tírele a la persiana!", "wilk")
-	for o in _persianas:
-		if not o.vivo:
-			salida = o
+		tanda_t -= dt_a
+		if tanda_t <= 0.0 and op.marea.cantidad < 900:
+			tanda_t = 5.0
+			brotar(_grieta_almacen, extra_oleada(22), 1.22)
 	op.tablero.cambiar_tema()
 	orden = "SAQUE LOS CAMIONES"
 	var lado: float = 1.0 if salida.p.x > 1570.0 * 25.6 else -1.0
 	_presion = 150
 	_ritmo = 3.5
-	for i in 2:
-		_carga(salida.p, randf_range(-1.0, 1.0) + (0.0 if lado > 0.0 else PI), 1400.0, 60)
-	await _enganchar(_camiones)
+	_ruta_fija([[1616, 1308], [1680, 1308], [1740, 1280]])
 	destino = salida.p + Vector2(lado * 1000.0, 0)
 	await hasta(func() -> bool:
 		_pierden_camiones()
@@ -891,8 +949,6 @@ func _cruce() -> void:
 			op.colosos.nacer(afuera(m(CRUCE.x - 60, CRUCE.y), 200.0), 640.0)
 		if vuelta == 14:
 			op.aviacion.bombardeo(m(CRUCE.x, CRUCE.y + 50), true)
-		if vuelta % 6 == 0:
-			op.bengala(m(CRUCE.x + randf_range(-20, 20), CRUCE.y + randf_range(-20, 20)), 20.0, 1500.0)
 		await espera(3.4)
 
 func _salen_ambulancias() -> void:
@@ -1002,16 +1058,17 @@ func _el_sector(seguido: bool) -> void:
 		quedan.sort_custom(func(a: int, b: int) -> bool: return op.tanque.position.distance_to(_grieta(a).p) < op.tanque.position.distance_to(_grieta(b).p))
 		destino = _grieta(quedan[0]).p
 		for g: int in quedan:
-			if _grieta(g).has("dormida") and op.tanque.position.distance_to(_grieta(g).p) < 1500.0:
-				_rasgar(g, 30, 4.8, 2.2)
+			if _grieta(g).has("dormida") and op.tanque.position.distance_to(_grieta(g).p) < 1500.0 and not _anunciadas.has(g):
+				_anunciadas[g] = true
+				_rasgar(g, 32, 4.5, 2.2)
 				if g == 15:
 					dice("Esa está adentro del galpón. Entre por la puerta grande o tire desde afuera.", "wilk")
 		if va > avisado:
 			avisado = va
 			var bal := presion_balance()
-			var n_col := 2 if bal >= 1.75 else 1
+			var n_col := maxi(1, roundi(bal * 1.15))
 			for _k in n_col:
-				op.colosos.nacer(afuera(op.tanque.position + Vector2(1400, 0).rotated(randf() * TAU), 240.0), (640.0 + 80.0 * va) * clampf(bal * 0.72, 1.0, 1.5))
+				op.colosos.nacer(afuera(op.tanque.position + Vector2(1400, 0).rotated(randf() * TAU), 240.0), (680.0 + 90.0 * va) * clampf(bal * 0.78, 1.0, 1.8))
 			if va == 1:
 				op.aviacion.pasada(destino, randf() < 0.5)
 	op.tablero.cambiar_tema()
@@ -1111,9 +1168,10 @@ func _familias(seguido: bool) -> void:
 			_carga(m(700, 868), 0.0 if vuelta % 2 == 0 else PI, 1700.0, 90 + vuelta * 6, 1.35)
 			if vuelta == 4 or vuelta == 8:
 				var bal_v := presion_balance()
-				op.colosos.nacer(afuera(m(700 + (90 if vuelta == 4 else -90), 868), 240.0), 640.0 * clampf(bal_v * 0.72, 1.0, 1.45))
-				if bal_v >= 1.85:
-					op.colosos.nacer(afuera(m(700 + (-90 if vuelta == 4 else 90), 868), 240.0), 640.0)
+				var cantidad_c := maxi(1, roundi(bal_v * 0.9))
+				for ci in cantidad_c:
+					var lado_c := 1.0 if (vuelta == 4) == (ci % 2 == 0) else -1.0
+					op.colosos.nacer(afuera(m(700 + 90 * lado_c, 868), 240.0), 680.0 * clampf(bal_v * 0.78, 1.0, 1.8))
 			if vuelta == 6:
 				op.aviacion.pasada(m(700, 900), true)
 	_presion = 0
@@ -1178,33 +1236,22 @@ func _calle_de_tina() -> void:
 		if str(o.tipo).begins_with("fi_casa") and (casa.is_empty() or o.p.distance_to(m(CASA_TINA.x, CASA_TINA.y)) < casa.p.distance_to(m(CASA_TINA.x, CASA_TINA.y))):
 			casa = o
 	var umbral: Vector2 = puerta if casa.is_empty() else casa.p + Vector2(0, float(casa.t.y) * 0.5 + 34.0)
-	var falso: int = op.marea.nueva_manada(op.marea.VAGA, umbral, 0.05)
-	op.marea.nacer(umbral + Vector2(0, 14), 4.0, falso)
-	op.marea.cara[op.marea.cantidad - 1] = Vector2.UP
-	op.marea.talla[op.marea.cantidad - 1] = 1.35
 	op.cine(true)
 	op.camara = umbral + Vector2(0, 70)
 	op.acerca = 1.9
-	# Los tanques reculan a los lados: la puerta y lo que hay delante tienen que verse.
+	# Los tanques reculan a los lados para dejar libre la salida de Tina.
 	var lado := -1.0
 	for t: Node2D in op.escuadra:
 		if t.position.distance_to(umbral) < 420.0:
 			op.create_tween().tween_property(t, "position", op.mundo.ajustar(umbral + Vector2(300.0 * lado, 270.0), t.radio), 1.4).set_trans(Tween.TRANS_SINE)
 			lado = -lado if lado < 0.0 else -2.0
-	for i in 3:
-		op.sonido("golpe", -6.0, 1.5)
-		await espera(0.4)
-	await habla("Es la voz de mi papá. Dice que le abra.", "tina_puerta")
-	await habla("No abras todavía. ¿Tu papá te dice de alguna forma especial?", "mori")
-	await habla("Cacahuate.", "tina_puerta")
-	await habla("Pregúntale cómo te dice.", "mori")
-	await espera(1.2)
-	await habla("Dice... «Tina, abre».", "tina_puerta")
-	await habla("Ese no es tu papá. Aléjate de la puerta, despacio. Capitán, por favor.", "mori")
-	op.sonido("rafaga", 2.0, 0.8)
-	op.marea.golpear(umbral + Vector2(0, 40), umbral, 220.0, 9000.0, 400)
-	vaciar()
-	await espera(1.0)
+	await espera(0.6)
+	await habla("¿Ya es seguro salir? Mi papá dijo que me quedara adentro hasta que llegaran los tanques.", "tina_puerta")
+	if perdidos > 0:
+		await habla("Tuvimos bajas en el convoy, Tina. Pero todavía hay camiones en pie y te vamos a sacar de aquí.", "mori")
+	else:
+		await habla("Despejamos la calle. Todos los camiones están enteros. Quédate cerca de mí.", "mori")
+	await espera(0.6)
 	# Mori baja del tanque a buscarla y la lleva al camión.
 	var x := umbral.x / 25.6
 	var y := umbral.y / 25.6
@@ -1581,16 +1628,17 @@ func _el_cerco(seguido: bool) -> void:
 		u.velocidad = 1.5
 	op.camara = boca
 	op.acerca = 0.74
-	for i in 5:
-		op.sacudida = 5.0 + i * 2.0
-		op.sonido("golpe", -4.0 + i, 0.36)
-		await espera(0.5)
-	# Los dos últimos todavía están encima cuando el suelo cede.
-	for i in 2:
-		var u := _tanques[4 - i]
-		u.position.y = maxf(u.position.y, boca.y - 40.0 + (1 - i) * 230.0)
+	# Sincroniza la apertura con el cruce físico de los dos últimos tanques cerca de la grieta.
+	var espera_cruce := 0.0
+	while espera_cruce < 6.0:
+		espera_cruce += await op.cuadro
+		op.sacudida = maxf(op.sacudida, 4.0 + espera_cruce * 1.6)
+		if _tanques.size() > 4 and is_instance_valid(_tanques[4]) and _tanques[4].position.y <= boca.y + 180.0:
+			break
+		if fmod(espera_cruce, 0.65) < 0.03:
+			op.sonido("golpe", -3.0, 0.36)
 	op.sonido("desgarro", 6.0, 0.7)
-	op.abrir_grieta(_boca, 3.4)
+	op.abrir_grieta(_boca, 3.2)
 	await _tragar_dos(boca)
 	op.principal.datos.oidos["06:41"] = 1
 	_tanques.resize(3)
@@ -1639,11 +1687,13 @@ func _el_cerco(seguido: bool) -> void:
 		obus -= delta
 		orden = "ROMPA LOS DEDOS" if _dedos.any(func(f: Dictionary) -> bool: return not f.roto) else "¡DISPARE AL CENTRO!"
 		if sale <= 0.0:
-			sale = 6.0
-			if randf() < 0.55:
-				brotar(_boca, 26 + (3 - _fase) * 12, 1.3)
-			else:
-				_carga(boca, randf() * TAU, 1500.0, 50 + (3 - _fase) * 25, 1.3)
+			sale = 5.6
+			var bal_c := presion_balance()
+			# El Cerco combina brotes desde la grieta con ataques simultáneos desde el perímetro externo.
+			brotar(_boca, extra_oleada(22 + (3 - _fase) * 10), 1.32)
+			_carga(boca, randf() * TAU, 1500.0, 48 + (3 - _fase) * 24, 1.35)
+			if op.colosos.lista.size() < maxi(1, roundi(bal_c)):
+				op.colosos.nacer(afuera(boca + Vector2.from_angle(randf() * TAU) * 1400.0, 220.0), 680.0 * clampf(bal_c * 0.76, 1.0, 1.8))
 		if not nora and va > 14.0:
 			nora = true
 			dice("Aquí Whitlock. El obús del museo alcanza esa avenida. Denme coordenadas.", "nora")
@@ -1924,9 +1974,10 @@ func _goldstone(seguido: bool) -> void:
 		_carga(centro, [PI / 2.0, 0.3, 2.8][(i + 1) % 3], 1700.0, 50 + i * 6, 1.25)
 		if i == 2:
 			dice("Vienen por tres lados. Dejan uno libre. Quieren que se vayan.", "kern")
-		if i == 3 or i == 7 or i == 10 or (i == 5 and presion_balance() >= 1.75):
+		if i == 3 or i == 6 or i == 9 or i == 10 or (i == 5 and presion_balance() >= 1.5):
 			var bal_g := presion_balance()
-			op.colosos.nacer(afuera(centro + Vector2((900 if i == 7 else -900), 1300), 200.0), 700.0 * clampf(bal_g * 0.72, 1.0, 1.5))
+			for ci in maxi(1, roundi(bal_g * 0.85)):
+				op.colosos.nacer(afuera(centro + Vector2((900 if (i + ci) % 2 == 0 else -900), 1300), 200.0), 720.0 * clampf(bal_g * 0.78, 1.0, 1.8))
 		if i == 5:
 			op.aviacion.pasada(m(250, 372), false)
 		if i == 9:
@@ -2059,6 +2110,8 @@ func _con_kern() -> void:
 	await espera(1.0)
 	await habla("Y hay alguien viéndola.", "mori")
 	await espera(1.4)
+	op.pantalla._tapa = 0.0
+	op.pantalla._tapa_va = 0.0
 
 # --- 9. De vuelta en el museo ---
 
@@ -2123,16 +2176,19 @@ func avanzar(delta: float) -> void:
 			_obuses.remove_at(i)
 			op.explotar(o.p, 180.0, 280.0, true, {}, Vector2.INF, 3, false, 215.0)
 	if _cuida.is_empty() or op.escena:
+		op.marea.objetivo_prioritario = Vector2.INF
+		op.marea.peso_prioritario = 0.0
 		return
+	# En Goldstone el 70% de la horda prioriza destruir las antenas.
+	op.marea.objetivo_prioritario = _cuida.p
+	op.marea.peso_prioritario = 0.70
 	_muerde -= delta
 	if _muerde <= 0.0:
 		_muerde = 0.5
 		var cerca: Vector2i = op.marea.golpear(_cuida.p, _cuida.p, _cuida.r, 0.0, 30)
 		if cerca.x > 0:
-			_cuida.vida -= minf(cerca.x, 9.0) * 0.5
+			_cuida.vida -= minf(cerca.x, 11.0) * 0.65
 			op.sonido("bala_metal", -6.0, 0.7)
-		elif _cuida.vida < _cuida.total:
-			_cuida.vida = minf(_cuida.total, _cuida.vida + 5.0)
 		if _cuida.vida <= 0.0:
 			op.perder(_cuida.cae[0], _cuida.cae[1])
 

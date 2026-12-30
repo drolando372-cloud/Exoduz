@@ -39,12 +39,14 @@ func _cambiar(nodo: Node) -> void:
 
 func menu() -> void:
 	sonido.motor(-1.0)
-	sonido.musica(0.12)
+	sonido.musica(0.0)
+	sonido.musica_estado("menu")
 	_cambiar(Menu.new())
 
 func hangar(hoja: String = "") -> void:
 	sonido.motor(-1.0)
 	sonido.musica(0.0)
+	sonido.musica_estado("calma")
 	var taller := Hangar.new()
 	taller.hoja = hoja
 	_cambiar(taller)
@@ -54,6 +56,7 @@ func intro() -> void:
 	desplegar("prologo", false)
 
 func desplegar(cual: String, puesto: bool = false) -> void:
+	sonido.musica_estado("calma")
 	mision = cual
 	desde_puesto = puesto
 	if not puesto:

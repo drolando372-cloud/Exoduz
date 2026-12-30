@@ -59,38 +59,46 @@ func trecho() -> float:
 
 # --- Director dinámico de balanceo (escuadra vs amenaza viva) ---
 
-# Suma el poder real de los vehículos activos en escuadra usando Piezas.poder.
+# Suma el poder real de los vehículos activos en escuadra usando Piezas.poder,
+# tripulación/experiencia y bonos de mejoras.
 func poder_escuadra() -> float:
 	var total := 0.0
 	var datos: Dictionary = op.principal.datos
+	var xp_bono := 1.0 + clampf(float(datos.get("xp", 0)) / 1800.0, 0.0, 0.65)
 	for t: Node2D in op.en_pie:
 		if is_instance_valid(t) and t.get("v") is Dictionary:
 			var id := str(t.v.get("id", "m4a3e8"))
-			total += float(Piezas.poder(Datos.vehiculo(id), Guardado.piezas(datos, id)))
+			var p := Guardado.piezas(datos, id)
+			var base := float(Piezas.poder(Datos.vehiculo(id), p))
+			# Pondera más arma, motor, blindaje y torreta mejorados.
+			var extra_mejoras := 0.0
+			for slot: String in p.keys():
+				if int(p[slot]) > 0:
+					extra_mejoras += 24.0 * float(int(p[slot]))
+			total += (base + extra_mejoras) * xp_bono
 	return maxf(100.0, total)
 
 # Estima el poder hostil actualmente vivo en el mapa (rastreros + colosos + grietas activas).
 func poder_amenaza() -> float:
-	var rastreros := float(op.marea.activas()) * 0.65
-	var colosos := float(op.colosos.lista.size()) * 95.0
+	var rastreros := float(op.marea.activas()) * 0.55
+	var colosos := float(op.colosos.lista.size()) * 85.0
 	var grietas := 0.0
 	for o: Dictionary in op.especiales:
 		if o.tipo == "grieta" and o.vivo:
-			grietas += 45.0
+			grietas += 40.0
 	return rastreros + colosos + grietas
 
-# Factor de presión (>= 0.85 hasta 2.6): cuando la escuadra supera la amenaza viva, sube la exigencia
-# para que el jugador tenga que usar cañón y artillería en vez de depender solo de la ametralladora.
+# Factor de presión (>= 1.0 hasta 4.0): dificultad sustancialmente más dura según tu poder real.
 func presion_balance() -> float:
 	var escuadra := poder_escuadra()
 	var amenaza := poder_amenaza()
-	var ventaja := escuadra / maxf(80.0, amenaza)
-	var escala_escuadra := clampf(escuadra / 160.0, 0.85, 2.35)
-	return clampf(escala_escuadra * lerpf(0.85, 1.38, clampf((ventaja - 0.7) / 1.4, 0.0, 1.0)), 0.85, 2.6)
+	var ventaja := escuadra / maxf(70.0, amenaza)
+	var escala_escuadra := clampf(escuadra / 120.0, 1.0, 3.2)
+	return clampf(escala_escuadra * lerpf(0.95, 1.55, clampf((ventaja - 0.5) / 1.4, 0.0, 1.0)), 1.0, 4.0)
 
 # Ajusta el tamaño de una tanda de enemigos según el poder relativo actual.
 func extra_oleada(base: int) -> int:
-	return maxi(base, roundi(float(base) * presion_balance()))
+	return maxi(base, roundi(float(base) * clampf(presion_balance() * 0.9, 1.0, 3.4)))
 
 # Lo que se añade al resumen al ganar.
 func parte() -> String:

@@ -12,6 +12,7 @@ var aviones: Array[Dictionary] = []
 # Los de carga: bajan, esperan con las palas girando y vuelven a subir. alto: 1 en vuelo, 0 en tierra.
 var cargueros: Array[Dictionary] = []
 var _bombas: Array[Dictionary] = []
+var _rafaga_a10: Array[Dictionary] = []
 var _pala := 0.0
 var _sombras: Node2D
 
@@ -80,6 +81,18 @@ func bombardeo(centro: Vector2, este: bool) -> void:
 	for i in 7:
 		_bombas.append({"p": centro + d * (i - 3) * 250.0 + Vector2(randf_range(-50, 50), randf_range(-70, 70)), "t": 2.35 + i * 0.085})
 
+# Pasada normal del A-10 sobre el objetivo marcado por el jugador: ráfaga de cañón de 30mm + ondas
+# de choque, trazadoras, polvo y humo (sin napalm).
+func pasada_a10(centro: Vector2, este: bool = true) -> void:
+	var d := Vector2(1.0 if este else -1.0, randf_range(-0.06, 0.06)).normalized()
+	op.sonido("avion", 3.5)
+	aviones.append({"p": centro - d * 8600.0, "d": d, "t": 0.0})
+	var n := 11
+	for i in n:
+		var avance := (i - (n - 1) * 0.5) * 105.0
+		var p := centro + d * avance + d.orthogonal() * randf_range(-28.0, 28.0)
+		_rafaga_a10.append({"p": p, "d": d, "t": 2.20 + i * 0.062, "n": i})
+
 func avanzar(delta: float) -> void:
 	_pala += delta * 23.0
 	var cerca := _cargar(delta)
@@ -121,6 +134,21 @@ func avanzar(delta: float) -> void:
 				op.estallido.soltar_onda(p, 1300.0, 0.0)
 			if randf() < 0.55:
 				op.hogueras.prender(p + Vector2(randf_range(-60, 60), randf_range(-60, 60)), randf_range(24.0, 66.0), randf_range(12.0, 40.0))
+	for i in range(_rafaga_a10.size() - 1, -1, -1):
+		_rafaga_a10[i].t -= delta
+		if _rafaga_a10[i].t <= 0.0:
+			var r := _rafaga_a10[i]
+			_rafaga_a10.remove_at(i)
+			var p: Vector2 = r.p
+			var d: Vector2 = r.d
+			var origen: Vector2 = p - d * 680.0 - ALTURA * 1.4
+			op.fuego.trazo(origen, p, 14.0, 0.09, Color(1.0, 0.78, 0.36, 0.95))
+			op.impactos.bala(p, d, 2.2)
+			op.explotar(p, 148.0, 310.0, true, {}, origen, 4, false, 205.0, true)
+			op.sonido("rafaga", -1.5, randf_range(0.50, 0.58))
+			if int(r.n) % 4 == 0:
+				op.estallido.soltar_onda(p, 980.0, 0.0)
+			op.humo.soltar(p, d * 80.0 + Vector2(0, -45.0), 28.0, 96.0, randf_range(1.6, 2.8), Color(0.42, 0.36, 0.30, 0.42))
 	op.principal.sonido.lazo("b_helice", clampf(1.25 - cerca / 2600.0, 0.0, 1.0), delta)
 	queue_redraw()
 	_sombras.queue_redraw()

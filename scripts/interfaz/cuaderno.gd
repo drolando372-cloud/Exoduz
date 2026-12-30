@@ -107,10 +107,10 @@ func _tarjeta() -> void:
 	var ancho := 500.0
 	_base = Transform2D(deg_to_rad(-1.4 + (1.0 - entra) * 7.0), Vector2(k, k), 0.0, Vector2(size.x * 0.5 - ancho * 0.5 * k, lerpf(-230.0, 100.0, entra) * k))
 	_en(Vector2.ZERO)
-	_caja(Rect2(0, 0, ancho, 176), PAPEL, 6.0, Color.TRANSPARENT, 0, 14)
-	for y in range(29, 176, 30):
-		draw_line(Vector2(26, y), Vector2(ancho, y), Color(0.35, 0.48, 0.63, 0.15), 1.0)
-	_caja(Rect2(0, 0, 26, 176), CUERO, 4.0)
+	_caja(Rect2(0, 0, ancho, 176), Color("1f2523"), 4.0, Color("5a645a"), 2, 14)
+	draw_rect(Rect2(24, 0, ancho - 24, 26), Color("2c3430"))
+	_texto(Vector2(34, 4), 380, "INFORME DE INTELIGENCIA // BALIZA", 14, Color("c9b37b"), _letra)
+	_caja(Rect2(0, 0, 24, 176), Color("7d2922"), 2.0)
 	var suya: Array = Libreta.PIEZAS[pieza]
 	match hoja:
 		Libreta.RUIZ:
@@ -127,8 +127,8 @@ func _tarjeta() -> void:
 			_foto(Vector2.ZERO, Rect2(42, 14, 150, 132), -4.0, FOTOS.arriba, "visto de arriba", 18)
 	_en(Vector2.ZERO)
 	var titulo := str(suya[2])
-	_texto(Vector2(206, 8), 290, titulo, 34 if titulo.length() < 18 else 28, TINTA, _gruesa)
-	_texto(Vector2(206, 47), 282, "«%s»" % suya[3], 24)
+	_texto(Vector2(206, 32), 290, titulo, 28 if titulo.length() < 18 else 23, Color("ebe6d6"), _letra)
+	_texto(Vector2(206, 68), 282, "%s" % suya[3], 18, Color("c5ccc4"), _letra, 1.15)
 	_cuenta(Vector2(484, 137))
 
 func _cuenta(fin: Vector2) -> void:
@@ -138,51 +138,59 @@ func _cuenta(fin: Vector2) -> void:
 	for i in piezas.size():
 		var c := Vector2(x + 14 + i * 23.0, fin.y + 15)
 		if i < n:
-			draw_polyline(PackedVector2Array([c + Vector2(-8, 0), c + Vector2(-2, 6), c + Vector2(9, -8)]), ROJA, 3.4, true)
+			draw_polyline(PackedVector2Array([c + Vector2(-8, 0), c + Vector2(-2, 6), c + Vector2(9, -8)]), Color("d15447"), 3.4, true)
 		else:
-			draw_arc(c, 6.0, 0.0, TAU, 20, TINTA, 1.8, true)
-	_texto(Vector2(x - 78, fin.y), 80, "%d de %d" % [n, piezas.size()], 27, TINTA, _gruesa)
+			draw_arc(c, 6.0, 0.0, TAU, 20, Color("99a39b"), 1.8, true)
+	_texto(Vector2(x - 78, fin.y + 3), 80, "%d/%d" % [n, piezas.size()], 22, Color("ebe6d6"), _letra)
 
-# --- Libreta abierta ---
+# --- Informe de Inteligencia abierto ---
 
 func _libreta() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.047, 0.04, 0.96))
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.045, 0.042, 0.97))
 	var k := minf(size.y / 610.0, size.x / 1424.0)
 	_base = Transform2D(0.0, Vector2(k, k), 0.0, Vector2((size.x - 1424.0 * k) * 0.5, (size.y - 610.0 * k) * 0.5))
 	_zonas.clear()
-	# Las pestañas salen por el borde derecho, debajo de las hojas.
+	# Pestañas tácticas a la derecha de la carpeta.
 	for i in Libreta.HOJAS.size() + 1:
 		var volver := i == Libreta.HOJAS.size()
 		if not volver and not Libreta.existe(datos, i):
 			continue
-		var r := Rect2(1300, 32 + i * 78, 100, 72)
+		var r := Rect2(1300, 32 + i * 78, 108, 70)
 		_en(Vector2.ZERO)
 		var suya := i == hoja
-		_caja(r, ROJA if volver else (PAPEL if suya else PAPEL.darkened(0.28)), 10.0, Color.TRANSPARENT, 0, 5)
+		_caja(r, Color("8a2b22") if volver else (Color("dad2ba") if suya else Color("4a5048")), 6.0, Color("252925"), 2, 5)
 		_zona(r, _hojear.bind(i))
 		if volver:
-			_centro(Rect2(1329, r.position.y, 70, 72), "Volver", 23, Color("f3e9d0"))
+			_centro(Rect2(1324, r.position.y, 78, 70), "CERRAR", 18, Color("f3e9d0"), _letra)
 			continue
 		var sola: bool = Libreta.HOJAS[i].piezas.is_empty()
-		_texto(Vector2(1329, r.position.y + (16 if sola else 6)), 70, ["Rastrea-\ndor", "Los de\nRuiz", "El\npueblo", "Los\navisos", "El\nCerco", "Compañía\nAlba"][i], 19, TINTA, _gruesa, 1.0, true)
+		var color_tab := TINTA if suya else Color("e0ddd0")
+		_texto(Vector2(1322, r.position.y + (16 if sola else 7)), 82, ["Rastrea-\ndor", "Los de\nRuiz", "Pueblo\nfalso", "Golds-\ntone", "El\nCerco", "Cía.\nAlba"][i], 15, color_tab, _letra, 1.05, true)
 		if not sola:
-			_texto(Vector2(1329, r.position.y + 46), 70, "%d/%d" % [Libreta.van(datos, i), Libreta.HOJAS[i].piezas.size()], 20, ROJA if Libreta.completa(datos, i) else Color(TINTA, 0.75), _gruesa, 1.0, true)
+			_texto(Vector2(1322, r.position.y + 46), 82, "%d/%d" % [Libreta.van(datos, i), Libreta.HOJAS[i].piezas.size()], 16, Color("992d22") if Libreta.completa(datos, i) else color_tab, _letra, 1.0, true)
 	_en(Vector2.ZERO)
-	_caja(Rect2(28, 16, 1300, 578), CUERO, 12.0, Color.TRANSPARENT, 0, 16)
+	# Carpeta militar rígida con cabecera oscura clasificada.
+	_caja(Rect2(26, 12, 1304, 586), Color("242926"), 8.0, Color("49524b"), 3, 18)
+	draw_rect(Rect2(40, 20, 1276, 40), Color("161a18"))
+	_texto(Vector2(58, 28), 760, "INFORME DE INTELIGENCIA  ·  SECTOR FORT IRWIN", 21, Color("e6dfb8"), _letra)
+	_en(Vector2(1015, 24))
+	_caja(Rect2(0, 0, 286, 30), Color("7d261f"), 2.0, Color("b8443a"), 2)
+	_centro(Rect2(0, 0, 286, 30), "CONFIDENCIAL // EXTERMINIO", 14, Color("f6eed8"), _letra)
+	_en(Vector2.ZERO)
 	for x: float in [40.0, 678.0]:
-		draw_rect(Rect2(x, 26, 638, 558), PAPEL)
-		for y in range(29, 558, 30):
-			draw_line(Vector2(x, 26 + y), Vector2(x + 638, 26 + y), Color(0.35, 0.48, 0.63, 0.15), 1.0)
-	# La sombra del lomo.
+		draw_rect(Rect2(x, 62, 638, 522), Color("d9d2be"))
+		for y in range(28, 522, 28):
+			draw_line(Vector2(x, 62 + y), Vector2(x + 638, 62 + y), Color(0.24, 0.30, 0.28, 0.12), 1.0)
+	# Sombra del pliegue central.
 	for lado: float in [-1.0, 1.0]:
-		var a := Vector2(678, 26)
-		draw_polygon(PackedVector2Array([a, a + Vector2(62 * lado, 0), a + Vector2(62 * lado, 558), a + Vector2(0, 558)]), PackedColorArray([Color(0, 0, 0, 0.38), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.38)]))
-	var i_ := Vector2(40, 26)
-	var d_ := Vector2(678, 26)
+		var a := Vector2(678, 62)
+		draw_polygon(PackedVector2Array([a, a + Vector2(54 * lado, 0), a + Vector2(54 * lado, 522), a + Vector2(0, 522)]), PackedColorArray([Color(0, 0, 0, 0.30), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.30)]))
+	var i_ := Vector2(40, 32)
+	var d_ := Vector2(678, 32)
 	_en(i_)
-	_texto(Vector2(28, 14), 600, Libreta.HOJAS[hoja].titulo, 46, TINTA, _gruesa, 1.0)
-	draw_line(Vector2(28, 71), Vector2(388, 70), TINTA, 2.4, true)
+	_texto(Vector2(28, 38), 600, Libreta.HOJAS[hoja].titulo.to_upper(), 30, TINTA, _letra, 1.0)
+	draw_line(Vector2(28, 76), Vector2(598, 76), Color("2f3530"), 2.5, true)
 	match hoja:
 		0: _rastreador(i_, d_)
 		1: _ruiz(i_, d_)

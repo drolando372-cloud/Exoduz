@@ -93,6 +93,9 @@ var trepan := PackedInt32Array()
 var _cuerpo := 0
 var _tope := 500
 var _vuelos: Array[Dictionary] = []
+# Blanco prioritario opcional (p. ej. antenas de Goldstone): qué parte de la horda lo prioriza.
+var objetivo_prioritario := Vector2.INF
+var peso_prioritario := 0.0
 
 func _ready() -> void:
 	_tope = int(Calidad.v("cuerpos"))
@@ -335,6 +338,8 @@ func avanzar(delta: float, vehiculos: Array[Node2D], rapidez: float, vista: Rect
 					cual = j
 			presa[k] = cual
 		var objetivo := lugares[cual]
+		if objetivo_prioritario.is_finite() and peso_prioritario > 0.0 and (k % 10) < roundi(peso_prioritario * 10.0):
+			objetivo = objetivo_prioritario
 		var m := modo[g]
 		# La que estaba fuera de la vista recupera el cuadro que se saltó.
 		var tramo := dt if a_la_vista[k] == 1 else dt * 2.0
@@ -683,6 +688,15 @@ func olvidar(g: int) -> void:
 	for k in cantidad:
 		if grupo[k] == g:
 			vida[k] = 0.0
+
+# Purga total dentro de un rectángulo (sin dejar cuerpos ni enemigos estáticos dentro de muros).
+func limpiar_rect(rect: Rect2) -> void:
+	var i := 0
+	while i < cantidad:
+		if rect.has_point(pos[i]):
+			_quitar(i)
+		else:
+			i += 1
 
 # Separa una partida de la manada y la manda a mirar a otro sitio.
 func apartar(g: int, cuantos: int, hacia: Vector2) -> int:

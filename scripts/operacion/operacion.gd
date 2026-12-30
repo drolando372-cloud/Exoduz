@@ -43,6 +43,9 @@ const MIRA_MINIMA := 170.0
 const LUZ_FUEGO := Color(1.0, 0.82, 0.58, 0.85)
 const LUZ_BOCA := Color(1.0, 0.90, 0.72)
 const RECARGA_ARTILLERIA := 38.0
+const RECARGA_A10 := 48.0
+const ALCANCE_CABLE := 240.0
+const LARGO_CABLE := 148.0
 const FUEGO := Color(1.0, 0.6, 0.25, 0.9)
 # Un vehículo caído vuelve a andar si te quedas a su lado estos segundos.
 const AUXILIO := 4.0
@@ -173,7 +176,7 @@ var pantalla: Control
 var _salto: Button
 var _alumbra := 0.0
 # Lo que ya aprendiste a usar.
-var permite := {"canon": true, "artilleria": true, "motor": true}
+var permite := {"canon": true, "artilleria": true, "motor": true, "a10": true}
 # Un punto que el guion quiere que mires.
 var marca := Vector2.INF
 var motor_parado := false
@@ -198,10 +201,13 @@ var obuses: Array[Dictionary] = []
 var avisos_dados := {}
 var explosion := Vector3.ZERO
 var artilleria := RECARGA_ARTILLERIA
+var a10 := RECARGA_A10
+var _remolcado: Node2D = null
 var sacudida := 0.0
 var golpe_camara := Vector2.ZERO
 var chasquido := 3.0
 var terminado := false
+var horda_en_escena := false
 var pico_marea := 0
 var cuadros := 0
 var suma_delta := 0.0
@@ -329,6 +335,7 @@ func _ready() -> void:
 		RenderingServer.viewport_set_measure_render_time(marco.get_viewport_rid(), true)
 	principal.sonido.elegir_motor(tanque.v.motor, float(tanque.v.get("motor_tono", 1.0)))
 	principal.sonido.musica(0.0)
+	principal.sonido.musica_estado("calma")
 	mision = (load("res://scripts/operacion/%s.gd" % Misiones.guion(principal.mision)) as GDScript).new()
 	mision.op = self
 	mandos.permite = permite
@@ -588,6 +595,8 @@ func _capas() -> void:
 	mandos.mapa.connect(_ver_mapa)
 	mandos.pausa.connect(_pausar)
 	mandos.artilleria.connect(_pedir_artilleria)
+	mandos.a10.connect(_pedir_a10)
+	mandos.cable.connect(_alternar_cable)
 	mandos.motor.connect(_llave)
 	mandos.cambiar.connect(cambiar)
 	_salto = Estilo.boton("SALTAR", func() -> void:
@@ -718,6 +727,9 @@ func cine(si: bool) -> void:
 	mapa.visible = not si
 	tablero.solo_voz = si
 	tablero.salta_todo = false
+	if not si and pantalla != null:
+		pantalla._tapa = 0.0
+		pantalla._tapa_va = 0.0
 	mandos.soltar()
 	_salto.visible = si
 
@@ -908,6 +920,7 @@ func _process(delta: float) -> void:
 	_apagar_ruidos(delta)
 	voces.avanzar(delta)
 	_mover(tanque, delta, Vector2.ZERO if escena or motor_parado or leccion.activa else mandos.mover)
+	_actualizar_remolque(delta)
 	for t in escuadra:
 		if t != tanque:
 			t.escolta.avanzar(delta)
@@ -924,7 +937,7 @@ func _process(delta: float) -> void:
 	if not colosos.lista.is_empty():
 		mundo.rutas_anchas.avanzar(perseguidos, atmosfera)
 	marea.acechan = not mision.cerco and not abierto
-	marea.avanzar(delta, perseguidos, 172.0, vista, mundo.rutas, en_pie.size(), escena)
+	marea.avanzar(delta, perseguidos, 172.0, vista, mundo.rutas, en_pie.size(), escena and not horda_en_escena)
 	logica += (Time.get_ticks_usec() - antes) / 1000.0
 	_grito -= delta
 	if not escena and marea.acometidas > 24 and _grito <= 0.0:
@@ -1026,6 +1039,7 @@ func _morir(t: Node2D) -> void:
 	escena = true
 	principal.sonido.motor(-1.0)
 	principal.sonido.musica(0.0)
+	principal.sonido.musica_estado("calma")
 	sonido("muere_tanque", 4.0)
 	_golpe_visto = 1.0
 	Calidad.vibrar(1300)
@@ -1079,19 +1093,96 @@ func _auxiliar(delta: float) -> void:
 		if randf() < delta * 9.0:
 			humo.soltar(t.position + Vector2(randf_range(-30, 30), randf_range(-20, 20)), Vector2(randf_range(10, 50), -80), 26.0, 44.0, randf_range(1.4, 2.6), Color(0.09, 0.085, 0.08, 0.5))
 		var cerca: float = distancia(t.position)
-		t.auxilio = clampf(t.auxilio + (delta / AUXILIO if cerca < JUNTO else -delta / AUXILIO), 0.0, 1.0)
-		if t.auxilio > 0.0 and cerca < JUNTO:
-			sonido("taller", -10.0)
+		var en_taller := _en_taller(t.position)
+		var remolcado_en_taller: bool = _remolcado == t and en_taller
+		var paso_aux := (delta / AUXILIO) * (2.6 if remolcado_en_taller else 1.0)
+		t.auxilio = clampf(t.auxilio + (paso_aux if (cerca < JUNTO or remolcado_en_taller) else -delta / AUXILIO), 0.0, 1.0)
+		if t.auxilio > 0.0 and (cerca < JUNTO or remolcado_en_taller):
+			sonido("taller", -8.0 if remolcado_en_taller else -10.0)
+			if remolcado_en_taller and randf() < delta * 18.0:
+				var p_chispa: Vector2 = t.position + Vector2(randf_range(-52, 52), randf_range(-34, 34))
+				atmosfera.destello(p_chispa, 260.0, Color(1.0, 0.90, 0.72, 0.8), 0.09, 0.0)
+				for i in tantas(4):
+					fuego.soltar(p_chispa, Vector2.from_angle(randf() * TAU) * randf_range(120, 400), 4.0, 0.0, 0.34, Color(1.0, 0.92, 0.76), fuego.CHISPA)
 		if t.auxilio >= 1.0:
 			t.caido = false
 			t.faros = true
-			t.integridad = t.maxima * 0.4
-			_parchar(t, 0.4)
+			t.integridad = t.maxima * (0.65 if remolcado_en_taller else 0.4)
+			_parchar(t, 0.65 if remolcado_en_taller else 0.4)
+			if _remolcado == t:
+				_remolcado = null
 			_contar()
 			sonido("arranque", -2.0)
 			tablero.anunciar("%s EN MARCHA" % str(t.v.nombre).to_upper())
 
+func _en_taller(p: Vector2) -> bool:
+	for o: Dictionary in especiales:
+		if o.tipo == "estacion" and o.reserva > 0.0 and p.distance_to(o.p) < Brillos.CURA:
+			return true
+	return false
+
+func _alternar_cable() -> void:
+	if escena or terminado or detenido() or tanque.caido:
+		return
+	if _remolcado != null:
+		_remolcado = null
+		sonido("recarga", -8.0, 0.72)
+		tablero.anunciar("CABLE SOLTADO")
+		return
+	var mejor: Node2D = null
+	var d_mejor := ALCANCE_CABLE
+	for t in escuadra:
+		if t == tanque or not t.caido or t.deshecho:
+			continue
+		var d: float = tanque.position.distance_to(t.position)
+		if d < d_mejor:
+			d_mejor = d
+			mejor = t
+	if mejor != null:
+		_remolcado = mejor
+		sonido("recarga", -4.0, 0.64)
+		var medio: Vector2 = (tanque.position + mejor.position) * 0.5
+		for i in tantas(6):
+			fuego.soltar(medio, Vector2.from_angle(randf() * TAU) * randf_range(90, 260), 3.2, 0.0, 0.28, Color(1.0, 0.88, 0.62), fuego.CHISPA)
+		tablero.anunciar("REMOLCANDO %s" % str(mejor.v.nombre).to_upper())
+
+func _actualizar_remolque(delta: float) -> void:
+	if _remolcado != null and (not is_instance_valid(_remolcado) or not _remolcado.caido or _remolcado.deshecho or _remolcado == tanque):
+		_remolcado = null
+	var cerca_caido := false
+	for t in escuadra:
+		if t != tanque and t.caido and not t.deshecho and tanque.position.distance_to(t.position) < ALCANCE_CABLE:
+			cerca_caido = true
+			break
+	mandos.hay_remolque = cerca_caido
+	mandos.remolcando = _remolcado != null
+	if _remolcado == null:
+		return
+	var tope_vel: float = float(tanque.v.velocidad) * 0.64
+	if absf(tanque.marcha) > tope_vel:
+		tanque.marcha = lerpf(tanque.marcha, signf(tanque.marcha) * tope_vel, minf(1.0, delta * 8.0))
+	var gancho: Vector2 = tanque.position - (tanque.frente() as Vector2) * (float(tanque.radio) * 0.85)
+	var vector: Vector2 = _remolcado.position - gancho
+	var dist: float = vector.length()
+	if dist > LARGO_CABLE:
+		var dir: Vector2 = vector / maxf(dist, 0.001)
+		var destino: Vector2 = gancho + dir * LARGO_CABLE
+		var mov: Vector2 = destino - _remolcado.position
+		_remolcado.position = mundo.ajustar(_remolcado.position + mov.limit_length(maxf(absf(tanque.marcha), 140.0) * delta * 1.45), _remolcado.radio)
+		_remolcado.rumbo = lerp_angle(_remolcado.rumbo, (-dir).angle(), minf(1.0, delta * 3.8))
+		_remolcado.queue_redraw()
+		if absf(tanque.marcha) > 30.0 and randf() < delta * 12.0:
+			humo.soltar(_remolcado.position, -dir * 40.0 + Vector2(0, -18), 16.0, 42.0, 1.1, Color(0.55, 0.48, 0.40, 0.32))
+			if randf() < 0.25:
+				fuego.soltar(gancho.lerp(_remolcado.position, 0.2), Vector2.from_angle(randf() * TAU) * randf_range(60, 160), 2.5, 0.0, 0.22, Color(1.0, 0.85, 0.55), fuego.CHISPA)
+	if dist > ALCANCE_CABLE * 2.2:
+		_remolcado = null
+		sonido("golpe", -6.0, 1.35)
+		tablero.anunciar("CABLE ROTO")
+
 func _conducir(t: Node2D) -> void:
+	if _remolcado == t:
+		_remolcado = null
 	var deja := tanque
 	tanque = t
 	tanque.prisa = 1.0
@@ -1677,6 +1768,8 @@ func _armas(delta: float) -> void:
 			proyectiles.remove_at(i)
 	artilleria = minf(RECARGA_ARTILLERIA, artilleria + delta)
 	mandos.carga = artilleria / RECARGA_ARTILLERIA
+	a10 = minf(RECARGA_A10, a10 + delta)
+	mandos.carga_a10 = a10 / RECARGA_A10
 	for i in range(obuses.size() - 1, -1, -1):
 		obuses[i].t -= delta
 		if obuses[i].t <= 0.0:
@@ -1961,6 +2054,17 @@ func _pedir_artilleria(desvio: Vector2) -> void:
 	if not tablero.hablando():
 		tablero.radio("Los cañones lo oyen. Agache la cabeza.")
 
+func _pedir_a10(desvio: Vector2) -> void:
+	if a10 < RECARGA_A10 or panel.visible or terminado or escena or not bool(permite.get("a10", false)):
+		return
+	var centro: Vector2 = tanque.position + desvio
+	a10 = 0.0
+	aviacion.pasada_a10(centro, true)
+	ruido = minf(100.0, ruido + 28.0)
+	tablero.anunciar("PASADA A-10 EN CAMINO")
+	if not tablero.hablando():
+		tablero.radio("A-10 entrando sobre el punto marcado. Mantenga distancia.")
+
 # --- Ambiente ---
 
 func _ambientar(delta: float) -> void:
@@ -1998,18 +2102,36 @@ func _ambientar(delta: float) -> void:
 	atmosfera.avanzar(delta)
 	luces_ms += (Time.get_ticks_usec() - antes) / 1000.0
 
-# La música sube con lo que se te viene encima; el murmullo, con lo que te oye.
+# La música cambia por cuatro estados: calma, apertura de grieta, horda masiva y evacuación.
 func _musicar(delta: float) -> void:
-	var tension := clampf(marea.activas() / 260.0, 0.0, 1.0)
+	var tension := clampf(marea.activas() / 240.0, 0.0, 1.0)
 	if motor_parado and (escena or marea.activas() == 0):
 		principal.sonido.musica(0.0)
+		principal.sonido.musica_estado("calma")
 		principal.sonido.acecho(0.75, delta)
 		return
-	if mision.cerco or not colosos.lista.is_empty():
+	var grieta_cerca := false
+	for o: Dictionary in especiales:
+		if o.tipo == "grieta" and o.vivo and distancia(o.p) < 2000.0:
+			grieta_cerca = true
+			break
+	var orden_txt := objetivo().to_upper()
+	var evacua := orden_txt.contains("SAQUE") or orden_txt.contains("DEFIENDA") or orden_txt.contains("ESCAPE") or orden_txt.contains("EVACU") or orden_txt.contains("LLEVE") or orden_txt.contains("CAMIONES")
+	var estado := "calma"
+	if evacua and marea.activas() > 35:
+		estado = "evacuacion"
+		tension = maxf(tension, 0.85)
+	elif mision.cerco or not colosos.lista.is_empty() or marea.activas() > 140:
+		estado = "horda"
 		tension = 1.0
-	elif manadas.ritmo == manadas.Ritmo.AVISO:
-		tension = maxf(tension, 0.45)
+	elif grieta_cerca or manadas.ritmo == manadas.Ritmo.AVISO:
+		estado = "grieta"
+		tension = maxf(tension, 0.50)
+	elif marea.activas() > 35:
+		estado = "combate"
+		tension = maxf(tension, 0.65)
 	principal.sonido.musica(tension)
+	principal.sonido.musica_estado(estado)
 	principal.sonido.acecho(manadas.acecho(), delta)
 
 func _encuadrar(delta: float) -> void:
@@ -2193,6 +2315,8 @@ func _dibujar_avisos() -> void:
 		_dibujar_empellones()
 	if mandos.marcando:
 		_mira_artilleria(tanque.position + mandos.marca)
+	if mandos.marcando_a10:
+		_mira_a10(tanque.position + mandos.marca_a10)
 
 # Una casa con gente se ve desde lejos: es lo único encendido en la calle.
 func _dibujar_ventanas() -> void:
@@ -2237,6 +2361,24 @@ func _mira_artilleria(donde: Vector2) -> void:
 	Trazo.guiones(avisos, tanque.position, donde, Color(Estilo.SODIO, 0.35), 3.0 * trazo, 18.0)
 	_letrero(donde + Vector2(0, 345), "SUELTA PARA PEDIR" if valida else "ARRASTRA AL OBJETIVO", color)
 
+# Corredor de la pasada normal del A-10 (sin napalm): franja recta de 30 mm.
+func _mira_a10(donde: Vector2) -> void:
+	var valida: bool = mandos.marca_a10.length() > 90.0
+	var color := Color("f0be73")
+	color.a = 0.95 if valida else 0.45
+	var mitad := Vector2(560.0, 0.0)
+	var ancho := Vector2(0.0, 88.0)
+	Trazo.lamina(avisos, PackedVector2Array([donde - mitad - ancho, donde + mitad - ancho, donde + mitad + ancho, donde - mitad + ancho]), Color(color, 0.10))
+	_raya(donde - mitad - ancho, donde + mitad - ancho, color, 3.0)
+	_raya(donde - mitad + ancho, donde + mitad + ancho, color, 3.0)
+	Trazo.guiones(avisos, donde - mitad, donde + mitad, Color(color, 0.72), 3.0 * trazo, 26.0)
+	for x: float in [-320.0, 0.0, 320.0]:
+		var c := donde + Vector2(x, 0.0)
+		_raya(c + Vector2(-22, -22), c, color, 3.0)
+		_raya(c + Vector2(-22, 22), c, color, 3.0)
+	Trazo.guiones(avisos, tanque.position, donde, Color(color, 0.35), 2.5 * trazo, 18.0)
+	_letrero(donde + Vector2(0, 148), "SUELTA PARA PASADA A-10" if valida else "ARRASTRA AL OBJETIVO", color)
+
 func _letrero(p: Vector2, letra: String, color: Color) -> void:
 	var fuente := ThemeDB.fallback_font
 	avisos.draw_set_transform(p, 0.0, Vector2.ONE * trazo)
@@ -2246,12 +2388,24 @@ func _letrero(p: Vector2, letra: String, color: Color) -> void:
 
 # Quién necesita ayuda y cómo va el arreglo.
 func _dibujar_escuadra() -> void:
+	if _remolcado != null and is_instance_valid(_remolcado):
+		var a: Vector2 = tanque.position - tanque.frente() * (tanque.radio * 0.85)
+		var b: Vector2 = _remolcado.position + Vector2.from_angle(_remolcado.rumbo) * (_remolcado.radio * 0.78)
+		var medio := (a + b) * 0.5 + Vector2(0.0, clampf(LARGO_CABLE - a.distance_to(b), 0.0, 42.0) * 0.35)
+		var pts := PackedVector2Array()
+		for i in 9:
+			var u := i / 8.0
+			pts.append(a.lerp(medio, u).lerp(medio.lerp(b, u), u))
+		avisos.draw_polyline(pts, Color(0.05, 0.06, 0.06, 0.75), 6.5 * trazo, true)
+		avisos.draw_polyline(pts, Color(0.76, 0.78, 0.74, 0.92), 3.0 * trazo, true)
+		Trazo.disco(avisos, a, 6.0 * trazo, Color("e6a955"))
+		Trazo.disco(avisos, b, 6.0 * trazo, Color("e6a955"))
 	for t in escuadra:
 		if t.caido:
 			Trazo.arco(avisos, t.position, 104.0, 0.0, TAU, Color(Estilo.ROJO, 0.45 + 0.25 * sin(tiempo * 4.0)), 4.0 * trazo)
 			if t.auxilio > 0.0:
 				_arco(t.position, 104.0, -PI / 2.0, -PI / 2.0 + TAU * t.auxilio, Estilo.SODIO, 7.0)
-			_letrero(t.position + Vector2(0, 150), "QUÉDATE A SU LADO", Estilo.HUESO)
+			_letrero(t.position + Vector2(0, 150), "REMOLCADO · LLEVE AL TALLER" if _remolcado == t else "QUÉDATE A SU LADO O REMÓLCALO", Estilo.HUESO)
 
 # Galón delante del casco: hacia dónde avanzas, aunque la torreta mire a otro lado.
 func _dibujar_frente() -> void:
@@ -2366,7 +2520,7 @@ func _menu_pausa() -> void:
 			mision.cambiar_hora()
 			_cerrar_panel(), false], ["Volver al menú", principal.menu, false]])
 		return
-	_mostrar("PAUSA", "Abandonar cuenta como perder el vehículo.", [["CONTINUAR", _cerrar_panel, true], ["Libreta de Mori · %d de %d" % [Libreta.total(principal.datos), Libreta.PIEZAS.size()], _ver_libreta, false], ["Opciones", _menu_opciones, false], ["Abandonar la operación", _abandonar, false]])
+	_mostrar("PAUSA", "Abandonar cuenta como perder el vehículo.", [["CONTINUAR", _cerrar_panel, true], ["Informe de Inteligencia · %d de %d" % [Libreta.total(principal.datos), Libreta.PIEZAS.size()], _ver_libreta, false], ["Opciones", _menu_opciones, false], ["Abandonar la operación", _abandonar, false]])
 
 func _menu_laboratorio() -> void:
 	_abrir_hoja(Laboratorio.abrir(principal))
@@ -2443,6 +2597,7 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	principal.sonido.callar_lazos()
 	principal.sonido.motor(-1.0)
 	principal.sonido.musica(0.0)
+	principal.sonido.musica_estado("calma")
 	principal.sonido.acecho(0.0, 1.0)
 	if Misiones.ficha(principal.mision).has("prueba"):
 		_mostrar(titulo, "%s\n\n%s" % [texto, resumen()], [["REPETIR", Laboratorio.salir.bind(principal), true], ["Cambiar la batalla", _menu_laboratorio, false], ["Volver al menú", principal.menu, false]])
