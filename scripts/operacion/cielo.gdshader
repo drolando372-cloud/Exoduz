@@ -44,7 +44,9 @@ vec2 traga(vec2 q, float radio, float fuerza, float t) {
 }
 
 void fragment() {
-	vec2 mundo = camara + (UV - 0.5) * pantalla / zoom;
+	vec2 pant = max(pantalla, vec2(1.0));
+	float z_seguro = max(zoom, 0.001);
+	vec2 mundo = camara + (UV - 0.5) * pant / z_seguro;
 	vec2 dobla = vec2(0.0);
 	float filo = 0.0;
 	vec2 parte = vec2(0.0);
@@ -91,12 +93,12 @@ void fragment() {
 		}
 	}
 	// Pegada al borde de la pantalla no hay suelo que torcer: se refleja el que sí se ve.
-	vec2 uv = 0.998 - abs(0.998 - abs(UV + dobla * zoom / pantalla));
+	vec2 uv = 0.998 - abs(0.998 - abs(UV + dobla * z_seguro / pant));
 	vec3 base = texture(escena, uv).rgb;
 	if (filo > 0.03) {
 		// Con el tiempo lento la onda se queda mirando: que no se vuelva un arcoíris.
 		parte *= min(1.0, 7.0 / max(length(parte), 0.001));
-		vec2 corre = parte * zoom / pantalla;
+		vec2 corre = parte * z_seguro / pant;
 		base.r = texture(escena, clamp(uv + corre, vec2(0.001), vec2(0.999))).r;
 		base.b = texture(escena, clamp(uv - corre, vec2(0.001), vec2(0.999))).b;
 	}
@@ -122,7 +124,7 @@ void fragment() {
 	color += l * l * mix(0.006, 0.030, noche);
 	if (aire > 0.0) {
 		// Polvo que cruza por encima del suelo: vela lo de abajo y se enciende donde hay luz.
-		vec2 va = (camara + (UV - 0.5) * pantalla / (zoom * 0.86)) * vec2(0.00042, 0.00078) + vec2(-tiempo * 0.021, tiempo * 0.006);
+		vec2 va = (camara + (UV - 0.5) * pant / (z_seguro * 0.86)) * vec2(0.00042, 0.00078) + vec2(-tiempo * 0.021, tiempo * 0.006);
 		float velo = smoothstep(0.42, 0.86, texture(ruido, va).r) * aire;
 		color = mix(color, cielo * vec3(0.60, 0.53, 0.43), velo * mix(0.26, 0.20, noche));
 		color += l * velo * 0.075 * noche;

@@ -72,12 +72,14 @@ func _ready() -> void:
 	_redonda = Datos.arte("luz")
 	mezcla = SubViewport.new()
 	mezcla.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	mezcla.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
 	mezcla.gui_disable_input = true
 	add_child(mezcla)
 	# Cuelgan de la mezcla para que siempre se dibujen antes que ella.
 	vision = _marco(true)
 	luz = _marco(true)
 	escena = _marco(false)
+	escena.render_target_clear_mode = SubViewport.CLEAR_MODE_ALWAYS
 	# Con la cámara alta todo se dibuja reducido: sin esto, tejados y orugas parpadean.
 	escena.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_manchas = _nodo(vision, _dibujar_manchas)
@@ -89,6 +91,10 @@ func _ready() -> void:
 	_tinta.set_shader_parameter("vision", vision.get_texture())
 	_tinta.set_shader_parameter("ruido", Datos.arte("ruido"))
 	_tinta.set_shader_parameter("lluvia", Datos.arte("lluvia"))
+	_tinta.set_shader_parameter("pantalla", Vector2(1280.0, 720.0))
+	_tinta.set_shader_parameter("zoom", 0.5)
+	_tinta.set_shader_parameter("brillo", 1.0)
+	_tinta.set_shader_parameter("ciega", 0.0)
 	var capa := CanvasLayer.new()
 	capa.layer = 1
 	add_child(capa)
@@ -102,6 +108,8 @@ func _ready() -> void:
 	_salida.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_salida.stretch_mode = TextureRect.STRETCH_SCALE
 	_salida.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_salida.visible = true
+	_salida.modulate = Color.WHITE
 	capa.add_child(_salida)
 	_salida.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dirs.resize(RAYOS)
@@ -199,12 +207,16 @@ func _foco(p: Vector2, r: float, color: Color, fuerza: float, ve: float, clave: 
 
 # Ajusta el tamaño de las imágenes a la ventana y a la calidad.
 func medir() -> void:
-	var ventana := Vector2(get_tree().root.size)
+	var ventana := Vector2(get_tree().root.size).max(Vector2(64, 64))
 	escena.size = Vector2i((ventana * Calidad.mundo()).max(Vector2(64, 64)))
 	mezcla.size = escena.size
 	velo.size = Vector2(escena.size)
 	luz.size = Vector2i((ventana * Calidad.v("luz")).max(Vector2(64, 64)))
 	vision.size = Vector2i((ventana * 0.22).max(Vector2(64, 64)))
+	if _salida != null:
+		_salida.visible = true
+		_salida.modulate = Color.WHITE
+		_salida.texture = mezcla.get_texture()
 	_tinta.set_shader_parameter("agua", 0.0 if op.mundo != null and op.mundo.con_relieve() else Calidad.v("agua"))
 
 func medir_por_partes() -> void:
@@ -225,13 +237,22 @@ func reajustar() -> void:
 
 func encuadrar(centro: Vector2, zoom: float) -> void:
 	var pantalla := _salida.get_viewport_rect().size
+	if pantalla.x <= 1.0 or pantalla.y <= 1.0:
+		pantalla = Vector2(get_tree().root.size)
+	if pantalla.x <= 1.0 or pantalla.y <= 1.0:
+		return
+	var z := zoom if is_finite(zoom) and zoom > 0.001 else 0.5
+	var c := centro if centro.is_finite() else Vector2.ZERO
 	for marco: SubViewport in [escena, luz, vision]:
-		var medio := Vector2(marco.size) * 0.5
-		var escala := Vector2(marco.size) / pantalla * zoom
-		marco.canvas_transform = Transform2D(0.0, escala, 0.0, medio - centro * escala)
+		var m_size := Vector2(marco.size)
+		if m_size.x <= 1.0 or m_size.y <= 1.0:
+			continue
+		var medio := m_size * 0.5
+		var escala := m_size / pantalla * z
+		marco.canvas_transform = Transform2D(0.0, escala, 0.0, medio - c * escala)
 	_tinta.set_shader_parameter("pantalla", pantalla)
-	_tinta.set_shader_parameter("camara", centro)
-	_tinta.set_shader_parameter("zoom", zoom)
+	_tinta.set_shader_parameter("camara", c)
+	_tinta.set_shader_parameter("zoom", z)
 
 # --- Visión ---
 

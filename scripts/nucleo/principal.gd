@@ -26,6 +26,9 @@ func _ready() -> void:
 		var prueba := Prueba.new()
 		prueba.principal = self
 		add_child(prueba)
+	if datos.get("puestos") is Dictionary and not datos.puestos.is_empty():
+		datos.puestos.clear()
+		Guardado.guardar(datos)
 	menu()
 
 func _cambiar(nodo: Node) -> void:
@@ -55,12 +58,13 @@ func intro() -> void:
 	# La historia empieza dentro del juego.
 	desplegar("prologo", false)
 
-func desplegar(cual: String, puesto: bool = false) -> void:
+func desplegar(cual: String, _puesto: bool = false) -> void:
 	sonido.musica_estado("calma")
 	mision = cual
-	desde_puesto = puesto
-	if not puesto:
+	desde_puesto = false
+	if datos.get("puestos") is Dictionary and datos.puestos.has(cual):
 		datos.puestos.erase(cual)
+		Guardado.guardar(datos)
 	Calidad.aplicar(datos)
 	var carga := Carga.new()
 	_cambiar(carga)

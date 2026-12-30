@@ -101,7 +101,7 @@ func _draw() -> void:
 	# Pie del panel blindado.
 	draw_line(Vector2(26, 520), Vector2(ancho - 26, 520), ACERO_FINO, 1.0)
 	_texto(Vector2(26, 529), 300, "HASTA QUE AMANEZCA.", 15, Color(CREMA, 0.75), _letra)
-	_derecha(Vector2(ancho - 26, 530), "PR #27 · RETOMAR/SALIR", 12, Color(GRIS_T, 0.72), _letra)
+	_derecha(Vector2(ancho - 26, 530), "PR #28 · LAB/SIN RETOMAR", 12, Color(GRIS_T, 0.72), _letra)
 
 	# Ficha táctica derecha (retrato de Mori) alineada al borde de la pantalla real.
 	draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -237,7 +237,7 @@ func _leer() -> void:
 # Sin prólogo superado no hay taller al que volver.
 func _continuar() -> void:
 	if int(principal.datos.avance) == 0:
-		principal.desplegar("prologo", principal.datos.puestos.has("prologo"))
+		principal.desplegar("prologo", false)
 	else:
 		principal.hangar()
 
