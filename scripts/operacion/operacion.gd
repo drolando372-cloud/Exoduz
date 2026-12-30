@@ -339,12 +339,19 @@ func _ready() -> void:
 	mision = (load("res://scripts/operacion/%s.gd" % Misiones.guion(principal.mision)) as GDScript).new()
 	mision.op = self
 	mandos.permite = permite
+	if pantalla != null:
+		pantalla._tapa = 0.0
+		pantalla._tapa_va = 0.0
 	add_child(mision)
 	if principal.desde_puesto:
-		_formar(mundo._v(mundo.datos.pasos.desde_puesto))
-		ojo = tanque.position
+		var pasos: Variant = mundo.datos.get("pasos", {})
+		if pasos is Dictionary and pasos.has("desde_puesto"):
+			_formar(mundo._v(pasos.desde_puesto))
+			ojo = tanque.position
 		encendido = 0.0
 		tiempo = 9.0
+	_encuadrar(0.0)
+	atmosfera.avanzar(0.0)
 	_premiar_hojas()
 	mision.empezar(principal.desde_puesto)
 	if Libreta.completa(principal.datos, Libreta.PUEBLO):
@@ -636,10 +643,10 @@ func _ver_mapa() -> void:
 # --- Objetivos ---
 
 func objetivo() -> String:
-	return mision.orden
+	return mision.orden if mision != null else ""
 
 func meta() -> Vector2:
-	return mision.destino
+	return mision.destino if mision != null else Vector2.ZERO
 
 # Marcas del mapa: [icono, lugar, color, nombre].
 func hitos() -> Array:
@@ -2542,9 +2549,29 @@ func _reajustar() -> void:
 	atmosfera.avanzar(0.0)
 
 func _abandonar() -> void:
-	for t in escuadra:
-		t.integridad = 0.0
+	if terminado:
+		return
+	escena = false
+	ritmo = 1.0
+	frenazo = 0.0
+	invulnerable = false
+	camara = Vector2.INF
+	if pantalla != null:
+		pantalla._tapa = 0.0
+		pantalla._tapa_va = 0.0
+		pantalla._tapa_dura = 0.01
+		pantalla.telefono = {}
+	if _salto != null:
+		_salto.visible = false
+	if _lamina != null:
+		_lamina.queue_free()
+		_lamina = null
+	if tablero != null:
+		tablero.salta_todo = false
+		tablero.solo_voz = false
 	_cerrar_panel()
+	_guardar_botin(0.5)
+	_terminar("OPERACIÓN ABANDONADA", "Regresó antes de terminar. Conserva la mitad de lo que llevaba encima.", false)
 
 # Con el panel abierto no se lee nada más: lo de atrás se aparta.
 func _despejar(quita: bool) -> void:
@@ -2592,7 +2619,21 @@ func resumen() -> String:
 	return "Calidad %s%s · Tiempo %d:%02d · %s %d · %s %d\nMarea máxima %d · FPS medio %d · peor cuadro %d ms (a los %d:%02d%s) · lógica %.1f ms · visión %.1f ms\nProceso %.1f ms · envío %.1f ms · órdenes %d" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else "", int(tiempo) / 60, int(tiempo) % 60, Horda.varios("rastrero"), muertes.rastrero, Horda.varios("coloso"), muertes.coloso, pico_marea, roundi(cuadros / maxf(suma_delta, 0.01)), roundi(peor_ms), int(peor_en) / 60, int(peor_en) % 60, peor_por, logica / maxi(cuadros, 1), luces_ms / maxi(cuadros, 1), proceso_ms / maxi(cuadros, 1), envio_ms / maxi(cuadros, 1), int(ordenes / maxi(cuadros, 1))]
 
 func _terminar(titulo: String, texto: String, victoria: bool) -> void:
+	if terminado:
+		return
 	terminado = true
+	escena = false
+	ritmo = 1.0
+	frenazo = 0.0
+	if pantalla != null:
+		pantalla._tapa = 0.0
+		pantalla._tapa_va = 0.0
+		pantalla.telefono = {}
+	if _salto != null:
+		_salto.visible = false
+	if tablero != null:
+		tablero.solo_voz = false
+		tablero.salta_todo = false
 	mandos.soltar()
 	principal.sonido.callar_lazos()
 	principal.sonido.motor(-1.0)
@@ -2602,6 +2643,7 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	if Misiones.ficha(principal.mision).has("prueba"):
 		_mostrar(titulo, "%s\n\n%s" % [texto, resumen()], [["REPETIR", Laboratorio.salir.bind(principal), true], ["Cambiar la batalla", _menu_laboratorio, false], ["Volver al menú", principal.menu, false]])
 		return
+	panel.visible = false
 	# Lo que aprende la tripulación.
 	var xp: int = int(muertes.rastrero / 20.0) + muertes.coloso * 15 + (300 if victoria else 0)
 	var d: Dictionary = principal.datos
@@ -2621,6 +2663,7 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	hoja.frase = texto
 	hoja.pago = [asegurado.chatarra, asegurado.aleacion, xp]
 	hoja.letra_chica = resumen()
-	hoja.filas = mision.cuentas() + [["i_rastrero", "Rastreadores", str(muertes.rastrero)], ["i_coloso", "Caudillos", str(muertes.coloso)], ["libreta/dibujo", "Balizas de la libreta", "%d de %d" % [Libreta.total(d), Libreta.PIEZAS.size()]]]
+	var cuentas_mision: Array = mision.cuentas() if mision != null else []
+	hoja.filas = cuentas_mision + [["i_rastrero", "Rastreadores", str(muertes.rastrero)], ["i_coloso", "Caudillos", str(muertes.coloso)], ["libreta/dibujo", "Balizas de la libreta", "%d de %d" % [Libreta.total(d), Libreta.PIEZAS.size()]]]
 	_despejar(true)
 	_capa.add_child(hoja)

@@ -85,7 +85,7 @@ func empezar(_desde_puesto: bool) -> void:
 	if OS.get_cmdline_user_args().has("--recorrido"):
 		_recorrer()
 		return
-	var etapa := int(guardado("etapa", 1))
+	var etapa := clampi(int(guardado("etapa", 1)), 1, 9)
 	if etapa > 1 and int(guardado("v", 0)) == 0:
 		# Partidas de la versión anterior, que tenía ocho partes.
 		etapa = [1, 1, 2, 3, 5, 5, 7, 8, 9][clampi(etapa, 0, 8)]
@@ -93,6 +93,8 @@ func empezar(_desde_puesto: bool) -> void:
 
 func _historia(etapa: int) -> void:
 	for i in range(etapa, 10):
+		if op.terminado:
+			return
 		var sigue := i > etapa
 		if sigue:
 			op.guardar_punto({"etapa": i, "v": 12, "perdidos": perdidos})
@@ -179,6 +181,8 @@ func _abre(titulo: String, donde: Vector2, rumbo: float, noche: float, amanece: 
 		op.pantalla._tapa = 1.0
 	op.pantalla.fundir(true, 0.7)
 	await espera(0.1 if _primera else 0.9)
+	if op.terminado:
+		return
 	_primera = false
 	op.tablero.salta_todo = false
 	op.pantalla.cerrar()
@@ -186,7 +190,8 @@ func _abre(titulo: String, donde: Vector2, rumbo: float, noche: float, amanece: 
 	op.unidades.limpiar()
 	vaciar()
 	op.colosos.lista.clear()
-	op.trepadores.lista.clear()
+	if op.trepadores != null:
+		op.trepadores.lista.clear()
 	_techo.clear()
 	_camiones.clear()
 	_tanques.clear()
@@ -200,7 +205,7 @@ func _abre(titulo: String, donde: Vector2, rumbo: float, noche: float, amanece: 
 		t.faros = true
 		t.marcha = 0.0
 		t.integridad = maxf(t.integridad, t.maxima * 0.6)
-	_completar(int(guardado("etapa", 1)))
+	_completar(clampi(int(guardado("etapa", 1)), 1, 9))
 	colocar(donde, rumbo)
 	op.camara = donde
 	op.acerca = 1.0
