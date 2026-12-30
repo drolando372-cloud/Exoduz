@@ -43,9 +43,6 @@ func _draw() -> void:
 	if victoria:
 		_boton(Rect2(626, 496, 200, 54), "Repetir", principal.desplegar.bind(m.id, false))
 		_boton(Rect2(842, 496, 314, 54), "CONTINUAR", seguir, LLENO)
-	elif datos.puestos.has(m.id):
-		_boton(Rect2(626, 496, 200, 54), "Al taller", seguir)
-		_boton(Rect2(842, 496, 314, 54), "SEGUIR DESDE AQUÍ", principal.desplegar.bind(m.id, true), LLENO, 23)
 	else:
 		_boton(Rect2(626, 496, 200, 54), "Al taller", seguir)
 		_boton(Rect2(842, 496, 314, 54), "OTRA VEZ", principal.desplegar.bind(m.id, false), LLENO)

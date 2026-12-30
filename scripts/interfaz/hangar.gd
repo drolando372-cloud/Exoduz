@@ -192,11 +192,8 @@ func _ficha_mision() -> void:
 	_texto(Vector2(x2 + 8, 370), 390 - x2, trae, 22 if _ancho(trae, 22, _gruesa) < 388 - x2 else 18, TINTA, _gruesa)
 	if int(datos.avance) < ficha:
 		_boton(b, "ANTES, LA ANTERIOR", Callable(), MUERTO, 23)
-	elif datos.puestos.has(m.id):
-		_boton(Rect2(16, 402, 130, 52), "Empezar", principal.desplegar.bind(m.id), TRAZO, 19)
-		_boton(Rect2(154, 402, 234, 52), "SEGUIR", principal.desplegar.bind(m.id, true), LLENO, 25)
 	else:
-		_boton(b, "REPETIR LA MISIÓN" if hecha else "SALIR A LA MISIÓN", principal.desplegar.bind(m.id), LLENO)
+		_boton(b, "REPETIR LA MISIÓN" if hecha else "SALIR A LA MISIÓN", principal.desplegar.bind(m.id, false), LLENO)
 
 # --- Vehículo: la foto es el tanque de verdad, con lo que lleva puesto ---
 

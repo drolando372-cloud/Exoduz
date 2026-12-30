@@ -202,7 +202,10 @@ var avisos_dados := {}
 var explosion := Vector3.ZERO
 var artilleria := RECARGA_ARTILLERIA
 var a10 := RECARGA_A10
+var recarga_artilleria := RECARGA_ARTILLERIA
+var recarga_a10 := RECARGA_A10
 var _remolcado: Node2D = null
+var _abandonada := false
 var sacudida := 0.0
 var golpe_camara := Vector2.ZERO
 var chasquido := 3.0
@@ -342,18 +345,14 @@ func _ready() -> void:
 	if pantalla != null:
 		pantalla._tapa = 0.0
 		pantalla._tapa_va = 0.0
+		pantalla._tapa_dura = 0.01
 	add_child(mision)
-	if principal.desde_puesto:
-		var pasos: Variant = mundo.datos.get("pasos", {})
-		if pasos is Dictionary and pasos.has("desde_puesto"):
-			_formar(mundo._v(pasos.desde_puesto))
-			ojo = tanque.position
-		encendido = 0.0
-		tiempo = 9.0
+	if not ojo.is_finite():
+		ojo = tanque.position
 	_encuadrar(0.0)
 	atmosfera.avanzar(0.0)
 	_premiar_hojas()
-	mision.empezar(principal.desde_puesto)
+	mision.empezar(false)
 	if Libreta.completa(principal.datos, Libreta.PUEBLO):
 		_llama_tina()
 
@@ -690,12 +689,9 @@ func asegurar() -> void:
 	sonido("arranque")
 	manadas.calmar()
 
-# El guion guarda por dónde vas sin que tengas que buscar un puesto: `dato` es suyo.
-func guardar_punto(dato: Variant) -> void:
-	_guardar_botin(1.0)
-	principal.datos.puestos[principal.mision] = dato
-	Guardado.guardar(principal.datos)
-	tablero.anunciar("PUNTO DE CONTROL")
+# Se desactivaron los puntos de guardado intermedios: si sale de la misión, empieza de cero.
+func guardar_punto(_dato: Variant) -> void:
+	pass
 
 # Cambia el vehículo que llevas por otro, en otro sitio.
 func relevar(id: String, donde: Vector2, rumbo: float) -> void:
@@ -737,6 +733,7 @@ func cine(si: bool) -> void:
 	if not si and pantalla != null:
 		pantalla._tapa = 0.0
 		pantalla._tapa_va = 0.0
+		pantalla._tapa_dura = 0.01
 	mandos.soltar()
 	_salto.visible = si
 
@@ -789,17 +786,14 @@ func perder(titulo: String, texto: String) -> void:
 	_guardar_botin(0.5)
 	_terminar(titulo, texto, false)
 
-# Punto de control: el botín queda a salvo y desde aquí se reintenta.
+# Respiro de misión: repara y recarga, sin guardar punto de reanudación.
 func _puesto() -> void:
-	_guardar_botin(1.0)
-	principal.datos.puestos[principal.mision] = true
-	Guardado.guardar(principal.datos)
 	for t in escuadra:
 		t.caido = false
 	_contar()
 	aliviar(2.0)
-	artilleria = RECARGA_ARTILLERIA
-	tablero.anunciar("PUESTO ASEGURADO")
+	artilleria = recarga_artilleria
+	a10 = recarga_a10
 	mision.tras_puesto()
 
 func ganar() -> void:
@@ -1773,10 +1767,10 @@ func _armas(delta: float) -> void:
 			else:
 				explotar(p.p, float(suyo.radio), float(suyo.dano), true, p.get("en", {}), p.sale, int(suyo.penetracion), false, 0.0, es_mio)
 			proyectiles.remove_at(i)
-	artilleria = minf(RECARGA_ARTILLERIA, artilleria + delta)
-	mandos.carga = artilleria / RECARGA_ARTILLERIA
-	a10 = minf(RECARGA_A10, a10 + delta)
-	mandos.carga_a10 = a10 / RECARGA_A10
+	artilleria = minf(recarga_artilleria, artilleria + delta)
+	mandos.carga = artilleria / maxf(recarga_artilleria, 0.1)
+	a10 = minf(recarga_a10, a10 + delta)
+	mandos.carga_a10 = a10 / maxf(recarga_a10, 0.1)
 	for i in range(obuses.size() - 1, -1, -1):
 		obuses[i].t -= delta
 		if obuses[i].t <= 0.0:
@@ -2046,7 +2040,7 @@ func arrollar(donde: Vector2, radio: float) -> bool:
 	return false
 
 func _pedir_artilleria(desvio: Vector2) -> void:
-	if artilleria < RECARGA_ARTILLERIA or panel.visible or terminado or escena or not permite.artilleria:
+	if artilleria < recarga_artilleria or panel.visible or terminado or escena or not permite.artilleria:
 		return
 	var centro: Vector2 = tanque.position + desvio
 	if leccion.activa and not leccion.acepta(centro):
@@ -2062,7 +2056,7 @@ func _pedir_artilleria(desvio: Vector2) -> void:
 		tablero.radio("Los cañones lo oyen. Agache la cabeza.")
 
 func _pedir_a10(desvio: Vector2) -> void:
-	if a10 < RECARGA_A10 or panel.visible or terminado or escena or not bool(permite.get("a10", false)):
+	if a10 < recarga_a10 or panel.visible or terminado or escena or not bool(permite.get("a10", false)):
 		return
 	var centro: Vector2 = tanque.position + desvio
 	a10 = 0.0
@@ -2151,9 +2145,15 @@ func _encuadrar(delta: float) -> void:
 	var deseado: float = lerpf(ZOOM_CERCA, ZOOM_LEJOS, amenaza) if camara == Vector2.INF else ZOOM_ESCENA * acerca
 	if camara == Vector2.INF:
 		deseado *= amplia
+	if not is_finite(zoom) or zoom <= 0.001:
+		zoom = ZOOM_CERCA
 	zoom = lerpf(zoom, deseado, 1.0 - exp((-0.9 if camara == Vector2.INF and not escena else -2.4) * suave * delta))
+	if not is_finite(zoom) or zoom <= 0.001:
+		zoom = ZOOM_CERCA
 	# Mira hacia donde apuntas para que siempre se vea el impacto.
 	var delante: Vector2 = punteria * (0.36 if sin_apuntar < 2.5 else 0.24)
+	if not ojo.is_finite():
+		ojo = tanque.position
 	if camara != Vector2.INF:
 		ojo = ojo.lerp(camara, 1.0 - exp(-2.6 * suave * delta))
 	else:
@@ -2170,7 +2170,9 @@ func _encuadrar(delta: float) -> void:
 	_caen_bengalas(delta)
 	temblor = (golpe_camara + Vector2(randf_range(-sacudida, sacudida), randf_range(-sacudida, sacudida))) * (float(principal.datos.sacudida) / 100.0)
 	atmosfera.encuadrar(ojo + temblor, zoom)
-	capa_avisos.transform = Transform2D(0.0, Vector2.ONE * zoom, 0.0, get_viewport_rect().size * 0.5 - (ojo + temblor) * zoom)
+	var vp := get_viewport_rect().size
+	if vp.x > 1.0 and vp.y > 1.0:
+		capa_avisos.transform = Transform2D(0.0, Vector2.ONE * zoom, 0.0, vp * 0.5 - (ojo + temblor) * zoom)
 
 # Bengala de paracaídas: baja despacio y enseña lo que la niebla tapa.
 func bengala(p: Vector2, dura: float = 11.0, radio: float = 1100.0) -> void:
@@ -2523,11 +2525,22 @@ func _pausar() -> void:
 func _menu_pausa() -> void:
 	if Misiones.ficha(principal.mision).has("prueba"):
 		principal.sonido.callar_lazos()
-		_mostrar("PAUSA · LABORATORIO", mision.parte(), [["CONTINUAR", _cerrar_panel, true], ["Cambiar la batalla", _menu_laboratorio, false], ["Opciones", _menu_opciones, false], ["Pasar a la noche" if mision.hora < 0.5 else "Pasar a la tarde", func() -> void:
-			mision.cambiar_hora()
-			_cerrar_panel(), false], ["Volver al menú", principal.menu, false]])
+		_mostrar("PAUSA · LABORATORIO", mision.parte(), [
+			["CONTINUAR", _cerrar_panel, true],
+			["Abrir grietas / oleada ahora", func() -> void:
+				mision.forzar_oleada()
+				_cerrar_panel(), false],
+			["Limpiar enemigos del campo", func() -> void:
+				mision.limpiar_campo()
+				_cerrar_panel(), false],
+			["Cambiar la batalla", _menu_laboratorio, false],
+			["Pasar a la noche" if mision.hora < 0.5 else "Pasar a la tarde", func() -> void:
+				mision.cambiar_hora()
+				_cerrar_panel(), false],
+			["Opciones", _menu_opciones, false],
+			["Volver al menú", principal.menu, false]])
 		return
-	_mostrar("PAUSA", "Abandonar cuenta como perder el vehículo.", [["CONTINUAR", _cerrar_panel, true], ["Informe de Inteligencia · %d de %d" % [Libreta.total(principal.datos), Libreta.PIEZAS.size()], _ver_libreta, false], ["Opciones", _menu_opciones, false], ["Abandonar la operación", _abandonar, false]])
+	_mostrar("PAUSA", "Si abandona la operación, pierde las recompensas de esta misión.", [["CONTINUAR", _cerrar_panel, true], ["Informe de Inteligencia · %d de %d" % [Libreta.total(principal.datos), Libreta.PIEZAS.size()], _ver_libreta, false], ["Opciones", _menu_opciones, false], ["Abandonar la operación", _abandonar, false]])
 
 func _menu_laboratorio() -> void:
 	_abrir_hoja(Laboratorio.abrir(principal))
@@ -2569,9 +2582,13 @@ func _abandonar() -> void:
 	if tablero != null:
 		tablero.salta_todo = false
 		tablero.solo_voz = false
+	_abandonada = true
+	botin = {"chatarra": 0.0, "aleacion": 0}
+	asegurado = {"chatarra": 0, "aleacion": 0}
+	if principal.datos.get("puestos") is Dictionary:
+		principal.datos.puestos.erase(principal.mision)
 	_cerrar_panel()
-	_guardar_botin(0.5)
-	_terminar("OPERACIÓN ABANDONADA", "Regresó antes de terminar. Conserva la mitad de lo que llevaba encima.", false)
+	_terminar("OPERACIÓN ABANDONADA", "Salió antes de terminar. No conservó recompensas.", false)
 
 # Con el panel abierto no se lee nada más: lo de atrás se aparta.
 func _despejar(quita: bool) -> void:
@@ -2628,6 +2645,7 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	if pantalla != null:
 		pantalla._tapa = 0.0
 		pantalla._tapa_va = 0.0
+		pantalla._tapa_dura = 0.01
 		pantalla.telefono = {}
 	if _salto != null:
 		_salto.visible = false
@@ -2644,12 +2662,15 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 		_mostrar(titulo, "%s\n\n%s" % [texto, resumen()], [["REPETIR", Laboratorio.salir.bind(principal), true], ["Cambiar la batalla", _menu_laboratorio, false], ["Volver al menú", principal.menu, false]])
 		return
 	panel.visible = false
-	# Lo que aprende la tripulación.
-	var xp: int = int(muertes.rastrero / 20.0) + muertes.coloso * 15 + (300 if victoria else 0)
+	# Lo que aprende la tripulación (0 si abandonó).
+	var xp: int = 0 if _abandonada else (int(muertes.rastrero / 20.0) + muertes.coloso * 15 + (300 if victoria else 0))
 	var d: Dictionary = principal.datos
-	d.chatarra += asegurado.chatarra
-	d.aleacion += asegurado.aleacion
-	d.xp += xp
+	if d.get("puestos") is Dictionary:
+		d.puestos.erase(principal.mision)
+	if not _abandonada:
+		d.chatarra += asegurado.chatarra
+		d.aleacion += asegurado.aleacion
+		d.xp += xp
 	d.bajas += muertes.rastrero
 	d.operaciones += 1
 	if victoria:

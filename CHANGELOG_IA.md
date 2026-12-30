@@ -4,6 +4,28 @@
 
 ---
 
+## PR #28 — 2026-12-30 · Gemini (sobre PR #27)
+**Estado:** Parche preparado y validado estáticamente (sin CLI de Godot en este entorno).
+**No tocados (bloqueo explícito):** techos/tejados, círculo rojo del taller, marcas de entrada e historia de Prólogo (`irwin_prologo.gd`) y Misión 1 (`irwin.gd`); pistas de audio (pendientes del documento y pistas nuevas del usuario).
+
+### Cambios realizados
+- **Eliminación de puntos de guardado intermedios («SEGUIR» / «SEGUIR DESDE AQUÍ») y abandono sin recompensas:**
+  - `scripts/nucleo/principal.gd`: limpia cualquier `datos.puestos` residual al iniciar el juego y fuerza `desde_puesto = false` en `desplegar()`.
+  - `scripts/interfaz/menu.gd`, `scripts/interfaz/hangar.gd`, `scripts/interfaz/parte.gd`: eliminados los botones de reanudación intermedia (`SEGUIR` / `SEGUIR DESDE AQUÍ`); toda misión inicia limpia.
+  - `scripts/operacion/operacion.gd`: `guardar_punto()` y `_puesto()` ya no escriben en `datos.puestos`; `_abandonar()` borra `botin`, `asegurado` y `xp` (0 recompensas al abandonar) y abre de inmediato el parte `OPERACIÓN ABANDONADA`.
+- **Protecciones contra pantalla negra en Android (`GL Compatibility`):**
+  - `scripts/operacion/atmosfera.gd`: `CLEAR_MODE_ALWAYS` en `mezcla` y `escena`, valores iniciales seguros para los uniforms (`pantalla`, `zoom`, `brillo`, `ciega`), `_salida` visible/opaca al medir, y guardas en `encuadrar()` contra tamaños `<= 1`, `zoom <= 0.001` o `centro` no finito.
+  - `scripts/operacion/cielo.gdshader`: `max(pantalla, vec2(1.0))` y `max(zoom, 0.001)` para impedir divisiones por cero/`NaN` en el muestreo UV.
+  - `scripts/operacion/operacion.gd`: guardas finitas en `_encuadrar()`, reinicio de `_tapa_dura = 0.01` al salir de cinemáticas/iniciar/terminar.
+- **Nuevo Laboratorio de pruebas por grietas cerrables (`scripts/nucleo/misiones.gd`, `scripts/interfaz/laboratorio.gd`, `scripts/operacion/campo_prueba.gd`):**
+  - Sustituye el desborde aleatorio por 1 a 3 **grietas destructibles/cerrables** (límite real de `grietas_negras.gd`/`cielo.gdshader`).
+  - 16 controles en 2 columnas: vehículo, escuadra, Abrams, Bradley, pelotones, aliado averiado (cable de remolque + taller), recarga artillería/A-10 (`Normal` / `Rápida 5s`), apoyo automático (`No` / `Batería+Aire`), grietas activas (`0..3`), reapertura (`Nunca / 12 s / 25 s / 45 s`), tipo enemigo usando **solo enemigos reales actuales** (`Mixto / Rastreadores / Caudillos / Solo grietas`), cantidad por oleada, intervalo, tope en campo, hora y daño.
+  - Botones de pausa en el laboratorio: **«Abrir grietas / oleada ahora»** y **«Limpiar enemigos del campo»**, más indicador en vivo (`GRIETAS`, `CERRADAS`, `VIVOS`, `CAUDILLOS`, `FPS`, `BAJAS`).
+- **Identificador visual (`scripts/interfaz/menu.gd`):**
+  - Pie del menú actualizado a `PR #28 · LAB/SIN RETOMAR`.
+
+---
+
 ## PR #27 — 2026-12-30 · Gemini (sobre PR #26)
 **Estado:** Parche preparado y validado estáticamente (sin CLI de Godot en este entorno).
 **No tocados (bloqueo explícito):** techos/tejados, círculo rojo del taller, marcas de entrada e historia de Prólogo (`irwin_prologo.gd`) y Misión 1 (`irwin.gd`); pistas de audio (pendientes del documento y pistas nuevas del usuario).
