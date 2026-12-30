@@ -205,6 +205,7 @@ var a10 := RECARGA_A10
 var recarga_artilleria := RECARGA_ARTILLERIA
 var recarga_a10 := RECARGA_A10
 var _remolcado: Node2D = null
+var _aviso_remolque := 0.0
 var _abandonada := false
 var sacudida := 0.0
 var golpe_camara := Vector2.ZERO
@@ -352,7 +353,7 @@ func _ready() -> void:
 	_encuadrar(0.0)
 	atmosfera.avanzar(0.0)
 	_premiar_hojas()
-	mision.empezar(false)
+	mision.call_deferred("empezar", false)
 	if Libreta.completa(principal.datos, Libreta.PUEBLO):
 		_llama_tina()
 
@@ -1086,41 +1087,50 @@ func _morir(t: Node2D) -> void:
 	ritmo = 1.0
 	_terminar("SU TANQUE FUE DESTRUIDO", mision.parte(), false)
 
-# Al lado de un compañero caído, su tripulación lo arregla mientras tú la cubres.
+# Un aliado caído NO se repara solo: es obligatorio engancharlo con el cable y llevarlo a un taller.
 func _auxiliar(delta: float) -> void:
+	_aviso_remolque = maxf(0.0, _aviso_remolque - delta)
 	for t in escuadra:
 		if not t.caido or t.deshecho:
 			continue
 		if randf() < delta * 9.0:
 			humo.soltar(t.position + Vector2(randf_range(-30, 30), randf_range(-20, 20)), Vector2(randf_range(10, 50), -80), 26.0, 44.0, randf_range(1.4, 2.6), Color(0.09, 0.085, 0.08, 0.5))
-		var cerca: float = distancia(t.position)
-		var en_taller := _en_taller(t.position)
-		var remolcado_en_taller: bool = _remolcado == t and en_taller
-		var paso_aux := (delta / AUXILIO) * (2.6 if remolcado_en_taller else 1.0)
-		t.auxilio = clampf(t.auxilio + (paso_aux if (cerca < JUNTO or remolcado_en_taller) else -delta / AUXILIO), 0.0, 1.0)
-		if t.auxilio > 0.0 and (cerca < JUNTO or remolcado_en_taller):
-			sonido("taller", -8.0 if remolcado_en_taller else -10.0)
-			if remolcado_en_taller and randf() < delta * 18.0:
+		var taller := _taller_en(t.position)
+		var remolcado_en_taller: bool = _remolcado == t and not taller.is_empty()
+		if remolcado_en_taller:
+			t.auxilio = clampf(t.auxilio + (delta / AUXILIO) * 2.6, 0.0, 1.0)
+			taller.reserva = maxf(0.0, float(taller.reserva) - delta * 0.05)
+			sonido("taller", -8.0)
+			if randf() < delta * 18.0:
 				var p_chispa: Vector2 = t.position + Vector2(randf_range(-52, 52), randf_range(-34, 34))
 				atmosfera.destello(p_chispa, 260.0, Color(1.0, 0.90, 0.72, 0.8), 0.09, 0.0)
 				for i in tantas(4):
 					fuego.soltar(p_chispa, Vector2.from_angle(randf() * TAU) * randf_range(120, 400), 4.0, 0.0, 0.34, Color(1.0, 0.92, 0.76), fuego.CHISPA)
-		if t.auxilio >= 1.0:
+		else:
+			t.auxilio = clampf(t.auxilio - delta / AUXILIO, 0.0, 1.0)
+			if _remolcado == null and t != tanque and distancia(t.position) < JUNTO and _aviso_remolque <= 0.0:
+				_aviso_remolque = 4.0
+				tablero.anunciar("ENGANCHE CON CABLE Y LLEVE AL TALLER")
+		if t.auxilio >= 1.0 and remolcado_en_taller:
 			t.caido = false
 			t.faros = true
-			t.integridad = t.maxima * (0.65 if remolcado_en_taller else 0.4)
-			_parchar(t, 0.65 if remolcado_en_taller else 0.4)
+			t.auxilio = 0.0
+			t.integridad = t.maxima * 0.65
+			_parchar(t, 0.65)
 			if _remolcado == t:
 				_remolcado = null
 			_contar()
 			sonido("arranque", -2.0)
-			tablero.anunciar("%s EN MARCHA" % str(t.v.nombre).to_upper())
+			tablero.anunciar("%s REPARADO EN TALLER" % str(t.v.nombre).to_upper())
+
+func _taller_en(p: Vector2) -> Dictionary:
+	for o: Dictionary in especiales:
+		if o.tipo == "estacion" and float(o.reserva) > 0.0 and p.distance_to(o.p) < Brillos.CURA:
+			return o
+	return {}
 
 func _en_taller(p: Vector2) -> bool:
-	for o: Dictionary in especiales:
-		if o.tipo == "estacion" and o.reserva > 0.0 and p.distance_to(o.p) < Brillos.CURA:
-			return true
-	return false
+	return not _taller_en(p).is_empty()
 
 func _alternar_cable() -> void:
 	if escena or terminado or detenido() or tanque.caido:
@@ -2414,7 +2424,10 @@ func _dibujar_escuadra() -> void:
 			Trazo.arco(avisos, t.position, 104.0, 0.0, TAU, Color(Estilo.ROJO, 0.45 + 0.25 * sin(tiempo * 4.0)), 4.0 * trazo)
 			if t.auxilio > 0.0:
 				_arco(t.position, 104.0, -PI / 2.0, -PI / 2.0 + TAU * t.auxilio, Estilo.SODIO, 7.0)
-			_letrero(t.position + Vector2(0, 150), "REMOLCADO · LLEVE AL TALLER" if _remolcado == t else "QUÉDATE A SU LADO O REMÓLCALO", Estilo.HUESO)
+			var rotulo_caido := "ENGANCHE CABLE Y LLEVE AL TALLER"
+			if _remolcado == t:
+				rotulo_caido = "EN TALLER · REPARANDO" if _en_taller(t.position) else "REMOLCADO · LLEVE AL TALLER"
+			_letrero(t.position + Vector2(0, 150), rotulo_caido, Estilo.HUESO)
 
 # Galón delante del casco: hacia dónde avanzas, aunque la torreta mire a otro lado.
 func _dibujar_frente() -> void:
@@ -2529,6 +2542,9 @@ func _menu_pausa() -> void:
 			["CONTINUAR", _cerrar_panel, true],
 			["Abrir grietas / oleada ahora", func() -> void:
 				mision.forzar_oleada()
+				_cerrar_panel(), false],
+			["Invocar El Cerco", func() -> void:
+				mision.invocar_cerco()
 				_cerrar_panel(), false],
 			["Limpiar enemigos del campo", func() -> void:
 				mision.limpiar_campo()

@@ -4,6 +4,30 @@
 
 ---
 
+## PR #29 — 2026-12-30 · Gemini (sobre PR #28)
+
+**Estado:** Parche preparado y validado estáticamente (sin CLI de Godot en este entorno).
+**No tocados (bloqueo explícito):** techos/tejados, círculo rojo del taller, marcas de entrada e historia de Prólogo (`irwin_prologo.gd`) y Misión 1 (`irwin.gd`); pistas de audio (pendientes de los archivos nuevos del usuario).
+
+### Cambios realizados
+
+- **Corrección de pantalla negra al iniciar Misión 1 (`scripts/operacion/operacion.gd`, `scripts/operacion/irwin.gd`):**
+  - `operacion._ready()` ejecuta ahora `mision.call_deferred("empezar", false)` para asegurar que los `SubViewport`s y capas del HUD estén inicializados antes de arrancar el guion.
+  - `irwin.gd`: `_abre()` ya no fuerza `op.pantalla._tapa = 1.0` en el primer arranque (`_primera`), evitando que un bloqueo o retardo inicial deje la pantalla permanentemente en negro bajo el HUD; guarda `_boca.is_empty()` en `empezar()`.
+- **Remolque obligatorio al taller para reparar aliados caídos (`scripts/operacion/operacion.gd`):**
+  - Eliminada la curación automática por cercanía (`cerca < JUNTO`) en `_auxiliar()`: ahora solo avanza la reparación cuando el aliado caído está **enganchado con el cable (`_remolcado == t`) y dentro de un taller activo (`_taller_en`)**, consumiendo la reserva del taller.
+  - Actualizados los letreros en mundo y aviso temporal (`"ENGANCHE CON CABLE Y LLEVE AL TALLER"`, `"REMOLCADO · LLEVE AL TALLER"`, `"EN TALLER · REPARANDO"`).
+- **Laboratorio de pruebas a gran escala: 5000 enemigos, 6 grietas por tamaño, taller fijo y El Cerco (`scripts/operacion/grietas_negras.gd`, `scripts/operacion/cielo.gdshader`, `scripts/nucleo/misiones.gd`, `scripts/interfaz/laboratorio.gd`, `scripts/operacion/campo_prueba.gd`):**
+  - Ampliado el límite real de grietas visibles/sombreador de `3` a **`6`** (`grietas_negras.gd` + `cielo.gdshader`).
+  - **18 controles** (9 + 9): hasta `8` Abrams, `8` Bradley, `8` pelotones, refuerzos rápidos (`2 s`), `0..6` grietas, tamaños (`Mixtas`, `Pequeña`, `Mediana`, `Grande+Jefe`), reapertura, jefe final (`El Cerco`), oleadas hasta `500` y tope real hasta **`5000`** enemigos.
+  - **Taller siempre presente** en el laboratorio (`reserva = 99.0`, marca de cruz + etiqueta `TALLER · REPARACIÓN`) para probar el cable y la reparación en cualquier configuración.
+  - **Jefe real `El Cerco`** invocable desde la configuración o el menú de pausa (`"Invocar El Cerco"`), con dedos destructibles, barra de jefe y oleadas.
+  - Mantiene compatibilidad total con `irwin_prologo.gd` (`PUESTOS`, `BLINDADOS`, `PELOTONES`, `_levantar`, `_en_linea`).
+- **Identificador visual (`scripts/interfaz/menu.gd`):**
+  - Pie del menú actualizado a `PR #29 · M1/TALLER/LAB5K`.
+
+---
+
 ## PR #28 — 2026-12-30 · Gemini (sobre PR #27)
 **Estado:** Parche preparado y validado estáticamente (sin CLI de Godot en este entorno).
 **No tocados (bloqueo explícito):** techos/tejados, círculo rojo del taller, marcas de entrada e historia de Prólogo (`irwin_prologo.gd`) y Misión 1 (`irwin.gd`); pistas de audio (pendientes del documento y pistas nuevas del usuario).

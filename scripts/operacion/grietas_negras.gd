@@ -5,10 +5,10 @@ extends Node2D
 # El agujero ocupa el 60 % del dibujo de antes; el cuadro del sombreador, bastante más.
 const LADO := 1.875
 const CIEGA := 0.8
-const MAXIMO := 3
+const MAXIMO := 6
 var op: Node
 # Lugar, radio y fuerza de las que se ven, para cielo.gdshader.
-var agujeros := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
+var agujeros := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
 var _telas: Array[Sprite2D] = []
 
 func _ready() -> void:

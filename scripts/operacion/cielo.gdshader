@@ -21,7 +21,7 @@ uniform float ciega = 0.0;
 // Cuánto polvo hay en el aire; 0 no lo calcula.
 uniform float aire = 0.0;
 // Grietas abiertas a la vista: lugar, radio del agujero y fuerza.
-uniform vec4 agujeros[3];
+uniform vec4 agujeros[6];
 // La escuadra: a su alrededor el espacio se queda quieto, para que cada vehículo se vea donde está.
 uniform vec2 vehiculos[3];
 
@@ -83,7 +83,7 @@ void fragment() {
 			}
 		}
 	}
-	for (int i = 0; i < 3; i++) {
+	for (int i = 0; i < 6; i++) {
 		if (agujeros[i].w > 0.01) {
 			vec2 q = mundo - agujeros[i].xy;
 			if (length(q) < agujeros[i].z * 5.0) {
