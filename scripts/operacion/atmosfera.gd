@@ -317,7 +317,7 @@ func despejar(p: Vector2, radio: float = 1536.0) -> void:
 
 # La lámpara de una unidad: el que la crea la va moviendo.
 func acompanar(p: Vector2, radio: float) -> Dictionary:
-	_foco(p, radio, Color(1.0, 0.93, 0.80), 0.42, 0.9, "unidad")
+	_foco(p, radio, Color(1.0, 0.93, 0.80), 0.30, 0.9, "unidad")
 	focos[-1].hecha = true
 	return focos[-1]
 
@@ -531,17 +531,20 @@ func _alumbrar(delta: float) -> void:
 				f.e = f.base * puesto
 				f.ve = puesto
 			"fuego":
-				f.e = f.base * (0.82 + 0.10 * sin(t * 9.0 + f.p.x) + 0.08 * sin(t * 23.0 + f.p.y))
+				f.e = f.base * 0.70 * (0.82 + 0.10 * sin(t * 9.0 + f.p.x) + 0.08 * sin(t * 23.0 + f.p.y))
 				if abierto:
-					f.e *= lerpf(0.45, 1.0, noche)
-			"farola", "casa", "taller", "unidad", "estacion" when abierto:
-				# Lámparas firmes: se van encendiendo al caer la tarde, cada una a su hora.
-				var prende := 0.42 + 0.16 * fposmod(f.p.x * 0.0137 + f.p.y * 0.0071, 1.0)
-				f.e = f.base * smoothstep(prende, prende + 0.10, noche)
+					f.e *= lerpf(0.32, 0.95, noche)
+			"unidad" when abierto:
+				# Faros de vehículos: totalmente apagados de día y al 70% máximo de noche.
+				f.e = f.base * smoothstep(0.30, 0.72, noche) * 0.70
+			"farola", "casa", "taller", "estacion" when abierto:
+				# Lámparas firmes: se encienden al caer la tarde y tope 72%.
+				var prende := 0.40 + 0.16 * fposmod(f.p.x * 0.0137 + f.p.y * 0.0071, 1.0)
+				f.e = f.base * smoothstep(prende, prende + 0.12, noche) * 0.72
 			_:
 				# Algún reflector falla de vez en cuando.
 				var falla := 0.30 if f.clave == "farola" and sin(t * 1.7 + f.p.x) > 0.88 and fmod(t * 13.0, 1.0) > 0.5 else 1.0
-				f.e = f.base * falla * (0.96 + 0.04 * sin(t * 17.0 + f.p.x))
+				f.e = f.base * 0.72 * falla * (0.96 + 0.04 * sin(t * 17.0 + f.p.x))
 		if not f.hecha and Calidad.v("sombras") >= 1.0 and _visible(f):
 			f.hecha = true
 			f.malla = _recortar(f.p, f.r, 60.0 if f.clave == "farola" else 0.0)
@@ -588,8 +591,8 @@ func avanzar(delta: float) -> void:
 		ciega = move_toward(ciega, 0.0, delta / maxf(op.ritmo, 0.1) * 1.5)
 		for m in _miradas:
 			_abrir_ojos(m, k)
-			# De día los faros no se notan.
-			m.faros.modulate.a = lerpf(0.10, 1.0, noche)
+			# De día los faros van completamente apagados; de noche al 70% máximo.
+			m.faros.modulate.a = smoothstep(0.30, 0.72, noche) * 0.70
 			m.ojos.visible = false
 		_correr_hora(delta)
 		(op.marea.sombras.material as ShaderMaterial).set_shader_parameter("cae", Trazo.sol * 20.0 / 1.25 * Vector2(1.0, 1.0))

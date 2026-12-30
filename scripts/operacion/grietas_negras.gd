@@ -36,15 +36,15 @@ func avanzar() -> void:
 	for o: Dictionary in op.especiales:
 		if o.tipo != "grieta" or usados >= MAXIMO:
 			continue
-		var f := fuerza(o)
-		var mide: float = float(o.t.x) * LADO * maxf(0.05, float(o.abre)) * op.mundo.entereza(o)
+		var f := clampf(fuerza(o), 0.0, 1.35)
+		var mide: float = float(o.t.x) * LADO * maxf(0.18, float(o.abre)) * op.mundo.entereza(o)
 		if f <= 0.01 or not op.vista.grow(mide * 0.8).has_point(o.p):
 			continue
 		var tela := _telas[usados]
 		tela.position = o.p
 		tela.scale = Vector2.ONE * mide / tela.texture.get_width()
 		tela.material.set_shader_parameter("fuerza", f)
-		agujeros[usados] = Vector4(o.p.x, o.p.y, mide * 0.16, minf(f, 1.6))
+		agujeros[usados] = Vector4(o.p.x, o.p.y, mide * 0.16, minf(f, 1.35))
 		usados += 1
 	for i in MAXIMO:
 		_telas[i].visible = i < usados

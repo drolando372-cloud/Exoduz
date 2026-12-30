@@ -1,7 +1,7 @@
 config_version=5
 
 [application]
-config/name="Neblina"
+config/name="Exterminio"
 run/main_scene="res://scenes/principal.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://arte/icono.png"

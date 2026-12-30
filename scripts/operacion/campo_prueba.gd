@@ -47,8 +47,10 @@ func empezar(_desde_puesto: bool) -> void:
 	op.manadas.sordas = true
 	op.mundo.nidos.clear()
 	op.permite.motor = false
+	op.permite.a10 = true
 	op.avisos_dados["apagado"] = true
 	op.artilleria = op.RECARGA_ARTILLERIA
+	op.a10 = op.RECARGA_A10
 	hora = op.atmosfera.noche
 	var i := 0
 	for a: Array in AUTOS + ARBOLES:

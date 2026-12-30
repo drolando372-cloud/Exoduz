@@ -218,7 +218,7 @@ func _process(delta: float) -> void:
 	if _congelada > 0.0:
 		_retrato.modulate = Color(0.45, 0.48, 0.50)
 	_radio.visible_ratio = minf(1.0, _radio.visible_ratio + delta * 42.0 / maxf(1.0, _radio.text.length()))
-	_placa.modulate.a = clampf(_resto * 3.0, 0.0, 1.0)
+	_placa.modulate.a = clampf(_resto / 0.25, 0.0, 1.0)
 	_objetivo.text = op.objetivo()
 	_objetivo.add_theme_color_override("font_color", Estilo.HUESO.lerp(op.mision.tinte(), 0.55))
 	_seguir_amenazas(delta)
@@ -270,20 +270,55 @@ func _dibujar_parte(fuente: Font) -> void:
 	for dato: Array in CONTADAS:
 		if int(op.muertes[dato[0]]) > 0:
 			muertos.append(dato)
-	var meta_ancho := 420.0 + (150.0 if not muertos.is_empty() else 0.0)
+	var meta_ancho := 366.0 + (128.0 if not muertos.is_empty() else 0.0)
 	_ancho = meta_ancho if _ancho == 0.0 else lerpf(_ancho, meta_ancho, 0.12)
 	var p := Vector2(_x, 14.0)
 	_marco(p, _ancho)
-	_silueta(p + Vector2(88.0, ALTO * 0.5), vida)
+	_silueta(p + Vector2(78.0, ALTO * 0.5), vida)
 	var grave := smoothstep(0.55, 0.15, vida)
-	_escribir(fuente, p + Vector2(164.0, 57.0), "%d%%" % maxi(0, ceili(vida * 100.0)), 30, Estilo.HUESO.lerp(Color("d0604a"), grave))
-	draw_rect(Rect2(p + Vector2(252.0, 20.0), Vector2(2, ALTO - 40.0)), Color(Estilo.GRIS, 0.4))
-	_dato(fuente, "chatarra", "i_chatarra", p + Vector2(270.0, 32.0), int(op.botin.chatarra) + op.asegurado.chatarra, 40.0)
-	_dato(fuente, "aleacion", "i_aleacion", p + Vector2(270.0, 65.0), op.botin.aleacion + op.asegurado.aleacion, 38.0)
-	if _ancho > 540.0:
-		draw_rect(Rect2(p + Vector2(396.0, 20.0), Vector2(2, ALTO - 40.0)), Color(Estilo.GRIS, 0.4))
+	_escribir(fuente, p + Vector2(146.0, 57.0), "%d%%" % maxi(0, ceili(vida * 100.0)), 28, Estilo.HUESO.lerp(Color("d0604a"), grave))
+	draw_rect(Rect2(p + Vector2(226.0, 20.0), Vector2(2, ALTO - 40.0)), Color(Estilo.GRIS, 0.4))
+	_dato(fuente, "chatarra", "i_chatarra", p + Vector2(240.0, 32.0), int(op.botin.chatarra) + op.asegurado.chatarra, 34.0)
+	_dato(fuente, "aleacion", "i_aleacion", p + Vector2(240.0, 65.0), op.botin.aleacion + op.asegurado.aleacion, 32.0)
+	if _ancho > 470.0:
+		draw_rect(Rect2(p + Vector2(352.0, 20.0), Vector2(2, ALTO - 40.0)), Color(Estilo.GRIS, 0.4))
 		for i in muertos.size():
-			_dato(fuente, muertos[i][0], muertos[i][1], p + Vector2(412.0, (32.0 + 33.0 * i) if muertos.size() > 1 else 48.0), op.muertes[muertos[i][0]], 46.0)
+			_dato(fuente, muertos[i][0], muertos[i][1], p + Vector2(364.0, (32.0 + 33.0 * i) if muertos.size() > 1 else 48.0), op.muertes[muertos[i][0]], 38.0)
+
+# Siluetas numeradas 1-2-3 de los camiones de convoy con su vida % y aviso de freno ante grietas.
+func _dibujar_convoy(fuente: Font) -> void:
+	if op.mision == null or not op.mision.has_method("convoy_estado"):
+		return
+	var camiones: Array = op.mision.convoy_estado()
+	if camiones.is_empty():
+		return
+	var base := Vector2(_x + 4.0, 152.0)
+	var paso := 96.0
+	for i in camiones.size():
+		var c: Dictionary = camiones[i]
+		var r := Rect2(base + Vector2(i * paso, 0.0), Vector2(88.0, 38.0))
+		var caido := bool(c.caido)
+		var pct := 0.0 if caido else clampf(float(c.vida) / float(c.maxima), 0.0, 1.0)
+		var fondo := Color(0.06, 0.06, 0.05, 0.80)
+		var borde := Color(0.45, 0.22, 0.20, 0.85) if caido else (Estilo.SODIO if bool(c.frenado) else Color(Estilo.GRIS, 0.65))
+		draw_rect(r, fondo)
+		draw_rect(r, borde, false, 1.5)
+		# Silueta simple de camión (caja + cabina).
+		var col_sil := Color(0.42, 0.24, 0.22, 0.7) if caido else Estilo.HUESO.lerp(Color("d0604a"), smoothstep(0.55, 0.15, pct))
+		draw_rect(Rect2(r.position + Vector2(8.0, 8.0), Vector2(20.0, 12.0)), col_sil)
+		draw_rect(Rect2(r.position + Vector2(29.0, 11.0), Vector2(9.0, 9.0)), col_sil)
+		draw_circle(r.position + Vector2(14.0, 22.0), 2.5, col_sil)
+		draw_circle(r.position + Vector2(33.0, 22.0), 2.5, col_sil)
+		_escribir(fuente, r.position + Vector2(11.0, 19.0), str(c.num), 13, Color(0.05, 0.05, 0.05, 0.95))
+		var txt := "BAJA" if caido else "%d%%" % ceili(pct * 100.0)
+		_escribir(fuente, r.position + Vector2(42.0, 20.0), txt, 14, col_sil)
+		# Barra inferior de integridad.
+		var bar := Rect2(r.position + Vector2(6.0, 28.0), Vector2(r.size.x - 12.0, 5.0))
+		draw_rect(bar, Color(0.0, 0.0, 0.0, 0.65))
+		if pct > 0.0:
+			draw_rect(Rect2(bar.position, Vector2(bar.size.x * pct, bar.size.y)), col_sil)
+	if bool(camiones[0].frenado):
+		_escribir(fuente, base + Vector2(camiones.size() * paso + 4.0, 24.0), "FRENO", 14, Estilo.SODIO)
 
 func _escribir(fuente: Font, p: Vector2, letra: String, tamano: int, color: Color, ancho: float = -1.0, como: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
 	draw_string_outline(fuente, p, letra, como, ancho, tamano, 6, Color(0, 0, 0, 0.75 * color.a))
@@ -394,6 +429,7 @@ func _draw() -> void:
 	var t: Node2D = op.tanque
 	var fuente := ThemeDB.fallback_font
 	_dibujar_parte(fuente)
+	_dibujar_convoy(fuente)
 	_dibujar_rotulo(fuente)
 	_dibujar_jefe(fuente)
 	var ajuste := "%s%s" % [Calidad.NIVELES[Calidad.nivel].nombre, " −%d" % Calidad.recorte if Calidad.recorte > 0 else ""]
@@ -426,7 +462,9 @@ func _dibujar_flecha() -> void:
 		if op.guia.senda.size() > 2:
 			var esquina: Array = op.guia.punto(380.0)
 			if not esquina.is_empty():
-				hacia = t.position.direction_to(esquina[0])
+				var desvio: Vector2 = t.position.direction_to(esquina[0])
+				if hacia.dot(desvio) > -0.2:
+					hacia = desvio
 	else:
 		if op.guia.senda.size() < 2 or op.guia.largo < 560.0:
 			return

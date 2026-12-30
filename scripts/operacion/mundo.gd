@@ -1145,6 +1145,9 @@ func _draw() -> void:
 	for grupo: Array[Dictionary] in [_adornos_cerca, marcas]:
 		for m in grupo:
 			if r.has_point(m.p):
+				if m.tipo == "marca_entrada":
+					_dibujar_entrada(m.p, m.g, float(m.a))
+					continue
 				var dibujo := Datos.arte(m.tipo)
 				if m.trozo.size.x > 0.0:
 					draw_set_transform(m.p, m.g, Vector2.ONE)
@@ -1383,11 +1386,47 @@ func _desde(fila: PackedVector3Array, x: float) -> int:
 			b = medio
 	return a
 
-# Pinta la cruz del taller en el techo que hay sobre ese punto.
+# Pinta la marca de taller (llave mecánica) en el techo que hay sobre ese punto.
 func cruz(p: Vector2) -> void:
 	for m in _techos:
 		if absf(m.p.x - p.x) < m.t.x * 0.5 and absf(m.p.y - p.y) < m.t.y * 0.5:
 			m["cruz"] = true
+
+# Emblema de llave mecánica pintada en el techo (reemplaza el círculo rojo anterior).
+func _dibujar_llave_taller(lienzo: Node2D, alfa: float) -> void:
+	var amarillo := Color(0.92, 0.82, 0.48, 0.92 * alfa)
+	var sombra := Color(0.05, 0.05, 0.04, 0.55 * alfa)
+	lienzo.draw_rect(Rect2(-68, -68, 136, 136), Color(0.10, 0.11, 0.10, 0.48 * alfa))
+	lienzo.draw_rect(Rect2(-68, -68, 136, 136), amarillo, false, 4.0)
+	for pase: Array in [[Vector2(3, 4), sombra], [Vector2.ZERO, amarillo]]:
+		var o: Vector2 = pase[0]
+		var col: Color = pase[1]
+		var d := Vector2(0.707, -0.707)
+		var n := d.orthogonal()
+		lienzo.draw_line(o - d * 36.0, o + d * 36.0, col, 16.0)
+		lienzo.draw_circle(o + d * 40.0, 20.0, col)
+		lienzo.draw_circle(o + d * 48.0, 9.0, Color(0.12, 0.12, 0.11, 0.95 * alfa))
+		lienzo.draw_line(o - d * 42.0 - n * 10.0, o - d * 32.0 - n * 10.0, col, 9.0)
+		lienzo.draw_line(o - d * 42.0 + n * 10.0, o - d * 32.0 + n * 10.0, col, 9.0)
+
+# Franja amarilla de seguridad + flecha + marca P blanca en el suelo de toda entrada transitable.
+func _dibujar_entrada(p: Vector2, g: float, ancho: float) -> void:
+	draw_set_transform(p, g, Vector2.ONE)
+	var w := maxf(120.0, ancho * 0.82)
+	var h := 58.0
+	var am := Color(0.92, 0.76, 0.22, 0.78)
+	var oscuro := Color(0.05, 0.05, 0.05, 0.46)
+	draw_rect(Rect2(-w * 0.5, -h * 0.5, w, h), oscuro)
+	var paso := 26.0
+	var x := -w * 0.5
+	while x < w * 0.5 - 10.0:
+		draw_polygon(PackedVector2Array([Vector2(x, h * 0.5), Vector2(x + 12.0, h * 0.5), Vector2(x + 22.0, h * 0.5 - 12.0), Vector2(x + 10.0, h * 0.5 - 12.0)]), PackedColorArray([am]))
+		x += paso
+	draw_rect(Rect2(-w * 0.5, -h * 0.5, w, 5.0), am)
+	var bl := Color(0.94, 0.94, 0.90, 0.88)
+	draw_string_outline(ThemeDB.fallback_font, Vector2(-24, 14), "P", HORIZONTAL_ALIGNMENT_CENTER, 48, 34, 6, Color(0, 0, 0, 0.72))
+	draw_string(ThemeDB.fallback_font, Vector2(-24, 14), "P", HORIZONTAL_ALIGNMENT_CENTER, 48, 34, bl)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 # Capa alta: copas de árboles y techos que enseñan su esqueleto cuando pasas por debajo.
 func dibujar_techos() -> void:
@@ -1402,13 +1441,22 @@ func dibujar_techos() -> void:
 		if casa:
 			# El techo de un edificio desaparece del todo solo cuando ya cruzaste la puerta.
 			debajo = local.x < m.t.x * 0.5 - 10.0 and local.y < m.t.y * 0.5 - 10.0
-		m.alfa = move_toward(m.alfa, (0.0 if cercha or casa else 0.16) if debajo else 1.0, 0.045)
-		techos.draw_set_transform(inclinado(m.p, m.k), m.g, Vector2.ONE * (1.0 + m.k))
+		m.alfa = move_toward(m.alfa, (0.0 if cercha or casa else 0.16) if debajo else 1.0, 0.085)
+		if casa and m.alfa <= 0.02:
+			continue
+		var pos_techo: Vector2 = inclinado(m.p, m.k)
+		if casa and m.alfa > 0.15:
+			# Sombra proyectada y borde elevado para que el techo se lea sobre los muros y no en el suelo.
+			techos.draw_set_transform(pos_techo + Vector2(18.0, 22.0), m.g, Vector2.ONE * (1.0 + m.k))
+			techos.draw_rect(Rect2(-m.t * 0.5, m.t), Color(0.0, 0.0, 0.0, 0.42 * m.alfa))
+		techos.draw_set_transform(pos_techo, m.g, Vector2.ONE * (1.0 + m.k))
 		var dibujo := Datos.arte(m.arte)
 		var tinte := Color(1, 1, 1, m.alfa) if cercha or casa else Color(0.72, 0.72, 0.72, m.alfa)
 		techos.draw_texture_rect_region(dibujo, Rect2(-m.t * 0.5, m.t), Rect2(Vector2.ZERO, dibujo.get_size() * Vector2(1.0, float(m.get("parte", 1.0)))), tinte)
+		if casa:
+			techos.draw_rect(Rect2(-m.t * 0.5, m.t), Color(0.18, 0.17, 0.15, 0.65 * m.alfa), false, 8.0)
 		if m.has("cruz"):
-			techos.draw_texture_rect(Datos.arte("marca_taller"), Rect2(-75.0, -75.0, 150.0, 150.0), false, Color(1, 1, 1, m.alfa))
+			_dibujar_llave_taller(techos, m.alfa)
 		if cercha and m.alfa < 0.98:
 			techos.draw_texture_rect(Datos.arte(m.cercha), Rect2(-m.t * 0.5, m.t), false, Color(1, 1, 1, 0.8 * (1.0 - m.alfa)))
 	for o: Dictionary in cercanos(r.get_center(), r.size.length() * 0.5):

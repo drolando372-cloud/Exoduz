@@ -62,7 +62,7 @@ func prender(p: Vector2, radio: float, dura: float = 300.0) -> void:
 			return
 	if lista.size() >= CUPO:
 		_apagar(0)
-	op.atmosfera._foco(p + Vector2(0, -30), 460.0 + radio * 5.0, Color(1.0, 0.62, 0.30), 0.62, 0.7, "fuego")
+	op.atmosfera._foco(p + Vector2(0, -30), 430.0 + radio * 4.5, Color(1.0, 0.60, 0.28), 0.44, 0.65, "fuego")
 	op.mundo.marcar("quemado_suelo", p, radio * randf_range(4.0, 5.2), false, randf() * TAU, Rect2(), Color(1, 1, 1, 0.9))
 	var foco: Dictionary = op.atmosfera.focos[-1]
 	foco.hecha = true

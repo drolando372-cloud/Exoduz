@@ -646,27 +646,34 @@ func _techar(c: Dictionary) -> void:
 
 # Ventanas y puerta sobre una pared que va de `a` a `b`: dan la escala, y dicen cuántos pisos hay.
 func _ventanear(a: Vector2, b: Vector2, h: float, con_puerta: bool) -> void:
-	if (_alto(a, h) - a).length() < 14.0:
+	var vec_h := _alto(a, h) - a
+	var largo_pared := vec_h.length()
+	if largo_pared < 14.0:
 		return
 	var largo := a.distance_to(b)
-	var n := int(largo / 82.0)
-	var pisos := maxi(1, int(h / 82.0))
+	if largo < 24.0:
+		return
+	var n := maxi(1, int(largo / 86.0))
+	var pisos := maxi(1, int(h / 86.0))
+	# Limita la altura aparente de ventana en caras laterales para evitar estiramiento por paralaje.
+	var tope_alto := 1.0 if con_puerta else clampf(90.0 / maxf(largo_pared, 1.0), 0.35, 0.72)
+	var alto_ven := clampf(h / float(pisos) * 0.40, 14.0, 32.0) * tope_alto
 	for j in pisos:
 		var z := h * (j + 0.36) / pisos
 		for i in n:
 			var u := (i + 0.5) / n
-			var medio := 15.0 / largo
+			var medio := clampf(14.0 / largo, 0.04, 0.22)
 			var baja := z
-			var sube := z + 34.0
+			var sube := minf(h * 0.94, z + alto_ven)
 			if con_puerta and j == 0 and i == n / 2:
-				medio = 19.0 / largo
+				medio = clampf(19.0 / largo, 0.05, 0.25)
 				baja = 0.0
-				sube = 56.0
+				sube = minf(h * 0.85, 56.0)
 			var p := a.lerp(b, u - medio)
 			var q := a.lerp(b, u + medio)
-			draw_primitive(PackedVector2Array([_alto(p, baja), _alto(q, baja), _alto(q, sube), _alto(p, sube)]), PackedColorArray([Color(0.13, 0.14, 0.15), Color(0.13, 0.14, 0.15), Color(0.05, 0.06, 0.07), Color(0.05, 0.06, 0.07)]), PackedVector2Array())
+			draw_primitive(PackedVector2Array([_alto(p, baja), _alto(q, baja), _alto(q, sube), _alto(p, sube)]), PackedColorArray([Color(0.11, 0.12, 0.13), Color(0.11, 0.12, 0.13), Color(0.04, 0.05, 0.06), Color(0.04, 0.05, 0.06)]), PackedVector2Array())
 			if baja > 0.0:
-				draw_line(_alto(p, baja), _alto(q, baja), Color(0.70, 0.66, 0.58, 0.8), 3.0)
+				draw_line(_alto(p, baja), _alto(q, baja), Color(0.68, 0.64, 0.56, 0.75), 2.5)
 
 func _pared(a: Vector2, b: Vector2, c: Vector2, d: Vector2, color: Color) -> void:
 	var abajo := Color(color.r * 0.45, color.g * 0.45, color.b * 0.47, color.a)
@@ -736,27 +743,45 @@ func _hojas(l: Node2D) -> void:
 	var medio: Vector2 = (acero.a + acero.b) * 0.5
 	var h: float = acero.h
 	# Al vencerse, el borde de arriba baja hacia adentro (el sur).
-	var cae: float = clampf(acero.cae + 0.10 * acero.golpe, 0.0, 1.0) * PI * 0.5
+	var cae: float = clampf(acero.cae + 0.07 * acero.golpe, 0.0, 1.0) * PI * 0.5
+	var arriba := func(p: Vector2, k: float) -> Vector2: return _alto(p + Vector2(0, sin(cae) * h * k), cos(cae) * h * k)
+	# Marco oscuro fijo en el umbral para sensación de peso y cierre hermético.
+	var j_izq: Vector2 = acero.a
+	var j_der: Vector2 = acero.b
+	l.draw_line(j_izq, arriba.call(j_izq, 1.0), Color(0.07, 0.075, 0.085), 20.0)
+	l.draw_line(j_der, arriba.call(j_der, 1.0), Color(0.07, 0.075, 0.085), 20.0)
 	for lado: float in [-1.0, 1.0]:
 		var fijo: Vector2 = acero.a if lado < 0.0 else acero.b
 		var corre: Vector2 = (fijo - medio) * acero.abre
 		var a: Vector2 = fijo + corre
 		var b: Vector2 = medio + corre
-		var arriba := func(p: Vector2, k: float) -> Vector2: return _alto(p + Vector2(0, sin(cae) * h * k), cos(cae) * h * k)
-		var claro := 0.30 + 0.25 * sin(cae)
-		var c := Color(claro, claro * 1.04, claro * 1.06)
-		l.draw_primitive(PackedVector2Array([a, b, arriba.call(b, 1.0), arriba.call(a, 1.0)]), PackedColorArray([c * 0.6 + Color(0, 0, 0, 0.4), c * 0.6 + Color(0, 0, 0, 0.4), c, c]), PackedVector2Array())
-		for i in 6:
-			var q := a.lerp(b, i / 5.0)
-			l.draw_line(q, arriba.call(q, 1.0), Color(0.12, 0.13, 0.14), 7.0)
-			l.draw_line(q + Vector2(2, 0), arriba.call(q, 1.0) + Vector2(2, 0), Color(0.42, 0.44, 0.44, 0.8), 2.0)
-		for k: float in [0.08, 0.5, 0.95]:
-			l.draw_line(arriba.call(a, k), arriba.call(b, k), Color(0.15, 0.16, 0.17), 9.0)
-		var canto := 15.0
+		var claro := 0.24 + 0.16 * sin(cae)
+		var c_arriba := Color(claro * 1.06, claro * 1.08, claro * 1.12)
+		var c_abajo := Color(claro * 0.52, claro * 0.55, claro * 0.58)
+		# Placa blindada doble, mate y pesada.
+		l.draw_primitive(PackedVector2Array([a, b, arriba.call(b, 1.0), arriba.call(a, 1.0)]), PackedColorArray([c_abajo, c_abajo, c_arriba, c_arriba]), PackedVector2Array())
+		# Nervios verticales remachados.
+		for i in 5:
+			var q := a.lerp(b, i / 4.0)
+			var top_q: Vector2 = arriba.call(q, 1.0)
+			l.draw_line(q, top_q, Color(0.09, 0.10, 0.11), 11.0)
+			l.draw_line(q + Vector2(2, 0), top_q + Vector2(2, 0), Color(0.36, 0.38, 0.40, 0.85), 2.5)
+		# Vigas horizontales de acero macizo y remaches.
+		for k: float in [0.08, 0.36, 0.64, 0.94]:
+			var p0h: Vector2 = arriba.call(a, k)
+			var p1h: Vector2 = arriba.call(b, k)
+			l.draw_line(p0h, p1h, Color(0.08, 0.09, 0.10), 14.0)
+			l.draw_line(p0h, p1h, Color(0.30, 0.32, 0.34), 6.0)
+			for r_i in 4:
+				var rem := p0h.lerp(p1h, (r_i + 0.5) / 4.0)
+				l.draw_circle(rem, 3.0, Color(0.45, 0.47, 0.49))
+		# Borde de encuentro central blindado.
+		var canto := 18.0
 		var p0: Vector2 = arriba.call(a, 1.0)
 		var p1: Vector2 = arriba.call(b, 1.0)
-		l.draw_line(p0, p1, Color(0.10, 0.10, 0.11), canto + 4.0)
-		l.draw_line(p0, p1, Color(0.46, 0.47, 0.46), canto - 2.0)
+		l.draw_line(p0, p1, Color(0.07, 0.075, 0.08), canto + 5.0)
+		l.draw_line(p0, p1, Color(0.38, 0.40, 0.42), canto - 3.0)
+		l.draw_line(b, arriba.call(b, 1.0), Color(0.06, 0.065, 0.07), 12.0)
 
 # --- Viaducto ---
 

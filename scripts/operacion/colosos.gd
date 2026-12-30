@@ -283,7 +283,7 @@ func _actuar(c: Dictionary, delta: float) -> void:
 		"mandar":
 			c.envio = 9.0
 			c.ojeo = op.marea.apartar(c.manada, maxi(4, int(op.marea.vivos[c.manada] * 0.13)), c.cree)
-			op.sonido("rugido", -12.0, 1.35)
+			op.sonido("rugido", -2.0, 1.15)
 			c.hace = "buscar"
 			c.cree = c.p
 		"pastorear":
@@ -447,7 +447,7 @@ func _saltar(c: Dictionary) -> void:
 	c["de"] = c.p
 	c["cae"] = t.position + va * minf(0.12 + 0.16 * c.fallos, 0.5)
 	c.g = ((c.cae as Vector2) - c.p).angle()
-	op.sonido("topetazo", -2.0, 0.5)
+	op.sonido("topetazo", 5.0, 0.45)
 	op.estallido.soltar_onda(c.p, 260.0, 0.0)
 	op.mundo.marcar("crater", c.p, 90.0)
 	for i in op.tantas(18):

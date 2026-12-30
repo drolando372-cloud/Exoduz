@@ -31,6 +31,7 @@ func empezar(_desde_puesto: bool) -> void:
 	piso = 0.34
 	op.permite.canon = false
 	op.permite.artilleria = false
+	op.permite.a10 = false
 	for o: Dictionary in op.especiales:
 		if o.tipo == "grieta":
 			if o.grupo == 1:
@@ -299,11 +300,12 @@ func _el_primero() -> void:
 	el.callada = true
 	el.oculta = true
 	el.ir(camino([[2078, 368]]), 1.1)
-	op.camara = m(2079, 364)
+	op.camara = m(2079, 360)
+	op.acerca = 1.45
 	await espera(2.8)
 	el.pose = "alto"
 	op.marea.meta[g] = boca + Vector2(0, 260)
-	await habla("¡Alto ahí! ¡Las manos donde pueda verlas!", "soldado")
+	await habla("¿Qué... qué es esa cosa? ¡Atención, no es humano!", "soldado")
 	op.marea.brio[g] = 5.0
 	op.marea.meta[g] = el.position
 	op.sonido("chillido", 4.0, 0.9)
@@ -673,29 +675,44 @@ func _el_museo() -> void:
 	orden = ""
 	destino = Vector2.ZERO
 	op.cine(true)
-	op.sonido("reja", 4.0, 0.85)
+	op.sonido("reja", 5.0, 0.72)
 	op.camara = m(2047.5, 1246)
 	op.acerca = 0.92
+	var patio_interior := Rect2(m(1950, 1236), m(2205 - 1950, 1420 - 1236))
+	# Vacía por completo el interior del museo antes de bajar el portón.
+	op.marea.limpiar_rect(patio_interior)
 	var va := 0.0
-	while va < 0.9:
+	while va < 1.15:
 		va += await op.cuadro
-		op.alturas.acero.abre = clampf(1.0 - va / 0.9, 0.0, 1.0)
+		var k := ease(clampf(va / 1.15, 0.0, 1.0), 2.3)
+		op.alturas.acero.abre = clampf(1.0 - k, 0.0, 1.0)
 	op.alturas.cerrar_porton()
-	op.sonido("golpe", 5.0, 0.4)
-	op.sacudida = 12.0
-	# Los que venían pegados se estrellan contra el acero.
+	op.marea.limpiar_rect(patio_interior)
+	op.sonido("golpe", 6.0, 0.36)
+	op.sacudida = 16.0
+	# Los que venían pegados afuera se estrellan contra el acero.
 	for i in 5:
 		op.sonido("rafaga", -4.0, randf_range(0.7, 0.8))
-	op.marea.golpear(m(2047.5, 1258), m(2047.5, 1258), 19.0 * 25.6, 99999.0, 400)
+	op.marea.golpear(m(2047.5, 1226), m(2047.5, 1226), 8.0 * 25.6, 99999.0, 250)
+	# Asegura una horda visible embistiendo el exterior del muro mientras sube la cámara.
+	var g_ext: int = op.marea.nueva_manada(op.marea.ATACA, m(2047.5, 1236), 1.45)
+	if g_ext >= 0:
+		for n in (110 if Calidad.nivel > 0 else 65):
+			var px := randf_range(2024.0, 2071.0)
+			var py := randf_range(1110.0, 1218.0)
+			op.marea.nacer(m(px, py), op.manadas.VIDA, g_ext)
+	op.horda_en_escena = true
 	for i in 3:
-		op.sonido("aplasta", 2.0, 0.6)
+		op.sonido("aplasta", 3.0, 0.56)
 		op.alturas.acero.golpe = 1.0
-		await espera(0.4)
+		await espera(0.38)
 	_golpean = 1.0
-	# La cámara trepa el muro: afuera está la horda entera, golpeando.
-	op.sonido("aullido", 4.0, 0.6)
+	# La cámara trepa el muro: afuera sí se ve la horda cargando contra el portón.
+	op.sonido("aullido", 5.0, 0.6)
 	await viaje(m(2047.5, 1246), op.zoom, m(2047.5, 1196), 0.21, 5.2)
-	await espera(2.6)
+	await espera(2.4)
+	op.horda_en_escena = false
+	op.marea.limpiar_rect(patio_interior)
 	op.tablero.anunciar("EL MUSEO · 18:15")
 	op.pantalla.fundir(true, 0.35)
 	await espera(0.4)

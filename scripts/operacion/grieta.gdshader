@@ -9,9 +9,11 @@ void fragment() {
 	float r = length(d) / radio + 0.0001;
 	float a = atan(d.y, d.x);
 	float v = 0.5 + 0.5 * sin(5.0 * (a + 3.4 * log(max(r, 0.05)) + TIME * 0.55) + 1.3 * sin(3.0 * a));
-	float fuera = pow(clamp(1.0 - (r - 1.0) / 2.1, 0.0, 1.0), 1.25) * (0.16 + 0.80 * v);
-	float negro = max(clamp((1.0 - r) / 0.05 + 0.5, 0.0, 1.0), fuera) * min(fuerza, 1.0);
-	// El borde: la poca luz que da la vuelta sin caer.
-	float filo = exp(-pow((r - 1.07) / 0.045, 2.0)) * min(fuerza, 1.3) * (0.30 + 0.25 * v);
-	COLOR = vec4(mix(vec3(0.012), vec3(0.95, 0.88, 0.76), filo), max(negro, filo) * smoothstep(0.5, 0.46, length(d)));
+	float fuera = pow(clamp(1.0 - (r - 1.0) / 2.1, 0.0, 1.0), 1.25) * (0.18 + 0.78 * v);
+	float nucleo = smoothstep(1.04, 0.88, r);
+	float negro = max(nucleo, fuera) * clamp(fuerza, 0.0, 1.0);
+	// El borde: distorsión tenue ámbar oscuro solo fuera del núcleo para nunca blanquear el interior.
+	float filo = exp(-pow((r - 1.12) / 0.042, 2.0)) * (1.0 - nucleo) * clamp(fuerza, 0.0, 1.15) * (0.18 + 0.16 * v);
+	vec3 col = mix(vec3(0.008, 0.008, 0.010), vec3(0.56, 0.42, 0.28), filo);
+	COLOR = vec4(col, max(negro, filo * 0.75) * smoothstep(0.5, 0.46, length(d)));
 }
