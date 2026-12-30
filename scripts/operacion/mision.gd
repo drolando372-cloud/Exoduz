@@ -72,9 +72,9 @@ func poder_escuadra() -> float:
 			var base := float(Piezas.poder(Datos.vehiculo(id), p))
 			# Pondera más arma, motor, blindaje y torreta mejorados.
 			var extra_mejoras := 0.0
-			for slot: String in p.keys():
-				if int(p[slot]) > 0:
-					extra_mejoras += 24.0 * float(int(p[slot]))
+			for nivel: Variant in p:
+				if int(nivel) > 0:
+					extra_mejoras += 24.0 * float(int(nivel))
 			total += (base + extra_mejoras) * xp_bono
 	return maxf(100.0, total)
 
