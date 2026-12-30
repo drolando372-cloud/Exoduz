@@ -15,6 +15,8 @@
 - **Identificador visual y flujo GitHub (`.github/workflows/aplicar_parche.yml`, `scripts/interfaz/menu.gd`):**
   - Pie del menú actualizado a `PR #26 · SINFÓNICA`.
   - Actualizado `aplicar_parche.yml` para dispararse al subir `neblina_parche*.zip` a `main`, detectar automáticamente el archivo ZIP más reciente (incluyendo copias numeradas por Chrome), aceptar `Neblina` o `Exterminio` en `project.godot`, empujar a `parche-exterminio` y abrir/actualizar el PR hacia `neblina` automáticamente.
+- **Corrección de compilación GDScript (`scripts/operacion/mision.gd`):**
+  - Corregido `poder_escuadra()` (`for nivel: Variant in p:` en lugar de `p.keys()`) ya que `Guardado.piezas()` devuelve un `Array` de 4 niveles y provocaba `Parse Error` en `godot --headless --import`.
 
 ---
 
