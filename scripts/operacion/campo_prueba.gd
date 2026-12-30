@@ -1,17 +1,33 @@
-# El laboratorio de pruebas: campo de tiro controlado por grietas cerrables y oleadas medidas.
-# Solo usa los enemigos reales existentes (Rastreadores y Caudillos), con un registro extensible
-# para conectar futuras unidades cuando estén listas sus imágenes y sonidos.
+# El laboratorio de pruebas: estrés hasta 5000 enemigos, 6 grietas por tamaño,
+# taller siempre disponible para probar el cable de remolque y jefe real El Cerco.
+# Mantiene las constantes/helpers base usados por irwin_prologo.gd.
 extends "res://scripts/operacion/mision.gd"
 
 const NORTE := -PI / 2.0
 const PUESTOS := [1930, 1980, 2030, 2130, 2180]
 const BLINDADOS := [1955, 2005, 2055, 2105, 2155]
 const PELOTONES := [1942, 1992, 2018, 2068, 2092, 2142]
-# Posiciones de las grietas (máximo 3 visibles a la vez en grietas_negras.gd / cielo.gdshader).
-const PUNTOS_GRIETA := [Vector2(2064, 366), Vector2(2008, 372), Vector2(2120, 372)]
-const VIDA_GRIETA := 3200.0
+# Posiciones ampliadas solo para el laboratorio (hasta 8 tanques, 8 blindados, 8 pelotones).
+const PUESTOS_LAB := [1880, 1930, 1980, 2030, 2080, 2130, 2180, 2230]
+const BLINDADOS_LAB := [1895, 1945, 1995, 2045, 2095, 2145, 2195, 2245]
+const PELOTONES_LAB := [1908, 1942, 1992, 2018, 2068, 2092, 2142, 2186]
+# 6 ranuras de grieta repartidas por el campo de tiro norte.
+const PUNTOS_GRIETA := [
+	Vector2(1972, 376),
+	Vector2(2012, 370),
+	Vector2(2052, 365),
+	Vector2(2092, 365),
+	Vector2(2132, 370),
+	Vector2(2172, 376)]
+# Posición dedicada del taller de pruebas (siempre presente para validar remolque y curación).
+const TALLER_LAB := Vector2(2040, 449)
+# Perfiles de grieta por tamaño: pequeña (Rastreadores), mediana (mixta extensible), grande (horda + jefe).
+const TIERS := {
+	"pequena": {"ancho": 360.0, "vida": 1400.0, "factor": 1.0, "caudillos": 0, "etiqueta": "PEQUEÑA"},
+	"mediana": {"ancho": 520.0, "vida": 3200.0, "factor": 1.4, "caudillos": 2, "etiqueta": "MEDIANA"},
+	"grande": {"ancho": 960.0, "vida": 5600.0, "factor": 2.2, "caudillos": 4, "etiqueta": "GRANDE"}}
 const REAPERTURAS := [-1.0, 12.0, 25.0, 45.0]
-const INTERVALOS := [6.0, 12.0, 20.0, 30.0]
+const INTERVALOS := [3.0, 6.0, 12.0, 20.0]
 # Autos cruzados en el camino a la línea y árboles sueltos alrededor.
 const AUTOS := [["coche_0", 2081, 437, 0.3], ["coche_3", 2074, 419, 1.4], ["coche_5", 2088, 425, -0.5], ["coche_2", 2006, 453.4, 0.2], ["coche_7", 2098, 446, 0.9], ["coche_4", 2020, 456.6, 3.0], ["coche_1", 2104, 428, 1.8], ["coche_6", 2016, 438, -0.8], ["coche_0", 2146, 436, 2.8], ["coche_2", 1975, 436, 0.6], ["coche_4", 2172, 437, 1.2]]
 # Árboles por debajo de los que se pasa: tipo, lugar, giro, ancho de la copa y altura.
@@ -19,22 +35,31 @@ const ARBOLES := [["fi_josue_alto", 2062, 431, 1.0, 270, 175], ["fi_josue_alto",
 const COPAS := {"fi_josue_alto": "alto_copa_mezquite", "fi_josue_joven": "alto_copa_josue", "fi_josue_seco": "alto_copa_seca"}
 # Por dónde suben los refuerzos sin meterse en un edificio.
 const CARRILES := [1935, 1968, 2016, 2069, 2100, 2147, 2190]
+const LARGO_DEDO := 400.0
 
 var hora := 0.0
 var _tanques: Array = []
 var _blindados: Array = []
 var _pelotones: Array = []
-# Cada ranura: {o: Dictionary, pos: Vector2, reabre_en: float, abriendo: bool, cerrada_antes: bool}
+# Cada ranura: {o: Dictionary, pos: Vector2, tier: String, reabre_en: float, abriendo: bool, cerrada_antes: bool}
 var _ranuras: Array[Dictionary] = []
 var _grietas_objetivo := 0
 var _grietas_cerradas := 0
-var _oleada_reloj := 4.0
+var _oleada_reloj := 2.5
 var _salva := 16.0
 var _aire := 24.0
 var _bombas := 48.0
 var _luz := 0.0
-var _refuerzo := 10.0
+var _refuerzo := 4.0
 var _obuses: Array[Dictionary] = []
+# Estado del jefe real El Cerco en el laboratorio.
+var _cerco_boca := {}
+var _cerco_fase := 3
+var _cerco_aguanta := 0.0
+var _cerco_ola := 4.0
+var _dedos: Array[Dictionary] = []
+var _lona: Node2D
+var _taller_aviso: Node2D
 # Medición en tiempo real.
 var _cuadros := 0
 var _suma := 0.0
@@ -72,25 +97,56 @@ func empezar(_desde_puesto: bool) -> void:
 			i += 1
 	_levantar()
 	op.alturas.levantar_mapa()
+	_lona = Node2D.new()
+	_lona.z_index = 40
+	_lona.draw.connect(_dibujar_dedos)
+	op.tanque.get_parent().add_child(_lona)
 	colocar(m(1948, 455), 0.0)
+	_preparar_taller()
 	if int(Misiones.ajuste("remolque")) == 1:
 		_preparar_remolque()
-	for x: int in _centrales(PUESTOS, "tanques"):
+	for x: int in _centrales(PUESTOS_LAB, "tanques"):
 		_tanques.append(_en_linea("tanque", x, 402))
-	for x: int in _centrales(BLINDADOS, "blindados"):
+	for x: int in _centrales(BLINDADOS_LAB, "blindados"):
 		_blindados.append(_en_linea("blindado", x, 416))
-	for x: int in _centrales(PELOTONES, "pelotones"):
+	for x: int in _centrales(PELOTONES_LAB, "pelotones"):
 		_pelotones.append(_en_linea("peloton", x, 407, 6))
 	op.invulnerable = op.invulnerable or int(Misiones.ajuste("dano")) == 1
 	_preparar_grietas()
-	_rotulo = Estilo.texto("", 18, Estilo.HUESO)
+	_rotulo = Estilo.texto("", 17, Estilo.HUESO)
 	_rotulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	op._capa.add_child(_rotulo)
 	op._capa.move_child(_rotulo, 1)
 	_actualizar_rotulo()
 	_guion()
 
-# Prepara un vehículo aliado averiado junto al jugador y un taller cercano para probar el cable.
+# Siempre asegura un taller operativo en el laboratorio con reserva amplia y marca visible.
+func _preparar_taller() -> void:
+	var pos := m(TALLER_LAB.x, TALLER_LAB.y)
+	var taller := {}
+	for e: Dictionary in op.especiales:
+		if e.tipo == "estacion" and e.p.distance_to(pos) < 600.0:
+			taller = e
+			break
+	if taller.is_empty():
+		taller = op.mundo._poner("estacion", pos, 0.0)
+		taller.solido = false
+		taller["dentro"] = true
+		op.especiales.append(taller)
+		op.mundo.cruz(taller.p)
+	taller["reserva"] = 99.0
+	_taller_aviso = Node2D.new()
+	_taller_aviso.z_index = 18
+	_taller_aviso.draw.connect(_dibujar_marca_taller.bind(taller.p))
+	op.tanque.get_parent().add_child(_taller_aviso)
+
+func _dibujar_marca_taller(p: Vector2) -> void:
+	var fuente := ThemeDB.fallback_font
+	var pulso := 0.55 + 0.35 * sin(op.tiempo * 2.8)
+	Trazo.arco(_taller_aviso, p, 148.0, 0.0, TAU, Color(Estilo.ROJO, pulso * 0.45), 4.0)
+	_taller_aviso.draw_string(fuente, p + Vector2(-72.0, -162.0), "TALLER · REPARACIÓN", HORIZONTAL_ALIGNMENT_CENTER, 144.0, 18, Estilo.HUESO)
+
+# Prepara un vehículo aliado averiado junto al jugador para probar el cable de remolque obligatorio.
 func _preparar_remolque() -> void:
 	var id_aliado := "m4a3e8" if str(op.tanque.v.id) != "m4a3e8" else "brdm1"
 	var averiado: Node2D = op.aparcar(id_aliado, m(1958, 455), 0.0)
@@ -100,18 +156,6 @@ func _preparar_remolque() -> void:
 	averiado.faros = false
 	averiado.auxilio = 0.0
 	op._contar()
-	var hay_taller := false
-	for e: Dictionary in op.especiales:
-		if e.tipo == "estacion" and e.p.distance_to(m(2040, 449)) < 600.0:
-			hay_taller = true
-			break
-	if not hay_taller:
-		var t: Dictionary = op.mundo._poner("estacion", m(2040, 449), 0.0)
-		t["reserva"] = 2.0
-		t.solido = false
-		t["dentro"] = true
-		op.especiales.append(t)
-		op.mundo.cruz(t.p)
 
 # Los primeros puestos desde el centro de la línea hacia fuera.
 func _centrales(puestos: Array, clave: String) -> Array:
@@ -119,7 +163,17 @@ func _centrales(puestos: Array, clave: String) -> Array:
 	orden_x.sort_custom(func(a: int, b: int) -> bool: return absi(a - 2070) < absi(b - 2070))
 	return orden_x.slice(0, int(Misiones.ajuste(clave)))
 
-# Prepara las ranuras reales de grietas cerrables en el campo norte.
+# Determina el tamaño de cada ranura según la configuración (Mixtas, Pequeña, Mediana, Grande+Jefe).
+func _tier_de(indice: int) -> String:
+	match int(Misiones.ajuste("tamano")):
+		1: return "pequena"
+		2: return "mediana"
+		3: return "grande"
+		_:
+			var ciclo := ["pequena", "mediana", "grande", "pequena", "mediana", "grande"]
+			return ciclo[indice % ciclo.size()]
+
+# Prepara hasta 6 ranuras reales de grietas cerrables en el campo norte.
 func _preparar_grietas() -> void:
 	_grietas_objetivo = clampi(int(Misiones.ajuste("grietas")), 0, PUNTOS_GRIETA.size())
 	_ranuras.clear()
@@ -129,48 +183,49 @@ func _preparar_grietas() -> void:
 			existentes.append(o)
 	for i in _grietas_objetivo:
 		var pos := m(PUNTOS_GRIETA[i].x, PUNTOS_GRIETA[i].y)
+		var tier := _tier_de(i)
+		var cfg: Dictionary = TIERS[tier]
 		var g: Dictionary
 		if i < existentes.size():
 			g = existentes[i]
 			op.mundo.trasladar(g, pos, 0.0)
 		else:
-			g = op.mundo._poner("grieta", pos, 0.0, 480.0)
+			g = op.mundo._poner("grieta", pos, 0.0, float(cfg.ancho))
 			g["grupo"] = 30 + i
 			g["clave"] = op.especiales.size()
-			g["total"] = VIDA_GRIETA
-			g.vida = VIDA_GRIETA
-			g["abre"] = 0.0
-			g["dormida"] = true
-			g.vivo = false
-			g.solido = false
 			op.mundo._archivar(g)
 			op.especiales.append(g)
-		g["total"] = VIDA_GRIETA
-		g.vida = VIDA_GRIETA
+		g.t = Vector2(float(cfg.ancho), float(cfg.ancho) * (g.t.y / maxf(1.0, g.t.x)))
+		g["total"] = float(cfg.vida)
+		g.vida = float(cfg.vida)
 		g["dormida"] = true
 		g.vivo = false
 		g.solido = false
 		g["abre"] = 0.0
 		g.erase("carga")
 		g.erase("sello")
-		_ranuras.append({"o": g, "pos": pos, "reabre_en": 0.0, "abriendo": false, "cerrada_antes": true})
+		g.erase("suelo")
+		_ranuras.append({"o": g, "pos": pos, "tier": tier, "reabre_en": 0.0, "abriendo": false, "cerrada_antes": true})
 
-# Abre una grieta específica y deja su colisión/render listos para que el jugador pueda cerrarla.
+# Abre una grieta específica con su escala y vida por tamaño.
 func _abrir_ranura(r: Dictionary) -> void:
 	if r.abriendo:
 		return
 	r.abriendo = true
 	r.cerrada_antes = false
+	var cfg: Dictionary = TIERS[str(r.tier)]
 	var o: Dictionary = r.o
 	o.erase("carga")
 	o.erase("sello")
 	o.erase("dormida")
+	o.erase("suelo")
 	o.vivo = true
 	o.solido = true
-	o.vida = o.total
+	o["total"] = float(cfg.vida)
+	o.vida = float(cfg.vida)
 	o.abre = 0.02
 	op.mundo.trasladar(o, r.pos, 0.0)
-	await op.abrir_grieta(o, 2.2)
+	await op.abrir_grieta(o, 2.0)
 	r.abriendo = false
 
 # Lo que se cruza por encima del camino a la línea.
@@ -209,21 +264,27 @@ func _en_linea(tipo: String, x: float, y: float, cuantos: int = 0) -> Node2D:
 	return u
 
 func _guion() -> void:
-	op.tablero.anunciar("LABORATORIO DE PRUEBAS")
-	orden = "PRUEBA DE GRIETAS Y ARMAS" if _grietas_objetivo > 0 else "PRUEBA LIBRE DE CAMPO"
+	op.tablero.anunciar("LABORATORIO DE PRUEBAS · 5000")
+	orden = "PRUEBA DE GRIETAS Y TALLER" if _grietas_objetivo > 0 else "PRUEBA LIBRE Y TALLER"
 	destino = m(2064, 402)
-	op.amplia = 0.90
+	op.amplia = 0.88
 	await espera(1.0)
 	if _grietas_objetivo > 0:
 		for i in _ranuras.size():
 			_abrir_ranura(_ranuras[i])
-			await espera(0.45)
-		dice("Grietas abiertas en el campo norte. Puede cerrarlas a cañonazos, con artillería o A-10.", "wilk")
-		op.bengala(m(2064, 368), 14.0, 1400.0)
+			await espera(0.35)
+		op.bengala(m(2064, 368), 16.0, 1600.0)
+		if int(Misiones.ajuste("jefe")) == 1 or int(Misiones.ajuste("tamano")) == 3:
+			await espera(1.0)
+			invocar_cerco()
+		else:
+			dice("Grietas abiertas por tamaño. Puede cerrarlas, probar el taller o invocar a El Cerco desde la pausa.", "wilk")
+	elif int(Misiones.ajuste("jefe")) == 1:
+		invocar_cerco()
 	else:
-		dice("Modo libre sin grietas. Use la pausa para abrir oleadas o cambiar la batalla.", "wilk")
+		dice("Taller listo en el centro. Use la pausa para abrir grietas o invocar a El Cerco.", "wilk")
 	if int(Misiones.ajuste("remolque")) == 1:
-		dice("Tiene un aliado averiado al lado. Acérquese para probar el cable de remolque y el taller.", "wilk")
+		dice("Tiene un aliado averiado al lado: engánchelo con el cable y llévelo al taller para repararlo.", "wilk")
 
 func avanzar(delta: float) -> void:
 	_medir()
@@ -231,10 +292,16 @@ func avanzar(delta: float) -> void:
 	op.alturas.avanzar(delta)
 	_actualizar_grietas(delta)
 	_actualizar_oleadas(delta)
+	_avanzar_cerco(delta)
 	_apoyar(delta)
 	_reforzar(delta)
+	if _taller_aviso != null:
+		_taller_aviso.queue_redraw()
+	if _lona != null:
+		_lona.queue_redraw()
 
-# Controla el estado de las grietas: detecta cierres y programa reaperturas si corresponde.
+# --- Grietas por tamaño (extensible a futuros enemigos y tanques hostiles) ---
+
 func _actualizar_grietas(delta: float) -> void:
 	var reabre_seg: float = REAPERTURAS[clampi(int(Misiones.ajuste("reabre")), 0, REAPERTURAS.size() - 1)]
 	for r: Dictionary in _ranuras:
@@ -242,10 +309,12 @@ func _actualizar_grietas(delta: float) -> void:
 		if o.vivo:
 			r.cerrada_antes = false
 			continue
+		if is_same(o, _cerco_boca) and cerco:
+			continue
 		if not r.cerrada_antes and not r.abriendo:
 			r.cerrada_antes = true
 			_grietas_cerradas += 1
-			op.tablero.anunciar("GRIETA CERRADA (%d)" % _grietas_cerradas)
+			op.tablero.anunciar("GRIETA %s CERRADA (%d)" % [str(TIERS[str(r.tier)].etiqueta), _grietas_cerradas])
 			if reabre_seg > 0.0:
 				r.reabre_en = reabre_seg
 		elif reabre_seg > 0.0 and r.reabre_en > 0.0 and not r.abriendo:
@@ -253,57 +322,291 @@ func _actualizar_grietas(delta: float) -> void:
 			if r.reabre_en <= 0.0:
 				_abrir_ranura(r)
 
-# Emite oleadas controladas desde las grietas abiertas según tipo, cantidad, intervalo y tope.
 func _actualizar_oleadas(delta: float) -> void:
-	var tipo_idx := int(Misiones.ajuste("enemigo"))
-	if tipo_idx == 3:
-		return # Solo grietas
-	var tope := int(Misiones.ajuste("tope"))
-	if tope <= 0 and tipo_idx != 2:
+	var tope := mini(int(Misiones.ajuste("tope")), op.marea.MAXIMO)
+	if tope <= 0:
 		return
 	var vivas: Array[Dictionary] = []
 	for r: Dictionary in _ranuras:
 		if r.o.vivo and not r.abriendo:
-			vivas.append(r.o)
+			vivas.append(r)
 	if vivas.is_empty():
 		return
 	_oleada_reloj -= delta
 	if _oleada_reloj > 0.0:
 		return
 	_oleada_reloj = INTERVALOS[clampi(int(Misiones.ajuste("intervalo")), 0, INTERVALOS.size() - 1)]
-	var cantidad := int(Misiones.ajuste("oleada"))
-	for o: Dictionary in vivas:
-		_spawnear_desde_grieta(o, tipo_idx, cantidad, tope)
+	var base := int(Misiones.ajuste("oleada"))
+	for r: Dictionary in vivas:
+		_spawnear_por_tier(r.o, str(r.tier), base, tope)
 
-# Registro extensible de enemigos reales del proyecto.
-# tipo_idx: 0 = Mixto, 1 = Rastreadores, 2 = Caudillos, 3 = Solo grietas
-func _spawnear_desde_grieta(o: Dictionary, tipo_idx: int, cantidad: int, tope: int) -> void:
-	match tipo_idx:
-		0: # Mixto: Rastreadores + Caudillo ocasional (hasta 4 activos)
-			var libres := maxi(0, mini(tope, op.marea.MAXIMO - 100) - op.marea.cantidad)
-			if libres > 0:
-				brotar(o, mini(cantidad, libres), 1.15)
-			if op.colosos.lista.size() < 4:
-				op.colosos.nacer(o.p + Vector2(randf_range(-160, 160), 120), 900.0)
-		1: # Solo Rastreadores
-			var libres := maxi(0, mini(tope, op.marea.MAXIMO - 100) - op.marea.cantidad)
-			if libres > 0:
-				brotar(o, mini(cantidad, libres), 1.15)
-		2: # Solo Caudillos (usa el tamaño de oleada acotado para no colapsar el móvil)
-			var tope_caudillos := mini(6, maxi(1, int(ceil(float(cantidad) / 25.0))))
-			if op.colosos.lista.size() < tope_caudillos:
-				op.colosos.nacer(o.p + Vector2(randf_range(-160, 160), 120), 900.0)
+# Pequeña: solo Rastreadores. Mediana: Rastreadores + Caudillos (hueco listo para futuros tanques).
+# Grande: horda masiva + Caudillos + compatible con jefes finales.
+func _spawnear_por_tier(o: Dictionary, tier: String, base: int, tope: int) -> void:
+	var cfg: Dictionary = TIERS[tier]
+	var libres := maxi(0, tope - op.marea.cantidad)
+	if libres > 0:
+		var cuantos := mini(roundi(float(base) * float(cfg.factor)), libres)
+		if cuantos > 0:
+			_brotar_rapido(o, cuantos, 1.25 if tier == "grande" else 1.15)
+	var max_caudillos := int(cfg.caudillos)
+	if max_caudillos > 0 and op.colosos.lista.size() < max_caudillos:
+		op.colosos.nacer(o.p + Vector2(randf_range(-180, 180), 130), 900.0)
 
-# Acción manual desde la pausa: reabre grietas cerradas y lanza una oleada inmediata.
+# Emisión rápida para poder alcanzar hasta 5000 enemigos reales en pruebas de rendimiento.
+func _brotar_rapido(o: Dictionary, cuantos: int, brio: float) -> void:
+	var g: int = op.marea.nueva_manada(op.marea.ATACA, op.tanque.position, brio)
+	var quedan := cuantos
+	var r: float = float(o.t.x) * 0.5 * 0.65
+	var tanda := 25 if cuantos >= 100 else 10
+	while quedan > 0 and o.vivo:
+		var van := mini(quedan, tanda)
+		quedan -= van
+		o["suelta"] = op.tiempo
+		if g < 0 or op.marea.vivos[g] <= 0:
+			g = op.marea.nueva_manada(op.marea.ATACA, op.tanque.position, brio)
+		if g >= 0:
+			op.marea.raiz[g] = int(o.get("clave", -1))
+		for i in van:
+			op.marea.nacer(o.p + Vector2.from_angle(randf() * TAU) * randf() * r * 0.72, op.manadas.VIDA, g, randf_range(0.75, 1.15))
+		if quedan > 0:
+			await espera(0.08)
+
+# --- Jefe final real: El Cerco (dedos destructibles + barra de jefe + fases por tercios) ---
+
+func jefe() -> Dictionary:
+	if cerco and not _cerco_boca.is_empty() and _cerco_boca.vivo:
+		var vivos_d := _dedos.filter(func(f: Dictionary) -> bool: return not f.roto).size()
+		return {"nombre": "EL CERCO" if vivos_d == 0 else "EL CERCO · ROMPA LOS DEDOS: %d" % vivos_d, "parte": float(_cerco_boca.vida) / maxf(1.0, float(_cerco_boca.total)), "cortes": [1.0 / 3.0, 2.0 / 3.0]}
+	return super()
+
+func invocar_cerco() -> void:
+	if cerco and not _cerco_boca.is_empty() and _cerco_boca.vivo:
+		op.tablero.anunciar("EL CERCO YA ESTÁ ACTIVO")
+		return
+	var boca := {}
+	for r: Dictionary in _ranuras:
+		if r.tier == "grande":
+			boca = r.o
+			break
+	if boca.is_empty() and not _ranuras.is_empty():
+		boca = _ranuras[0].o
+	if boca.is_empty():
+		var pos := m(2072, 365)
+		boca = op.mundo._poner("grieta", pos, 0.0, 960.0)
+		boca["grupo"] = 40
+		boca["clave"] = op.especiales.size()
+		op.mundo._archivar(boca)
+		op.especiales.append(boca)
+	boca.t = Vector2(960.0, 960.0 * (boca.t.y / maxf(1.0, boca.t.x)))
+	boca["total"] = 5600.0
+	boca.vida = 5600.0
+	boca["suelo"] = 5600.0
+	boca.vivo = true
+	boca.solido = true
+	boca.abre = 1.0
+	boca.erase("dormida")
+	boca.erase("sello")
+	boca.erase("carga")
+	_cerco_boca = boca
+	_cerco_fase = 3
+	_cerco_aguanta = 0.0
+	_cerco_ola = 3.0
+	cerco = true
+	orden = "ROMPA LOS DEDOS DE EL CERCO"
+	destino = boca.p
+	op.tablero.anunciar("EL CERCO HA APARECIDO")
+	dice("¡Es El Cerco! ¡El centro está tapado, rompa los dedos primero!", "wilk")
+	_salen_dedos(7)
+
+func _salen_dedos(cuantos: int) -> void:
+	if _cerco_boca.is_empty():
+		return
+	var boca: Vector2 = _cerco_boca.p
+	_dedos.clear()
+	for i in cuantos:
+		var d := Vector2.from_angle(-2.75 + i * TAU / cuantos)
+		var aguanta := 330.0 + 60.0 * (3 - _cerco_fase)
+		_dedos.append({"p": boca, "d": d, "k": 0.0, "vida": aguanta, "total": aguanta, "roto": false, "alza": 0.0, "t": randf_range(3.0, 8.0), "va": "clava", "duele": 0.0})
+		op.sonido("topetazo", 3.0, 0.34)
+		op.sacudida = maxf(op.sacudida, 8.0 + i * 1.5)
+		for k in op.tantas(8):
+			op.humo.soltar(boca + d * 420.0, Vector2.from_angle(randf() * TAU) * randf_range(20, 140), 30.0, 70.0, randf_range(0.9, 1.6), Color(0.44, 0.38, 0.30, 0.45))
+	_cerco_boca["suelo"] = float(_cerco_boca.vida)
+
+func _punta(f: Dictionary) -> Vector2:
+	return f.p + f.d * (95.0 + LARGO_DEDO)
+
+func estalla(donde: Vector2, radio: float, dano: float) -> void:
+	if _dedos.is_empty() or not cerco:
+		return
+	for f in _dedos:
+		if f.roto:
+			continue
+		var cerca := Geometry2D.get_closest_point_to_segment(donde, f.p + f.d * 90.0, _punta(f))
+		if cerca.distance_to(donde) > radio * 0.7 + 48.0:
+			continue
+		f.vida -= minf(dano, 190.0)
+		f.duele = 1.0
+		op.impactos.manchar(cerca, 90.0, 1)
+		for i in op.tantas(8):
+			op.restos.soltar(cerca, Vector2.from_angle(randf() * TAU) * randf_range(80, 420), randf_range(3, 9), 0.0, randf_range(4, 16), Color(0.20, 0.14, 0.10), op.restos.TERRON)
+		if f.vida <= 0.0:
+			f.roto = true
+			f.va = "clava"
+			op.sonido("rugido", 3.0, 0.55)
+			op.sonido("topetazo", 4.0, 0.5)
+			op.sacudida = maxf(op.sacudida, 20.0)
+			if _dedos.all(func(x: Dictionary) -> bool: return x.roto):
+				_cerco_boca["suelo"] = float(_cerco_boca.total) * (_cerco_fase - 1) / 3.0 if _cerco_fase > 1 else -INF
+				orden = "¡DISPARE AL CENTRO DE EL CERCO!"
+				dice("¡Quedó abierto! ¡Al centro, al centro!", "acosta")
+
+func _avanzar_cerco(delta: float) -> void:
+	if not cerco:
+		return
+	if _cerco_boca.is_empty() or not _cerco_boca.vivo:
+		cerco = false
+		for f in _dedos:
+			f.roto = true
+		_dedos.clear()
+		op.tablero.anunciar("EL CERCO DERROTADO")
+		op.marea.apagar(op.tanque.position, 9000.0, -1)
+		op.colosos.apagar(op.tanque.position, 9000.0, -1, true)
+		orden = "PRUEBA DE GRIETAS Y TALLER"
+		return
+	for f in _dedos:
+		f.k = move_toward(f.k, 0.0 if f.roto else 1.0, delta * (1.1 if f.roto else 3.0))
+		f.duele = maxf(0.0, f.duele - delta * 3.0)
+		if f.roto or op.escena:
+			continue
+		f.t -= delta
+		match f.va:
+			"clava":
+				f.alza = move_toward(f.alza, 0.0, delta * 2.0)
+				if f.t <= 0.0:
+					var t: Node2D = op.acosado(_punta(f))
+					var hacia: float = (t.position - f.p).angle()
+					if t.position.distance_to(f.p) < 640.0 and absf(angle_difference((f.d as Vector2).angle(), hacia)) < 0.6:
+						f.va = "alza"
+						f.t = 1.05
+						op.sonido("rugido", -6.0, 1.1)
+					else:
+						f.t = 0.5
+			"alza":
+				f.alza = move_toward(f.alza, 1.0, delta * 1.6)
+				if f.t > 0.35:
+					var t: Node2D = op.acosado(_punta(f))
+					f.d = (f.d as Vector2).rotated(clampf(angle_difference((f.d as Vector2).angle(), (t.position - f.p).angle()), -0.7 * delta, 0.7 * delta))
+				if f.t <= 0.0:
+					f.va = "clava"
+					f.t = randf_range(4.5, 8.0)
+					f.alza = 0.0
+					_golpea_dedo(f)
+	if _cerco_aguanta > 0.0:
+		_cerco_aguanta -= delta
+		if _cerco_aguanta <= 0.0:
+			_cerco_fase -= 1
+			orden = "ROMPA LOS DEDOS DE EL CERCO"
+			_salen_dedos(5 if _cerco_fase == 2 else 3)
+		return
+	if _cerco_fase > 1 and _dedos.all(func(f: Dictionary) -> bool: return f.roto) and float(_cerco_boca.vida) <= float(_cerco_boca.suelo) + 1.0:
+		_cerco_aguanta = 3.5
+		op.sacudida = 18.0
+		op.sonido("rugido", 4.0, 0.42)
+		op.estallido.soltar_onda(_cerco_boca.p, 900.0, 0.0)
+		op.aliviar(0.20)
+		op.colosos.nacer(_cerco_boca.p + Vector2(-60.0, 320.0), 680.0)
+	_cerco_ola -= delta
+	if _cerco_ola <= 0.0:
+		_cerco_ola = 5.5
+		var tope := mini(int(Misiones.ajuste("tope")), op.marea.MAXIMO)
+		var libres := maxi(0, tope - op.marea.cantidad)
+		if libres > 0:
+			_brotar_rapido(_cerco_boca, mini(60 + (3 - _cerco_fase) * 40, libres), 1.32)
+		if op.colosos.lista.size() < 4:
+			op.colosos.nacer(_cerco_boca.p + Vector2(randf_range(-200, 200), 160), 760.0)
+
+func _golpea_dedo(f: Dictionary) -> void:
+	var a: Vector2 = f.p + f.d * 260.0
+	var b: Vector2 = _punta(f) + f.d * 70.0
+	op.sonido("explosion", -3.0, 0.55)
+	op.sacudida = maxf(op.sacudida, 18.0)
+	for i in op.tantas(16):
+		var q := a.lerp(b, randf())
+		op.humo.soltar(q, Vector2.from_angle(randf() * TAU) * randf_range(60, 260), 34.0, 80.0, randf_range(0.8, 1.6), Color(0.50, 0.44, 0.35, 0.48))
+	for t: Node2D in op.en_pie.duplicate() + op.unidades.blancos.duplicate():
+		var cerca := Geometry2D.get_closest_point_to_segment(t.position, a, b)
+		if cerca.distance_to(t.position) > t.radio + 70.0:
+			continue
+		if t.has_method("herida"):
+			t.herida(260.0)
+		else:
+			op.herir(62.0, cerca, true, t)
+			op.empujar((t.position - cerca).normalized() * 40.0, t)
+
+func _dibujar_dedos() -> void:
+	if _dedos.is_empty():
+		return
+	var piel := Datos.arte("fi_cerco_palma")
+	for f in _dedos:
+		var d: Vector2 = f.d
+		var n := d.orthogonal()
+		if f.k <= 0.01:
+			continue
+		var largo: float = LARGO_DEDO * ease(f.k, 0.35) * (1.0 - 0.10 * f.alza)
+		var dobla := sin(op.tiempo * 1.3 + d.x * 5.0) * 16.0
+		var ejes := PackedVector2Array()
+		var anchos := PackedFloat32Array()
+		for i in 19:
+			var u := i / 18.0
+			var alza: float = pow(sin(pow(u, 0.8) * PI), 0.8) * 92.0 + f.alza * 190.0 * pow(u, 1.5)
+			ejes.append(f.p + d * (95.0 + largo * u) + n * dobla * u * u + Vector2(0, -alza * f.k))
+			var nudo := exp(-pow((u - 0.36) * 11.0, 2.0)) + exp(-pow((u - 0.70) * 13.0, 2.0))
+			anchos.append(lerpf(58.0, 23.0, u) * (1.0 + 0.24 * nudo))
+		var suelo := PackedVector2Array()
+		for lado: float in [-1.0, 1.0]:
+			for i in 19:
+				var j: int = i if lado < 0.0 else 18 - i
+				var u := j / 18.0
+				suelo.append(f.p + d * (95.0 + largo * u) + n * (dobla * u * u + lado * anchos[j]) + Vector2(44, 40) * (sin(u * PI) + 2.2 * f.alza * u))
+		if f.k > 0.3 and not Geometry2D.triangulate_polygon(suelo).is_empty():
+			_lona.draw_colored_polygon(suelo, Color(0, 0, 0, 0.34))
+		var garra := ejes[18]
+		var va := (ejes[18] - ejes[16]).normalized()
+		var m2 := va.orthogonal()
+		_lona.draw_primitive(PackedVector2Array([garra - m2 * 21.0, garra + va * 46.0 - m2 * 15.0, garra + va * 96.0 + m2 * 8.0, garra + m2 * 21.0]), PackedColorArray([Color(0.26, 0.22, 0.19), Color(0.15, 0.13, 0.12), Color(0.04, 0.035, 0.03), Color(0.10, 0.085, 0.08)]), PackedVector2Array())
+		var puntos := PackedVector2Array()
+		var tonos := PackedColorArray()
+		var uves := PackedVector2Array()
+		var caras := PackedInt32Array()
+		for i in 19:
+			var u := i / 18.0
+			var va2: Vector2 = (ejes[mini(18, i + 1)] - ejes[maxi(0, i - 1)]).normalized().orthogonal()
+			var nudo := exp(-pow((u - 0.36) * 11.0, 2.0)) + exp(-pow((u - 0.70) * 13.0, 2.0))
+			for j in 7:
+				var e := j / 3.0 - 1.0
+				puntos.append(ejes[i] + va2 * anchos[i] * e)
+				var luz := lerpf(0.20, 1.0, sqrt(maxf(0.0, 1.0 - pow(e * va2.y * 0.5 + absf(e) * 0.75, 2.0)))) * (1.0 + 0.22 * nudo)
+				luz *= smoothstep(-0.12, 0.22, u)
+				var sano: float = clampf(float(f.vida) / float(f.total), 0.0, 1.0)
+				tonos.append(Color(luz * (0.92 + 0.5 * f.duele), luz * lerpf(0.52, 0.86, sano), luz * lerpf(0.44, 0.80, sano), smoothstep(0.0, 0.07, u)))
+				uves.append(Vector2(lerpf(0.36, 0.80, u), 0.47 + 0.15 * e))
+				if i > 0 and j > 0:
+					var q := i * 7 + j
+					caras.append_array([q - 8, q - 7, q, q - 8, q, q - 1])
+		RenderingServer.canvas_item_add_triangle_array(_lona.get_canvas_item(), caras, puntos, tonos, uves, PackedInt32Array(), PackedFloat32Array(), piel.get_rid())
+
+# --- Acciones manuales desde la pausa ---
+
 func forzar_oleada() -> void:
 	for r: Dictionary in _ranuras:
 		if not r.o.vivo and not r.abriendo:
 			r.reabre_en = 0.0
 			_abrir_ranura(r)
-	_oleada_reloj = 0.25
+	_oleada_reloj = 0.2
 	op.tablero.anunciar("OLEADA SOLICITADA")
 
-# Acción manual desde la pausa: limpia Rastreadores y Caudillos para empezar otra medición.
 func limpiar_campo() -> void:
 	vaciar()
 	op.colosos.lista.clear()
@@ -314,10 +617,11 @@ func limpiar_campo() -> void:
 # --- Apoyo automático opcional ---
 
 func _donde_mas() -> Vector2:
-	if not _ranuras.is_empty():
-		for r: Dictionary in _ranuras:
-			if r.o.vivo:
-				return r.o.p
+	if cerco and not _cerco_boca.is_empty() and _cerco_boca.vivo:
+		return _cerco_boca.p
+	for r: Dictionary in _ranuras:
+		if r.o.vivo:
+			return r.o.p
 	return m(2064, 366)
 
 func _apoyar(delta: float) -> void:
@@ -354,13 +658,13 @@ func _apoyar(delta: float) -> void:
 		dice("Avión entrando sobre la zona.", "control")
 		op.aviacion.bombardeo(_donde_mas() + Vector2(0, -100), randf() < 0.5)
 
-# Por cada aliado caído de la línea llega otro desde atrás.
+# Por cada aliado caído de la línea llega otro desde atrás (rápido 2s para estrés continuo).
 func _reforzar(delta: float) -> void:
 	_refuerzo -= delta
 	if _refuerzo > 0.0:
 		return
-	_refuerzo = 10.0
-	for grupo: Array in [[_tanques, _centrales(PUESTOS, "tanques"), "tanque", 402.0, 0], [_blindados, _centrales(BLINDADOS, "blindados"), "blindado", 416.0, 0], [_pelotones, _centrales(PELOTONES, "pelotones"), "peloton", 407.0, 6]]:
+	_refuerzo = 2.0 if int(Misiones.ajuste("refuerzos")) == 1 else 10.0
+	for grupo: Array in [[_tanques, _centrales(PUESTOS_LAB, "tanques"), "tanque", 402.0, 0], [_blindados, _centrales(BLINDADOS_LAB, "blindados"), "blindado", 416.0, 0], [_pelotones, _centrales(PELOTONES_LAB, "pelotones"), "peloton", 407.0, 6]]:
 		for i in grupo[0].size():
 			var u: Variant = grupo[0][i]
 			if is_instance_valid(u) and not u.caido:
@@ -392,8 +696,9 @@ func _actualizar_rotulo() -> void:
 	if _rotulo == null:
 		return
 	var vivos: int = op.marea.cantidad
+	var tope: int = mini(int(Misiones.ajuste("tope")), op.marea.MAXIMO)
 	var caudillos: int = op.colosos.lista.size()
-	_rotulo.text = "GRIETAS %d/%d · CERRADAS %d · VIVOS %d · CAUDILLOS %d · FPS %d · BAJAS %d" % [_grietas_vivas(), _grietas_objetivo, _grietas_cerradas, vivos, caudillos, roundi(_fps), op.muertes.rastrero + op.muertes.coloso]
+	_rotulo.text = "GRIETAS %d/%d · CERRADAS %d · VIVOS %d/%d · CAUDILLOS %d · FPS %d · BAJAS %d" % [_grietas_vivas(), _grietas_objetivo, _grietas_cerradas, vivos, tope, caudillos, roundi(_fps), op.muertes.rastrero + op.muertes.coloso]
 	_rotulo.position = Vector2(maxf(20.0, op.get_viewport_rect().size.x - _rotulo.size.x - 110.0), 34.0)
 
 func _medir() -> void:

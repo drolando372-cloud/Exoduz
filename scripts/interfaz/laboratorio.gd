@@ -28,19 +28,19 @@ func _reiniciar() -> void:
 func _draw() -> void:
 	_libro("PRUEBAS", [["PRUEBAS", queue_redraw], ["VOLVER", cerrado.emit]])
 	_titulo("Laboratorio de pruebas")
-	_texto(Vector2(626, 16), 530, "Configure grietas cerrables, oleadas y aliados reales. No afecta su campaña ni da premios.", 20, ROJA)
-	_texto(Vector2(32, 62), 520, "VEHÍCULO Y ALIADOS", 15, Color(TINTA, 0.72), _letra)
-	_texto(Vector2(626, 62), 520, "GRIETAS, ENEMIGOS Y CAMPO", 15, Color(TINTA, 0.72), _letra)
-	var mitad := 8
+	_texto(Vector2(626, 16), 530, "Hasta 5000 enemigos, 6 grietas por tamaño, taller de remolque y El Cerco.", 19, ROJA)
+	_texto(Vector2(32, 58), 520, "VEHÍCULO Y ALIADOS", 15, Color(TINTA, 0.72), _letra)
+	_texto(Vector2(626, 58), 520, "GRIETAS, TAMAÑOS, JEFE Y CAMPO", 15, Color(TINTA, 0.72), _letra)
+	var mitad := 9
 	for n in Misiones.LAB.size():
 		var fila: Array = Misiones.LAB[n]
 		var col := 0 if n < mitad else 1
 		var ren := n if n < mitad else n - mitad
-		var o := Vector2(32 if col == 0 else 626, 86 + ren * 48)
-		_texto(o + Vector2(0, 9), 248, fila[1], 23, TINTA, _gruesa)
-		_boton(Rect2(o + Vector2(246, 2), Vector2(54, 40)), "−", _cambiar.bind(fila, -1), TRAZO, 24)
-		_centro(Rect2(o + Vector2(302, 2), Vector2(170, 40)), _lee(fila), 20, ROJA, _letra)
-		_boton(Rect2(o + Vector2(474, 2), Vector2(54, 40)), "+", _cambiar.bind(fila, 1), TRAZO, 24)
+		var o := Vector2(32 if col == 0 else 626, 80 + ren * 43)
+		_texto(o + Vector2(0, 7), 248, fila[1], 21, TINTA, _gruesa)
+		_boton(Rect2(o + Vector2(246, 1), Vector2(54, 36)), "−", _cambiar.bind(fila, -1), TRAZO, 22)
+		_centro(Rect2(o + Vector2(302, 1), Vector2(170, 36)), _lee(fila), 19, ROJA, _letra)
+		_boton(Rect2(o + Vector2(474, 1), Vector2(54, 36)), "+", _cambiar.bind(fila, 1), TRAZO, 22)
 	_boton(Rect2(32, 488, 220, 56), "VALORES INICIALES", _reiniciar, TRAZO, 18)
-	_texto(Vector2(270, 496), 340, "Solo incluye grietas y enemigos existentes (Rastreadores y Caudillos).", 16, Color(TINTA, 0.75))
+	_texto(Vector2(268, 494), 344, "Pequeña: Rastreadores · Mediana: mixta · Grande: horda + El Cerco.", 15, Color(TINTA, 0.75))
 	_boton(Rect2(626, 488, 530, 56), "PROBAR", salir.bind(principal), LLENO)

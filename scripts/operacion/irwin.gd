@@ -68,7 +68,7 @@ func empezar(_desde_puesto: bool) -> void:
 	dureza = 0.55
 	op.tablero.marcados = true
 	_boca = _grieta(2)
-	if not Misiones.superada(op.principal.datos, op.principal.mision):
+	if not _boca.is_empty() and not Misiones.superada(op.principal.datos, op.principal.mision):
 		_boca.total = float(_boca.total) * CERCO_PRIMERA_VEZ
 		_boca.vida = _boca.total
 	for o: Dictionary in op.mundo.objetos:
@@ -173,16 +173,21 @@ func _grieta(grupo: int) -> Dictionary:
 			return o
 	return {}
 
-# Solo para retomar: fundido a negro, todo limpio y la escuadra en su sitio, entera y en marcha.
+# Solo para retomar o cambiar de escena: fundido a negro, todo limpio y la escuadra en su sitio.
 func _abre(titulo: String, donde: Vector2, rumbo: float, noche: float, amanece: bool = false) -> void:
 	_nueva_escena()
 	op.cine(true)
 	if _primera:
-		op.pantalla._tapa = 1.0
-	op.pantalla.fundir(true, 0.7)
-	await espera(0.1 if _primera else 0.9)
+		# En el primer arranque la pantalla de carga ya hizo la transición; no tapamos a negro aquí.
+		op.pantalla._tapa = 0.0
+		op.pantalla._tapa_va = 0.0
+		op.pantalla._tapa_dura = 0.01
+	else:
+		op.pantalla.fundir(true, 0.7)
+		await espera(0.9)
 	if op.terminado:
 		return
+	var era_primera := _primera
 	_primera = false
 	op.tablero.salta_todo = false
 	op.pantalla.cerrar()
@@ -213,7 +218,12 @@ func _abre(titulo: String, donde: Vector2, rumbo: float, noche: float, amanece: 
 	op.atmosfera.noche = noche
 	op.atmosfera.hora = noche
 	op.atmosfera.alba = 1.0 if amanece else 0.0
-	op.pantalla.fundir(false, 1.1)
+	if era_primera:
+		op.pantalla._tapa = 0.0
+		op.pantalla._tapa_va = 0.0
+		op.pantalla._tapa_dura = 0.01
+	else:
+		op.pantalla.fundir(false, 1.1)
 	op.tablero.anunciar(titulo)
 
 # Lo normal: se llega manejando y la noche sigue. Solo cambia el rótulo.

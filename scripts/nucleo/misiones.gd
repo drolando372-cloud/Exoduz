@@ -66,22 +66,24 @@ static func superada(datos: Dictionary, id: String) -> bool:
 	return int(datos.avance) > lugar(id)
 
 # El laboratorio: qué se puede cambiar, sus valores y cuál viene puesto.
-# 8 controles a la izquierda (vehículo y aliados) y 8 a la derecha (grietas, enemigos reales y campo).
+# 9 controles a la izquierda (vehículo y aliados) y 9 a la derecha (grietas, tamaños, jefe y campo).
 const LAB := [
 	["tanque", "Su vehículo", ["abrams", "m8", "m4a3e8", "m26", "m18", "m7", "brdm1", "t34_85m", "kv2", "isu122s", "gongchen", "tipo58", "is2", "su100", "cascavel"], 0],
 	["escuadra", "Su escuadra", [0, 1, 2], 0],
-	["tanques", "Abrams en línea", [0, 1, 2, 3, 5], 2],
-	["blindados", "Bradley en línea", [0, 1, 2, 3, 5], 2],
-	["pelotones", "Pelotones en línea", [0, 2, 4, 6], 2],
-	["remolque", "Aliado averiado", ["No", "Sí"], 0],
+	["tanques", "Abrams en línea", [0, 1, 2, 3, 5, 8], 2],
+	["blindados", "Bradley en línea", [0, 1, 2, 3, 5, 8], 2],
+	["pelotones", "Pelotones en línea", [0, 2, 4, 6, 8], 2],
+	["refuerzos", "Refuerzos aliados", ["Normales", "Rápidos 2s"], 1],
+	["remolque", "Aliado averiado", ["No", "Sí"], 1],
 	["apoyo", "Recarga art./A-10", ["Normal", "Rápida 5s"], 1],
 	["ia_apoyo", "Apoyo automático", ["No", "Batería+Aire"], 0],
-	["grietas", "Grietas activas", [0, 1, 2, 3], 2],
+	["grietas", "Grietas activas", [0, 1, 2, 3, 4, 5, 6], 3],
+	["tamano", "Tamaño grietas", ["Mixtas", "Pequeña", "Mediana", "Grande+Jefe"], 0],
 	["reabre", "Reapertura grieta", ["Nunca", "12 s", "25 s", "45 s"], 2],
-	["enemigo", "Tipo de enemigo", ["Mixto", "Rastreadores", "Caudillos", "Solo grietas"], 0],
-	["oleada", "Cantidad / oleada", [10, 25, 50, 100, 200], 1],
-	["intervalo", "Cada cuánto salen", ["6 s", "12 s", "20 s", "30 s"], 1],
-	["tope", "Máximo en campo", [0, 100, 300, 600, 1300], 2],
+	["jefe", "Jefe final", ["No", "El Cerco"], 0],
+	["oleada", "Cantidad / oleada", [25, 50, 100, 250, 500], 2],
+	["intervalo", "Cada cuánto salen", ["3 s", "6 s", "12 s", "20 s"], 1],
+	["tope", "Máximo en campo", [0, 300, 1000, 2500, 5000], 2],
 	["hora", "Hora", ["Tarde", "Noche"], 0],
 	["dano", "Recibe daño", ["Sí", "No"], 0]]
 static var lab := {}
