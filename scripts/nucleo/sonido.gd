@@ -323,3 +323,23 @@ func sonar_apoyo(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> voi
 	voz.volume_db = volumen
 	voz.pitch_scale = tono
 	voz.play()
+
+var _enemigos_sfx := {}
+
+func sonar_enemigo(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> void:
+	if not activo or _voces.is_empty():
+		return
+	var st: AudioStream = _enemigos_sfx.get(nombre)
+	if st == null:
+		var ruta := "res://sonido/enemigos/%s.ogg" % nombre
+		if not ResourceLoader.exists(ruta):
+			return
+		st = load(ruta)
+		_enemigos_sfx[nombre] = st
+	var voz := _voces[_turno]
+	_turno = (_turno + 1) % _voces.size()
+	voz.bus = "criaturas" if AudioServer.get_bus_index("criaturas") >= 0 else "Master"
+	voz.stream = st
+	voz.volume_db = volumen
+	voz.pitch_scale = tono
+	voz.play()

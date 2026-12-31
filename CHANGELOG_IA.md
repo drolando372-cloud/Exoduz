@@ -4,6 +4,24 @@
 
 ---
 
+## Horda OTAN en Laboratorio de Pruebas + Hotfix GDScript 4.7 (`aviacion.gd`) — 2026-12-31 · Antigravity
+
+**Estado:** Subido a `main` y verificado en GitHub Actions (`android_apk.yml`).
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), posiciones guardadas `puestos` en `scripts/interfaz/mandos.gd`, `scripts/nucleo/guardado.gd`.
+
+### Cambios realizados
+
+- **Hotfix de compilación GDScript 4.7 (`scripts/operacion/aviacion.gd`):**
+  - Corregido el error de inferencia `Variant` en `avanzar()`, `_dibujar_sombras()` y `_dibujar()` para `_geranes` (`float(g.t) / float(g.dura)` y tipos explícitos `g: Dictionary`, `: float`, `as Vector2`), restaurando la exportación limpia del APK.
+- **Controlador modular de Horda OTAN (`scripts/operacion/horda_otan.gd`, `arte/enemigos/*`, `sonido/enemigos/*`, `scripts/nucleo/sonido.gd`):**
+  - Integrados 14 assets visuales optimizados desde Drive en `arte/enemigos/` (recortados por alpha, orientados a `+X`, con 5 hojas VFX `4×4` aditivas).
+  - Añadidos 5 SFX realistas en `sonido/enemigos/` (`coffin_aterrizaje`, `torch_chorro`, `howler_disparo`, `howler_acido`, `nido_colapso`) reproducidos por `sonido.sonar_enemigo()` en el bus `criaturas`.
+  - Implementados `OB-01 COFFIN` (descenso orbital, golpe sísmico, humo y despliegue), `Nido Biológico Grande` (respiración asimétrica, degradación física y oleadas de especialistas), `CH-01 TORCH` (vejigas incendiarias que presurizan y lanzan chorro de fuego) y `SPG-01 HOWLER` (artillería orgánica 360° con retroceso, parábola y nubes corrosivas).
+- **Integración en Laboratorio de Pruebas (`scripts/operacion/campo_prueba.gd`, `scripts/operacion/operacion.gd`):**
+  - Conectado `HordaOtan` al ciclo de actualización, daño por explosiones (`estalla()`), limpieza (`limpiar_campo()`) y botón `"Desembarco OB-01 COFFIN"` en el menú de pausa del Laboratorio.
+
+---
+
 ## Apoyos Humanos 2031 (Geran-3 + Humo 155 mm + A-10 0.45 s + Fin botón Motor) — 2026-12-31 · Antigravity
 
 **Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente.

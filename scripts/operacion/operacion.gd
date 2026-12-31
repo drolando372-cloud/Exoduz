@@ -2589,6 +2589,10 @@ func _menu_pausa() -> void:
 			["Abrir grietas / oleada ahora", func() -> void:
 				mision.forzar_oleada()
 				_cerrar_panel(), false],
+			["Desembarco OB-01 COFFIN", func() -> void:
+				if mision.has_method("invocar_coffin"):
+					mision.invocar_coffin()
+				_cerrar_panel(), false],
 			["Invocar El Cerco", func() -> void:
 				mision.invocar_cerco()
 				_cerrar_panel(), false],

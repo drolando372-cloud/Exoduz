@@ -187,13 +187,13 @@ func avanzar(delta: float) -> void:
 				op.estallido.soltar_onda(p, 980.0, 0.0)
 			op.humo.soltar(p, d * 80.0 + Vector2(0, -45.0), 28.0, 96.0, randf_range(1.6, 2.8), Color(0.42, 0.36, 0.30, 0.42))
 	for i in range(_geranes.size() - 1, -1, -1):
-		var g := _geranes[i]
-		g.t += delta
-		if g.t < 0.0:
+		var g: Dictionary = _geranes[i]
+		g.t = float(g.t) + delta
+		if float(g.t) < 0.0:
 			continue
-		var k := clampf(g.t / float(g.dura), 0.0, 1.0)
-		var curva := pow(k, 1.22)
-		g.p = (g.de as Vector2).lerp(g.a, curva)
+		var k: float = clampf(float(g.t) / float(g.dura), 0.0, 1.0)
+		var curva: float = pow(k, 1.22)
+		g.p = (g.de as Vector2).lerp(g.a as Vector2, curva)
 		if randf() < delta * 28.0:
 			var dir_g: Vector2 = g.d
 			op.humo.soltar(g.p - dir_g * 44.0, -dir_g * 90.0 + Vector2(0, -14.0), 10.0, 26.0, 0.45, Color(0.28, 0.27, 0.26, 0.36))
@@ -283,12 +283,12 @@ func _dibujar_sombras() -> void:
 		_sombras.draw_set_transform(a.p, a.d.angle(), Vector2.ONE * 1.25)
 		_sombras.draw_texture_rect(Datos.arte("alto_avion"), Rect2(-211, -227, 422, 454), false, Color(0, 0, 0, 0.42))
 	if _tex_geran != null:
-		for g in _geranes:
-			if g.t < 0.0:
+		for g: Dictionary in _geranes:
+			if float(g.t) < 0.0:
 				continue
-			var k := clampf(g.t / float(g.dura), 0.0, 1.0)
-			var alto := 1.0 - smoothstep(0.55, 1.0, k)
-			_sombras.draw_set_transform(g.p + ALTURA * 0.65 * alto, (g.d as Vector2).angle(), Vector2.ONE * lerpf(0.85, 0.92, 1.0 - alto))
+			var k: float = clampf(float(g.t) / float(g.dura), 0.0, 1.0)
+			var alto: float = 1.0 - smoothstep(0.55, 1.0, k)
+			_sombras.draw_set_transform((g.p as Vector2) + ALTURA * 0.65 * alto, (g.d as Vector2).angle(), Vector2.ONE * lerpf(0.85, 0.92, 1.0 - alto))
 			_sombras.draw_texture_rect(_tex_geran, Rect2(-52, -52, 104, 104), false, Color(0, 0, 0, 0.35))
 	_sombras.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -322,11 +322,11 @@ func _dibujar() -> void:
 		draw_set_transform(a.p - ALTURA * 1.6, a.d.angle(), Vector2.ONE * 1.45)
 		draw_texture_rect(Datos.arte("alto_avion"), Rect2(-211, -227, 422, 454), false)
 	if _tex_geran != null:
-		for g in _geranes:
-			if g.t < 0.0:
+		for g: Dictionary in _geranes:
+			if float(g.t) < 0.0:
 				continue
-			var k := clampf(g.t / float(g.dura), 0.0, 1.0)
-			var esc := lerpf(1.25, 0.90, smoothstep(0.55, 1.0, k))
-			draw_set_transform(g.p, (g.d as Vector2).angle(), Vector2.ONE * esc)
+			var k: float = clampf(float(g.t) / float(g.dura), 0.0, 1.0)
+			var esc: float = lerpf(1.25, 0.90, smoothstep(0.55, 1.0, k))
+			draw_set_transform(g.p as Vector2, (g.d as Vector2).angle(), Vector2.ONE * esc)
 			draw_texture_rect(_tex_geran, Rect2(-52, -52, 104, 104), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

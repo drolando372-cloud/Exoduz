@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** Apoyos Humanos 2031 (Antigravity) — Salva de 3 Drones Geran-3 (sprite + VFX `4×4` termobárico + Doppler), Artillería 155 mm con humo táctico, A-10 con desfase acústico de `0.45 s`, bus `SFX_Apoyos` con 6 SFX realistas y eliminación del botón obsoleto `Motor`.
+- **Último parche integrado:** Horda OTAN en Laboratorio de Pruebas + Hotfix GDScript 4.7 (Antigravity) — Corregido `aviacion.gd` para compilación 4.7 e integrados `OB-01 COFFIN`, `Nido Biológico Grande`, `CH-01 TORCH` y `SPG-01 HOWLER` (`scripts/operacion/horda_otan.gd`, `arte/enemigos/`, `sonido/enemigos/`) en `campo_prueba.gd` + botón de desembarco en pausa del Laboratorio.
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 

@@ -58,8 +58,11 @@ var _cerco_fase := 3
 var _cerco_aguanta := 0.0
 var _cerco_ola := 4.0
 var _dedos: Array[Dictionary] = []
+const HordaOtan := preload("res://scripts/operacion/horda_otan.gd")
+
 var _lona: Node2D
 var _taller_aviso: Node2D
+var _otan: Node2D
 # Medición en tiempo real.
 var _cuadros := 0
 var _suma := 0.0
@@ -104,6 +107,10 @@ func empezar(_desde_puesto: bool) -> void:
 	_lona.z_index = 40
 	_lona.draw.connect(_dibujar_dedos)
 	op.tanque.get_parent().add_child(_lona)
+	_otan = HordaOtan.new()
+	_otan.op = op
+	_otan.z_index = 26
+	op.tanque.get_parent().add_child(_otan)
 	colocar(m(1948, 455), 0.0)
 	_preparar_taller()
 	if int(Misiones.ajuste("remolque")) == 1:
@@ -277,15 +284,17 @@ func _guion() -> void:
 			_abrir_ranura(_ranuras[i])
 			await espera(0.35)
 		op.bengala(m(2064, 368), 16.0, 1600.0)
+		if _otan != null:
+			_otan.invocar_coffin(m(2064, 382))
 		if int(Misiones.ajuste("jefe")) == 1 or int(Misiones.ajuste("tamano")) == 3:
 			await espera(1.0)
 			invocar_cerco()
 		else:
-			dice("Grietas abiertas por tamaño. Puede cerrarlas, probar el taller o invocar a El Cerco desde la pausa.", "wilk")
+			dice("Desembarco OB-01 COFFIN y grietas activas. Puede invocar más desembarcos o a El Cerco desde la pausa.", "wilk")
 	elif int(Misiones.ajuste("jefe")) == 1:
 		invocar_cerco()
 	else:
-		dice("Taller listo en el centro. Use la pausa para abrir grietas o invocar a El Cerco.", "wilk")
+		dice("Taller listo en el centro. Use la pausa para abrir grietas, pedir un desembarco OB-01 COFFIN o invocar a El Cerco.", "wilk")
 	if int(Misiones.ajuste("remolque")) == 1:
 		dice("Tiene un aliado averiado al lado: engánchelo con el cable y llévelo al taller para repararlo.", "wilk")
 
@@ -296,6 +305,8 @@ func avanzar(delta: float) -> void:
 	_actualizar_grietas(delta)
 	_actualizar_oleadas(delta)
 	_avanzar_cerco(delta)
+	if _otan != null:
+		_otan.avanzar(delta)
 	_apoyar(delta)
 	_reforzar(delta)
 	if _taller_aviso != null:
@@ -441,6 +452,8 @@ func _punta(f: Dictionary) -> Vector2:
 	return f.p + f.d * (95.0 + LARGO_DEDO)
 
 func estalla(donde: Vector2, radio: float, dano: float) -> void:
+	if _otan != null:
+		_otan.danar_area(donde, radio, dano)
 	if _dedos.is_empty() or not cerco:
 		return
 	for f in _dedos:
@@ -610,11 +623,19 @@ func forzar_oleada() -> void:
 	_oleada_reloj = 0.2
 	op.tablero.anunciar("OLEADA SOLICITADA")
 
+func invocar_coffin() -> void:
+	if _otan == null:
+		return
+	var punto := m(clampf(op.tanque.position.x / 25.6 + randf_range(-18.0, 18.0), 1930.0, 2190.0), randf_range(372.0, 388.0))
+	_otan.invocar_coffin(punto)
+
 func limpiar_campo() -> void:
 	vaciar()
 	op.colosos.lista.clear()
 	if op.trepadores != null:
 		op.trepadores.lista.clear()
+	if _otan != null:
+		_otan.limpiar()
 	op.tablero.anunciar("CAMPO DESPEJADO")
 
 # --- Apoyo automático opcional ---
