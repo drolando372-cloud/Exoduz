@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** Fase 2a (Antigravity, sobre Fase 1) — radio Whitlock→Mori→Marisol→Acosta, aviso de Wilk al saltar Caudillo, faros día/noche globales en `unidades.gd` y niños en pares naturales en el museo.
+- **Último parche integrado:** Fase 2b (Antigravity, sobre Fase 2a) — eliminada la doble ametralladora 360° (cúpula solo anti-trepadores/Coloso en tu casco, `4.5 tiros/s`, `14` daño, trazadora fina) y conos de faros direccionales nocturnos visibles en `unidad.gd`.
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 

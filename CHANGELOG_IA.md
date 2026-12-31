@@ -4,6 +4,21 @@
 
 ---
 
+## Fase 2b (Fin de doble ametralladora + faros direccionales aliados) — 2026-12-31 · Antigravity
+
+**Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente.
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `puestos` en `scripts/interfaz/mandos.gd`, `scripts/nucleo/guardado.gd`.
+
+### Cambios realizados
+
+- **Corrección de la "doble ametralladora" (`scripts/operacion/operacion.gd`):**
+  - `_barrer_casco()` / `_tirar_casco()` seguía disparando en 360° a todo enemigo cercano (`300–700 px`) a `10.5 tiros/s`, `34` de daño (`357 DPS`), matando trepadores de un golpe (`elegido.v -= 40.0`) y con trazadoras de `17 px`.
+  - Ahora es **solo defensa cercana de escotilla**: únicamente dispara a un Coloso montado o a trepadores subidos a **tu propio casco**, a `4.5 tiros/s` (`0.22s`, `0.19s` con recompensa Rastreador), `14` de daño por tiro, cinta de `30` (recarga `2.0s`) y trazadora fina de `3.6 px`.
+- **Faros direccionales visibles en vehículos aliados (`scripts/operacion/unidad.gd`):**
+  - `unidad._dibujar()` ahora proyecta **dos conos direccionales suaves** desde el frente, lentes cálidas delanteras y pilotos traseros rojos cuando es de noche (`smoothstep(0.28, 0.72, op.atmosfera.hora)`), apagados por completo de día.
+
+---
+
 ## Fase 2a (Radio natural, Wilk, Faros globales y Niños en pares) — 2026-12-31 · Antigravity
 
 **Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente.

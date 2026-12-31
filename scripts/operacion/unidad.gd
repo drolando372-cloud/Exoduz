@@ -518,4 +518,20 @@ func _draw() -> void:
 		var atras := mira() * -9.0 * clampf(recarga - float(ficha.tiro[2]) + 0.5, 0.0, 1.0)
 		_poner(ficha.torreta, aro + Vector2(6, 8), torre, ficha.largo_torreta, ficha.pivote, Color(0, 0, 0, 0.45))
 		_poner(ficha.torreta, aro + atras, torre, ficha.largo_torreta, ficha.pivote, tinte)
+	if not caido and not oculta and agoniza < 0.0 and op != null and op.atmosfera != null:
+		var noche_f := smoothstep(0.28, 0.72, float(op.atmosfera.hora))
+		if noche_f > 0.02:
+			var l := float(ficha.largo) * 0.46
+			var w := float(ficha.radio) * 0.54
+			var alc := minf(float(ficha.get("luz", 480.0)) * 0.72, 390.0)
+			var luz_col := Color(0.95, 0.91, 0.78, 0.14 * noche_f)
+			var cero_col := Color(0.95, 0.91, 0.78, 0.0)
+			draw_set_transform(Vector2.ZERO, rumbo, Vector2.ONE)
+			for s: float in [-1.0, 1.0]:
+				var base_f := Vector2(l, s * w)
+				var cono := PackedVector2Array([base_f, Vector2(l + alc, s * (w + 68.0)), Vector2(l + alc, s * (w - 34.0))])
+				var cols := PackedColorArray([luz_col, cero_col, cero_col])
+				draw_polygon(cono, cols)
+				draw_circle(base_f, 4.5, Color(1.0, 0.96, 0.84, 0.82 * noche_f))
+				draw_circle(Vector2(-l, s * w), 3.4, Color(0.95, 0.24, 0.18, 0.65 * noche_f))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

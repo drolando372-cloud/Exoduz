@@ -1517,85 +1517,68 @@ func _dibujar_empellones() -> void:
 		var preso: bool = n > trepadores.lleno(tanque) * 0.6
 		_letrero(quien + Vector2(0, -172), "%d ENCIMA · MARCHA AL %d %%" % [n, roundi((1.0 - tanque.lastre) * 100.0)] if tanque.lastre > 0.10 else "%d ENCIMA" % n, Color(1.0, 0.45, 0.30, 0.85 + 0.15 * sin(tiempo * 9.0)) if preso else Color(Estilo.HUESO, 0.9))
 
-# La ametralladora pesada del techo. Primero limpia el casco, dispares hacia donde dispares;
-# con él limpio, barre lo que se acerca por el lado al que apuntas.
+# Defensa cercana de escotilla: SOLO dispara a un Coloso o a trepadores subidos a TU casco.
+# Ya no dispara en 360° a enemigos cercanos del suelo (esa función es de la ametralladora coaxial).
 func _barrer_casco(t: Node2D, delta: float) -> void:
 	_cupula[t] = float(_cupula.get(t, 0.0)) - delta
 	if _cupula[t] > 0.0:
 		return
-	# Cinta de setenta: unos seis segundos de fuego y uno y medio para cambiarla.
 	if int(_cintas.get(t, CINTA)) <= 0:
 		_cintas[t] = CINTA
-		_cupula[t] = 1.5
+		_cupula[t] = 2.0
 		sonido("cinta", -1.0 + _apagado(t), 1.15)
 		return
 	var tira := _tirar_casco(t)
 	if tira:
 		_cintas[t] = int(_cintas.get(t, CINTA)) - 1
 
-const CINTA := 70
+const CINTA := 30
 var _cintas := {}
 
-# Un disparo de la ametralladora del techo; false si no hay a quién.
+# Un disparo defensivo contra lo que está subido en el casco; false si el casco está limpio.
 func _tirar_casco(t: Node2D) -> bool:
 	var desde: Vector2 = t.anillo()
 	var mira: float = _cupulas_giro.get(t, t.mira().angle())
 	var elegido := {}
 	var nota := INF
 	if colosos.encima(t):
-		# Con un Coloso subido no hay otra cosa: a bocajarro y sin soltar el gatillo.
 		_cupula[t] = _cadencia_cupula
 		var c: Dictionary = colosos.jinete(t)
 		var va: Vector2 = (c.p - desde).normalized() if c.p.distance_to(desde) > 4.0 else Vector2.from_angle(c.g)
 		_cupulas_giro[t] = va.angle()
-		colosos.soltar(c, 0.010, 26.0, t == tanque)
+		colosos.soltar(c, 0.014, 22.0, t == tanque)
 		var pega: Vector2 = desde + va * 52.0
-		impactos.sangre(pega, va, 20.0)
-		impactos.chispa(pega, 14.0)
-		fuego.trazo(desde + va * 20.0, pega, 4.2, 0.04, Color(1.0, 0.86, 0.56, 0.92))
-		impactos.lamina(impactos.LENGUA, desde + va * 34.0, 19.0, 9.0, 0.055, Color.WHITE, 0.0, va.angle())
-		sonido("rafaga", -1.5 + _apagado(t), randf_range(0.96, 1.04))
+		impactos.sangre(pega, va, 18.0)
+		impactos.chispa(pega, 12.0)
+		fuego.trazo(desde + va * 20.0, pega, 3.8, 0.042, Color(1.0, 0.86, 0.56, 0.92))
+		impactos.lamina(impactos.LENGUA, desde + va * 34.0, 14.0, 7.0, 0.045, Color.WHITE, 0.0, va.angle())
+		sonido("rafaga", -2.5 + _apagado(t), randf_range(0.95, 1.05))
 		return true
-	var propios: bool = trepadores.cuantos(t) > 0
 	for c: Dictionary in trepadores.lista:
-		# Limpio el suyo, limpia el del vecino.
-		if c.n < 0.25 or (c.t != t if propios else c.t.position.distance_to(t.position) > (700.0 if t == tanque else 460.0)):
+		if c.t != t or c.n < 0.25:
 			continue
-		# Termina con el que empezó y sigue con el de al lado: se ve barrer, no saltar.
 		var suya: float = c.v * 0.05 + absf(angle_difference(mira, (trepadores.lugar(c) - desde).angle()))
 		if suya < nota:
 			nota = suya
 			elegido = c
-	var hasta := Vector2.INF
-	if not elegido.is_empty():
-		hasta = trepadores.lugar(elegido)
-	else:
-		# Lo más cercano primero, por cualquier lado: cuida la espalda del cañón.
-		hasta = marea.cercana(t.position, 260.0)
-		if hasta == Vector2.INF:
-			hasta = marea.cercana(t.position + t.mira() * 260.0, 300.0)
-	if hasta == Vector2.INF:
+	if elegido.is_empty():
 		return false
+	var hasta: Vector2 = trepadores.lugar(elegido)
 	var d := (hasta - desde).normalized()
 	_cupulas_giro[t] = d.angle()
 	_cupula[t] = _cadencia_cupula
-	if not elegido.is_empty():
-		elegido.v -= 40.0
-		impactos.chispa(hasta, 15.0)
-		impactos.sangre(hasta, d, 15.0)
-		if elegido.v <= 0.0:
-			trepadores.quitar(elegido, d * randf_range(60.0, 110.0), true, t == tanque)
-	else:
-		marea.golpear(hasta, hasta, 26.0, 34.0, 3, t == tanque)
-		impactos.sangre(hasta, d, 14.0)
-		impactos.bala(hasta + d * randf_range(20.0, 90.0), d, 1.2)
-	var boca := desde + d * 34.0
-	fuego.trazo(boca, hasta + d * 14.0, 17.0, 0.075, Color(1.0, 0.84, 0.48, 1.0))
-	impactos.lamina(impactos.LENGUA, boca + d * 15.0, 19.0, 9.0, 0.055, Color.WHITE, 0.0, d.angle())
-	atmosfera.destello(boca, 380.0, Color(LUZ_BOCA, 0.50), 0.07, 0.0)
-	sonido("rafaga", -1.5 + _apagado(t), randf_range(0.96, 1.04))
+	elegido.v -= 14.0
+	impactos.chispa(hasta, 12.0)
+	impactos.sangre(hasta, d, 13.0)
+	if elegido.v <= 0.0:
+		trepadores.quitar(elegido, d * randf_range(60.0, 110.0), true, t == tanque)
+	var boca := desde + d * 28.0
+	fuego.trazo(boca, hasta + d * 10.0, 3.6, 0.045, Color(1.0, 0.86, 0.56, 0.92))
+	impactos.lamina(impactos.LENGUA, boca + d * 12.0, 13.0, 6.0, 0.045, Color.WHITE, 0.0, d.angle())
+	atmosfera.destello(boca, 260.0, Color(LUZ_BOCA, 0.36), 0.055, 0.0)
+	sonido("rafaga", -3.0 + _apagado(t), randf_range(0.95, 1.05))
 	if randf() < Calidad.efectos():
-		restos.soltar(desde, d.orthogonal() * randf_range(140.0, 260.0), 4.6, 0.0, 14.0, LATON, restos.CASQUILLO)
+		restos.soltar(desde, d.orthogonal() * randf_range(120.0, 220.0), 4.0, 0.0, 12.0, LATON, restos.CASQUILLO)
 	return true
 
 # Reparar también borra las grietas de la silueta.
@@ -2541,10 +2524,10 @@ func _dibujar_mira() -> void:
 # --- Paneles ---
 
 # Cada cuánto dispara la cúpula: la hoja del Rastreador la hace un 10 % más rápida.
-var _cadencia_cupula := 0.095
+var _cadencia_cupula := 0.22
 
 func _premiar_hojas() -> void:
-	_cadencia_cupula = 0.086 if Libreta.completa(principal.datos, Libreta.RASTREADOR) else 0.095
+	_cadencia_cupula = 0.19 if Libreta.completa(principal.datos, Libreta.RASTREADOR) else 0.22
 	for t in escuadra:
 		t.emblema = Libreta.completa(principal.datos, Libreta.RUIZ)
 
