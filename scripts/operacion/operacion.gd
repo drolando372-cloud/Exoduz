@@ -417,7 +417,7 @@ func _avanzar_cielo(delta: float) -> void:
 			cerca += marea.vivos[g] * clampf(1.0 - tanque.position.distance_to(marea.centro[g]) / 2300.0, 0.0, 1.0)
 	_estampida = clampf(cerca / 420.0, 0.0, 1.0)
 	principal.sonido.lazo("b_estampida", _estampida, delta, lerpf(0.88, 1.05, _estampida))
-	principal.sonido.lazo("b_garganta", clampf(cerca / 700.0, 0.0, 0.75), delta)
+	principal.sonido.lazo("b_garganta", 0.0, delta)
 	if _estampida > 0.5 and not tanque.caido:
 		sacudida = maxf(sacudida, 0.9 * _estampida)
 
@@ -1515,7 +1515,7 @@ func _dibujar_empellones() -> void:
 	var n: int = trepadores.cuantos(tanque)
 	if n > 0 and not tanque.caido:
 		var preso: bool = n > trepadores.lleno(tanque) * 0.6
-		_letrero(quien + Vector2(0, -172), "%d ENCIMA · MARCHA AL %d %%" % [n, roundi((1.0 - tanque.lastre) * 100.0)] if tanque.lastre > 0.10 else "%d ENCIMA" % n, Color(1.0, 0.45, 0.30, 0.85 + 0.15 * sin(tiempo * 9.0)) if preso else Color(Estilo.HUESO, 0.9))
+		_letrero(quien + Vector2(0, -172), str(n), Color(1.0, 0.45, 0.30, 0.90 + 0.10 * sin(tiempo * 9.0)) if preso else Color(Estilo.HUESO, 0.95))
 
 # Defensa cercana de escotilla: SOLO dispara a un Coloso o a trepadores subidos a TU casco.
 # Ya no dispara en 360° a enemigos cercanos del suelo (esa función es de la ametralladora coaxial).
@@ -2149,7 +2149,10 @@ func _musicar(delta: float) -> void:
 	var orden_txt := objetivo().to_upper()
 	var evacua := orden_txt.contains("SAQUE") or orden_txt.contains("DEFIENDA") or orden_txt.contains("ESCAPE") or orden_txt.contains("EVACU") or orden_txt.contains("LLEVE") or orden_txt.contains("CAMIONES")
 	var estado := "calma"
-	if mision.cerco:
+	if escena:
+		estado = "silencio"
+		tension = 0.0
+	elif mision.cerco:
 		estado = "jefe"
 		tension = 1.0
 	elif evacua and marea.activas() > 35:

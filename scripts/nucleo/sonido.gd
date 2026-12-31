@@ -104,6 +104,8 @@ func _process(delta: float) -> void:
 
 func _elegir_pista() -> String:
 	match _estado:
+		"silencio":
+			return ""
 		"menu":
 			return "menu"
 		"jefe":

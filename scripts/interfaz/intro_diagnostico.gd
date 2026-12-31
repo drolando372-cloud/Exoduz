@@ -91,16 +91,19 @@ func _ready() -> void:
 	_subtitulo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_subtitulo.add_theme_font_size_override("font_size", 20)
 	_subtitulo.add_theme_color_override("font_color", Color(0.93, 0.90, 0.83, 0.98))
+	banda_inf.visible = false
+	_subtitulo.visible = false
 	raiz.add_child(_subtitulo)
 
 	_musica = AudioStreamPlayer.new()
 	_musica.bus = "Musica" if AudioServer.get_bus_index("Musica") >= 0 else "Master"
 	if ResourceLoader.exists("res://sonido/musica_intro.ogg"):
 		_musica.stream = load("res://sonido/musica_intro.ogg")
-	_musica.volume_db = -4.0
+	_musica.volume_db = -7.0
 	add_child(_musica)
 
 	_voz = AudioStreamPlayer.new()
+	_voz.volume_db = 4.0
 	add_child(_voz)
 
 	_reproducir()

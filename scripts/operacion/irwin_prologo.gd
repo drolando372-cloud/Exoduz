@@ -163,11 +163,9 @@ func _once_segundos() -> void:
 	op.camara = op.tanque.position
 	op.acerca = 0.95
 	op.principal.sonido.musica(0.0)
+	op.principal.sonido.musica_estado("silencio")
 	op.atmosfera.pasar_a(0.24, 40.0)
 	op.tablero.anunciar("17:12")
-	# Un solo golpe seco y el pitido que deja aturdido: dura once segundos y no lo corta la cámara.
-	op.sonido("aturde", -2.0)
-	Calidad.vibrar(90)
 	var intro_script: GDScript = load("res://scripts/interfaz/intro_diagnostico.gd")
 	var intro: CanvasLayer = intro_script.new() as CanvasLayer
 	op.add_child(intro)

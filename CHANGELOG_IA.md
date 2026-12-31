@@ -4,6 +4,25 @@
 
 ---
 
+## Fase A (Audio limpio en cinemáticas, voces normalizadas, fin de pitido/hienas y contador simple) — 2026-12-31 · Antigravity
+
+**Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente.
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `puestos` en `scripts/interfaz/mandos.gd`, `scripts/nucleo/guardado.gd`.
+
+### Cambios realizados
+
+- **Silencio musical en cinemáticas (`scripts/nucleo/sonido.gd`, `scripts/operacion/operacion.gd`):**
+  - Añadido estado `"silencio"` en `sonido._elegir_pista()` y forzado en `operacion.gd` siempre que `escena == true`, evitando que la banda sonora de juego se superponga a las cinemáticas.
+- **Intro «El Diagnóstico» limpia (`scripts/operacion/irwin_prologo.gd`, `scripts/interfaz/intro_diagnostico.gd`, `sonido/voces_intro/*.ogg`):**
+  - Eliminado el pitido `aturde` antes de lanzar la intro.
+  - Normalizados los 8 clips de voz en `sonido/voces_intro/*.ogg` a volumen RMS uniforme (`-0.8 dB` pico) y subida la ganancia del reproductor (`+4.0 dB`, música de intro a `-7.0 dB`).
+  - Ocultados los subtítulos hardcodeados desfasados respecto a los audios reales.
+- **Limpieza de SFX de horda y contador simple (`scripts/operacion/operacion.gd`):**
+  - Silenciado el bucle tipo hienas (`b_garganta`) hasta reemplazarlo por SFX insectoides estilo *Starship Troopers*.
+  - Simplificado el marcador de trepadores sobre el casco a solo el número (`1`, `2`, `3`, `4`...).
+
+---
+
 ## Hotfix Prólogo negro + Botín al morir + Movilidad pesados/cazacarros/artillería — 2026-12-31 · Antigravity
 
 **Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente.

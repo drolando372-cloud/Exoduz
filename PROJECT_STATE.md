@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** Hotfix Prólogo + Botín al morir + Movilidad (Antigravity) — tipado `CanvasLayer` en `irwin_prologo.gd`, conservación de chatarra/aleación/XP al morir en `operacion.gd`, `+12–15%` movilidad en pesados/cazacarros/artillería y Rastreadores `36 HP`.
+- **Último parche integrado:** Fase A (Antigravity) — silencio musical en cinemáticas (`"silencio"`), voces de intro normalizadas y subidas (`+4 dB`), fin de pitido `aturde`, subtítulos desfasados ocultados, bucle `b_garganta` silenciado y contador de trepadores simple (`1, 2, 3, 4`).
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 
