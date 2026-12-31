@@ -1,0 +1,87 @@
+name: Compilar APK de Exterminio
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  juego:
+    name: Validar y compilar APK (Godot 4.7)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      V: "4.7-stable"
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Godot ${{ env.V }}
+        run: |
+          set -e
+          B="https://github.com/godotengine/godot/releases/download/$V"
+          wget -q "$B/Godot_v${V}_linux.x86_64.zip"
+          unzip -q "Godot_v${V}_linux.x86_64.zip"
+          sudo mv "Godot_v${V}_linux.x86_64" /usr/local/bin/godot
+          sudo chmod +x /usr/local/bin/godot
+
+      - name: Importar proyecto y revisar errores de script
+        run: |
+          set -e
+          godot --headless --import 2>&1 | tee importar.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" importar.log; then
+            exit 1
+          fi
+
+      - name: Validar migración de partidas guardadas
+        run: |
+          set -e
+          godot --headless -- --prueba --guardado 2>&1 | tee guardado.log
+          grep -q "GUARDADO" guardado.log
+          if grep -E "FALLA|SCRIPT ERROR" guardado.log; then
+            exit 1
+          fi
+
+      - name: Configurar Java JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Descargar plantillas y exportar APK Android
+        env:
+          FIRMA_APK: ${{ secrets.FIRMA_APK }}
+        run: |
+          set -e
+          B="https://github.com/godotengine/godot/releases/download/$V"
+          wget -q "$B/Godot_v${V}_export_templates.tpz"
+          D=~/.local/share/godot/export_templates/${V/-/.}
+          mkdir -p "$D" /tmp/p
+          unzip -q "Godot_v${V}_export_templates.tpz" -d /tmp/p
+          mv /tmp/p/templates/* "$D/"
+
+          # Con el secreto FIRMA_APK, Android actualiza el juego encima sin borrar la partida.
+          if [ -n "$FIRMA_APK" ]; then
+            printf '%s' "$FIRMA_APK" | tr -d '[:space:]' | base64 -d > "$HOME/debug.keystore"
+          else
+            echo "::warning::Falta el secreto FIRMA_APK: este APK usa firma temporal y obliga a desinstalar el anterior."
+            keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore "$HOME/debug.keystore" -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          fi
+
+          mkdir -p ~/.config/godot build
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME/debug.keystore" > ~/.config/godot/editor_settings-4.7.tres
+
+          godot --headless --export-debug "Android" build/neblina.apk
+          ls -lh build/neblina.apk
+          test -s build/neblina.apk
+
+      - name: Subir artefacto APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: exterminio-android-apk
+          path: build/neblina.apk
+          if-no-files-found: error
+          retention-days: 30

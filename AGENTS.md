@@ -1,16 +1,18 @@
 # Protocolo de trabajo para IAs y desarrolladores — Exterminio
 
-Antes de modificar cualquier archivo dentro de `neblina/`, **lee en este orden**:
+Antes de modificar cualquier archivo del repositorio, **lee en este orden**:
 
-1. `PROJECT_STATE.md` — Estado actual, decisiones aprobadas/bloqueadas y qué está prohibido romper.
-2. `CHANGELOG_IA.md` — Historial de Pull Requests (qué se cambió, en qué archivos y por qué).
+1. `MASTER_DOC.md` — Historia, personajes, campaña, mecánicas, tabla de vehículos, fórmulas de balanceo y arquitectura completa.
+2. `PROJECT_STATE.md` — Decisiones bloqueadas, estado actual y roadmap inmediato.
+3. `CHANGELOG_IA.md` — Historial cronológico de Pull Requests y sesiones previas.
 
 ## Reglas obligatorias
 
-- **No mezclar proyectos:** El juego real vive en `neblina/` (Godot 4.7+, Android). El prototipo antiguo `EXODUS` en la raíz / rama `v11` **no se toca**.
+- **Rama única:** El juego oficial **Exterminio** vive en la raíz de la rama **`main`**. (El viejo prototipo espacial `EXODUS` quedó archivado en `legacy-exodus`; no lo resucites ni subas archivos `.zip` de parches).
 - **Nombre e ID de paquete:** El nombre visible es **`Exterminio`**. Conservar `package/unique_name="com.neblina.game"` en `export_presets.cfg` para que cada APK actualice encima del anterior sin borrar partidas.
-- **No pisar el HUD personalizado del usuario:** El usuario organiza sus botones desde el menú de configuración (`scripts/interfaz/mandos.gd`). **No mover ni sobrescribir** posiciones/tamaños/opacidades en `mandos.gd`. Todo botón nuevo contextual (ej. remolque, apoyo aéreo) debe registrarse en `mandos.gd` y mostrarse solo cuando corresponda.
-- **Un PR reversible por iteración:** Documentar cambios claros para poder cerrar o revertir un PR sin perder la versión anterior funcional.
-- **Al terminar cada PR/sesión:**
-  1. Añade una entrada arriba en `CHANGELOG_IA.md` (fecha, número de PR, herramienta/autor, archivos tocados, resumen, notas de reversión y qué queda pendiente).
-  2. Actualiza `PROJECT_STATE.md` si cambió alguna mecánica, decisión o elemento del roadmap.
+- **No pisar el HUD personalizado del usuario:** El jugador organiza sus botones desde Opciones (`scripts/interfaz/mandos.gd`). **No mover ni sobrescribir** posiciones/tamaños/opacidades guardadas en `puestos`. Todo botón contextual nuevo debe registrarse en `RADIOS` y `NOMBRES` de `mandos.gd`.
+- **Tipado GDScript 4.7:** Evita inferencias `Variant` ambiguas (`godot --headless --import` debe pasar con 0 `SCRIPT ERROR` y 0 `Parse Error`).
+- **Compilación Android:** Todo push a `main` dispara `.github/workflows/android_apk.yml` y genera `exterminio-android-apk`.
+- **Al terminar cada sesión o PR:**
+  1. Añade una entrada arriba en `CHANGELOG_IA.md` (fecha, autor/IA, archivos tocados, resumen y verificación).
+  2. Actualiza `PROJECT_STATE.md` y `MASTER_DOC.md` si cambió alguna mecánica, vehículo, balance o decisión.

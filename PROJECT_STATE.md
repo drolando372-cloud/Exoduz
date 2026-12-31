@@ -1,10 +1,11 @@
 # Estado del proyecto — Exterminio (antes Neblina)
 
-- **Repositorio objetivo:** `drolando372-cloud/Exoduz`, rama `neblina`
+- **Repositorio objetivo:** `drolando372-cloud/Exoduz`, rama **`main`** *(unificada desde `neblina`; prototipo antiguo `EXODUS` archivado en `legacy-exodus`)*
 - **Motor:** Godot 4.7+ (`GL Compatibility`), Android horizontal, sin conexión
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
-- **Último parche preparado:** PR #24.2 (sobre PR #24 / PR #23 / PR #22) — incluye menú principal táctico moderno (`menu.gd`).
+- **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
+- **Último parche integrado:** PR #29 / PR #30 + unificación en `main` — incluye menú táctico (`menu.gd`), A-10, remolque al taller, agujero de gusano, laboratorio 5K y banda sonora 4 pistas (`musica_menu.ogg` integrada).
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 
@@ -42,16 +43,17 @@
 | `scripts/interfaz/mandos.gd` | Configuración personalizable de botones del usuario (NO sobrescribir) |
 | `scripts/nucleo/sonido.gd` | Mezcla de efectos y música dinámica de 4 estados |
 
-## Roadmap pendiente (NO implementado aún en PR #24)
+## Roadmap pendiente
 
-### PR #25 (siguiente)
-- Más talleres/reserva y mecánica de **remolque con cable** de aliados destruidos hacia el taller.
-- Botón contextual de **ataque aéreo A-10 normal (sin napalm)** habilitado solo en escenario de prueba.
-- Ambos botones registrados en `mandos.gd` (tamaño/posición/opacidad personalizables) y visibles solo cuando apliquen.
+### Corto plazo (Audio y Misiones 1–2)
+- Agregar las 3 pistas OGG faltantes en `sonido/` (`musica_exploracion.ogg`, `musica_combate.ogg`, `musica_jefe.ogg`).
+- Completar e integrar `mision_2` (*El peaje*) en la campaña (`lista: true` en `misiones.gd`).
 
-### PR #26 (futuro)
-- Tiers 2–10, artillería faltante Tier 1, facción Europa.
+### Mediano / Largo plazo
+- Misiones de campaña: `vegas` (*La ciudad de la luz*), `hoover` (*La presa*), `nochevieja` (*Nochevieja*).
+- Tiers 2–10, artillería faltante Tier 1, facción Europa y línea Latinoamérica completa.
 - Lanzallamas, cohetes, misiles, bombas FAB-500/3000, bomba nuclear táctica y sistema de perks/niveles.
 
-## Limitaciones de compilación
-- Los entornos sin CLI de Godot validan sintaxis/recursos de forma estática; la compilación real de la APK (`exterminio-pr24-android-apk`) ocurre en GitHub Actions mediante `.github/workflows/neblina_parche.yml`.
+## Compilación y verificación
+- La validación real (`godot --headless --import` + `--prueba --guardado`) y exportación del APK (`exterminio-android-apk`) ocurren automáticamente en GitHub Actions mediante `.github/workflows/android_apk.yml` en cada push a `main`.
+

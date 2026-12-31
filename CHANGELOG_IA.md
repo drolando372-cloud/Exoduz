@@ -1,6 +1,26 @@
 # Registro de cambios (Changelog compartido entre IAs)
 
-> Regla: cada PR o sesión (Claude, Gemini o humano) añade una entrada **arriba del todo**.
+> Regla: cada PR o sesión (Claude, Gemini, Antigravity o humano) añade una entrada **arriba del todo**.
+
+---
+
+## Unificación en `main` + Documento Maestro — 2026-12-31 · Antigravity (sobre rama `neblina` / PR #29–#30)
+
+**Estado:** Preparado y verificado localmente (limpieza de repositorio, workflow único y documentación maestra).
+**No tocados:** Código fuente GDScript/shaders del juego (`scripts/`, `scenes/`, `data/`, `arte/`, `sonido/`), `export_presets.cfg` (`com.neblina.game`), ni configuración `puestos` en `mandos.gd`.
+
+### Cambios realizados
+
+- **Unificación de rama principal (`main`) y respaldo:**
+  - El antiguo prototipo espacial `EXODUS` de `main` quedó respaldado en la rama `legacy-exodus` para no mezclarlo nunca más con el proyecto real.
+  - La rama activa de **Exterminio** (`neblina`) pasa a ser la rama principal única **`main`**.
+- **Limpieza de parches y workflow único (`.github/workflows/android_apk.yml`):**
+  - Eliminados 8 archivos `.zip` obsoletos (`neblina_parche*.zip`) y captura residual (`Screenshot_20261229-191656_Chrome.png`) del repositorio.
+  - Eliminado el flujo antiguo de doble workflow (`android_build.yml` + `aplicar_parche.yml`).
+  - Reemplazado `.github/workflows/neblina.yml` por `.github/workflows/android_apk.yml` apuntando a `main` (con validación `--headless --import`, prueba `--prueba --guardado`, firma `FIRMA_APK` y artefacto `exterminio-android-apk`).
+- **Documentación universal para cualquier IA (`MASTER_DOC.md`, `AGENTS.md`, `README.md`, `PROJECT_STATE.md`):**
+  - Creado [`MASTER_DOC.md`](MASTER_DOC.md) con la historia completa, personajes, estructura de campaña, mecánicas, tabla de los 15 vehículos, fórmulas de balanceo, arquitectura y flujo de compilación.
+  - Creado [`AGENTS.md`](AGENTS.md) en la raíz para onboarding automático de cualquier IA en sesiones futuras.
 
 ---
 
