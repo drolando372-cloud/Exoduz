@@ -10,15 +10,19 @@ signal artilleria(desplazamiento: Vector2)
 signal a10(desplazamiento: Vector2)
 signal geran3(desplazamiento: Vector2)
 signal cable
+signal cambiar_mun
+signal cambiar_mg
 
 const Mapa := preload("res://scripts/interfaz/mapa.gd")
 # Pasado este punto el motor ya va a fondo: el pulgar puede resbalar sin perder marcha.
 const PLENO := 0.62
 const RADIO_MIRA := 100.0
 # Radio de fábrica de cada pieza movible.
-const RADIOS := {"palanca": 124.0, "fuego": 86.0, "salva": 62.0, "a10": 54.0, "geran3": 54.0, "tanque0": 46.0, "tanque1": 46.0, "cable": 50.0}
-const NOMBRES := {"palanca": "Palanca", "fuego": "Disparar", "salva": "Apoyo: artillería 155 mm", "a10": "Apoyo aéreo A-10", "geran3": "Salva de Drones Geran-3", "tanque0": "Cambiar al segundo tanque", "tanque1": "Cambiar al tercer tanque", "cable": "Remolcar aliado"}
+const RADIOS := {"palanca": 124.0, "fuego": 86.0, "salva": 62.0, "a10": 54.0, "geran3": 54.0, "tanque0": 46.0, "tanque1": 46.0, "cable": 50.0, "mun": 42.0, "mun_mg": 38.0}
+const NOMBRES := {"palanca": "Palanca", "fuego": "Disparar", "salva": "Apoyo: artillería 155 mm", "a10": "Apoyo aéreo A-10", "geran3": "Salva de Drones Geran-3", "tanque0": "Cambiar al segundo tanque", "tanque1": "Cambiar al tercer tanque", "cable": "Remolcar aliado", "mun": "Munición cañón (AP/HE/HEAT/Humo)", "mun_mg": "Munición MG (FMJ/AP-I)"}
 const ESCALA_APUNTADO := 4.5
+var etiqueta_mun: String = "APFSDS"
+var etiqueta_mg: String = "FMJ"
 var mover := Vector2.ZERO
 var apuntar := Vector2.ZERO
 var apuntando := false
@@ -95,7 +99,7 @@ func _process(_delta: float) -> void:
 		al_soltar,
 		int(recarga * 24.0), int(carga * 24.0), int(carga_a10 * 24.0), int(carga_geran * 24.0),
 		recarga >= 1.0, carga >= 1.0, carga_a10 >= 1.0, carga_geran >= 1.0,
-		get_viewport_rect().size, aliados, elegido, hash(puestos)
+		get_viewport_rect().size, aliados, elegido, hash(puestos), etiqueta_mun, etiqueta_mg
 	]
 	if ahora != _dibujado:
 		_dibujado = ahora
@@ -110,6 +114,8 @@ func _de_fabrica(cual: String) -> Vector2:
 		"salva": return Vector2(v.x - 112.0, v.y * 0.40)
 		"a10": return Vector2(v.x - 112.0, v.y * 0.40 + 136.0)
 		"geran3": return Vector2(v.x - 236.0, v.y * 0.40 + 68.0)
+		"mun": return Vector2(v.x - 294.0, v.y - 112.0)
+		"mun_mg": return Vector2(v.x - 294.0, v.y - 204.0)
 		"cable": return centro("palanca") + Vector2(214.0, 22.0)
 	return Vector2(m + 58.0 + 112.0 * int(cual.right(1)), v.y * 0.44)
 
@@ -224,6 +230,12 @@ func _tocar(dedo: int, donde: Vector2) -> void:
 		return
 	if (hay_remolque or remolcando) and _toca("cable", donde):
 		cable.emit()
+		return
+	if bool(permite.get("canon", true)) and _toca("mun", donde):
+		cambiar_mun.emit()
+		return
+	if bool(permite.get("canon", true)) and _toca("mun_mg", donde):
+		cambiar_mg.emit()
 		return
 	for i in mini(aliados.size(), 2):
 		if _toca("tanque%d" % i, donde):
@@ -442,6 +454,9 @@ func _draw() -> void:
 		_boton("cable", 1.0, remolcando)
 	if bool(permite.get("canon", true)) and not al_soltar:
 		_boton("fuego", recarga, fuego)
+	if bool(permite.get("canon", true)):
+		_dibujar_mun("mun", etiqueta_mun, Color("e6a955"))
+		_dibujar_mun("mun_mg", "MG " + etiqueta_mg, Color("8fb8d8"))
 	_alfa = 1.0
 	if elegido != "":
 		var r := radio(elegido) + 12.0
@@ -454,3 +469,12 @@ func _draw() -> void:
 	Trazo.arco(self, p, 26.0, 0.0, TAU, Color(1.0, 1.0, 1.0, 0.24), 1.5)
 	draw_rect(Rect2(p + Vector2(-6.5, -8.5), Vector2(3.5, 17)), Color(0.95, 0.95, 0.92, 0.85))
 	draw_rect(Rect2(p + Vector2(3.0, -8.5), Vector2(3.5, 17)), Color(0.95, 0.95, 0.92, 0.85))
+
+func _dibujar_mun(cual: String, texto: String, acento: Color) -> void:
+	_alfa = opacidad(cual)
+	var c := centro(cual)
+	var r := radio(cual)
+	Trazo.disco(self, c, r, _c(Color(0.05, 0.06, 0.06, 0.42)))
+	Trazo.arco(self, c, r, 0.0, TAU, _c(Color(acento, 0.78)), 2.0)
+	draw_string_outline(ThemeDB.fallback_font, c + Vector2(-r, 5.0), texto, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 13, 3, _c(Color(0, 0, 0, 0.78)))
+	draw_string(ThemeDB.fallback_font, c + Vector2(-r, 5.0), texto, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, 13, _c(Color(0.96, 0.95, 0.92, 0.94)))

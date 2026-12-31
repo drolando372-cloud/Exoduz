@@ -4,6 +4,25 @@
 
 ---
 
+## Hotfix Campo de Maniobras + Fase 2 (IA Unificada por Rama, Balística Real y Municiones) — 2026-12-31 · Antigravity
+
+**Estado:** Subido a `main` y verificado con chequeo completo de todos los `.gd` (`godot --headless --check-only`) en GitHub Actions (`android_apk.yml`).
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), posiciones guardadas `puestos` en `scripts/interfaz/mandos.gd`, `scripts/nucleo/guardado.gd`.
+
+### Cambios realizados
+
+- **Hotfix definitivo pantalla negra / lag en Campo de Maniobras (`campo_prueba.gd`, `operacion.gd`, `.github/workflows/android_apk.yml`):**
+  - Corregidos 5 errores de inferencia `Variant` (`var pos: Vector2 = op.mundo.ajustar(...)` y `var p_av: Vector2`) en `campo_prueba.gd` que impedían cargar dinámicamente el script al entrar a Maniobras.
+  - Blindado `operacion.gd` (`bool(permite.get("motor", false))`) y añadido chequeo automático `--check-only` para **todos** los `.gd` de `scripts/` en `android_apk.yml`, evitando que cualquier error de parseo en scripts cargados dinámicamente vuelva a llegar a un APK.
+- **Balística Real, Blindaje Direccional y Rebotes (`scripts/operacion/balistica.gd`):**
+  - Nuevo módulo `Balistica` con zonas de blindaje (`FRONTAL 100%`, `LATERAL 55%`, `TRASERO 30%`), **rebotes metálicos reales (`REBOTE`)** con trazadora desviada + chispas + sonido, y módulos críticos (**`ORUGA ROTA`** inmoviliza `4.2 s`, **`MOTOR EN LLAMAS`** daña por fuego, **`MUNICIÓN DETONADA`** vuela la torreta).
+  - **4 municiones principales** seleccionables en combate (`APFSDS`, `HE`, `HEAT`, `HUMO` con cortina táctica de `14 s` que bloquea la visión de la IA) y **2 municiones MG** (`FMJ`, `AP-I`), con botones tácticos en `mandos.gd` (`mun`, `mun_mg`) sin sobrescribir `puestos`.
+- **IA Táctica Unificada por Rama (`unidad.gd`, `unidades.gd`, `campo_prueba.gd`, `operacion.gd`):**
+  - Soporte de `bando` (`"aliado"` / `"enemigo"`) y `unidades.crear_vehiculo()` para desplegar cualquier ficha de `data/vehiculos/*.json` como aliado o enemigo usando el mismo motor y comportamiento táctico por rama (`pesado` empuja de frente, `cazacarros` mantiene distancia larga y retrocede, `medio`/`IFV` flanquea, `peloton` combate en línea de visión).
+  - Campo de Maniobras despliega ahora columnas blindadas e infantería enemiga reales según el configurador + botón **«Desplegar columna enemiga»** en pausa.
+
+---
+
 ## Fase 0 + Fase 1 Pivote Guerra Mundial Moderna (Menú, 7 Naciones y Campo de Maniobras) — 2026-12-31 · Antigravity
 
 **Estado:** Subido a `main` y verificado en GitHub Actions (`android_apk.yml`). Respaldo de la versión anterior con monstruos preservado en la rama `archive/horda-monstruos`.

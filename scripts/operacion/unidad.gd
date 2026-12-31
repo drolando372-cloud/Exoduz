@@ -18,6 +18,12 @@ const QUIEN := {"soldado_linterna": "soldado", "soldado_guia": "soldado", "solda
 
 var op: Node
 var tipo := ""
+var bando: String = "aliado"
+var rama_ia: String = "medio"
+var blindaje: float = 0.25
+var inmovil: float = 0.0
+var incendio: float = 0.0
+var _objetivo: Node2D = null
 var ficha: Dictionary
 var v: Dictionary
 var vida := 1.0
@@ -101,6 +107,54 @@ func preparar(cual: String, donde: Vector2, giro: float, artes: Array = [], cuan
 			gente.append({"p": donde + d.rotated(giro), "d": d, "g": suyo, "anda": i * 0.31, "vivo": true, "arte": QUIEN.get(lista[i], lista[i]), "quieta": 0.0, "corre": false})
 		vida *= lista.size()
 	maxima = vida
+	rama_ia = str(ficha.get("clase", "peloton" if ficha.has("gente") else "medio"))
+	blindaje = 0.35 if rama_ia == "pesado" else (0.20 if rama_ia == "medio" else 0.08)
+	libre.resize(180)
+	libre.fill(600.0)
+
+# Instancia cualquier vehículo real de data/vehiculos/*.json como IA unificada (aliada o enemiga).
+func preparar_vehiculo(veh_id: String, donde: Vector2, giro: float, bando_nuevo: String = "enemigo") -> void:
+	var dat: Dictionary = Datos.vehiculo(veh_id)
+	bando = bando_nuevo
+	tipo = veh_id
+	rama_ia = str(dat.get("clase", "medio"))
+	blindaje = float(dat.get("blindaje", 0.25))
+	var esc: float = float(dat.get("escala", 0.31))
+	var casco_tex: Texture2D = Datos.arte(str(dat.casco))
+	var largo_c: float = float(casco_tex.get_width()) * esc
+	var torre_tex: Texture2D = Datos.arte(str(dat.torreta))
+	var torre_esc: float = float(dat.get("torre_escala", 0.9))
+	var largo_t: float = float(torre_tex.get_width()) * esc * torre_esc
+	var piv_arr: Array = dat.get("pivote", [0.0, 0.0])
+	var piv_norm := Vector2(0.5 + float(piv_arr[0]) / maxf(1.0, float(torre_tex.get_width())), 0.5 + float(piv_arr[1]) / maxf(1.0, float(torre_tex.get_height())))
+	var anillo_arr: Array = dat.get("anillo", [0.0, 0.0])
+	ficha = {
+		"nombre": str(dat.get("nombre", veh_id)),
+		"arte": str(dat.casco),
+		"largo": largo_c,
+		"torreta": str(dat.torreta),
+		"largo_torreta": largo_t,
+		"pivote": piv_norm,
+		"aro": float(anillo_arr[0]) * esc,
+		"vida": float(dat.get("integridad", 500.0)),
+		"vel": float(dat.get("velocidad", 170.0)) * 0.78,
+		"radio": clampf(largo_c * 0.32, 46.0, 68.0),
+		"clase": rama_ia,
+		"tiro": [float(dat.get("dano", 150.0)), float(dat.get("radio", 120.0)), maxf(1.8, float(dat.get("recarga", 2.4)) * 1.15), float(dat.get("alcance", 780.0))],
+		"rafaga": [float(dat.get("mg_dano", 10.0)), maxf(0.14, 1.0 / maxf(1.0, float(dat.get("mg_cadencia", 6.0)))), float(dat.get("mg_alcance", 540.0))],
+		"penetracion": float(dat.get("penetracion", 3.0)),
+		"luz": 500.0
+	}
+	nombre = str(ficha.nombre)
+	position = donde
+	puesto = donde
+	rumbo = giro
+	torre = giro
+	radio = float(ficha.radio)
+	vida = float(ficha.vida)
+	maxima = vida
+	recarga = randf_range(0.6, 2.2)
+	v = {"nombre": nombre, "vision": float(dat.get("vision", 750.0)), "clase": rama_ia}
 	libre.resize(180)
 	libre.fill(600.0)
 
@@ -170,8 +224,22 @@ func _cae_uno() -> void:
 func avanzar(delta: float) -> void:
 	if caido:
 		return
+	if inmovil > 0.0:
+		inmovil = maxf(0.0, inmovil - delta)
+		if randf() < delta * 8.0:
+			op.humo.soltar(position + Vector2(randf_range(-18, 18), randf_range(-18, 18)), Vector2(8.0, -35.0), 12.0, 26.0, 0.8, Color(0.24, 0.22, 0.20, 0.42))
+	if incendio > 0.0:
+		incendio = maxf(0.0, incendio - delta)
+		herida(14.0 * delta)
+		if randf() < delta * 14.0:
+			op.fuego.soltar(position - frente() * 34.0, Vector2(randf_range(-14, 14), -40.0), 18.0, -6.0, 0.42, Color(1.0, 0.52, 0.16, 0.55), op.fuego.LLAMA)
+			op.humo.soltar(position - frente() * 34.0, Vector2(16.0, -70.0), 18.0, 42.0, 1.1, Color(0.08, 0.07, 0.06, 0.55))
 	_tactica(delta)
-	_andar(delta)
+	if inmovil <= 0.0:
+		_andar(delta)
+	else:
+		marcha = 0.0
+		impulso = Vector2.ZERO
 	_busca -= delta
 	if _busca <= 0.0:
 		_busca = randf_range(0.30, 0.55)
@@ -415,7 +483,68 @@ func _andar_uno(g: Dictionary, delta: float, tope: float) -> void:
 func _buscar() -> void:
 	_blanco = Vector2.INF
 	apunta = Vector2.INF
+	_objetivo = null
 	if not ficha.has("rafaga") or agoniza >= 0.0:
+		return
+	# IA Táctica Unificada: busca primero unidades del bando contrario con línea de visión real.
+	var mejor: Node2D = null
+	var mejor_dist: float = 1350.0 if ficha.has("tiro") else 760.0
+	var candidatos: Array[Node2D] = []
+	if bando == "enemigo":
+		for p_t: Node2D in op.en_pie:
+			if is_instance_valid(p_t) and not p_t.caido:
+				candidatos.append(p_t)
+		for u_a: Node2D in op.unidades.lista:
+			if is_instance_valid(u_a) and u_a != self and u_a.bando == "aliado" and not u_a.caido and u_a.agoniza < 0.0 and not u_a.oculta:
+				candidatos.append(u_a)
+	else:
+		for u_e: Node2D in op.unidades.lista:
+			if is_instance_valid(u_e) and u_e != self and u_e.bando == "enemigo" and not u_e.caido and u_e.agoniza < 0.0 and not u_e.oculta:
+				candidatos.append(u_e)
+	for cand: Node2D in candidatos:
+		var d_c: float = position.distance_to(cand.position)
+		if d_c < mejor_dist:
+			if op.unidades.en_humo(cand.position) or op.unidades.en_humo(position):
+				continue
+			if op.mundo.choque(position, cand.position, 8.0).is_empty():
+				mejor_dist = d_c
+				mejor = cand
+	if mejor != null:
+		_objetivo = mejor
+		_blanco = mejor.position
+		if ficha.has("tiro") and not sin_proyectiles:
+			apunta = mejor.position
+		# Maniobra unificada por rama (MBT avanza, Cazacarros guarda distancia, IFV flanquea).
+		if tramo >= senda.size() and not ficha.has("vuela"):
+			var dir_obj: Vector2 = position.direction_to(mejor.position)
+			if rama_ia == "cazacarros":
+				if mejor_dist < 430.0:
+					manera = "retrocede"
+					_meta = position - dir_obj * 220.0
+					_maneja = 2.2
+				elif mejor_dist > 820.0:
+					manera = "embiste"
+					_meta = position + dir_obj * 240.0
+					_maneja = 2.6
+			elif rama_ia == "pesado" or rama_ia == "medio":
+				if mejor_dist > 520.0:
+					manera = "embiste"
+					_meta = position + dir_obj * 260.0
+					_maneja = 2.8
+				elif rama_ia == "medio" and mejor_dist < 320.0:
+					manera = "embiste"
+					_meta = position + dir_obj.orthogonal() * _sentido * 210.0
+					_maneja = 2.0
+		return
+	# Si no hay unidades humanas rivales a la vista y somos aliados, mantenemos compatibilidad con campaña.
+	if bando == "enemigo":
+		# Avanza hacia el jugador si aún no tiene contacto visual.
+		if op.tanque != null and not op.tanque.caido and tramo >= senda.size() and not ficha.has("vuela"):
+			var dist_j: float = position.distance_to(op.tanque.position)
+			if dist_j > 560.0 and dist_j < 4200.0:
+				manera = "embiste"
+				_meta = op.tanque.position
+				_maneja = 3.2
 		return
 	_blanco = op.marea.cercana(position, 340.0)
 	if _blanco == Vector2.INF:
@@ -450,12 +579,13 @@ func _disparar(delta: float) -> void:
 		torre = hacia
 	if apunta != Vector2.INF and recarga <= 0.0 and not sin_proyectiles and absf(wrapf(hacia - torre, -PI, PI)) < 0.14:
 		var tira := position.distance_to(apunta)
-		if tira > 170.0 and tira < float(ficha.tiro[3]) and op.tanque.position.distance_to(apunta) > float(ficha.tiro[1]) + 40.0:
+		var seguro_aliado: bool = bando == "enemigo" or op.tanque.position.distance_to(apunta) > float(ficha.tiro[1]) + 40.0
+		if tira > 150.0 and tira < float(ficha.tiro[3]) and seguro_aliado:
 			recarga = float(ficha.tiro[2]) * randf_range(0.9, 1.3)
 			op.unidades.canonazo(self, apunta)
 	if _rafaga > 0.0 or not ficha.has("rafaga"):
 		return
-	if not ficha.has("vuela"):
+	if not ficha.has("vuela") and bando == "aliado":
 		# Primero se limpia a sí mismo, después al vecino que esté más cubierto.
 		var c: Dictionary = op.trepadores.sucio(self, 460.0)
 		if not c.is_empty():
@@ -498,6 +628,10 @@ func _draw() -> void:
 				continue
 			var quieta: bool = g.quieta > 0.1
 			Figuras.poner(self, g.arte, g.p - position, g.g, Figuras.QUIETO if quieta else Figuras.CORRE if g.corre else Figuras.CAMINA, g.anda, op.tiempo + g.d.x, pose if quieta else "bebe" if pose == "bebe" else "")
+		if bando == "enemigo" and not caido:
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			draw_rect(Rect2(-24, -44, 48, 5), Color(0.1, 0.1, 0.1, 0.72))
+			draw_rect(Rect2(-23, -43, 46.0 * clampf(vida / maxf(1.0, maxima), 0.0, 1.0), 3), Color(0.88, 0.24, 0.20, 0.92))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 	if ficha.has("vuela"):
@@ -511,7 +645,8 @@ func _draw() -> void:
 		return
 	Trazo.sombra_sol(self, Datos.arte(ficha.arte), Vector2.ZERO, rumbo, Vector2(1.0, float(Datos.arte(ficha.arte).get_height()) / Datos.arte(ficha.arte).get_width()) * float(ficha.largo), 50.0)
 	_poner(ficha.arte, Vector2(7, 10), rumbo, ficha.largo, medio, Color(0, 0, 0, 0.5))
-	var tinte := Color(0.95, 0.94, 0.92) if agoniza < 0.0 else Color(0.62, 0.56, 0.50)
+	var base_col := Color(0.76, 0.79, 0.72) if bando == "enemigo" else Color(0.95, 0.94, 0.92)
+	var tinte := base_col if agoniza < 0.0 else Color(0.62, 0.56, 0.50)
 	_poner(ficha.arte, Vector2.ZERO, rumbo, ficha.largo, medio, tinte)
 	if ficha.has("torreta"):
 		var aro := frente() * float(ficha.aro)
@@ -534,4 +669,11 @@ func _draw() -> void:
 				draw_polygon(cono, cols)
 				draw_circle(base_f, 4.5, Color(1.0, 0.96, 0.84, 0.82 * noche_f))
 				draw_circle(Vector2(-l, s * w), 3.4, Color(0.95, 0.24, 0.18, 0.65 * noche_f))
+	# Barra táctica de vida e identificador de bando sobre blindados enemigos o dañados.
+	if not caido and agoniza < 0.0 and (bando == "enemigo" or vida < maxima * 0.99):
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var pct: float = clampf(vida / maxf(1.0, maxima), 0.0, 1.0)
+		var col_b: Color = Color(0.88, 0.24, 0.20, 0.92) if bando == "enemigo" else Color(0.45, 0.78, 0.45, 0.88)
+		draw_rect(Rect2(-34, -radio - 22.0, 68, 6), Color(0.08, 0.09, 0.08, 0.76))
+		draw_rect(Rect2(-33, -radio - 21.0, 66.0 * pct, 4), col_b)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

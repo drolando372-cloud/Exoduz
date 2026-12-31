@@ -124,6 +124,7 @@ func empezar(_desde_puesto: bool) -> void:
 	if int(Misiones.ajuste("remolque")) == 1:
 		_preparar_remolque()
 	_desplegar_aliados_sector(sec_idx)
+	_desplegar_enemigos_sector()
 	op.invulnerable = op.invulnerable or int(Misiones.ajuste("dano")) == 1
 	_rotulo = Estilo.texto("", 17, Estilo.HUESO)
 	_rotulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -131,6 +132,45 @@ func empezar(_desde_puesto: bool) -> void:
 	op._capa.move_child(_rotulo, 1)
 	_actualizar_rotulo()
 	_guion()
+
+func invocar_columna_enemiga() -> void:
+	_desplegar_enemigos_sector()
+	op.tablero.anunciar("COLUMNA BLINDADA ENEMIGA EN SECTOR")
+
+func _desplegar_enemigos_sector() -> void:
+	var frente_pt: Vector2 = _sector.frente as Vector2
+	var dir_en: Vector2 = Vector2.from_angle(float(_sector.rumbo))
+	var rumbo_en: float = wrapf(float(_sector.rumbo) + PI, -PI, PI)
+	var centro_en: Vector2 = m(frente_pt.x, frente_pt.y) + dir_en * 680.0
+	var lat: Vector2 = dir_en.orthogonal()
+	var n_t: int = int(Misiones.ajuste("enem_tanques"))
+	var n_ifv: int = int(Misiones.ajuste("enem_ifv"))
+	var n_caza: int = int(Misiones.ajuste("enem_caza"))
+	var n_inf: int = int(Misiones.ajuste("enem_inf"))
+	var modelos_mbt: Array[String] = ["is2", "t34_85m", "tipo58", "kv2"]
+	var modelos_ifv: Array[String] = ["brdm1", "cascavel", "m8"]
+	var modelos_td: Array[String] = ["su100", "isu122s", "m18"]
+	for k in n_t:
+		var raw_p: Vector2 = centro_en + lat * ((k - (n_t - 1) * 0.5) * 260.0) + dir_en * randf_range(-80.0, 120.0)
+		var pos_e: Vector2 = op.mundo.ajustar(raw_p, 80.0)
+		var u_e: Node2D = op.unidades.crear_vehiculo(modelos_mbt[k % modelos_mbt.size()], pos_e, rumbo_en, "enemigo")
+		u_e.vigila = op.tanque.position
+	for k in n_ifv:
+		var raw_i: Vector2 = centro_en + lat * ((k - (n_ifv - 1) * 0.5) * 240.0) - dir_en * 140.0
+		var pos_i: Vector2 = op.mundo.ajustar(raw_i, 72.0)
+		var u_i: Node2D = op.unidades.crear_vehiculo(modelos_ifv[k % modelos_ifv.size()], pos_i, rumbo_en, "enemigo")
+		u_i.vigila = op.tanque.position
+	for k in n_caza:
+		var raw_c: Vector2 = centro_en + lat * ((k - (n_caza - 1) * 0.5) * 320.0) + dir_en * 260.0
+		var pos_c: Vector2 = op.mundo.ajustar(raw_c, 76.0)
+		var u_c: Node2D = op.unidades.crear_vehiculo(modelos_td[k % modelos_td.size()], pos_c, rumbo_en, "enemigo")
+		u_c.vigila = op.tanque.position
+	for k in n_inf:
+		var raw_p: Vector2 = centro_en + lat * ((k - (n_inf - 1) * 0.5) * 210.0) - dir_en * 210.0
+		var pos_p: Vector2 = op.mundo.ajustar(raw_p, 58.0)
+		var u_p: Node2D = op.unidades.crear("peloton", pos_p, rumbo_en, [], 6)
+		u_p.bando = "enemigo"
+		u_p.vigila = op.tanque.position
 
 func _desplegar_aliados_sector(sec_idx: int) -> void:
 	if sec_idx == 2:
@@ -149,19 +189,19 @@ func _desplegar_aliados_sector(sec_idx: int) -> void:
 	var n_p: int = int(Misiones.ajuste("pelotones"))
 	for k in n_t:
 		var off := Vector2((k - (n_t - 1) * 0.5) * 14.0, -14.0)
-		var pos := op.mundo.ajustar(m(base_p.x + off.x, base_p.y + off.y), 75.0)
+		var pos: Vector2 = op.mundo.ajustar(m(base_p.x + off.x, base_p.y + off.y), 75.0)
 		var u := aliado("tanque", pos.x / 25.6, pos.y / 25.6, rumbo_s)
 		u.vigila = mira_p
 		_tanques.append(u)
 	for k in n_b:
 		var off := Vector2((k - (n_b - 1) * 0.5) * 14.0, -24.0)
-		var pos := op.mundo.ajustar(m(base_p.x + off.x, base_p.y + off.y), 70.0)
+		var pos: Vector2 = op.mundo.ajustar(m(base_p.x + off.x, base_p.y + off.y), 70.0)
 		var u := aliado("blindado", pos.x / 25.6, pos.y / 25.6, rumbo_s)
 		u.vigila = mira_p
 		_blindados.append(u)
 	for k in n_p:
 		var off := Vector2((k - (n_p - 1) * 0.5) * 12.0, -8.0)
-		var pos := op.mundo.ajustar(m(base_p.x + off.x, base_p.y + off.y), 55.0)
+		var pos: Vector2 = op.mundo.ajustar(m(base_p.x + off.x, base_p.y + off.y), 55.0)
 		var u := aliado("peloton", pos.x / 25.6, pos.y / 25.6, rumbo_s, [], 6)
 		u.vigila = mira_p
 		_pelotones.append(u)
@@ -169,7 +209,7 @@ func _desplegar_aliados_sector(sec_idx: int) -> void:
 # Siempre asegura un taller operativo en el sector actual con reserva amplia y marca visible.
 func _preparar_taller() -> void:
 	var t_pt: Vector2 = _sector.taller as Vector2
-	var pos := op.mundo.ajustar(m(t_pt.x, t_pt.y), 85.0)
+	var pos: Vector2 = op.mundo.ajustar(m(t_pt.x, t_pt.y), 85.0)
 	var taller := {}
 	for e: Dictionary in op.especiales:
 		if e.tipo == "estacion" and e.p.distance_to(pos) < 600.0:
@@ -196,7 +236,7 @@ func _dibujar_marca_taller(p: Vector2) -> void:
 # Prepara un vehículo aliado averiado junto al jugador para probar el cable de remolque obligatorio.
 func _preparar_remolque() -> void:
 	var id_aliado := "m4a3e8" if str(op.tanque.v.id) != "m4a3e8" else "brdm1"
-	var p_av := op.mundo.ajustar(op.tanque.position + Vector2(220.0, 40.0), 75.0)
+	var p_av: Vector2 = op.mundo.ajustar(op.tanque.position + Vector2(220.0, 40.0), 75.0)
 	var averiado: Node2D = op.aparcar(id_aliado, p_av, float(_sector.rumbo))
 	op.sumar(averiado)
 	averiado.caido = true
@@ -741,8 +781,8 @@ func _actualizar_rotulo() -> void:
 	if _rotulo == null:
 		return
 	var aliados_vivos: int = op.unidades.blancos.size() + op.en_pie.size()
-	var en_prev: int = int(Misiones.ajuste("enem_tanques")) + int(Misiones.ajuste("enem_ifv")) + int(Misiones.ajuste("enem_caza")) + int(Misiones.ajuste("enem_inf"))
-	_rotulo.text = "SECTOR %s · ALIADOS %d · FUERZA ENEM. %d · FPS %d" % [str(_sector.nombre), aliados_vivos, en_prev, roundi(_fps)]
+	var enemigos_vivos: int = op.unidades.contar_bando("enemigo")
+	_rotulo.text = "SECTOR %s · ALIADOS %d · ENEMIGOS %d · FPS %d" % [str(_sector.nombre), aliados_vivos, enemigos_vivos, roundi(_fps)]
 	_rotulo.position = Vector2(maxf(20.0, op.get_viewport_rect().size.x - _rotulo.size.x - 110.0), 34.0)
 
 func _medir() -> void:
@@ -761,4 +801,4 @@ func _medir() -> void:
 	_actualizar_rotulo()
 
 func parte() -> String:
-	return "Sector: %s · Aliados en campo: %d · FPS: %d" % [str(_sector.nombre), op.unidades.blancos.size() + op.en_pie.size(), roundi(_fps)]
+	return "Sector: %s · Aliados: %d · Enemigos: %d · FPS: %d" % [str(_sector.nombre), op.unidades.blancos.size() + op.en_pie.size(), op.unidades.contar_bando("enemigo"), roundi(_fps)]

@@ -199,6 +199,8 @@ var rinde := 1.0
 var asegurado := {"chatarra": 0, "aleacion": 0}
 var proyectiles: Array[Dictionary] = []
 var obuses: Array[Dictionary] = []
+var mun_canon: String = "APFSDS"
+var mun_mg: String = "FMJ"
 var avisos_dados := {}
 var explosion := Vector3.ZERO
 var artilleria := RECARGA_ARTILLERIA
@@ -614,6 +616,8 @@ func _capas() -> void:
 	mandos.a10.connect(_pedir_a10)
 	mandos.geran3.connect(_pedir_geran3)
 	mandos.cable.connect(_alternar_cable)
+	mandos.cambiar_mun.connect(_ciclar_mun_canon)
+	mandos.cambiar_mg.connect(_ciclar_mun_mg)
 	mandos.cambiar.connect(cambiar)
 	_salto = Estilo.boton("SALTAR", func() -> void:
 		tablero.salta_todo = true
@@ -839,7 +843,7 @@ func apagar_motor(parar: bool) -> void:
 
 # El botón del motor. Arrancar cuesta un segundo y se oye.
 func _llave() -> void:
-	if escena or terminado or not permite.motor or _arranca > 0.0:
+	if escena or terminado or not bool(permite.get("motor", false)) or _arranca > 0.0:
 		return
 	if motor_parado:
 		_arranca = ARRANQUE
@@ -1762,22 +1766,29 @@ func _armas(delta: float) -> void:
 		var p := proyectiles[i]
 		var antes: Vector2 = p.p
 		var suyo: Dictionary = p.v
-		p.p += p.d * 2100.0 * delta
-		p.r -= 2100.0 * delta
+		var tipo_mun: String = str(p.get("mun", "APFSDS"))
+		var perf_m: Dictionary = Balistica.perfil_canon(tipo_mun)
+		var vel_p: float = 2100.0 * float(perf_m.vel)
+		p.p += p.d * vel_p * delta
+		p.r -= vel_p * delta
 		var fin: bool = p.r <= 0.0 or not mundo.dentro(p.p)
 		var es_mio: bool = bool(p.get("propio", false))
-		marea.golpear(antes, p.p, 22.0, float(suyo.dano), 60, es_mio)
-		for c: Dictionary in colosos.lista:
-			if c.fase == "encima" and c.p.distance_to(p.sale) < 150.0:
-				continue
-			if Geometry2D.get_closest_point_to_segment(c.p, antes, p.p).distance_to(c.p) < 78.0:
+		if not bool(perf_m.humo):
+			marea.golpear(antes, p.p, 22.0, float(suyo.dano), 60, es_mio)
+			if unidades.impactar_proyectil(p, p.p):
 				fin = true
-		for g in especiales:
-			if g.tipo == "grieta" and g.vivo:
-				var punto := Geometry2D.get_closest_point_to_segment(g.p, antes, p.p)
-				if punto.distance_to(g.p) < 130.0:
+				p["impacto_directo"] = true
+			for c: Dictionary in colosos.lista:
+				if c.fase == "encima" and c.p.distance_to(p.sale) < 150.0:
+					continue
+				if Geometry2D.get_closest_point_to_segment(c.p, antes, p.p).distance_to(c.p) < 78.0:
 					fin = true
-					p.p = punto
+			for g in especiales:
+				if g.tipo == "grieta" and g.vivo:
+					var punto := Geometry2D.get_closest_point_to_segment(g.p, antes, p.p)
+					if punto.distance_to(g.p) < 130.0:
+						fin = true
+						p.p = punto
 		# Muros, bloques, camiones y edificios lo detienen vengas del ángulo que vengas.
 		if not suyo.has("curvo"):
 			var golpe: Array = mundo.choque(antes, p.p, 6.0)
@@ -1786,16 +1797,20 @@ func _armas(delta: float) -> void:
 				p.p = antes.lerp(p.p, golpe[0])
 				p["en"] = golpe[1]
 		humo.soltar(p.p, Vector2.ZERO, 7.0, 16.0, 0.35, Color(0.6, 0.6, 0.58, 0.3))
-		fuego.trazo(antes, p.p, 26.0, 0.07, Color(1.0, 0.72, 0.38, 0.9))
+		fuego.trazo(antes, p.p, 24.0, 0.07, Color(perf_m.color as Color, 0.92))
 		atmosfera.apartar(p.p, 90.0)
 		if fin:
-			if abierto:
-				var mide: Array = ALCANCES.get(suyo.get("id", "aliado"), ALCANCES.aliado)
-				explotar(p.p, mide[0] * 25.6, float(suyo.dano), true, p.get("en", {}), p.sale, int(suyo.penetracion), false, mide[1] * 25.6, es_mio)
-				# Las esquirlas llegan más lejos que el golpe, y a pocos.
-				marea.golpear(p.p, p.p, mide[0] * 43.0, float(suyo.dano) * 0.30, 14, es_mio)
-			else:
-				explotar(p.p, float(suyo.radio), float(suyo.dano), true, p.get("en", {}), p.sale, int(suyo.penetracion), false, 0.0, es_mio)
+			if bool(perf_m.humo):
+				unidades.soltar_humo(p.p, 220.0, 14.0)
+				sonido("explosion", -8.0, 1.35)
+			elif not bool(p.get("impacto_directo", false)) or tipo_mun == "HE":
+				var r_mult: float = float(perf_m.radio)
+				if abierto:
+					var mide: Array = ALCANCES.get(suyo.get("id", "aliado"), ALCANCES.aliado)
+					explotar(p.p, mide[0] * 25.6 * r_mult, float(suyo.dano) * float(perf_m.dano), true, p.get("en", {}), p.sale, int(suyo.penetracion), false, mide[1] * 25.6 * r_mult, es_mio)
+					marea.golpear(p.p, p.p, mide[0] * 43.0 * r_mult, float(suyo.dano) * 0.30, 14, es_mio)
+				else:
+					explotar(p.p, float(suyo.radio) * r_mult, float(suyo.dano) * float(perf_m.dano), true, p.get("en", {}), p.sale, int(suyo.penetracion), false, 0.0, es_mio)
 			proyectiles.remove_at(i)
 	artilleria = minf(recarga_artilleria, artilleria + delta)
 	mandos.carga = artilleria / maxf(recarga_artilleria, 0.1)
@@ -1832,22 +1847,34 @@ func _ametrallar(t: Node2D, delta: float) -> void:
 	if motor_parado and not manadas.te_tienen():
 		return
 	var alcance := minf(float(v.mg_alcance), 260.0) if motor_parado else float(v.mg_alcance)
-	var blanco: Vector2 = marea.cercana(desde + d * alcance * 0.35, alcance * 0.35)
-	if blanco == Vector2.INF or absf(d.angle_to(blanco - desde)) > (0.42 if desde.distance_to(blanco) > 150.0 else 0.95) or not atmosfera.ve(blanco):
-		blanco = Vector2.INF
-		for c: Dictionary in colosos.lista:
-			if desde.distance_to(c.p) < alcance and absf(d.angle_to(c.p - desde)) < 0.35 and atmosfera.ve(c.p):
-				blanco = c.p
+	var blanco: Vector2 = Vector2.INF
+	var dist_b: float = alcance
+	for u_en: Node2D in unidades.lista:
+		if is_instance_valid(u_en) and not u_en.caido and u_en.agoniza < 0.0 and u_en.bando == "enemigo":
+			var d_e: float = desde.distance_to(u_en.position)
+			if d_e < dist_b and absf(d.angle_to(u_en.position - desde)) < 0.45 and mundo.choque(desde, u_en.position, 6.0).is_empty():
+				dist_b = d_e
+				blanco = u_en.position
+	if blanco == Vector2.INF:
+		blanco = marea.cercana(desde + d * alcance * 0.35, alcance * 0.35)
+		if blanco == Vector2.INF or absf(d.angle_to(blanco - desde)) > (0.42 if desde.distance_to(blanco) > 150.0 else 0.95) or not atmosfera.ve(blanco):
+			blanco = Vector2.INF
+			for c: Dictionary in colosos.lista:
+				if desde.distance_to(c.p) < alcance and absf(d.angle_to(c.p - desde)) < 0.35 and atmosfera.ve(c.p):
+					blanco = c.p
 	if blanco == Vector2.INF:
 		return
 	var tiro := (blanco - desde).normalized().rotated(randf_range(-0.03, 0.03))
 	var hasta := desde + tiro * minf(alcance, desde.distance_to(blanco) + 130.0)
+	var tipo_mg_t: String = mun_mg if t == tanque else "FMJ"
+	var perf_mg: Dictionary = Balistica.perfil_mg(tipo_mg_t)
 	marea.golpear(desde, hasta, 18.0 if abierto else 13.0, float(v.mg_dano) * (1.6 if abierto else 1.0), 3, t == tanque)
 	colosos.golpear(desde, hasta, 4.0, float(v.mg_dano), 1, desde, t == tanque)
+	unidades.golpear_mg(desde, hasta, float(v.mg_dano), "aliado", tipo_mg_t)
 	var tramo := randf_range(0.08, 0.34)
 	var cola := desde.lerp(hasta, tramo)
 	var punta := desde.lerp(hasta, minf(1.0, tramo + 0.42))
-	fuego.trazo(cola, punta, 4.6 if abierto else 3.4, 0.045, Color(1.0, 0.86, 0.56, 0.92))
+	fuego.trazo(cola, punta, 4.6 if abierto else 3.4, 0.045, perf_mg.color as Color)
 	fuego.soltar(desde, Vector2.ZERO, 14.0, 0.0, 0.04, FUEGO)
 	atmosfera.destello(desde + d * 30.0, 330.0, Color(LUZ_BOCA, 0.42), 0.06, 0.0)
 	if randf() < Calidad.efectos():
@@ -1874,7 +1901,7 @@ func _canon(t: Node2D) -> void:
 	var v: Dictionary = t.v
 	var d: Vector2 = t.mira()
 	var boca: Vector2 = t.boca()
-	var disparo := {"p": boca, "sale": t.position, "v": v, "d": d, "r": maxf(30.0, t.punteria.length() - t.position.distance_to(boca)), "propio": mio}
+	var disparo := {"p": boca, "sale": t.position, "v": v, "d": d, "r": maxf(30.0, t.punteria.length() - t.position.distance_to(boca)), "propio": mio, "bando": "aliado", "mun": mun_canon if mio else "APFSDS"}
 	if not v.has("curvo") and not mundo.choque(t.anillo(), boca, 4.0).is_empty():
 		# Con el cañón pegado a un muro, el proyectil sale ya dentro de él.
 		disparo.p = t.anillo()
@@ -1917,6 +1944,7 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 	marea.golpear(donde, donde, mata, dano, 4000, es_mio)
 	if dano > 0.0:
 		mision.estalla(donde, mata, dano)
+		unidades.danar_area(donde, mata, dano * 0.55, "aliado")
 		if abierto:
 			# Al borde la metralla hiere: el que no cae queda para la ametralladora.
 			marea.golpear(donde, donde, mata * 1.45, minf(dano, 17.0), 4000, es_mio)
@@ -2581,11 +2609,33 @@ func _pausar() -> void:
 	principal.sonido.motor(-1.0)
 	_menu_pausa()
 
+func _ciclar_mun_canon() -> void:
+	var idx: int = Balistica.MUNICION_CANON.find(mun_canon)
+	mun_canon = Balistica.MUNICION_CANON[(idx + 1) % Balistica.MUNICION_CANON.size()]
+	if mandos != null:
+		mandos.etiqueta_mun = mun_canon
+	if tablero != null:
+		tablero.anunciar("MUNICIÓN CAÑÓN: %s" % mun_canon)
+	sonido("recarga", -5.0, 1.15)
+
+func _ciclar_mun_mg() -> void:
+	var idx: int = Balistica.MUNICION_MG.find(mun_mg)
+	mun_mg = Balistica.MUNICION_MG[(idx + 1) % Balistica.MUNICION_MG.size()]
+	if mandos != null:
+		mandos.etiqueta_mg = mun_mg
+	if tablero != null:
+		tablero.anunciar("MUNICIÓN MG: %s" % mun_mg)
+	sonido("cinta", -6.0, 1.15)
+
 func _menu_pausa() -> void:
 	if Misiones.ficha(principal.mision).has("prueba"):
 		principal.sonido.callar_lazos()
 		_mostrar("PAUSA · CAMPO DE MANIOBRAS", mision.parte(), [
 			["CONTINUAR", _cerrar_panel, true],
+			["Desplegar columna enemiga", func() -> void:
+				if mision.has_method("invocar_columna_enemiga"):
+					mision.invocar_columna_enemiga()
+				_cerrar_panel(), false],
 			["Cambiar sector / batalla", _menu_laboratorio, false],
 			["Despejar campo", func() -> void:
 				mision.limpiar_campo()

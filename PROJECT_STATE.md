@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** Fase 0 + Fase 1 Pivote Guerra Mundial Moderna (Antigravity) — Respaldada rama `archive/horda-monstruos`, rediseñado el Menú Principal, ampliado el Taller a **7 Naciones Modernas (2025–2035)** y renovado el Laboratorio como **Campo de Maniobras** en 4 sectores del mapa completo (Ciudad Urbana, Base Militar, Línea Norte, Goldstone) sin grietas ni monstruos.
+- **Último parche integrado:** Hotfix Campo de Maniobras + Fase 2 Guerra Mundial Moderna (Antigravity) — Corregido tipado `Variant` en `campo_prueba.gd`, añadido `--check-only` para todos los `.gd` en CI, e implementada la **IA Táctica Unificada por Rama** (aliados y enemigos), **Balística Real** (`balistica.gd`: blindaje direccional, rebotes metálicos, módulos críticos) y selector de municiones en combate (`APFSDS / HE / HEAT / HUMO` + `FMJ / AP-I`).
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 

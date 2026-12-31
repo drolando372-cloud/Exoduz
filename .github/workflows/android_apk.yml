@@ -32,6 +32,9 @@ jobs:
         run: |
           set -e
           godot --headless --import 2>&1 | tee importar.log
+          for f in $(find scripts -name '*.gd' | sort); do
+            godot --headless --check-only --script "res://$f" 2>&1 | tee -a importar.log
+          done
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" importar.log; then
             exit 1
           fi

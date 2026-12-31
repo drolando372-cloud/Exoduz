@@ -12,6 +12,8 @@ var op: Node
 var lista: Array[Node2D] = []
 # Las que la horda persigue, para los demás sistemas.
 var blancos: Array[Node2D] = []
+# Cortinas de humo táctico que bloquean línea de visión de IA y ATGM: {p, r, t}.
+var humos: Array[Dictionary] = []
 # Torretas que salieron volando.
 var _vuelan: Array[Dictionary] = []
 var _lienzo: Node2D
@@ -31,6 +33,28 @@ func crear(tipo: String, donde: Vector2, giro: float = 0.0, artes: Array = [], c
 		u.foco = op.atmosfera.acompanar(donde, u.ficha.luz)
 	return u
 
+func crear_vehiculo(veh_id: String, donde: Vector2, giro: float = 0.0, bando_nuevo: String = "enemigo") -> Node2D:
+	var u := Unidad.new()
+	u.op = op
+	u.preparar_vehiculo(veh_id, donde, giro, bando_nuevo)
+	op.tanque.add_sibling(u)
+	lista.append(u)
+	if float(u.ficha.luz) > 0.0:
+		u.foco = op.atmosfera.acompanar(donde, u.ficha.luz)
+	return u
+
+func soltar_humo(donde: Vector2, radio_h: float = 210.0, dura: float = 14.0) -> void:
+	humos.append({"p": donde, "r": radio_h, "t": dura})
+	for i in 12:
+		var ang := randf() * TAU
+		op.humo.soltar(donde + Vector2.from_angle(ang) * randf_range(0.0, radio_h * 0.55), Vector2(randf_range(-25, 25), randf_range(-35, 10)), 52.0, 128.0, randf_range(3.5, 6.0), Color(0.76, 0.78, 0.74, 0.58))
+
+func en_humo(donde: Vector2) -> bool:
+	for h: Dictionary in humos:
+		if (h.p as Vector2).distance_to(donde) < float(h.r):
+			return true
+	return false
+
 func quitar(u: Node2D) -> void:
 	lista.erase(u)
 	blancos.erase(u)
@@ -39,11 +63,28 @@ func quitar(u: Node2D) -> void:
 	u.queue_free()
 
 func limpiar() -> void:
+	humos.clear()
 	for u in lista.duplicate():
 		quitar(u)
 
+func contar_bando(bando_buscado: String) -> int:
+	var total := 0
+	for u: Node2D in lista:
+		if is_instance_valid(u) and not u.caido and u.agoniza < 0.0 and u.bando == bando_buscado:
+			total += 1
+	return total
+
 func avanzar(delta: float) -> void:
 	blancos.clear()
+	for i in range(humos.size() - 1, -1, -1):
+		var h: Dictionary = humos[i]
+		h.t = float(h.t) - delta
+		if randf() < delta * 8.0:
+			var hp: Vector2 = h.p as Vector2
+			var hr: float = float(h.r)
+			op.humo.soltar(hp + Vector2(randf_range(-hr * 0.45, hr * 0.45), randf_range(-hr * 0.45, hr * 0.45)), Vector2(12.0, -18.0), 46.0, 110.0, 2.4, Color(0.76, 0.78, 0.74, 0.46))
+		if float(h.t) <= 0.0:
+			humos.remove_at(i)
 	for u in lista.duplicate():
 		if not is_instance_valid(u):
 			continue
@@ -57,7 +98,7 @@ func avanzar(delta: float) -> void:
 			if u.ficha.has("gente"):
 				quitar(u)
 			continue
-		if not u.oculta and not u.ficha.has("vuela"):
+		if not u.oculta and not u.ficha.has("vuela") and u.bando == "aliado":
 			blancos.append(u)
 	for i in range(_vuelan.size() - 1, -1, -1):
 		var c := _vuelan[i]
@@ -98,10 +139,14 @@ func separar(p: Vector2, radio: float) -> Vector2:
 
 func rafaga(u: Node2D, desde: Vector2, hasta: Vector2, dano: float) -> void:
 	hasta += Vector2.from_angle(randf() * TAU) * randf_range(0.0, 26.0)
-	op.bajas_aliadas += op.marea.golpear(desde, hasta, 18.0 if op.abierto else 13.0, dano * (1.4 if op.abierto else 1.0), 3).y
-	op.colosos.golpear(desde, hasta, 4.0, dano * 0.6, 1, desde)
+	var bando_u: String = u.bando if u != null and u.get("bando") != null else "aliado"
+	if bando_u == "aliado":
+		op.bajas_aliadas += op.marea.golpear(desde, hasta, 18.0 if op.abierto else 13.0, dano * (1.4 if op.abierto else 1.0), 3).y
+		op.colosos.golpear(desde, hasta, 4.0, dano * 0.6, 1, desde)
+	golpear_mg(desde, hasta, dano, bando_u, "FMJ")
 	if op.vista.grow(300.0).has_point(desde):
-		op.fuego.trazo(desde.lerp(hasta, 0.12), hasta, 9.0, 0.07, Color(1.0, 0.80, 0.45, 0.9))
+		var col_t := Color(1.0, 0.45, 0.35, 0.90) if bando_u == "enemigo" else Color(1.0, 0.80, 0.45, 0.90)
+		op.fuego.trazo(desde.lerp(hasta, 0.12), hasta, 9.0, 0.07, col_t)
 		op.fuego.soltar(desde, Vector2.ZERO, 14.0, 0.0, 0.05, Color(1.0, 0.7, 0.35, 0.8))
 		if op.abierto:
 			var d := (hasta - desde).normalized()
@@ -115,10 +160,106 @@ func rafaga(u: Node2D, desde: Vector2, hasta: Vector2, dano: float) -> void:
 			op.atmosfera.destello(desde, 300.0, Color(1.0, 0.88, 0.68, 0.40), 0.07, 0.6)
 			op.sonido("ametralladora", -15.0 - clampf(desde.distance_to(op.tanque.position) / 150.0, 0.0, 12.0), 1.1 if u.ficha.has("gente") else 0.85)
 
+func golpear_mg(desde: Vector2, hasta: Vector2, dano: float, bando_atacante: String, tipo_mg: String = "FMJ") -> void:
+	if dano <= 0.0:
+		return
+	var perf: Dictionary = Balistica.perfil_mg(tipo_mg)
+	for u: Node2D in lista:
+		if not is_instance_valid(u) or u.caido or u.agoniza >= 0.0 or u.bando == bando_atacante:
+			continue
+		var cerca: Vector2 = Geometry2D.get_closest_point_to_segment(u.position, desde, hasta)
+		if cerca.distance_to(u.position) <= u.radio + 14.0:
+			var mult: float = float(perf.vs_inf) if u.ficha.has("gente") else float(perf.vs_blind) * (1.0 - clampf(u.blindaje * 1.4, 0.0, 0.78))
+			u.herida(dano * mult)
+			if not u.ficha.has("gente"):
+				op.impactos.chispa(cerca, 10.0)
+			return
+	if bando_atacante == "enemigo":
+		for p_t: Node2D in op.en_pie:
+			if is_instance_valid(p_t) and not p_t.caido:
+				var cerca_p: Vector2 = Geometry2D.get_closest_point_to_segment(p_t.position, desde, hasta)
+				if cerca_p.distance_to(p_t.position) <= p_t.radio + 10.0:
+					op.herir(dano * 0.28, desde, false, p_t)
+					return
+
+func impactar_proyectil(pr: Dictionary, donde: Vector2) -> bool:
+	var bando_p: String = str(pr.get("bando", "aliado"))
+	var tipo_mun: String = str(pr.get("mun", "APFSDS"))
+	var dir_p: Vector2 = pr.d as Vector2
+	var v_p: Dictionary = pr.v as Dictionary
+	var dano_p: float = float(v_p.get("dano", 150.0))
+	var pen_p: float = float(v_p.get("penetracion", 3.0))
+	var es_jugador: bool = bool(pr.get("propio", false))
+	if tipo_mun == "HUMO":
+		return false
+	for u: Node2D in lista:
+		if not is_instance_valid(u) or u.caido or u.agoniza >= 0.0 or u.bando == bando_p:
+			continue
+		if donde.distance_to(u.position) <= u.radio + 14.0:
+			if u.ficha.has("gente"):
+				var mult_inf: float = 1.6 if tipo_mun == "HE" else 0.75
+				u.herida(dano_p * mult_inf)
+				return true
+			var res: Dictionary = Balistica.resolver_impacto(dir_p, u.rumbo, u.blindaje, pen_p, dano_p, tipo_mun)
+			if bool(res.rebote):
+				var desv: Vector2 = dir_p.rotated(randf_range(0.55, 1.15) * (1.0 if randf() < 0.5 else -1.0))
+				op.fuego.trazo(donde, donde + desv * 220.0, 5.0, 0.14, Color(1.0, 0.90, 0.62, 0.95))
+				op.impactos.chispa(donde, 24.0)
+				op.sonido("golpe", 1.0, randf_range(1.65, 2.05))
+				if es_jugador and op.tablero != null:
+					op.tablero.anunciar(str(res.etiqueta))
+				return true
+			u.herida(float(res.dano))
+			var mod: String = str(res.modulo)
+			if mod == "ORUGA":
+				u.inmovil = 4.2
+			elif mod == "INCENDIO":
+				u.incendio = 5.5
+			elif mod == "AMMO_RACK":
+				u.vida = 0.0
+				u.agoniza = 0.05
+			op.impactos.chispa(donde, 20.0)
+			if es_jugador and op.tablero != null and mod != "":
+				op.tablero.anunciar(str(res.etiqueta))
+			return true
+	if bando_p == "enemigo":
+		for p_t: Node2D in op.en_pie:
+			if is_instance_valid(p_t) and not p_t.caido and donde.distance_to(p_t.position) <= p_t.radio + 12.0:
+				var blind_j: float = float(p_t.v.get("blindaje", 0.30))
+				var res_j: Dictionary = Balistica.resolver_impacto(dir_p, p_t.rumbo, blind_j, pen_p, dano_p * 0.55, tipo_mun)
+				if bool(res_j.rebote):
+					var desv_j: Vector2 = dir_p.rotated(randf_range(0.55, 1.15) * (1.0 if randf() < 0.5 else -1.0))
+					op.fuego.trazo(donde, donde + desv_j * 220.0, 5.0, 0.14, Color(1.0, 0.90, 0.62, 0.95))
+					op.impactos.chispa(donde, 24.0)
+					op.sonido("golpe", 2.0, randf_range(1.65, 2.05))
+					if p_t == op.tanque and op.tablero != null:
+						op.tablero.anunciar("BLINDAJE RESISTIÓ · REBOTE")
+					return true
+				op.herir(float(res_j.dano), pr.sale as Vector2, true, p_t)
+				return true
+	return false
+
+func danar_area(donde: Vector2, radio_exp: float, dano_exp: float, bando_atacante: String = "aliado") -> void:
+	if dano_exp <= 0.0:
+		return
+	for u: Node2D in lista:
+		if not is_instance_valid(u) or u.caido or u.agoniza >= 0.0 or u.bando == bando_atacante:
+			continue
+		var d: float = u.position.distance_to(donde)
+		if d <= radio_exp + u.radio:
+			var cae: float = clampf(1.0 - d / maxf(1.0, radio_exp + u.radio), 0.25, 1.0)
+			u.herida(dano_exp * cae * (1.35 if u.ficha.has("gente") else 0.72))
+
 func canonazo(u: Node2D, hasta: Vector2) -> void:
-	var boca: Vector2 = u.position + u.mira() * 165.0
+	var boca: Vector2 = u.position + u.mira() * 145.0
 	var tiro: Array = u.ficha.tiro
-	op.proyectiles.append({"p": boca, "sale": u.position, "v": {"dano": tiro[0], "radio": tiro[1], "penetracion": 3, "id": "aliado"}, "d": (hasta - boca).normalized(), "r": maxf(60.0, boca.distance_to(hasta)), "ajeno": true})
+	var pen_u: float = float(u.ficha.get("penetracion", 3.5))
+	op.proyectiles.append({
+		"p": boca, "sale": u.position,
+		"v": {"dano": tiro[0], "radio": tiro[1], "penetracion": pen_u, "id": u.bando},
+		"d": (hasta - boca).normalized(), "r": maxf(60.0, boca.distance_to(hasta)),
+		"ajeno": true, "bando": u.bando, "mun": "APFSDS"
+	})
 	if not op.vista.grow(600.0).has_point(boca):
 		return
 	var cerca: float = clampf(1.0 - boca.distance_to(op.tanque.position) / 1500.0, 0.0, 1.0)
