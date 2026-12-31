@@ -340,7 +340,13 @@ func _ready() -> void:
 	principal.sonido.elegir_motor(tanque.v.motor, float(tanque.v.get("motor_tono", 1.0)))
 	principal.sonido.musica(0.0)
 	principal.sonido.musica_estado("calma")
-	mision = (load("res://scripts/operacion/%s.gd" % Misiones.guion(principal.mision)) as GDScript).new()
+	var guion_nombre := Misiones.guion(principal.mision)
+	var guion_res := load("res://scripts/operacion/%s.gd" % guion_nombre) as GDScript
+	if guion_res != null:
+		mision = guion_res.new()
+	if mision == null:
+		push_error("No se pudo cargar el guion de misión: %s" % guion_nombre)
+		mision = (load("res://scripts/operacion/mision.gd") as GDScript).new()
 	mision.op = self
 	mandos.permite = permite
 	if pantalla != null:
@@ -871,21 +877,36 @@ func apuntar_a(p: Vector2) -> void:
 	punteria = (p - tanque.position).limit_length(float(tanque.v.alcance))
 	sin_apuntar = 0.0
 
-# El suelo cede poco a poco: tiembla, salta el asfalto y la boca crece.
+# La grieta nace diminuta, se expande hasta su tamaño final y detona una onda expansiva sónica.
 func abrir_grieta(o: Dictionary, dura: float) -> void:
 	o.erase("dormida")
+	o.erase("sello")
 	o.vivo = true
 	o["guardia"] = true
+	o.abre = 0.04
+	sonido("desgarro", 1.5, 0.85)
 	var va := 0.0
+	var boom_hecho := false
 	while va < 1.0:
-		va = minf(1.0, va + await cuadro / dura)
-		o.abre = maxf(0.02, ease(va, -2.2))
-		sacudida = maxf(sacudida, 5.0 + 9.0 * sin(va * PI))
-		var r: float = float(o.t.x) * 0.5 * float(o.abre)
-		# No revienta el suelo: se lo va tragando. El polvo de alrededor corre hacia ella.
+		va = minf(1.0, va + await cuadro / maxf(0.25, dura))
+		var e := ease(va, -2.1)
+		o.abre = maxf(0.04, e)
+		sacudida = maxf(sacudida, 3.5 + 10.0 * sin(va * PI))
+		var r: float = float(o.t.x) * 0.45 * float(o.abre)
+		if not boom_hecho and va >= 0.78:
+			boom_hecho = true
+			var tope := clampf(float(o.t.x) * 4.2, 1300.0, 2600.0)
+			if estallido != null:
+				estallido.soltar_onda(o.p, tope, 0.0)
+			sonido("estalla_cerca", 4.5, 0.52)
+			sonido("estalla_lejos", 3.5, 0.56)
+			sonido("explosion", 3.0, 0.48)
+			sacudida = maxf(sacudida, 20.0)
+			Calidad.vibrar(200)
 		for i in tantas(3.0):
 			var a := Vector2.from_angle(randf() * TAU)
-			humo.soltar(o.p + a * r * randf_range(1.6, 2.6), (a.orthogonal() * 0.7 - a) * randf_range(90.0, 260.0), 26.0, 20.0, randf_range(0.6, 1.1), Color(0.40, 0.36, 0.30, 0.34))
+			humo.soltar(o.p + a * r * randf_range(1.1, 2.0), a * randf_range(80.0, 220.0) if boom_hecho else (a.orthogonal() * 0.7 - a) * randf_range(90.0, 210.0), 22.0, 18.0, randf_range(0.5, 0.95), Color(0.42, 0.40, 0.36, 0.28))
+	o.abre = 1.0
 
 # --- Bucle ---
 
@@ -2129,10 +2150,13 @@ func _musicar(delta: float) -> void:
 	var orden_txt := objetivo().to_upper()
 	var evacua := orden_txt.contains("SAQUE") or orden_txt.contains("DEFIENDA") or orden_txt.contains("ESCAPE") or orden_txt.contains("EVACU") or orden_txt.contains("LLEVE") or orden_txt.contains("CAMIONES")
 	var estado := "calma"
-	if evacua and marea.activas() > 35:
+	if mision.cerco:
+		estado = "jefe"
+		tension = 1.0
+	elif evacua and marea.activas() > 35:
 		estado = "evacuacion"
 		tension = maxf(tension, 0.85)
-	elif mision.cerco or not colosos.lista.is_empty() or marea.activas() > 140:
+	elif not colosos.lista.is_empty() or marea.activas() > 140:
 		estado = "horda"
 		tension = 1.0
 	elif grieta_cerca or manadas.ritmo == manadas.Ritmo.AVISO:

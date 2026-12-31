@@ -25,6 +25,9 @@ var _afuera := 0
 var _llega := 0.0
 var _suelta_en := 0.0
 var _obus := {}
+# Estado de la horda de la línea (antes heredado de campo_prueba.gd).
+var _tope := 0
+var _vierte := 0.0
 
 func empezar(_desde_puesto: bool) -> void:
 	dureza = 0.42

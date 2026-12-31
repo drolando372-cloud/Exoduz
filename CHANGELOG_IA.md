@@ -4,6 +4,30 @@
 
 ---
 
+## PR #30 — 2026-12-30 · Gemini (sobre PR #29)
+
+**Estado:** Parche preparado y validado estáticamente (sin CLI de Godot en este entorno).
+**No tocados (bloqueo explícito):** techos/tejados, círculo rojo del taller, marcas de entrada, `trepadores.gd`, cadencia de ametralladora, posiciones guardadas `botones` en `mandos.gd` y raíz de `EXODUS`.
+
+### Cambios realizados
+
+- **Corrección del mapa en negro en Prólogo y Misión 1 (`scripts/operacion/irwin_prologo.gd`, `scripts/operacion/irwin.gd`, `scripts/operacion/operacion.gd`, `scripts/interfaz/carga.gd`):**
+  - `irwin_prologo.gd`: declaradas `_tope` y `_vierte`, que faltaban tras la reescritura de `campo_prueba.gd` en PR #29 y causaban error de compilación GDScript.
+  - `irwin.gd`: tipado explícito `var p_col: Vector2 = salida.p + Vector2(180.0, 0.0)` (línea 706), corrigiendo el error de inferencia `Variant` de GDScript 4.7 que impedía cargar Misión 1 y dejaba el mapa en negro bajo el HUD.
+  - `operacion.gd`: guarda defensiva al cargar el guion de misión (`if mision == null`) con `push_error` para evitar que un fallo aborte `_ready()` antes de configurar los mandos y el encuadre.
+  - `carga.gd`: corregida indentación mixta en `COMUNES`.
+- **Grietas como agujero de gusano + apertura/cierre con onda expansiva sónica (`scripts/operacion/grieta.gdshader`, `scripts/operacion/cielo.gdshader`, `scripts/operacion/grieta_foto.gdshader`, `scripts/operacion/grietas_negras.gd`, `scripts/operacion/operacion.gd`, `scripts/operacion/estallido.gd`):**
+  - Sustituido el disco negro pesado y la espiral oscura excesiva por un vórtice de agujero de gusano legible en el interior con ondulación sutil en el borde exterior (`r <= 2.6`), evitando ocultar el mapa con varias grietas abiertas.
+  - Animación coherente de apertura (nace pequeña y se expande) y cierre (se contrae antes de sellarse, sin salto de escala), acompañada de onda expansiva y sonido de explosión sónica (`estalla_cerca` + `estalla_lejos` + `explosion`).
+- **Nueva banda sonora de 4 pistas con fundido cruzado (`scripts/nucleo/sonido.gd`, `scripts/operacion/operacion.gd`, `sonido/musica_menu.ogg`):**
+  - Eliminadas las 5 pistas anteriores (`musica_calma.ogg`, `musica_tension.ogg`, `musica_combate.ogg`, `musica_alerta.wav`, `musica_metal.wav`).
+  - Integrado el sistema de 4 pistas independientes (`musica_menu`, `musica_exploracion`, `musica_combate`, `musica_jefe`) y estado `"jefe"` cuando `mision.cerco` está activo.
+  - Convertida e integrada `Menu_deba4355.wav` -> `sonido/musica_menu.ogg` (1.7 MB, estéreo 44.1 kHz). Las otras 3 pistas (`Exploración`, `Oleada/Combate`, `Jefes`) no estaban guardadas en `/public/assets/aistudio/` y quedan en silencio seguro hasta agregarse.
+- **Identificador visual (`scripts/interfaz/menu.gd`):**
+  - Pie del menú actualizado a `PR #30 · MAPA/GUSANO/OST`.
+
+---
+
 ## PR #29 — 2026-12-30 · Gemini (sobre PR #28)
 
 **Estado:** Parche preparado y validado estáticamente (sin CLI de Godot en este entorno).

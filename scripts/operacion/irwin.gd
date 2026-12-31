@@ -703,7 +703,7 @@ func _emboscada() -> void:
 	# Un Colosal bloquea la salida principal del almacén.
 	var salida: Dictionary = _persianas[0] if _persianas[0].p.x > _persianas[1].p.x else _persianas[1]
 	_abrir_persiana(salida)
-	var p_col := salida.p + Vector2(180.0, 0.0)
+	var p_col: Vector2 = salida.p + Vector2(180.0, 0.0)
 	op.camara = p_col
 	op.acerca = 0.92
 	op.colosos.nacer(p_col, 720.0 * clampf(presion_balance() * 0.78, 1.0, 1.7))
