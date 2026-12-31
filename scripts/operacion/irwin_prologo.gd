@@ -168,14 +168,14 @@ func _once_segundos() -> void:
 	# Un solo golpe seco y el pitido que deja aturdido: dura once segundos y no lo corta la cámara.
 	op.sonido("aturde", -2.0)
 	Calidad.vibrar(90)
-	await espera(2.4)
-	await _el_anillo()
+	var intro_script: GDScript = load("res://scripts/interfaz/intro_diagnostico.gd")
+	var intro := intro_script.new()
+	op.add_child(intro)
+	await intro.terminada
 	op.pantalla.cerrar()
 	op.sacudida = 0.0
-	await espera(1.2)
-	await habla("Capitán, eso entró por todas las frecuencias a la vez. También por la radio que está apagada.", "mori")
-	await _nueve_luces()
-	await _ciudades()
+	await espera(0.6)
+	await habla("Capitán, se cayeron todos los satélites de golpe. Y esa señal entró hasta por la radio que estaba apagada.", "mori")
 	await _el_primero()
 
 func _el_anillo() -> void:
@@ -908,14 +908,14 @@ func _la_entrada(retoma: bool) -> void:
 	# Sube el primero, despacio, desde lo negro.
 	brotar(_boca, 6, 0.8)
 	op.acerca = 1.25
-	await habla("¡No pudieron pasar por la entrada, así que abrieron otra adentro!", "mori")
+	await habla("¡No pudieron pasar por la entrada, así que excavaron por debajo del patio!", "mori")
 	_intacta = float(_boca.vida)
 	_ciclo = 0.0
 	op.camara = Vector2.INF
 	op.escena = false
-	orden = "CIERRE LA GRIETA"
+	orden = "DESTRUYA EL NIDO"
 	destino = _boca.p
-	dice("¡Capitán, la grieta se abre del todo cada vez que sale uno! ¡Ese es el momento! ¡Dispárele al centro!", "mori")
+	dice("¡Capitán, el nido se abre del todo cada vez que saca uno! ¡Ese es el momento! ¡Dispárele al centro!", "mori")
 	await hasta(sellada(1))
 	_ciclo = -1.0
 	orden = ""
@@ -924,8 +924,8 @@ func _la_entrada(retoma: bool) -> void:
 	await espera(0.9)
 	op.marea.golpear(_boca.p, _boca.p, 9000.0, 99999.0, 5000)
 	await espera(2.4)
-	await habla("Grieta cerrada. Capitán... cayeron todos. Todos a la vez.", "acosta")
-	await habla("Control, Blindado Uno. Se pueden cerrar. Repito: se pueden cerrar. Tengo la grabación.", "mori")
+	await habla("Nido destruido. Capitán... cayeron todos. Todos a la vez.", "acosta")
+	await habla("Control, Blindado Uno. Si destruyes el nido, caen todos los que salieron de ahí. Repito: se pueden cortar de raíz. Tengo la grabación.", "mori")
 	await habla("Envíela por todos los canales, Blindado Uno. El mundo entero necesita verla.", "control")
 	op.hallazgos.poner("aleacion", _boca.p + Vector2(0, 210), 3)
 	orden = "RECOJA LO QUE QUEDÓ EN EL SUELO"
@@ -934,7 +934,7 @@ func _la_entrada(retoma: bool) -> void:
 	await hasta(func() -> bool: return int(op.botin.aleacion) + op.asegurado.aleacion > antes, 60.0)
 	orden = ""
 	destino = Vector2.ZERO
-	await leccion("botin", "UN METAL EXTRAÑO\nQueda donde se cierra una grieta.\nEs lo que piden las mejores piezas.")
+	await leccion("botin", "UN METAL EXTRAÑO\nQueda donde se destruye un nido.\nEs lo que piden las mejores piezas.")
 	await habla("Cuarenta años entre blindados y nunca toqué un metal así. Está tibio.", "nora")
 	await _dos_mejoras()
 	await _alba_del_museo()

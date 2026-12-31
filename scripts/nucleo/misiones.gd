@@ -13,7 +13,7 @@ const CAMPANA := [
 		"texto": "Último ejercicio del día. Blancos de cartón, munición de verdad y todos pensando en la cena.",
 		"metas": ["Cumpla el ejercicio", "Vuelva para la cena"], "trae": "y un tanque del museo", "foto_final": "cine_luces", "pie": "17:12. Lo último que grabó la cámara.",
 		"premio": [320, 0], "repetir": [40, 0],
-		"final": ["LA PRIMERA QUE SE CIERRA", "Las grietas se pueden cerrar, y ahora el mundo lo sabe. El museo de Nora es el nuevo centro de mando.", "El museo sigue en pie."]},
+		"final": ["EL PRIMER NIDO", "Si destruyes el nido, la marea cae con él, y ahora el mundo lo sabe. El museo de Nora es el nuevo centro de mando.", "El museo sigue en pie."]},
 	{"id": "mision_1", "lista": true, "abierto": true, "hora": 1.0, "rotulo": "MISIÓN 1", "nombre": "La noche más larga", "mapa": "irwin", "guion": "irwin",
 		"donde": "FORT IRWIN, 02:00", "foto": "menu/mision_1",
 		"texto": "Ruiz aguanta con cinco tanques y ni un proyectil. No se va porque detrás hay heridos. Y en el pueblo, una niña contesta el teléfono.",
@@ -83,7 +83,7 @@ const LAB := [
 	["jefe", "Jefe final", ["No", "El Cerco"], 0],
 	["oleada", "Cantidad / oleada", [25, 50, 100, 250, 500], 2],
 	["intervalo", "Cada cuánto salen", ["3 s", "6 s", "12 s", "20 s"], 1],
-	["tope", "Máximo en campo", [0, 300, 1000, 2500, 5000], 2],
+	["tope", "Máximo en campo", [0, 300, 1000, 2500, 5000], 1],
 	["hora", "Hora", ["Tarde", "Noche"], 0],
 	["dano", "Recibe daño", ["Sí", "No"], 0]]
 static var lab := {}

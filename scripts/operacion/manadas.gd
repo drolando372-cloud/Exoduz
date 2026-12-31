@@ -3,7 +3,7 @@ extends Node
 
 const Caza := preload("res://scripts/operacion/caza.gd")
 enum Ritmo { CALMA, AVISO, OLEADA }
-const VIDA := 28.0
+const VIDA := 44.0
 
 var op: Node
 var ritmo := Ritmo.CALMA

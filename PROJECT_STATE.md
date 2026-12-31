@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** Optimización de rendimiento y fin de micro-destellos (Antigravity) — `medir_por_partes()` atómico, histéresis de `rendimiento.gd`, tope de `destellos` sin raycasts en disparos cortos y `cielo.gdshader` con cortes por contador activo y distancias al cuadrado.
+- **Último parche integrado:** Bloques 0–2 (Antigravity) — Horda compacta/letal (`44 HP`, topes `360`/`320`/`300`), Guion Canon v1.1 (39 reemplazos), Intro documental «El Diagnóstico» (9 láminas + 8 voces + bus Radio HF + ducking) y nueva OST metal sinfónico/rock (5 pistas OGG).
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 

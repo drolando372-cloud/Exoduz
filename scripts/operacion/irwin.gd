@@ -385,7 +385,7 @@ func _seguir_columna(delta: float) -> void:
 		var frenar := _hay_grieta_adelante(lider.position, dir_cam, 860.0)
 		if frenar != _fijo_frenado:
 			_fijo_frenado = frenar
-			dice("Grieta abierta delante. Frenando el convoy hasta que la cierre." if frenar else "Camino libre. Reanudamos la marcha.", "conductor")
+			dice("Nido activo delante. Frenando el convoy hasta que lo destruya." if frenar else "Camino libre. Reanudamos la marcha.", "conductor")
 		_ordena -= delta
 		if _ordena <= 0.0:
 			_ordena = 0.45
@@ -474,14 +474,14 @@ func _rasgar(grupo: int, cuantos: int, cada: float, dura: float = 2.6) -> void:
 	if not o.has("dormida"):
 		return
 	if Libreta.completa(op.principal.datos, Libreta.AVISOS):
-		dice("Va a abrirse otra. Dos segundos.", "kern")
+		dice("Señal orbital fijada. Impacto en dos segundos.", "kern")
 		op.sonido("golpe", -2.0, 0.4)
 		op.sacudida = 4.0
 		await espera(2.0)
 	op.sonido("desgarro", 3.0, 0.7)
 	await op.abrir_grieta(o, dura)
 	while o.vivo:
-		if op.marea.cantidad < 950 and op.distancia(o.p) < 3400.0:
+		if op.marea.cantidad < 360 and op.distancia(o.p) < 3400.0:
 			var tanda := extra_oleada(cuantos)
 			brotar(o, int(tanda * (1.0 if Calidad.nivel > 0 else 0.65)), randf_range(1.1, 1.4))
 		await espera(cada / clampf(presion_balance() * 0.72, 1.0, 1.45))
@@ -544,7 +544,7 @@ func _almacen() -> void:
 	op.acerca = 2.2
 	op.suave = 0.5
 	await espera(1.6)
-	await habla("Blindado Uno, su tripulación es la única que ha cerrado una grieta. Por eso esta misión es suya.", "control")
+	await habla("Blindado Uno, su tripulación es la única que ha destruido un nido activo. Por eso esta misión es suya.", "control")
 	op.camara = m(1992, 1325)
 	op.acerca = 0.95
 	op.suave = 0.8
@@ -710,22 +710,22 @@ func _emboscada() -> void:
 	op.colosos.nacer(p_col, 720.0 * clampf(presion_balance() * 0.78, 1.0, 1.7))
 	op.sonido("rugido", 5.0, 0.55)
 	await espera(1.0)
-	await habla("Se abrió una grieta adentro y un Colosal nos cerró la salida. Están rodeando el edificio.", "mori")
-	await habla("Cierren la grieta interior o abran paso a cañonazos. ¡Los camiones no pueden quedarse aquí!", "wilk")
+	await habla("Perforaron el piso desde abajo y un Caudillo nos cerró la salida. Están rodeando el edificio.", "mori")
+	await habla("Sellen ese túnel interior o abran paso a cañonazos. ¡Los camiones no pueden quedarse aquí!", "wilk")
 	await volver()
 	# La horda rodea el exterior mientras se combate adentro.
 	_presion = 140
 	_ritmo = 3.8
 	for ang: float in [-0.7, 0.0, 0.7, PI]:
 		_carga(m(1570, 1296), ang, 1300.0, 48, 1.25)
-	orden = "ELIMINE LA GRIETA Y AL COLOSAL"
+	orden = "SELLE EL TÚNEL Y ELIMINE AL CAUDILLO"
 	destino = _grieta_almacen.p
 	var tanda_t := 4.5
 	while _grieta_almacen.vivo:
 		var dt_a: float = await op.cuadro
 		_pierden_camiones()
 		tanda_t -= dt_a
-		if tanda_t <= 0.0 and op.marea.cantidad < 900:
+		if tanda_t <= 0.0 and op.marea.cantidad < 320:
 			tanda_t = 5.0
 			brotar(_grieta_almacen, extra_oleada(22), 1.22)
 	op.tablero.cambiar_tema()
@@ -847,8 +847,8 @@ func _los_cinco(seguido: bool) -> void:
 	_presion = 40
 	_rasgar(ENTRADA, 24, 5.0)
 	op.sacudida = 14.0
-	dice("¡Grieta en la entrada! ¡Se abrió ahí mismo!", "acosta")
-	orden = "CIERRE LA GRIETA DE LA ENTRADA"
+	dice("¡Cayó una vaina en la entrada! ¡Está germinando ahí mismo!", "acosta")
+	orden = "DESTRUYA EL NIDO DE LA ENTRADA"
 	destino = _grieta(ENTRADA).p
 	op.bengala(_grieta(ENTRADA).p + Vector2(0, -200), 20.0, 1500.0)
 	await hasta(func() -> bool:
@@ -911,9 +911,9 @@ func _los_cinco(seguido: bool) -> void:
 	_salen_ambulancias()
 	await espera(4.0)
 	_rasgar(ESTE, 30, 4.5)
-	orden = "CIERRE LA GRIETA DEL ESTE"
+	orden = "DESTRUYA EL NIDO DEL ESTE"
 	destino = _grieta(ESTE).p
-	dice("Otra grieta, en la avenida del este. Esa es suya, capitán. Yo cubro la salida.", "ruiz")
+	dice("Otro nido, en la avenida del este. Ese es suyo, capitán. Yo cubro la salida.", "ruiz")
 	op.aviacion.pasada(m(1980, 840), true)
 	await hasta(func() -> bool: return _cerrada(ESTE))
 	op.tablero.cambiar_tema()
@@ -1040,9 +1040,9 @@ func _el_sector(seguido: bool) -> void:
 	_presion = 50
 	_rasgar(CARRETERA, 34, 4.5)
 	op.sacudida = 14.0
-	orden = "CIERRE LA GRIETA DE LA CARRETERA"
+	orden = "DESTRUYA EL NIDO DE LA CARRETERA"
 	destino = _grieta(CARRETERA).p
-	dice("¡Se abre en la carretera! ¡Nos están esperando!", "wilk")
+	dice("¡Vaina en la carretera! ¡Nos están cortando el paso!", "wilk")
 	await hasta(func() -> bool: return _cerrada(CARRETERA))
 	op.tablero.cambiar_tema()
 	orden = "LLEGUE A LA CIUDAD FALSA"
@@ -1054,7 +1054,7 @@ func _el_sector(seguido: bool) -> void:
 	op.tablero.cambiar_tema()
 	op.guardar_punto({"etapa": 3, "v": 12, "perdidos": perdidos})
 	op.tablero.anunciar("LA CIUDAD FALSA · 04:00")
-	dice("Tres grietas en el sector. Nosotros aguantamos la plaza. Las grietas son suyas, en el orden que quiera.", "ruiz")
+	dice("Tres nidos en el sector. Nosotros aguantamos la plaza. Los nidos son suyos, en el orden que quiera.", "ruiz")
 	_columna = []
 	for i in _tanques.size():
 		if is_instance_valid(_tanques[i]):
@@ -1078,7 +1078,7 @@ func _el_sector(seguido: bool) -> void:
 				_anunciadas[g] = true
 				_rasgar(g, 32, 4.5, 2.2)
 				if g == 15:
-					dice("Esa está adentro del galpón. Entre por la puerta grande o tire desde afuera.", "wilk")
+					dice("Excavaron adentro del galpón. Entre por la puerta grande o tire desde afuera.", "wilk")
 		if va > avisado:
 			avisado = va
 			var bal := presion_balance()
@@ -1332,9 +1332,9 @@ func _helicopteros(seguido: bool) -> void:
 	await _llegar_todos(790, 1128, salieron, 380.0)
 	_presion = 40
 	_rasgar(LAGUNA, 30, 4.5)
-	orden = "CIERRE LA GRIETA DEL CAMINO"
+	orden = "DESTRUYA EL NIDO DEL CAMINO"
 	destino = _grieta(LAGUNA).p
-	dice("¡Grieta adelante! ¡Paren la columna!", "wilk")
+	dice("¡Nido adelante! ¡Paren la columna!", "wilk")
 	await hasta(func() -> bool:
 		_contar_columna(salieron)
 		return _cerrada(LAGUNA))
@@ -1636,7 +1636,7 @@ func _el_cerco(seguido: bool) -> void:
 	await habla("Extracción completa. A todas las unidades: regresen al museo.", "control")
 	await habla("Copiado, Control. Mis cinco tanques ya van en columna.", "ruiz")
 	op.sonido("radio", 2.0, 0.6)
-	await habla("A los tanques de la avenida: salgan de ahí. Se va a abrir una grieta debajo de ustedes. Tienen un minuto.", "kern")
+	await habla("A los tanques de la avenida: salgan de ahí. Hay algo enorme excavando justo debajo de ustedes. Tienen un minuto.", "kern")
 	await habla("¿Quién está en esta frecuencia? Identifíquese.", "control")
 	await habla("Elena Kern, estación de Goldstone. Cincuenta segundos.", "kern")
 	dice("¡Ya la oyeron! ¡A toda marcha!", "ruiz")
@@ -1960,14 +1960,14 @@ func _goldstone(seguido: bool) -> void:
 	orden = "LLEGUE A GOLDSTONE"
 	_presion = 90
 	_ritmo = 4.0
-	dice("Control, la doctora supo de esa grieta un minuto antes de que se abriera. ¿Quién es?", "mori")
+	dice("Control, la doctora supo de esa emboscada subterránea un minuto antes. ¿Quién es?", "mori")
 	dice("Elena Kern. Física. El ejército la contrató hace dos años para un programa de señales, en las antenas de Goldstone. Vaya por ella, a cualquier costo.", "control")
 	await _llegar(560, 575, 420.0)
 	await _llegar(470, 556, 420.0)
 	# Se abren detrás, una tras otra: lo vienen cazando.
 	_rasgar(CAZAN[0], 26, 5.0, 1.8)
 	op.tablero.cambiar_tema()
-	dice("¡Se abrió detrás! ¡Justo donde estábamos!", "acosta")
+	dice("¡Cayó una vaina detrás! ¡Justo donde estábamos!", "acosta")
 	await _llegar(372, 512, 380.0)
 	_rasgar(CAZAN[1], 26, 5.0, 1.6)
 	dice("Otra. Nos están midiendo la velocidad. ¡No pare, capitán!", "wilk")
@@ -1980,7 +1980,7 @@ func _goldstone(seguido: bool) -> void:
 	var centro := m(250, 340)
 	orden = "DEFIENDA LAS ANTENAS"
 	destino = m(258, 350)
-	_cuida = {"nombre": "ESTACIÓN GOLDSTONE", "p": m(250, 326), "r": 330.0, "vida": 900.0, "total": 900.0, "cae": ["GOLDSTONE CALLÓ", "Sin las antenas, nadie sabrá dónde se abre la próxima."]}
+	_cuida = {"nombre": "ESTACIÓN GOLDSTONE", "p": m(250, 326), "r": 330.0, "vida": 900.0, "total": 900.0, "cae": ["GOLDSTONE CALLÓ", "Sin las antenas, nadie sabrá dónde cae la próxima oleada."]}
 	for q: Array in [[238, 334, 1.8], [264, 334, 1.2]]:
 		_tropa.append(aliado("peloton", q[0], q[1], q[2], [], 5))
 	var ataques := 2 if _corto else 12
@@ -2046,7 +2046,7 @@ func _con_kern() -> void:
 		u.vigila = kern.position
 	kern.vigila = mori.position
 	await habla("Si puede oírlas antes, ¿por qué no nos avisó de la primera?", "mori")
-	await habla("Porque no sabía qué estaba oyendo. Antes de cada grieta llega una señal de once segundos. Con la primera la recibí igual que ustedes. Necesité tres para demostrar que no era coincidencia.", "kern")
+	await habla("Porque no sabía qué estaba oyendo. Antes de cada descenso desde órbita llega una señal de guía de once segundos. Con el primero la recibí igual que ustedes. Necesité tres para demostrar que no era coincidencia.", "kern")
 	await habla("Desde entonces he enviado once avisos a su centro de mando. Con hora y coordenadas.", "kern")
 	await habla("Nosotros no recibimos ninguno.", "mori")
 	await habla("Esta noche entraron miles de alertas falsas, doctora.", "control")
@@ -2054,12 +2054,12 @@ func _con_kern() -> void:
 	await espera(1.8)
 	await habla("¿Y cómo sabía qué buscar?", "wilk")
 	kern.vigila = wilk.position
-	await habla("Porque yo diseñé la máquina que abrió la primera. Se llama el Anillo. Advertí que podía rasgar el espacio y me despidieron. Llevo dos años apuntando estas antenas hacia allá, sin permiso, por si alguien lo encendía.", "kern")
+	await habla("Porque yo diseñé la estructura que pusieron en órbita. Se llama el Anillo. Advertí que esos planos no eran un acelerador, sino una compuerta, y me despidieron. Llevo dos años apuntando estas antenas hacia allá arriba, sin permiso, por si alguien lo encendía.", "kern")
 	await habla("Ayer lo encendieron.", "kern")
 	kern.vigila = m(238, 312)
 	kern.pose = "senala"
 	await habla("Munición. Energía. Comunicaciones. Puentes. En cada ciudad, el mismo orden. Eso no es instinto. Es un procedimiento.", "kern")
-	await habla("Ahora comparen con las luces. Hay una sobre cada lugar que dejó de responder. Mi hipótesis es que esto no es solo una invasión. Están limpiando el terreno.", "kern")
+	await habla("Ahora comparen el mapa orbital. Están barriendo los satélites y cayendo solo sobre asfalto, bases y ciudades. Ni una sola vaina en los bosques. Mi hipótesis es que esto no es solo una invasión. Están limpiando el terreno.", "kern")
 	await habla("¿Para quién?", "mori")
 	kern.pose = ""
 	await habla("No tengo datos para contestar eso.", "kern")
@@ -2113,7 +2113,7 @@ func _con_kern() -> void:
 	op.pantalla.encender_luz()
 	op.sonido("latido", 2.0, 0.4)
 	await espera(3.4)
-	await habla("Doctora, usted dijo que aparecen donde ya no queda nadie. Nosotros estamos vivos.", "acosta")
+	await habla("Doctora, mire arriba... están marcando Goldstone desde órbita. Nosotros seguimos vivos.", "acosta")
 	await espera(0.9)
 	await habla("Todavía.", "kern")
 	await espera(1.8)

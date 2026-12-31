@@ -279,7 +279,7 @@ func _ruiz(i: Vector2, d: Vector2) -> void:
 			_texto(Vector2(40, float(fila[0]) + 4), 400, fila[1], 20, TINTA, _letra)
 			_texto(Vector2(28, float(fila[0]) + 32), 575, fila[2], 22)
 		if datos.oidos.has("06:41"):
-			_texto(Vector2(28, 434), 575, "06:41 — Unidades 4 y 5 perdidas tras apertura de grieta bajo la columna.", 23, ROJA)
+			_texto(Vector2(28, 434), 575, "06:41 — Unidades 4 y 5 perdidas tras colapso de la avenida por excavación de El Cerco.", 23, ROJA)
 	else:
 		_hueco(d, Rect2(30, 36, 570, 380), "ruiz_1")
 
@@ -293,12 +293,12 @@ func _pueblo(i: Vector2, d: Vector2) -> void:
 func _avisos(i: Vector2, d: Vector2) -> void:
 	_foto(i, Rect2(408, 92, 196, 218), 3.0, FOTOS.kern, "Dra. E. Kern")
 	if _tiene("avisos_1"):
-		_papel(i, Vector2(26, 88), 360, 262, -1.5, "BALIZA ECHO-5 · GOLDSTONE\nREMITENTE: Dra. E. Kern\n\nOnce avisos de anomalía VLF enviados en once meses. La señal es subterránea y precede a cada grieta.", "ARCHIVADO SIN RESPUESTA")
+		_papel(i, Vector2(26, 88), 360, 262, -1.5, "BALIZA ECHO-5 · GOLDSTONE\nREMITENTE: Dra. E. Kern\n\nOnce avisos de señal orbital enviados en once meses. Un pulso de guía de once segundos precede a cada descenso.", "ARCHIVADO SIN RESPUESTA")
 		_en(i)
 		_texto(Vector2(28, 378), 580, "Registros de Goldstone verificados. Se activó alerta temprana de apertura sísmica en consola táctica.")
 		_papel(d, Vector2(28, 28), 576, 190, 0.6, "RESUMEN DE INTERCEPTACIÓN\n\n1. Orden logística previa al evento: 40 contenedores sellados.\n2. Dos camiones sin identificación en perímetro norte.\n3. La señal responde a la masa blindada en superficie.")
 		_en(d)
-		_texto(Vector2(28, 262), 576, "ESTADO DE LA RED: Con las antenas en pie, Kern puede anticipar cada grieta con dos segundos de margen.", 24, ROJA, _gruesa)
+		_texto(Vector2(28, 262), 576, "ESTADO DE LA RED: Con las antenas en pie, Kern puede anticipar cada descenso o brecha con dos segundos de margen.", 24, ROJA, _gruesa)
 	else:
 		_hueco(i, Rect2(26, 88, 360, 262), "avisos_1")
 		_hueco(d, Rect2(28, 28, 576, 220), "avisos_1")
@@ -308,7 +308,7 @@ func _cerco(i: Vector2, d: Vector2) -> void:
 	_en(i)
 	_texto(Vector2(34, 440), 580, "Siete dedos. Los conté tres veces, porque las dos primeras quería que me dieran cinco.")
 	_en(d)
-	for t: Array in [[22, "LO QUE HIZO", "Se abrió debajo de la calle y esperó a que pasara toda la columna. Agarró a los dos últimos: Martes y Última Cuota."],
+	for t: Array in [[22, "LO QUE HIZO", "Excavó debajo de la calle y esperó a que pasara toda la columna. Agarró a los dos últimos: Martes y Última Cuota."],
 		[142, "CÓMO SE LE PEGA", "Los dedos se rompen uno por uno. Con todos rotos, el centro queda abierto."],
 		[262, "LO QUE DEJÓ", "Un metal que nadie conoce. Seguía tibio una hora después."]]:
 		_caja(Rect2(28, t[0], _ancho(t[1], 22, _letra) + 28, 27), Color("cfd2c4"), 0.0, Color.TRANSPARENT, 0, 3)

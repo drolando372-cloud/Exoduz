@@ -4,6 +4,26 @@
 
 ---
 
+## Bloques 0–2 (Horda compacta/letal + Guion Canon v1.1 + Intro «El Diagnóstico» + Nueva OST Metal Sinfónico) — 2026-12-31 · Antigravity
+
+**Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente.
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `puestos` en `scripts/interfaz/mandos.gd`, `scripts/nucleo/guardado.gd`.
+
+### Cambios realizados
+
+- **Bloque 0 — Horda más compacta y letal para bajar CPU (`scripts/operacion/manadas.gd`, `scripts/operacion/irwin.gd`, `scripts/nucleo/misiones.gd`):**
+  - Vida base del Rastreador subida de `28.0` → **`44.0`** (+57%).
+  - Topes de horda simultánea en Misión 1 reducidos de `950`/`900` → **`360`/`320`** y tope por defecto en Laboratorio bajado a **`300`** (manteniendo selector hasta `5000` si se desea estrés).
+- **Bloque 1 — Especificación Quirúrgica de Guion Canon v1.1 (`irwin_prologo.gd`, `irwin.gd`, `libreta.gd`, `cuaderno.gd`, `misiones.gd`):**
+  - Aplicados los 39 reemplazos exactos del Canon v1.1 (*Anillo Orbital + Modelo Híbrido*: vainas/nidos en exteriores y excavación subterránea en interiores / *El Cerco*), conservando intactos todos los arcos emocionales y mecánicas protegidas.
+- **Bloque 2 — Cortometraje de apertura «El Diagnóstico» + Nueva OST Metal Sinfónico/Rock (`scripts/interfaz/intro_diagnostico.gd`, `intro/*.jpg`, `sonido/voces_intro/*.ogg`, `sonido/musica_*.ogg`):**
+  - Integradas las **9 láminas JPG** (`intro/intro_01_selva.jpg` … `intro_05_fort_irwin.jpg`) con animación Ken Burns, etiquetas de archivo, subtítulos y botón `OMITIR`.
+  - Cortados por silencio y convertidos los **8 clips de voz** en `sonido/voces_intro/*.ogg` (708 KB total), con bus `Voces` limpio, bus `Radio` con filtro paso banda HF (`1400 Hz`) + distorsión leve, y *ducking* automático de `Musica` (`-14 dB`).
+  - Integrada la nueva banda sonora interactiva de **metal sinfónico / rock vertiginoso** desde Drive en OGG estéreo (`musica_menu.ogg`, `musica_intro.ogg`, `musica_exploracion.ogg`, `musica_combate.ogg`, `musica_jefe.ogg`).
+  - Conectado `intro_diagnostico.gd` en `irwin_prologo.gd` reemplazando Actos 2.1–2.4.
+
+---
+
 ## Optimización de rendimiento y fin de micro-destellos — 2026-12-31 · Antigravity
 
 **Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente.

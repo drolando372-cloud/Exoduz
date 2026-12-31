@@ -16,7 +16,7 @@ const PIEZAS := {
 	"rastreador_2": [1519, 1299, "Baliza BRAVO-2 · Depósito", "INFORME 02: Corte eléctrico coordinado en sector de munición. Las unidades hostiles esperan sobre accesos y claraboyas.", "junto al depósito de munición"],
 	"rastreador_3": [515, 785, "Baliza CHARLIE-3 · Pueblo Falso", "INFORME 03: Marcaje táctico detectado en puertas de práctica. Una raya: vacío. Dos rayas: personal en interior. Cuentan antes de entrar.", "patio lateral del pueblo falso"],
 	"ruiz_1": [1929, 871, "Baliza DELTA-4 · Columna Ruiz", "PARTE DE COLUMNA: Cinco blindados sin munición pesada. 1 ABUELA, 2 SIN FRENOS, 3 DOÑA ROSA, 4 MARTES, 5 ÚLTIMA CUOTA. Mantienen línea defensiva.", "puesto de avanzada de Ruiz"],
-	"avisos_1": [301, 329, "Baliza ECHO-5 · Goldstone", "MEMO KERN 11/11: Anomalía de frecuencia recurrente de origen subterráneo. Once avisos archivados sin respuesta previa a la apertura.", "sector de antenas Goldstone"]}
+	"avisos_1": [301, 329, "Baliza ECHO-5 · Goldstone", "MEMO KERN 11/11: Anomalía de telemetría orbital sobre el Anillo. Once avisos archivados sin respuesta previa al encendido.", "sector de antenas Goldstone"]}
 
 static func hoja_de(id: String) -> int:
 	for i in HOJAS.size():
