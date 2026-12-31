@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** Fase 1 (Antigravity, sobre PR #29/#30) — `_grieta_almacen` reparada, pedestal KV-2, agujero negro opaco hacia adentro, MG coaxial rebalanceada (`48–88 DPS`) con trazadoras finas, aliados caídos arden hasta remolque, barra `BUS` en prólogo y limpieza de 4.4 MB de audio viejo.
+- **Último parche integrado:** Fase 2a (Antigravity, sobre Fase 1) — radio Whitlock→Mori→Marisol→Acosta, aviso de Wilk al saltar Caudillo, faros día/noche globales en `unidades.gd` y niños en pares naturales en el museo.
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 

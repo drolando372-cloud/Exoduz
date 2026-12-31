@@ -50,6 +50,9 @@ func avanzar(delta: float) -> void:
 		u.avanzar(delta)
 		if not u.foco.is_empty():
 			u.foco.p = u.position + (u.frente() * 150.0 if not u.ficha.has("gente") else Vector2.ZERO)
+			if str(u.foco.get("clave", "")) != "fuego":
+				var noche_f := smoothstep(0.30, 0.72, float(op.atmosfera.hora))
+				u.foco.base = 0.0 if (u.oculta or u.caido) else (0.68 * noche_f)
 		if u.caido:
 			if u.ficha.has("gente"):
 				quitar(u)

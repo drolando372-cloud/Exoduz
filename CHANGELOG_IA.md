@@ -4,6 +4,25 @@
 
 ---
 
+## Fase 2a (Radio natural, Wilk, Faros globales y Niños en pares) — 2026-12-31 · Antigravity
+
+**Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente.
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `puestos` en `scripts/interfaz/mandos.gd`, `scripts/nucleo/guardado.gd`.
+
+### Cambios realizados
+
+- **Secuencia de radio clara en prólogo (`scripts/operacion/irwin_prologo.gd`):**
+  - Whitlock (`"nora"`) transmite directamente por todas las frecuencias pidiendo evacuación (muros de piedra, munición y gente adentro).
+  - Mori (`"mori"`) anuncia la señal civil de auxilio antes de que hable Marisol (`"marisol"`) y Acosta (`"acosta"`).
+- **Aviso táctico de Wilk ante salto de Caudillo (`scripts/operacion/colosos.gd`):**
+  - En `_encender()`, cuando un Caudillo inicia fase `"anuncia"` o `"encoge"` cerca del jugador (`< 920` px), Wilk avisa por radio (enfriamiento de `18s` para no saturar).
+- **Faros día/noche globales para toda unidad aliada (`scripts/operacion/unidades.gd`):**
+  - `u.foco.base` se modula con `smoothstep(0.30, 0.72, op.atmosfera.hora) * 0.68` cuando el foco no es `"fuego"`, quedando apagados de día y suaves de noche en autobuses, camiones, ambulancias y aliados.
+- **Animación natural de niños en el museo (`scripts/operacion/irwin_prologo.gd`):**
+  - Reemplazada la fila larga rígida en `-X` (que barrían de lado como cangrejos al girar) por pares compactos escalonados a lo largo de la trayectoria.
+
+---
+
 ## Fase 1 (Auditoría + Bugs Críticos + Balanceo MG + Agujero Negro) — 2026-12-31 · Antigravity
 
 **Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente (JSON y balance sintáctico).

@@ -380,12 +380,17 @@ func _cuadro(c: Dictionary) -> Rect2:
 	var n := int(fposmod(c.paso / TAU, 1.0) * PASOS) % PASOS
 	return Rect2((n % 4) * 256.0, int(n / 4) * 224.0, 256.0, 224.0)
 
+var _aviso_salto := 0.0
+
 func _encender(c: Dictionary, fase: String, dura: float, brilla: float) -> void:
 	c.fase = fase
 	c.t = dura
 	c.brillo = 1.0
 	op.sonido("rugido", (4.0 if op.abierto else -2.0), 0.72 if op.abierto else 1.0 if fase == "anuncia" else 1.25)
 	op.voces.coloso(c)
+	if op.abierto and not op.escena and op.tiempo - _aviso_salto > 18.0 and (fase == "anuncia" or fase == "encoge") and op.tanque != null and c.p.distance_to(op.tanque.position) < 920.0:
+		_aviso_salto = op.tiempo
+		op.tablero.radio("¡Cuidado, capitán! ¡El grande va a saltar! ¡Mueva el casco!", "wilk")
 	# La embestida siempre se ve venir, incluso a oscuras.
 	op.atmosfera.destello(c.p, 330.0, Color(0.34, 0.90, 0.08, brilla), dura, 0.95)
 

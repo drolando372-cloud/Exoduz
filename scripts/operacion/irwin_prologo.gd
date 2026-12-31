@@ -526,9 +526,10 @@ func _la_avenida(retoma: bool) -> void:
 	op.pantalla.fundir(false, 1.4)
 	op.tablero.anunciar("LA BASE · 17:50")
 	op.sonido("telefono", -2.0)
-	dice("Mensaje abierto para toda la base, desde el museo: «Tengo muros de piedra, munición y un tanque en servicio. Traigan a los heridos. Whitlock».", "mori")
+	dice("Aquí Whitlock, desde el museo. Transmito por todas las frecuencias. Tengo muros de piedra, munición y gente adentro. Necesitamos evacuación.", "nora")
 	await viaje(m(2055, 960), 0.16, m(2034, 712), 0.50, 7.5)
 	await hasta(func() -> bool: return not op.tablero.hablando(), 6.0)
+	await habla("Capitán, capto una señal de auxilio civil en la avenida al norte.", "mori")
 	await habla("¡Por favor, no me dejen atrás! ¡Traigo veintidós niños de la escuela!", "marisol")
 	await habla("La vemos, señora. No se detenga. Nosotros vamos delante.", "acosta")
 	await volver()
@@ -753,13 +754,15 @@ func _el_museo() -> void:
 	op.acerca = 2.2
 	var marisol := persona("marisol", 2097, 1312.5, -0.6)
 	for i in 3:
-		var fila := aliado("gente", 2106 + i * 3.0, 1315, PI, range(8 if i == 0 else 7).map(func(_k: int) -> String: return "nino"))
+		var fila := aliado("gente", 2104 + i * 2.2, 1314.5, PI, range(8 if i == 0 else 7).map(func(_k: int) -> String: return "nino"))
 		fila.intocable = true
 		fila.oculta = true
 		for k in fila.gente.size():
-			fila.gente[k].d = Vector2(-k * 27.0, 3.0 * sin(k * 2.0))
-			fila.gente[k].p = fila.position + Vector2(k * 14.0, 0)
-		fila.ir(camino([[2093, 1312.5], [2090, 1307], [2089.5, 1300], [2080 + i * 7, 1293]]), 0.95 - i * 0.16)
+			var par: int = k / 2
+			var lado: float = -8.5 if k % 2 == 0 else 8.5
+			fila.gente[k].d = Vector2(-par * 16.0, lado + sin(k * 1.7) * 2.0)
+			fila.gente[k].p = fila.position + Vector2(par * 10.0, lado * 0.6)
+		fila.ir(camino([[2095, 1313.5], [2091, 1308], [2089.5, 1301], [2082 + i * 5.0, 1294]]), 0.92 - i * 0.14)
 	await espera(3.0)
 	marisol.pose = "senala"
 	await habla("Veintidós. Están los veintidós.", "marisol")
