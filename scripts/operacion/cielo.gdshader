@@ -25,22 +25,22 @@ uniform vec4 agujeros[6];
 // La escuadra: a su alrededor el espacio se queda quieto, para que cada vehículo se vea donde está.
 uniform vec2 vehiculos[3];
 
-// Cómo dobla el espacio un agujero: lo arrastra en espiral hacia dentro y suelta ondas que se alejan.
-// `q` va del centro al punto, en la medida de `radio`; devuelve cuánto se corre lo que se ve ahí.
+// Efecto agujero de gusano contenido: vórtice suave dentro y ondas sutiles hacia fuera.
 vec2 traga(vec2 q, float radio, float fuerza, float t) {
-	float r = length(q) / radio;
-	if (r > 5.0 || fuerza < 0.01) {
+	float r = length(q) / max(radio, 1.0);
+	if (r > 2.6 || fuerza < 0.01) {
 		return vec2(0.0);
 	}
-	float cerca = smoothstep(0.86, 1.22, r) * (1.0 - r / 5.0);
-	float k = cerca * cerca * fuerza;
+	float borde = (1.0 - smoothstep(0.95, 2.6, r));
+	float dentro = smoothstep(0.18, 0.92, r) * (1.0 - smoothstep(0.92, 1.35, r));
+	float k = (dentro * 0.85 + borde * 0.45) * min(fuerza, 1.15);
 	float a = atan(q.y, q.x);
-	float brazos = sin(2.0 * a + 6.5 * log(max(r, 0.1)) + t * 2.6);
-	float ondas = sin(r * 5.2 - t * 5.5) * exp(-(r - 1.0) * 0.42);
-	float g = 1.45 * k * (1.0 + 0.16 * brazos);
+	float ondas = sin(r * 7.2 - t * 5.2 + 0.6 * sin(a * 3.0)) * exp(-max(0.0, r - 0.8) * 1.15);
+	float g = 0.34 * k * dentro - 0.04 * ondas * borde * min(fuerza, 1.15);
 	float c = cos(g);
 	float s = sin(g);
-	return vec2(c * q.x - s * q.y, s * q.x + c * q.y) * (1.0 + 0.72 * k + (0.10 * brazos + 0.11 * ondas) * cerca * fuerza) - q;
+	float escala = 1.0 + 0.14 * dentro * min(fuerza, 1.15) + 0.045 * ondas * borde * min(fuerza, 1.15);
+	return vec2(c * q.x - s * q.y, s * q.x + c * q.y) * escala - q;
 }
 
 void fragment() {
@@ -86,7 +86,7 @@ void fragment() {
 	for (int i = 0; i < 6; i++) {
 		if (agujeros[i].w > 0.01) {
 			vec2 q = mundo - agujeros[i].xy;
-			if (length(q) < agujeros[i].z * 5.0) {
+			if (length(q) < agujeros[i].z * 2.6) {
 				float cerca = min(distance(mundo, vehiculos[0]), min(distance(mundo, vehiculos[1]), distance(mundo, vehiculos[2])));
 				dobla += traga(q, agujeros[i].z, agujeros[i].w, tiempo) * smoothstep(75.0, 210.0, cerca);
 			}

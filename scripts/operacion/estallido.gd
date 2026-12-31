@@ -98,14 +98,15 @@ func _barrer(w: Dictionary) -> void:
 			if not t.caido:
 				_herir(w.p, w.dano, t)
 
-# Todo se va hacia dentro y el corazón se le desboca.
+# Todo se contrae hacia el centro y el latido se acelera antes del estallido sónico de cierre.
 func _tragar(c: Dictionary, k: float, delta: float) -> void:
 	var o: Dictionary = c.o
-	op.sacudida = maxf(op.sacudida, lerpf(2.0, 9.0, k * k))
+	o.abre = lerpf(1.0, 0.16, ease(k, 1.6))
+	op.sacudida = maxf(op.sacudida, lerpf(2.0, 9.5, k * k))
 	c.toque -= delta
 	if c.toque <= 0.0:
-		c.toque = lerpf(0.34, 0.09, k)
-		op.sonido("latido", lerpf(-4.0, 4.0, k), lerpf(1.0, 1.7, k))
+		c.toque = lerpf(0.32, 0.08, k)
+		op.sonido("latido", lerpf(-4.0, 4.0, k), lerpf(1.0, 1.75, k))
 
 func _reventar(o: Dictionary) -> void:
 	var jefe: bool = o.grupo == 2
@@ -122,9 +123,10 @@ func _reventar(o: Dictionary) -> void:
 	op.sacudida = maxf(op.sacudida, 34.0 if jefe else 24.0)
 	op.zoom *= 0.90 if jefe else 0.94
 	Calidad.vibrar(420 if jefe else 220)
-	op.sonido("explosion", 5.0, 0.42 if jefe else 0.55)
-	op.sonido("rugido", 3.0, 0.42 if jefe else 0.5)
-	op.sonido("desgarro", 2.0, 0.55)
+	op.sonido("estalla_cerca", 5.5, 0.46 if jefe else 0.58)
+	op.sonido("estalla_lejos", 4.5, 0.50 if jefe else 0.62)
+	op.sonido("explosion", 4.5, 0.44 if jefe else 0.56)
+	op.sonido("desgarro", 1.5, 0.68)
 	# La onda despierta los brotes de la misma raíz según pasa por ellos.
 	for i in op.mundo.bocas.size():
 		var b: Vector2 = op.mundo.bocas[i]
@@ -139,8 +141,9 @@ func cerrar_boca(p: Vector2) -> void:
 	op.marea.golpear(p, p, 230.0, 200.0, 200)
 	op.sacudida = maxf(op.sacudida, 11.0)
 	Calidad.vibrar(140)
-	op.sonido("desgarro", -2.0, 0.9)
-	soltar_onda(p, 900.0, 0.0)
+	op.sonido("estalla_cerca", 1.0, 0.78)
+	op.sonido("desgarro", -2.0, 0.92)
+	soltar_onda(p, 1100.0, 0.0)
 
 func _brote(p: Vector2, r: float) -> void:
 	op.marea.golpear(p, p, r, 200.0, 200)
