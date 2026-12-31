@@ -4,6 +4,23 @@
 
 ---
 
+## Hotfix Prólogo negro + Botín al morir + Movilidad pesados/cazacarros/artillería — 2026-12-31 · Antigravity
+
+**Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente.
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `puestos` en `scripts/interfaz/mandos.gd`, `scripts/nucleo/guardado.gd`.
+
+### Cambios realizados
+
+- **Corrección del mapa en negro en Prólogo (`scripts/operacion/irwin_prologo.gd`):**
+  - Tipado explícito `var intro: CanvasLayer = intro_script.new() as CanvasLayer` en `_once_segundos()`, corrigiendo la inferencia `Variant` de GDScript 4.7 que impedía compilar `irwin_prologo.gd`.
+- **Conservar chatarra, aleación y XP farmeada al morir (`scripts/operacion/operacion.gd`):**
+  - `_terminar()` ahora entrega `maxi(asegurado, botin)` en chatarra y aleación más XP al morir en combate (`not _abandonada`), manteniendo `0` recompensas únicamente al abandonar manualmente.
+- **Movilidad y dificultad equilibrada (`data/vehiculos/*.json`, `scripts/operacion/manadas.gd`):**
+  - Pesados, cazacarros y artillería (`is2`, `kv2`, `m26`, `isu122s`, `m18`, `su100`, `m7`): `+12%` velocidad, `+15%` aceleración y `+14%` giro para poder esquivar los saltos del Caudillo sin romper `Piezas.poder`.
+  - Vida base de Rastreadores ajustada de `44.0` → **`36.0`** (más retadores que `28.0` sin volverse esponjas).
+
+---
+
 ## Bloques 0–2 (Horda compacta/letal + Guion Canon v1.1 + Intro «El Diagnóstico» + Nueva OST Metal Sinfónico) — 2026-12-31 · Antigravity
 
 **Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente.

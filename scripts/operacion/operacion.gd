@@ -2706,9 +2706,11 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	var d: Dictionary = principal.datos
 	if d.get("puestos") is Dictionary:
 		d.puestos.erase(principal.mision)
+	var chatarra_ganada: int = 0 if _abandonada else maxi(int(asegurado.chatarra), int(botin.chatarra))
+	var aleacion_ganada: int = 0 if _abandonada else maxi(int(asegurado.aleacion), int(botin.aleacion))
 	if not _abandonada:
-		d.chatarra += asegurado.chatarra
-		d.aleacion += asegurado.aleacion
+		d.chatarra += chatarra_ganada
+		d.aleacion += aleacion_ganada
 		d.xp += xp
 	d.bajas += muertes.rastrero
 	d.operaciones += 1
@@ -2721,7 +2723,7 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	hoja.victoria = victoria
 	hoja.titulo = titulo
 	hoja.frase = texto
-	hoja.pago = [asegurado.chatarra, asegurado.aleacion, xp]
+	hoja.pago = [chatarra_ganada, aleacion_ganada, xp]
 	hoja.letra_chica = resumen()
 	var cuentas_mision: Array = mision.cuentas() if mision != null else []
 	hoja.filas = cuentas_mision + [["i_rastrero", "Rastreadores", str(muertes.rastrero)], ["i_coloso", "Caudillos", str(muertes.coloso)], ["libreta/dibujo", "Balizas de la libreta", "%d de %d" % [Libreta.total(d), Libreta.PIEZAS.size()]]]

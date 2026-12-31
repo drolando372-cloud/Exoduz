@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** Bloques 0–2 (Antigravity) — Horda compacta/letal (`44 HP`, topes `360`/`320`/`300`), Guion Canon v1.1 (39 reemplazos), Intro documental «El Diagnóstico» (9 láminas + 8 voces + bus Radio HF + ducking) y nueva OST metal sinfónico/rock (5 pistas OGG).
+- **Último parche integrado:** Hotfix Prólogo + Botín al morir + Movilidad (Antigravity) — tipado `CanvasLayer` en `irwin_prologo.gd`, conservación de chatarra/aleación/XP al morir en `operacion.gd`, `+12–15%` movilidad en pesados/cazacarros/artillería y Rastreadores `36 HP`.
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 

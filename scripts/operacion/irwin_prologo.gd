@@ -169,7 +169,7 @@ func _once_segundos() -> void:
 	op.sonido("aturde", -2.0)
 	Calidad.vibrar(90)
 	var intro_script: GDScript = load("res://scripts/interfaz/intro_diagnostico.gd")
-	var intro := intro_script.new()
+	var intro: CanvasLayer = intro_script.new() as CanvasLayer
 	op.add_child(intro)
 	await intro.terminada
 	op.pantalla.cerrar()
