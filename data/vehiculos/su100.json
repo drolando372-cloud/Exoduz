@@ -6,8 +6,14 @@
  "tier": 1,
  "casco": "su100_casco",
  "torreta": "su100_torreta",
- "anillo": [147.4, 39.1],
- "pivote": [-204.9, 0],
+ "anillo": [
+  147.4,
+  39.1
+ ],
+ "pivote": [
+  -204.9,
+  0
+ ],
  "boca": 385,
  "integridad": 480,
  "blindaje": 0.25,
@@ -23,14 +29,14 @@
  "radio": 155,
  "penetracion": 5,
  "retroceso": 22,
- "mg_dano": 20,
- "mg_cadencia": 9,
+ "mg_dano": 9,
+ "mg_cadencia": 6.0,
  "mg_alcance": 560,
  "vision": 820,
  "texto": "Bajo, ágil y con mucho alcance. No tiene torreta: póngase de frente antes de disparar.",
  "motor": "motor_t34",
  "sonido": "canon_t34",
- "mg_cinta": 120,
+ "mg_cinta": 100,
  "mg_recarga": 3.6,
  "freno": 200,
  "inercia_giro": 3.6,
@@ -39,15 +45,30 @@
  "escala": 0.3395,
  "ruido": 1.1,
  "faros": [
-  [373, 165],
-  [373, 347]
+  [
+   373,
+   165
+  ],
+  [
+   373,
+   347
+  ]
  ],
  "pilotos": [
-  [34, 166],
-  [34, 346]
+  [
+   34,
+   166
+  ],
+  [
+   34,
+   346
+  ]
  ],
  "torre_escala": 0.9,
- "orugas": [141, 371],
+ "orugas": [
+  141,
+  371
+ ],
  "oruga": "t34_oruga",
  "arco": 0.35,
  "coste": 900,

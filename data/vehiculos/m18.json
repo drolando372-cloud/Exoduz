@@ -7,8 +7,14 @@
  "tier": 1,
  "casco": "m18_casco",
  "torreta": "m18_torreta",
- "anillo": [10.1, -0.3],
- "pivote": [-99.2, 0],
+ "anillo": [
+  10.1,
+  -0.3
+ ],
+ "pivote": [
+  -99.2,
+  0
+ ],
  "boca": 349,
  "integridad": 430,
  "blindaje": 0.1,
@@ -24,15 +30,15 @@
  "radio": 125,
  "penetracion": 5,
  "retroceso": 22,
- "mg_dano": 20,
- "mg_cadencia": 11,
+ "mg_dano": 9,
+ "mg_cadencia": 7.0,
  "mg_alcance": 560,
  "vision": 820,
  "texto": "El más rápido de su clase y con un cañón enorme. La torreta no tiene techo: no deje que lo alcancen.",
  "motor": "motor_m4",
  "sonido": "canon_m4",
- "mg_cinta": 130,
- "mg_recarga": 3.4,
+ "mg_cinta": 110,
+ "mg_recarga": 3.3,
  "freno": 200,
  "inercia_giro": 3.6,
  "sello": "m18",
@@ -40,15 +46,30 @@
  "escala": 0.2938,
  "ruido": 1.1,
  "faros": [
-  [424, 172],
-  [424, 324]
+  [
+   424,
+   172
+  ],
+  [
+   424,
+   324
+  ]
  ],
  "pilotos": [
-  [34, 173],
-  [34, 339]
+  [
+   34,
+   173
+  ],
+  [
+   34,
+   339
+  ]
  ],
  "torre_escala": 0.9912,
- "orugas": [148, 364],
+ "orugas": [
+  148,
+  364
+ ],
  "oruga": "m18_oruga",
  "coste": 900,
  "plano": "plano_m18",

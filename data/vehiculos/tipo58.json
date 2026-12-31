@@ -7,8 +7,14 @@
  "coste": 600,
  "casco": "tipo58_casco",
  "torreta": "tipo58_torreta",
- "anillo": [41.5, 0],
- "pivote": [-121, 0],
+ "anillo": [
+  41.5,
+  0
+ ],
+ "pivote": [
+  -121,
+  0
+ ],
  "boca": 364,
  "integridad": 440,
  "blindaje": 0.16,
@@ -24,14 +30,14 @@
  "radio": 148,
  "penetracion": 3,
  "retroceso": 17,
- "mg_dano": 20,
- "mg_cadencia": 10,
+ "mg_dano": 9,
+ "mg_cadencia": 6.5,
  "mg_alcance": 560,
  "vision": 810,
  "texto": "El T-34 hecho en China. Más ágil que el ruso, con el blindaje un poco más delgado.",
  "motor": "motor_t34",
  "sonido": "canon_t34",
- "mg_cinta": 125,
+ "mg_cinta": 110,
  "mg_recarga": 3.4,
  "freno": 250,
  "inercia_giro": 4.6,
@@ -40,13 +46,28 @@
  "plano": "plano_t34",
  "rama": "Medio",
  "faros": [
-  [382, 161],
-  [376, 349]
+  [
+   382,
+   161
+  ],
+  [
+   376,
+   349
+  ]
  ],
  "pilotos": [
-  [15, 157],
-  [15, 355]
+  [
+   15,
+   157
+  ],
+  [
+   15,
+   355
+  ]
  ],
  "oruga": "t34_oruga",
- "orugas": [128, 383]
+ "orugas": [
+  128,
+  383
+ ]
 }

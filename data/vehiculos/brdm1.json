@@ -7,8 +7,14 @@
  "llega": "mision_1",
  "casco": "brdm1_casco",
  "torreta": "brdm1_torreta",
- "anillo": [-87, 1],
- "pivote": [-88, 0],
+ "anillo": [
+  -87,
+  1
+ ],
+ "pivote": [
+  -88,
+  0
+ ],
  "boca": 303,
  "integridad": 270,
  "blindaje": 0.06,
@@ -24,15 +30,15 @@
  "radio": 58,
  "penetracion": 2,
  "retroceso": 5,
- "mg_dano": 14,
- "mg_cadencia": 11,
+ "mg_dano": 7,
+ "mg_cadencia": 7.0,
  "mg_alcance": 480,
  "vision": 1020,
  "texto": "Rápido, y ve más lejos que nadie. No aguanta que lo rodeen.",
  "motor": "motor_m4",
  "sonido": "canon_m4",
- "mg_cinta": 180,
- "mg_recarga": 2.6,
+ "mg_cinta": 130,
+ "mg_recarga": 2.8,
  "freno": 380,
  "inercia_giro": 8.0,
  "tarjeta": "tarjeta_brdm1",
@@ -45,16 +51,40 @@
  "sonido_tono": 1.75,
  "ruedas": true,
  "faros": [
-  [446, 187],
-  [446, 325],
-  [446, 204],
-  [446, 309]
+  [
+   446,
+   187
+  ],
+  [
+   446,
+   325
+  ],
+  [
+   446,
+   204
+  ],
+  [
+   446,
+   309
+  ]
  ],
  "pilotos": [
-  [37, 195],
-  [37, 317]
+  [
+   37,
+   195
+  ],
+  [
+   37,
+   317
+  ]
  ],
- "costados": [-84, 84],
- "escape": [-50, 24],
+ "costados": [
+  -84,
+  84
+ ],
+ "escape": [
+  -50,
+  24
+ ],
  "coste": 500
 }

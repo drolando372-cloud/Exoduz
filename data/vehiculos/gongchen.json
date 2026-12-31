@@ -6,8 +6,14 @@
  "tier": 1,
  "casco": "gongchen_casco",
  "torreta": "gongchen_torreta",
- "anillo": [28.9, 2.3],
- "pivote": [-88.8, 0],
+ "anillo": [
+  28.9,
+  2.3
+ ],
+ "pivote": [
+  -88.8,
+  0
+ ],
  "boca": 288,
  "integridad": 330,
  "blindaje": 0.1,
@@ -23,15 +29,15 @@
  "radio": 85,
  "penetracion": 2,
  "retroceso": 5,
- "mg_dano": 16,
- "mg_cadencia": 10,
+ "mg_dano": 8,
+ "mg_cadencia": 6.5,
  "mg_alcance": 560,
  "vision": 960,
  "texto": "Una pieza de museo que volvió a la guerra. Aguanta más que los otros ligeros.",
  "motor": "motor_m4",
  "sonido": "canon_m4",
- "mg_cinta": 140,
- "mg_recarga": 3.0,
+ "mg_cinta": 110,
+ "mg_recarga": 3.1,
  "freno": 380,
  "inercia_giro": 8.0,
  "sello": "gongchen",
@@ -39,15 +45,30 @@
  "escala": 0.3061,
  "ruido": 0.7,
  "faros": [
-  [455, 250],
-  [455, 263]
+  [
+   455,
+   250
+  ],
+  [
+   455,
+   263
+  ]
  ],
  "pilotos": [
-  [34, 190],
-  [34, 322]
+  [
+   34,
+   190
+  ],
+  [
+   34,
+   322
+  ]
  ],
  "torre_escala": 0.9,
- "orugas": [165, 347],
+ "orugas": [
+  165,
+  347
+ ],
  "oruga": "gongchen_oruga",
  "sonido_tono": 1.45,
  "coste": 400,

@@ -8,8 +8,14 @@
  "llega": "mision_2",
  "casco": "m7_casco",
  "torreta": "m7_torreta",
- "anillo": [51, 6],
- "pivote": [42, 0],
+ "anillo": [
+  51,
+  6
+ ],
+ "pivote": [
+  42,
+  0
+ ],
  "boca": 185,
  "integridad": 350,
  "blindaje": 0.1,
@@ -25,15 +31,15 @@
  "radio": 235,
  "penetracion": 3,
  "retroceso": 26,
- "mg_dano": 22,
- "mg_cadencia": 9,
+ "mg_dano": 10,
+ "mg_cadencia": 6.0,
  "mg_alcance": 520,
  "vision": 860,
  "texto": "Obús de 105: el proyectil pasa por encima de los muros y arrasa. De cerca está vendido.",
  "motor": "motor_m4",
  "sonido": "canon_t34",
- "mg_cinta": 120,
- "mg_recarga": 3.8,
+ "mg_cinta": 100,
+ "mg_recarga": 3.6,
  "freno": 230,
  "inercia_giro": 4.2,
  "tarjeta": "tarjeta_m7",
@@ -46,8 +52,29 @@
  "motor_tono": 0.9,
  "ruido": 1.0,
  "sonido_tono": 0.72,
- "faros": [[388, 170], [388, 341]],
- "pilotos": [[48, 173], [48, 352]],
+ "faros": [
+  [
+   388,
+   170
+  ],
+  [
+   388,
+   341
+  ]
+ ],
+ "pilotos": [
+  [
+   48,
+   173
+  ],
+  [
+   48,
+   352
+  ]
+ ],
  "oruga": "m7_oruga",
- "orugas": [140, 383]
+ "orugas": [
+  140,
+  383
+ ]
 }

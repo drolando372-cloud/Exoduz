@@ -58,6 +58,17 @@ func trecho() -> float:
 func parte() -> String:
 	return ""
 
+func convoy_estado() -> Array:
+	if _bus == null or not is_instance_valid(_bus) or _bus.oculta:
+		return []
+	return [{
+		"num": "BUS",
+		"vida": maxf(0.0, _bus.vida),
+		"maxima": maxf(1.0, _bus.maxima),
+		"caido": _bus.caido,
+		"frenado": false
+	}]
+
 func _historia(etapa: int) -> void:
 	if etapa <= 1:
 		await _ejercicio()
@@ -651,8 +662,7 @@ func _patio() -> void:
 	# Los que Nora cuidó treinta años, cada uno en su pedestal.
 	limpiar(2018, 1342, 2074, 1370, ["fi_tanque_tapado", "fi_obus", "fi_josue"])
 	for q: Array in EXHIBIDOS:
-		if q[2] < 1356:
-			op.mundo._archivar(op.mundo._poner("fi_pedestal", m(q[1], q[2]), 0.0))
+		op.mundo._archivar(op.mundo._poner("fi_pedestal", m(q[1], q[2]), 0.0))
 		_exhibidos[q[0]] = op.aparcar(q[0], m(q[1], q[2]), 0.0)
 	# Lo que se atraviesa en el carril del autobús.
 	limpiar(2046, 1100, 2067, 1110, ["fi_camion_lona"])

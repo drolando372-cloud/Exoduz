@@ -6,8 +6,14 @@
  "tier": 1,
  "casco": "isu122s_casco",
  "torreta": "isu122s_torreta",
- "anillo": [145.4, 13.8],
- "pivote": [-210.6, 0],
+ "anillo": [
+  145.4,
+  13.8
+ ],
+ "pivote": [
+  -210.6,
+  0
+ ],
  "boca": 383,
  "integridad": 600,
  "blindaje": 0.3,
@@ -23,15 +29,15 @@
  "radio": 165,
  "penetracion": 5,
  "retroceso": 22,
- "mg_dano": 18,
- "mg_cadencia": 8,
+ "mg_dano": 8,
+ "mg_cadencia": 6.0,
  "mg_alcance": 560,
  "vision": 820,
  "texto": "Un bloque de acero con un cañón de 122. No tiene torreta: se apunta con todo el casco.",
  "motor": "motor_t34",
  "sonido": "canon_t34",
- "mg_cinta": 120,
- "mg_recarga": 4.0,
+ "mg_cinta": 100,
+ "mg_recarga": 3.8,
  "freno": 200,
  "inercia_giro": 3.6,
  "sello": "isu122s",
@@ -39,15 +45,30 @@
  "escala": 0.3768,
  "ruido": 1.1,
  "faros": [
-  [399, 197],
-  [399, 317]
+  [
+   399,
+   197
+  ],
+  [
+   399,
+   317
+  ]
  ],
  "pilotos": [
-  [34, 178],
-  [34, 334]
+  [
+   34,
+   178
+  ],
+  [
+   34,
+   334
+  ]
  ],
  "torre_escala": 0.9,
- "orugas": [153, 359],
+ "orugas": [
+  153,
+  359
+ ],
  "oruga": "is2_oruga",
  "arco": 0.3,
  "coste": 900,

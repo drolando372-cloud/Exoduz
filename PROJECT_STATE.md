@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** PR #29 / PR #30 + unificación en `main` — incluye menú táctico (`menu.gd`), A-10, remolque al taller, agujero de gusano, laboratorio 5K y banda sonora 4 pistas (`musica_menu.ogg` integrada).
+- **Último parche integrado:** Fase 1 (Antigravity, sobre PR #29/#30) — `_grieta_almacen` reparada, pedestal KV-2, agujero negro opaco hacia adentro, MG coaxial rebalanceada (`48–88 DPS`) con trazadoras finas, aliados caídos arden hasta remolque, barra `BUS` en prólogo y limpieza de 4.4 MB de audio viejo.
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 

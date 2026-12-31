@@ -693,6 +693,7 @@ func _emboscada() -> void:
 		_grieta_almacen["total"] = _grieta_almacen.vida
 		_grieta_almacen["abre"] = 0.0
 		_grieta_almacen["dormida"] = true
+		op.mundo._archivar(_grieta_almacen)
 		op.especiales.append(_grieta_almacen)
 	op.camara = punto_g
 	op.acerca = 1.0

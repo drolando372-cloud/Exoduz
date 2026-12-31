@@ -25,22 +25,22 @@ uniform vec4 agujeros[6];
 // La escuadra: a su alrededor el espacio se queda quieto, para que cada vehículo se vea donde está.
 uniform vec2 vehiculos[3];
 
-// Efecto agujero de gusano contenido: vórtice suave dentro y ondas sutiles hacia fuera.
+// Lente gravitacional hacia adentro: curva la luz y el suelo al interior del agujero negro.
 vec2 traga(vec2 q, float radio, float fuerza, float t) {
 	float r = length(q) / max(radio, 1.0);
-	if (r > 2.6 || fuerza < 0.01) {
+	if (r > 1.55 || fuerza < 0.01) {
 		return vec2(0.0);
 	}
-	float borde = (1.0 - smoothstep(0.95, 2.6, r));
-	float dentro = smoothstep(0.18, 0.92, r) * (1.0 - smoothstep(0.92, 1.35, r));
-	float k = (dentro * 0.85 + borde * 0.45) * min(fuerza, 1.15);
-	float a = atan(q.y, q.x);
-	float ondas = sin(r * 7.2 - t * 5.2 + 0.6 * sin(a * 3.0)) * exp(-max(0.0, r - 0.8) * 1.15);
-	float g = 0.34 * k * dentro - 0.04 * ondas * borde * min(fuerza, 1.15);
+	float f = min(fuerza, 1.15);
+	// Máximo tirón justo dentro del horizonte y caída limpia hacia afuera.
+	float pozo = (1.0 - smoothstep(0.65, 1.55, r)) * smoothstep(0.06, 0.72, r);
+	float ondas = sin(r * 9.0 + t * 5.0) * (1.0 - smoothstep(0.85, 1.5, r));
+	// Giro inverso + escala > 1 al muestrear UV hace que el entorno se estire/caiga hacia el centro.
+	float g = -0.42 * pozo * f + 0.03 * ondas * f;
 	float c = cos(g);
 	float s = sin(g);
-	float escala = 1.0 + 0.14 * dentro * min(fuerza, 1.15) + 0.045 * ondas * borde * min(fuerza, 1.15);
-	return vec2(c * q.x - s * q.y, s * q.x + c * q.y) * escala - q;
+	float succion = 1.0 + 0.55 * pozo * f + 0.04 * ondas * f;
+	return vec2(c * q.x - s * q.y, s * q.x + c * q.y) * succion - q;
 }
 
 void fragment() {

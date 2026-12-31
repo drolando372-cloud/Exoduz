@@ -6,8 +6,14 @@
  "tier": 1,
  "casco": "kv2_casco",
  "torreta": "kv2_torreta",
- "anillo": [18.9, 0.6],
- "pivote": [-56.7, 0],
+ "anillo": [
+  18.9,
+  0.6
+ ],
+ "pivote": [
+  -56.7,
+  0
+ ],
  "boca": 260,
  "integridad": 860,
  "blindaje": 0.32,
@@ -23,14 +29,14 @@
  "radio": 250,
  "penetracion": 4,
  "retroceso": 22,
- "mg_dano": 18,
- "mg_cadencia": 9,
+ "mg_dano": 8,
+ "mg_cadencia": 6.0,
  "mg_alcance": 560,
  "vision": 760,
  "texto": "Lento y gigantesco. Cada obús de 152 abre un cráter, y nada de lo pequeño lo detiene.",
  "motor": "motor_t34",
  "sonido": "canon_t34",
- "mg_cinta": 110,
+ "mg_cinta": 95,
  "mg_recarga": 4.0,
  "freno": 200,
  "inercia_giro": 3.6,
@@ -39,15 +45,30 @@
  "escala": 0.3784,
  "ruido": 1.3,
  "faros": [
-  [347, 172],
-  [415, 285]
+  [
+   347,
+   172
+  ],
+  [
+   415,
+   285
+  ]
  ],
  "pilotos": [
-  [34, 176],
-  [34, 336]
+  [
+   34,
+   176
+  ],
+  [
+   34,
+   336
+  ]
  ],
  "torre_escala": 0.9,
- "orugas": [151, 361],
+ "orugas": [
+  151,
+  361
+ ],
  "oruga": "kv2_oruga",
  "motor_tono": 0.76,
  "sonido_tono": 0.7,

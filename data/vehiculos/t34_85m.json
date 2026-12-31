@@ -30,23 +30,44 @@
  "radio": 155,
  "penetracion": 3,
  "retroceso": 17,
- "mg_dano": 20,
- "mg_cadencia": 10,
+ "mg_dano": 9,
+ "mg_cadencia": 6.5,
  "mg_alcance": 560,
  "vision": 800,
  "texto": "Rápido y contundente. Cada proyectil abre un hueco mayor, pero tarda más en recargar.",
  "motor": "motor_t34",
  "sonido": "canon_t34",
- "mg_cinta": 110,
- "mg_recarga": 3.6,
+ "mg_cinta": 100,
+ "mg_recarga": 3.5,
  "freno": 250,
  "inercia_giro": 4.6,
  "tarjeta": "tarjeta_t34",
  "sello": "t34",
  "plano": "plano_t34",
  "rama": "Medio",
- "faros": [[382, 161], [376, 349]],
- "pilotos": [[15, 157], [15, 355]],
+ "faros": [
+  [
+   382,
+   161
+  ],
+  [
+   376,
+   349
+  ]
+ ],
+ "pilotos": [
+  [
+   15,
+   157
+  ],
+  [
+   15,
+   355
+  ]
+ ],
  "oruga": "t34_oruga",
- "orugas": [128, 383]
+ "orugas": [
+  128,
+  383
+ ]
 }

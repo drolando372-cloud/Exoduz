@@ -4,6 +4,33 @@
 
 ---
 
+## Fase 1 (Auditoría + Bugs Críticos + Balanceo MG + Agujero Negro) — 2026-12-31 · Antigravity
+
+**Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente (JSON y balance sintáctico).
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `puestos` en `scripts/interfaz/mandos.gd`, `scripts/nucleo/guardado.gd`.
+
+### Cambios realizados
+
+- **Grieta del almacén en Misión 1 (`scripts/operacion/irwin.gd`):**
+  - Añadido `op.mundo._archivar(_grieta_almacen)` al crearla dinámicamente; antes nunca entraba al índice espacial (`_trozos`/`_largos`) y los cañonazos/explosiones en `operacion.explotar()` la atravesaban sin dañarla.
+- **Pedestal del último tanque del museo (`scripts/operacion/irwin_prologo.gd`):**
+  - Eliminado el filtro `if q[2] < 1356:` para que el tanque de la fila inferior (KV-2) también tenga su `fi_pedestal`.
+- **Agujero negro opaco con lente hacia adentro (`scripts/operacion/grieta.gdshader`, `scripts/operacion/cielo.gdshader`):**
+  - `grieta.gdshader`: núcleo negro opaco (`alfa_dentro` hasta `1.0`, sin halo amarillo ni terreno visible debajo), espiral invertida hacia adentro y borde frío sobrio (`radio = 0.20`).
+  - `cielo.gdshader`: `traga()` invertida y acotada (`r <= 1.55`) para curvar/succionar la luz hacia el centro del agujero en lugar de deformar el mapa hacia afuera.
+- **Balanceo de ametralladoras coaxiales y trazadoras (`data/vehiculos/*.json`, `scripts/operacion/operacion.gd`):**
+  - Rebalanceados los 15 vehículos de `144–312 DPS` a `48–88 DPS` (antes superaban al cañón principal e impedían que la horda se trepara).
+  - Trazadoras de coaxial y ametralladora de techo afinadas (`3.4–4.6` px, `0.04–0.045s`, ráfagas escalonadas).
+- **Aliados caídos: explosión + incendio hasta enganchar con cable (`scripts/operacion/operacion.gd`):**
+  - `_caer()` añade sonido/destello/sacudida de explosión y actualiza el diálogo obsoleto para indicar el remolque al taller.
+  - `_auxiliar()` mantiene llamas, chispas, brillo cálido y humo denso mientras `_remolcado != t`; al enganchar el cable se extingue el fuego.
+- **Barra de salud del autobús en prólogo (`scripts/operacion/irwin_prologo.gd`, `scripts/interfaz/tablero.gd`):**
+  - Añadido `convoy_estado()` en `irwin_prologo.gd` para mostrar siempre la barra `BUS` en el HUD mientras escoltas a Marisol.
+- **Limpieza de audio obsoleto (`sonido/`):**
+  - Eliminados ~4.4 MB de pistas antiguas que seguían en `main` tras PR #30 (`musica_calma.ogg`, `musica_combate.ogg`, `musica_tension.ogg`, `musica_alerta.wav`, `musica_metal.wav`).
+
+---
+
 ## Unificación en `main` + Documento Maestro — 2026-12-31 · Antigravity (sobre rama `neblina` / PR #29–#30)
 
 **Estado:** Preparado y verificado localmente (limpieza de repositorio, workflow único y documentación maestra).

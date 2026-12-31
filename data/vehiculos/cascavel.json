@@ -6,8 +6,14 @@
  "tier": 1,
  "casco": "cascavel_casco",
  "torreta": "cascavel_torreta",
- "anillo": [11.9, -1.6],
- "pivote": [-116.3, 0],
+ "anillo": [
+  11.9,
+  -1.6
+ ],
+ "pivote": [
+  -116.3,
+  0
+ ],
  "boca": 366,
  "integridad": 290,
  "blindaje": 0.08,
@@ -23,15 +29,15 @@
  "radio": 130,
  "penetracion": 3,
  "retroceso": 5,
- "mg_dano": 18,
- "mg_cadencia": 10,
+ "mg_dano": 8,
+ "mg_cadencia": 6.5,
  "mg_alcance": 560,
  "vision": 960,
  "texto": "Seis ruedas y un cañón de 90. Pega una vez, fuerte, y se va antes de que lo rodeen.",
  "motor": "motor_m4",
  "sonido": "canon_m4",
- "mg_cinta": 140,
- "mg_recarga": 3.0,
+ "mg_cinta": 110,
+ "mg_recarga": 3.1,
  "freno": 380,
  "inercia_giro": 8.0,
  "sello": "cascavel",
@@ -39,15 +45,30 @@
  "escala": 0.2888,
  "ruido": 0.7,
  "faros": [
-  [423, 188],
-  [423, 321]
+  [
+   423,
+   188
+  ],
+  [
+   423,
+   321
+  ]
  ],
  "pilotos": [
-  [34, 167],
-  [34, 345]
+  [
+   34,
+   167
+  ],
+  [
+   34,
+   345
+  ]
  ],
  "torre_escala": 0.9334,
- "costados": [-114, 114],
+ "costados": [
+  -114,
+  114
+ ],
  "motor_tono": 1.25,
  "ruedas": true,
  "coste": 500,

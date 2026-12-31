@@ -1043,13 +1043,16 @@ func _caer(t: Node2D) -> void:
 	t.faros = false
 	unidades.estallar(t.position, t.v.get("clase", "medio") if not t.v.has("curvo") else "artilleria", t)
 	unidades.lanzar(t.v.torreta, t.position, 190.0, t.torre)
+	sonido("muere_tanque", 2.5, 1.04)
+	atmosfera.destello(t.position, 520.0, Color(1.0, 0.65, 0.28, 0.85), 0.22, 0.6)
+	sacudida = maxf(sacudida, 18.0)
 	_contar()
 	if en_pie[0].caido:
 		return
 	if t == tanque:
 		_conducir(presa(t.position))
 	tablero.anunciar("%s FUERA DE COMBATE" % str(t.v.nombre).to_upper())
-	tablero.radio("El %s se quedó sin motor. Quédese a su lado y lo ponen en marcha." % t.v.nombre)
+	tablero.radio("El %s está inmovilizado y ardiendo. Engánchelo con el cable y llévelo al taller para repararlo." % t.v.nombre)
 
 # Tu propia muerte: se te prende la munición, hay un instante en que ya lo sabes, y revienta.
 # Después no pasa nada: el casco arde, los oídos pitan y ellos siguen de largo.
@@ -1114,8 +1117,18 @@ func _auxiliar(delta: float) -> void:
 	for t in escuadra:
 		if not t.caido or t.deshecho:
 			continue
-		if randf() < delta * 9.0:
-			humo.soltar(t.position + Vector2(randf_range(-30, 30), randf_range(-20, 20)), Vector2(randf_range(10, 50), -80), 26.0, 44.0, randf_range(1.4, 2.6), Color(0.09, 0.085, 0.08, 0.5))
+		if _remolcado != t:
+			if randf() < delta * 14.0:
+				var pf: Vector2 = t.position + Vector2(randf_range(-26, 26), randf_range(-16, 16))
+				fuego.soltar(pf, Vector2(randf_range(-18, 18), randf_range(-65, -28)), randf_range(16.0, 26.0), -8.0, randf_range(0.32, 0.58), Color(1.0, 0.58, 0.22, 0.88), fuego.BRILLO)
+			if randf() < delta * 8.0:
+				var pc: Vector2 = t.position + Vector2(randf_range(-22, 22), randf_range(-14, 14))
+				fuego.soltar(pc, Vector2(randf_range(-35, 35), randf_range(-120, -60)), 3.2, 0.0, randf_range(0.35, 0.7), Color(1.0, 0.78, 0.36, 0.95), fuego.CHISPA)
+				atmosfera.destello(t.position, 240.0, Color(1.0, 0.52, 0.20, 0.55), 0.14, 0.0)
+			if randf() < delta * 9.0:
+				humo.soltar(t.position + Vector2(randf_range(-30, 30), randf_range(-20, 20)), Vector2(randf_range(10, 50), -80), 26.0, 44.0, randf_range(1.4, 2.6), Color(0.09, 0.085, 0.08, 0.55))
+		elif randf() < delta * 4.0:
+			humo.soltar(t.position + Vector2(randf_range(-22, 22), randf_range(-14, 14)), Vector2(randf_range(10, 40), -55), 18.0, 32.0, randf_range(0.9, 1.5), Color(0.24, 0.22, 0.20, 0.35))
 		var taller := _taller_en(t.position)
 		var remolcado_en_taller: bool = _remolcado == t and not taller.is_empty()
 		if remolcado_en_taller:
@@ -1539,7 +1552,7 @@ func _tirar_casco(t: Node2D) -> bool:
 		var pega: Vector2 = desde + va * 52.0
 		impactos.sangre(pega, va, 20.0)
 		impactos.chispa(pega, 14.0)
-		fuego.trazo(desde + va * 20.0, pega, 13.0, 0.06, Color(1.0, 0.80, 0.42, 1.0))
+		fuego.trazo(desde + va * 20.0, pega, 4.2, 0.04, Color(1.0, 0.86, 0.56, 0.92))
 		impactos.lamina(impactos.LENGUA, desde + va * 34.0, 19.0, 9.0, 0.055, Color.WHITE, 0.0, va.angle())
 		sonido("rafaga", -1.5 + _apagado(t), randf_range(0.96, 1.04))
 		return true
@@ -1843,8 +1856,11 @@ func _ametrallar(t: Node2D, delta: float) -> void:
 	var hasta := desde + tiro * minf(alcance, desde.distance_to(blanco) + 130.0)
 	marea.golpear(desde, hasta, 18.0 if abierto else 13.0, float(v.mg_dano) * (1.6 if abierto else 1.0), 3, t == tanque)
 	colosos.golpear(desde, hasta, 4.0, float(v.mg_dano), 1, desde, t == tanque)
-	fuego.trazo(desde.lerp(hasta, 0.12), hasta, 15.0 if abierto else 11.0, 0.08, Color(1.0, 0.8, 0.45, 0.95))
-	fuego.soltar(desde, Vector2.ZERO, 20.0, 0.0, 0.05, FUEGO)
+	var tramo := randf_range(0.08, 0.34)
+	var cola := desde.lerp(hasta, tramo)
+	var punta := desde.lerp(hasta, minf(1.0, tramo + 0.42))
+	fuego.trazo(cola, punta, 4.6 if abierto else 3.4, 0.045, Color(1.0, 0.86, 0.56, 0.92))
+	fuego.soltar(desde, Vector2.ZERO, 14.0, 0.0, 0.04, FUEGO)
 	atmosfera.destello(desde + d * 30.0, 330.0, Color(LUZ_BOCA, 0.42), 0.06, 0.0)
 	if randf() < Calidad.efectos():
 		restos.soltar(desde - d * 26.0, (d.orthogonal() * randf_range(0.7, 1.3) - d * 0.4) * randf_range(170.0, 330.0), 4.6, 0.0, 22.0, LATON, restos.CASQUILLO)

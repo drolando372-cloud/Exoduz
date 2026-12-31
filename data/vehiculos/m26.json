@@ -7,7 +7,10 @@
  "coste": 1200,
  "casco": "m26_casco",
  "torreta": "m26_torreta",
- "anillo": [43.5, 0],
+ "anillo": [
+  43.5,
+  0
+ ],
  "pivote": [
   -98,
   3
@@ -27,15 +30,15 @@
  "radio": 185,
  "penetracion": 4,
  "retroceso": 22,
- "mg_dano": 20,
- "mg_cadencia": 10,
+ "mg_dano": 9,
+ "mg_cadencia": 7.0,
  "mg_alcance": 580,
  "vision": 780,
  "texto": "Aguanta en primera línea y arrolla lo que pisa. Lento, y cada disparo hay que pensarlo.",
  "motor": "motor_t34",
  "sonido": "canon_t34",
- "mg_cinta": 130,
- "mg_recarga": 3.8,
+ "mg_cinta": 110,
+ "mg_recarga": 3.6,
  "freno": 200,
  "inercia_giro": 3.6,
  "tarjeta": "",
@@ -46,8 +49,29 @@
  "motor_tono": 0.84,
  "ruido": 1.25,
  "sonido_tono": 0.85,
- "faros": [[454, 183], [454, 331]],
- "pilotos": [[48, 164], [48, 349]],
+ "faros": [
+  [
+   454,
+   183
+  ],
+  [
+   454,
+   331
+  ]
+ ],
+ "pilotos": [
+  [
+   48,
+   164
+  ],
+  [
+   48,
+   349
+  ]
+ ],
  "oruga": "m26_oruga",
- "orugas": [128, 385]
+ "orugas": [
+  128,
+  385
+ ]
 }

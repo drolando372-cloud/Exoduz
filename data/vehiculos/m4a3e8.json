@@ -30,23 +30,44 @@
  "radio": 128,
  "penetracion": 3,
  "retroceso": 13,
- "mg_dano": 20,
- "mg_cadencia": 12,
+ "mg_dano": 9,
+ "mg_cadencia": 7.5,
  "mg_alcance": 600,
  "vision": 880,
  "texto": "Dispara seguido y ve bien. Gira la torreta más rápido y llega más lejos que el ruso.",
  "motor": "motor_m4",
  "sonido": "canon_m4",
- "mg_cinta": 140,
- "mg_recarga": 3.4,
+ "mg_cinta": 120,
+ "mg_recarga": 3.2,
  "freno": 270,
  "inercia_giro": 5.2,
  "tarjeta": "tarjeta_m4",
  "sello": "m4",
  "plano": "plano_m4",
  "rama": "Medio",
- "faros": [[430, 172], [423, 323]],
- "pilotos": [[58, 167], [58, 340]],
+ "faros": [
+  [
+   430,
+   172
+  ],
+  [
+   423,
+   323
+  ]
+ ],
+ "pilotos": [
+  [
+   58,
+   167
+  ],
+  [
+   58,
+   340
+  ]
+ ],
  "oruga": "m4_oruga",
- "orugas": [146, 366]
+ "orugas": [
+  146,
+  366
+ ]
 }

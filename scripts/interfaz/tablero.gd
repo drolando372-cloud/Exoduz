@@ -309,7 +309,8 @@ func _dibujar_convoy(fuente: Font) -> void:
 		draw_rect(Rect2(r.position + Vector2(29.0, 11.0), Vector2(9.0, 9.0)), col_sil)
 		draw_circle(r.position + Vector2(14.0, 22.0), 2.5, col_sil)
 		draw_circle(r.position + Vector2(33.0, 22.0), 2.5, col_sil)
-		_escribir(fuente, r.position + Vector2(11.0, 19.0), str(c.num), 13, Color(0.05, 0.05, 0.05, 0.95))
+		var etiq := str(c.num)
+		_escribir(fuente, r.position + Vector2(9.0 if etiq.length() > 1 else 11.0, 19.0), etiq, 10 if etiq.length() > 1 else 13, Color(0.05, 0.05, 0.05, 0.95))
 		var txt := "BAJA" if caido else "%d%%" % ceili(pct * 100.0)
 		_escribir(fuente, r.position + Vector2(42.0, 20.0), txt, 14, col_sil)
 		# Barra inferior de integridad.
