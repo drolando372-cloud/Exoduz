@@ -283,12 +283,12 @@ func _dibujar_sombras() -> void:
 		_sombras.draw_set_transform(a.p, a.d.angle(), Vector2.ONE * 1.25)
 		_sombras.draw_texture_rect(Datos.arte("alto_avion"), Rect2(-211, -227, 422, 454), false, Color(0, 0, 0, 0.42))
 	if _tex_geran != null:
-		for g: Dictionary in _geranes:
-			if float(g.t) < 0.0:
+		for dr: Dictionary in _geranes:
+			if float(dr.t) < 0.0:
 				continue
-			var k: float = clampf(float(g.t) / float(g.dura), 0.0, 1.0)
+			var k: float = clampf(float(dr.t) / float(dr.dura), 0.0, 1.0)
 			var alto: float = 1.0 - smoothstep(0.55, 1.0, k)
-			_sombras.draw_set_transform((g.p as Vector2) + ALTURA * 0.65 * alto, (g.d as Vector2).angle(), Vector2.ONE * lerpf(0.85, 0.92, 1.0 - alto))
+			_sombras.draw_set_transform((dr.p as Vector2) + ALTURA * 0.65 * alto, (dr.d as Vector2).angle(), Vector2.ONE * lerpf(0.85, 0.92, 1.0 - alto))
 			_sombras.draw_texture_rect(_tex_geran, Rect2(-52, -52, 104, 104), false, Color(0, 0, 0, 0.35))
 	_sombras.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -322,11 +322,11 @@ func _dibujar() -> void:
 		draw_set_transform(a.p - ALTURA * 1.6, a.d.angle(), Vector2.ONE * 1.45)
 		draw_texture_rect(Datos.arte("alto_avion"), Rect2(-211, -227, 422, 454), false)
 	if _tex_geran != null:
-		for g: Dictionary in _geranes:
-			if float(g.t) < 0.0:
+		for dr: Dictionary in _geranes:
+			if float(dr.t) < 0.0:
 				continue
-			var k: float = clampf(float(g.t) / float(g.dura), 0.0, 1.0)
+			var k: float = clampf(float(dr.t) / float(dr.dura), 0.0, 1.0)
 			var esc: float = lerpf(1.25, 0.90, smoothstep(0.55, 1.0, k))
-			draw_set_transform(g.p as Vector2, (g.d as Vector2).angle(), Vector2.ONE * esc)
+			draw_set_transform(dr.p as Vector2, (dr.d as Vector2).angle(), Vector2.ONE * esc)
 			draw_texture_rect(_tex_geran, Rect2(-52, -52, 104, 104), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
