@@ -48,62 +48,56 @@ func _draw() -> void:
 	_en(p)
 	_dibujar_chasis(Rect2(Vector2.ZERO, Vector2(ancho, alto)))
 
-	# Cabecera clasificada con LED de estado pulsante.
+	# Cabecera táctica de mando global con LED de estado pulsante.
 	draw_rect(Rect2(2, 2, ancho - 4, 34), Color(0.04, 0.048, 0.045, 0.96))
 	draw_line(Vector2(2, 36), Vector2(ancho - 2, 36), ACERO_FINO, 1.5)
 	var pulso := 0.55 + 0.45 * sin(_t * 3.1)
 	draw_circle(Vector2(22, 19), 6.0, Color(AMBAR, 0.25 * pulso))
 	draw_circle(Vector2(22, 19), 3.4, AMBAR.lerp(AMBAR_CLARO, pulso))
-	_texto(Vector2(36, 10), 310, "CONFIDENCIAL // FORT IRWIN", 14, AMBAR_CLARO, _letra)
-	_derecha(Vector2(ancho - 16, 11), "14-11-2031", 13, GRIS_T, _letra)
+	_texto(Vector2(36, 10), 320, "MANDO GLOBAL // TEATRO DE OPERACIONES", 13, AMBAR_CLARO, _letra)
+	_derecha(Vector2(ancho - 16, 11), "2031 · MODERNO", 12, GRIS_T, _letra)
 
 	# Título principal.
 	draw_string(_letra, Vector2(28, 102), "EXTERMINIO", HORIZONTAL_ALIGNMENT_LEFT, ancho - 56, 56, Color(0, 0, 0, 0.72))
 	draw_string(_letra, Vector2(26, 99), "EXTERMINIO", HORIZONTAL_ALIGNMENT_LEFT, ancho - 56, 56, CREMA)
 	draw_rect(Rect2(26, 111, 140, 3), AMBAR)
 	draw_rect(Rect2(170, 111, ancho - 196, 1), ACERO_FINO)
-	_texto(Vector2(26, 120), ancho - 52, "OPERACIÓN DESIERTO · DEFENSA BLINDADA", 14, GRIS_T, _letra)
+	_texto(Vector2(26, 120), ancho - 52, "GUERRA MUNDIAL · ARMAS COMBINADAS", 14, GRIS_T, _letra)
 
-	# Tarjeta táctica de campaña y progreso.
+	# Tarjeta táctica de fuerzas y recursos.
 	var r_camp := Rect2(26, 148, ancho - 52, 74)
 	_caja(r_camp, INSET, 3.0, ACERO_FINO, 1)
 	draw_rect(Rect2(r_camp.position, Vector2(4, r_camp.size.y)), AMBAR)
-	var titulo_op := "PRÓLOGO · 16:30"
-	var sub_op := "Despliegue inicial en Campo de Tiro"
-	if empezada and not toca.is_empty() and toca.id == "mision_1":
-		titulo_op = "MISIÓN 1 · 02:00"
-		sub_op = "Evacuación y línea defensiva en Irwin"
-	elif empezada and toca.is_empty():
-		titulo_op = "SECTOR DESPEJADO · AMANECER"
-		sub_op = "Campaña actual completada (Próx. Misión 2)"
-	_texto(r_camp.position + Vector2(16, 9), 340, titulo_op, 18, AMBAR_CLARO, _letra)
+	var titulo_op := "CAMPO DE MANIOBRAS · ACTIVO"
+	var sub_op := "Ciudad Urbana, Base Militar y Línea Norte"
+	if empezada and not toca.is_empty():
+		titulo_op = "TEATRO DE OPERACIONES · %s" % str(toca.rotulo)
+		sub_op = str(toca.nombre)
+	_texto(r_camp.position + Vector2(16, 9), 340, titulo_op, 17, AMBAR_CLARO, _letra)
 	_texto(r_camp.position + Vector2(16, 35), 340, sub_op, 14, GRIS_T, _letra)
-	# Indicadores de fase (P / M1 / M2) a la derecha.
-	var fases := ["P", "M1", "M2"]
+	# Indicadores de 7 naciones / bloques activos.
+	var tags := ["OTAN", "ESTE", "LAT"]
 	for i in 3:
-		var fr := Rect2(r_camp.end.x - 122 + i * 38, r_camp.position.y + 12, 32, 22)
-		var hecha := (i == 0 and avance >= 1) or (i == 1 and empezada and toca.is_empty())
-		var actual := (i == 0 and avance == 0) or (i == 1 and avance >= 1 and not toca.is_empty())
-		_caja(fr, AMBAR if hecha else (Color(AMBAR, 0.22) if actual else Color(1, 1, 1, 0.04)), 2.0, AMBAR_CLARO if (hecha or actual) else ACERO_FINO, 1)
-		_centro(fr, fases[i], 11, Color(0.06, 0.06, 0.05) if hecha else (CREMA if actual else GRIS_T), _letra)
-	var info_rec := "BALIZAS %d/%d" % [balizas, balizas_tot]
-	if empezada:
-		info_rec += "  ·  CHATARRA %d" % int(datos.get("chatarra", 0))
-	_texto(r_camp.position + Vector2(16, 54), r_camp.size.x - 32, info_rec, 11, Color(CREMA, 0.72), _letra)
+		var fr := Rect2(r_camp.end.x - 134 + i * 42, r_camp.position.y + 12, 38, 22)
+		_caja(fr, Color(AMBAR, 0.22), 2.0, AMBAR_CLARO, 1)
+		_centro(fr, tags[i], 10, CREMA, _letra)
+	var veh_actual := str(Datos.vehiculo(str(datos.get("vehiculo", "abrams"))).get("nombre", "Abrams"))
+	var info_rec := "VEHÍCULO: %s  ·  CHATARRA %d  ·  ALEACIÓN %d" % [veh_actual.to_upper(), int(datos.get("chatarra", 0)), int(datos.get("aleacion", 0))]
+	_texto(r_camp.position + Vector2(16, 54), r_camp.size.x - 32, info_rec, 11, Color(CREMA, 0.78), _letra)
 
 	# Botones principales interactivos.
-	_boton_tactico(Rect2(26, 238, ancho - 52, 68), "CONTINUAR OPERACIÓN" if empezada else "INICIAR OPERACIÓN", _continuar if empezada else _empezar, true, 24, "►")
-	_boton_tactico(Rect2(26, 320, ancho - 52, 54), "INFORME DE INTELIGENCIA", _leer, false, 18, "", "%d/%d" % [balizas, balizas_tot])
-	_boton_tactico(Rect2(26, 386, ancho - 52, 54), "LABORATORIO DE PRUEBAS", _laboratorio, false, 18, "", "TEST")
+	_boton_tactico(Rect2(26, 238, ancho - 52, 68), "CAMPO DE MANIOBRAS", _laboratorio, true, 24, "►")
+	_boton_tactico(Rect2(26, 320, ancho - 52, 54), "TALLER Y 7 NACIONES", principal.hangar, false, 18, "", "7 PAÍSES")
+	_boton_tactico(Rect2(26, 386, ancho - 52, 54), "CONTINUAR OPERACIÓN" if empezada else "INICIAR CAMPAÑA", _continuar if empezada else _empezar, false, 18, "", "CAMPAÑA")
 	_boton_tactico(Rect2(26, 452, 220, 52), "AJUSTES", _opciones, false, 17)
-	_boton_tactico(Rect2(258, 452, 220, 52), "VER PRÓLOGO", principal.intro if empezada else _empezar, false, 17)
+	_boton_tactico(Rect2(258, 452, 220, 52), "DOSSIER TÁCTICO", _leer, false, 17)
 
 	# Pie del panel blindado.
 	draw_line(Vector2(26, 520), Vector2(ancho - 26, 520), ACERO_FINO, 1.0)
-	_texto(Vector2(26, 529), 300, "HASTA QUE AMANEZCA.", 15, Color(CREMA, 0.75), _letra)
-	_derecha(Vector2(ancho - 26, 530), "PR #30 · MAPA/GUSANO/OST", 12, Color(GRIS_T, 0.72), _letra)
+	_texto(Vector2(26, 529), 260, "ARMAS COMBINADAS · 2031", 14, Color(CREMA, 0.78), _letra)
+	_derecha(Vector2(ancho - 26, 530), "7 NACIONES · IA UNIFICADA", 12, Color(GRIS_T, 0.75), _letra)
 
-	# Ficha táctica derecha (retrato de Mori) alineada al borde de la pantalla real.
+	# Ficha táctica derecha (enlace de radio) alineada al borde de la pantalla real.
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	var escala := _base.get_scale().x
 	var fuera := (size.x - 1356.0 * escala) * 0.5 / escala

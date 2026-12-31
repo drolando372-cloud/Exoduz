@@ -26,21 +26,21 @@ func _reiniciar() -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	_libro("PRUEBAS", [["PRUEBAS", queue_redraw], ["VOLVER", cerrado.emit]])
-	_titulo("Laboratorio de pruebas")
-	_texto(Vector2(626, 16), 530, "Hasta 5000 enemigos, 6 grietas por tamaño, taller de remolque y El Cerco.", 19, ROJA)
-	_texto(Vector2(32, 58), 520, "VEHÍCULO Y ALIADOS", 15, Color(TINTA, 0.72), _letra)
-	_texto(Vector2(626, 58), 520, "GRIETAS, TAMAÑOS, JEFE Y CAMPO", 15, Color(TINTA, 0.72), _letra)
-	var mitad := 9
+	_libro("MANIOBRAS", [["MANIOBRAS", queue_redraw], ["VOLVER", cerrado.emit]])
+	_titulo("Campo de Maniobras")
+	_texto(Vector2(626, 16), 530, "Mapa completo (Ciudad, Base, Línea Norte, Goldstone) · Armas Combinadas y Apoyos 2031.", 18, ROJA)
+	_texto(Vector2(32, 58), 520, "SECTOR, VEHÍCULO Y FUERZA ALIADA", 15, Color(TINTA, 0.72), _letra)
+	_texto(Vector2(626, 58), 520, "APOYOS, FUERZA ENEMIGA Y CLIMA", 15, Color(TINTA, 0.72), _letra)
+	var mitad := 8
 	for n in Misiones.LAB.size():
 		var fila: Array = Misiones.LAB[n]
 		var col := 0 if n < mitad else 1
 		var ren := n if n < mitad else n - mitad
-		var o := Vector2(32 if col == 0 else 626, 80 + ren * 43)
+		var o := Vector2(32 if col == 0 else 626, 84 + ren * 48)
 		_texto(o + Vector2(0, 7), 248, fila[1], 21, TINTA, _gruesa)
 		_boton(Rect2(o + Vector2(246, 1), Vector2(54, 36)), "−", _cambiar.bind(fila, -1), TRAZO, 22)
-		_centro(Rect2(o + Vector2(302, 1), Vector2(170, 36)), _lee(fila), 19, ROJA, _letra)
+		_centro(Rect2(o + Vector2(302, 1), Vector2(170, 36)), _lee(fila), 18, ROJA, _letra)
 		_boton(Rect2(o + Vector2(474, 1), Vector2(54, 36)), "+", _cambiar.bind(fila, 1), TRAZO, 22)
 	_boton(Rect2(32, 488, 220, 56), "VALORES INICIALES", _reiniciar, TRAZO, 18)
-	_texto(Vector2(268, 494), 344, "Pequeña: Rastreadores · Mediana: mixta · Grande: horda + El Cerco.", 15, Color(TINTA, 0.75))
-	_boton(Rect2(626, 488, 530, 56), "PROBAR", salir.bind(principal), LLENO)
+	_texto(Vector2(268, 494), 344, "Sin grietas ni monstruos: blindados, infantería, taller móvil, Geran-3, 155 mm y A-10.", 15, Color(TINTA, 0.75))
+	_boton(Rect2(626, 488, 530, 56), "DESPLEGAR", salir.bind(principal), LLENO)

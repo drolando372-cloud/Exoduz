@@ -33,10 +33,10 @@ const CAMPANA := [
 # Escenas sueltas para juzgar cómo se ve y se siente algo. No cuentan para la campaña: ni
 # premio ni avance.
 const PRUEBAS := [
-	{"id": "prueba_tarde", "prueba": true, "abierto": true, "hora": 0.0, "rotulo": "LABORATORIO", "nombre": "La línea, de tarde", "mapa": "irwin", "variante": "prologo", "guion": "campo_prueba", "empieza": "abrams",
-		"texto": "Campo de tiro de Fort Irwin, sin niebla. Es una prueba: no da premios ni cambia su partida."},
-	{"id": "prueba_noche", "prueba": true, "abierto": true, "hora": 1.0, "rotulo": "LABORATORIO", "nombre": "La línea, de noche", "mapa": "irwin", "variante": "prologo", "guion": "campo_prueba", "empieza": "abrams",
-		"texto": "Campo de tiro de Fort Irwin, sin niebla. Es una prueba: no da premios ni cambia su partida."}]
+	{"id": "prueba_tarde", "prueba": true, "abierto": true, "hora": 0.0, "rotulo": "MANIOBRAS", "nombre": "Campo de Maniobras (Día)", "mapa": "irwin", "guion": "campo_prueba", "empieza": "abrams",
+		"texto": "Mapa completo de maniobras de armas combinadas: zona urbana, base militar, línea norte y taller."},
+	{"id": "prueba_noche", "prueba": true, "abierto": true, "hora": 1.0, "rotulo": "MANIOBRAS", "nombre": "Campo de Maniobras (Noche)", "mapa": "irwin", "guion": "campo_prueba", "empieza": "abrams",
+		"texto": "Mapa completo de maniobras nocturnas de armas combinadas: zona urbana, base militar, línea norte y taller."}]
 # Repetir una misión superada rinde menos: el dinero grande está en avanzar.
 const RINDE_REPETIDA := 0.35
 
@@ -65,25 +65,22 @@ static func superada(datos: Dictionary, id: String) -> bool:
 		return false
 	return int(datos.avance) > lugar(id)
 
-# El laboratorio: qué se puede cambiar, sus valores y cuál viene puesto.
-# 9 controles a la izquierda (vehículo y aliados) y 9 a la derecha (grietas, tamaños, jefe y campo).
+# Campo de Maniobras: 8 controles a la izquierda (sector y aliados) y 8 a la derecha (enemigos y condiciones).
 const LAB := [
 	["tanque", "Su vehículo", ["abrams", "m8", "m4a3e8", "m26", "m18", "m7", "brdm1", "t34_85m", "kv2", "isu122s", "gongchen", "tipo58", "is2", "su100", "cascavel"], 0],
-	["escuadra", "Su escuadra", [0, 1, 2], 0],
-	["tanques", "Abrams en línea", [0, 1, 2, 3, 5, 8], 2],
-	["blindados", "Bradley en línea", [0, 1, 2, 3, 5, 8], 2],
-	["pelotones", "Pelotones en línea", [0, 2, 4, 6, 8], 2],
+	["escuadra", "Su escuadra", [0, 1, 2], 1],
+	["sector", "Sector del mapa", ["Ciudad Urbana", "Base Militar", "Línea Norte", "Goldstone"], 0],
+	["tanques", "Tanques aliados", [0, 1, 2, 3, 5, 8], 2],
+	["blindados", "Blindados IFV", [0, 1, 2, 3, 5, 8], 2],
+	["pelotones", "Infantería aliada", [0, 2, 4, 6, 8], 2],
 	["refuerzos", "Refuerzos aliados", ["Normales", "Rápidos 2s"], 1],
 	["remolque", "Aliado averiado", ["No", "Sí"], 1],
-	["apoyo", "Recarga art./A-10", ["Normal", "Rápida 5s"], 1],
-	["ia_apoyo", "Apoyo automático", ["No", "Batería+Aire"], 0],
-	["grietas", "Grietas activas", [0, 1, 2, 3, 4, 5, 6], 3],
-	["tamano", "Tamaño grietas", ["Mixtas", "Pequeña", "Mediana", "Grande+Jefe"], 0],
-	["reabre", "Reapertura grieta", ["Nunca", "12 s", "25 s", "45 s"], 2],
-	["jefe", "Jefe final", ["No", "El Cerco"], 0],
-	["oleada", "Cantidad / oleada", [25, 50, 100, 250, 500], 2],
-	["intervalo", "Cada cuánto salen", ["3 s", "6 s", "12 s", "20 s"], 1],
-	["tope", "Máximo en campo", [0, 300, 1000, 2500, 5000], 1],
+	["apoyo", "Recarga Apoyos", ["Normal", "Rápida 5s"], 1],
+	["ia_apoyo", "Apoyo aéreo auto", ["No", "Batería+Aire"], 0],
+	["enem_tanques", "Tanques enemigos", [0, 2, 4, 6, 8], 2],
+	["enem_ifv", "Blindados enem.", [0, 2, 4, 6], 1],
+	["enem_caza", "Cazacarros enem.", [0, 1, 2, 4], 2],
+	["enem_inf", "Infantería AT", [0, 2, 4, 6], 1],
 	["hora", "Hora", ["Tarde", "Noche"], 0],
 	["dano", "Recibe daño", ["Sí", "No"], 0]]
 static var lab := {}

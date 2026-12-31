@@ -4,6 +4,25 @@
 
 ---
 
+## Fase 0 + Fase 1 Pivote Guerra Mundial Moderna (Menú, 7 Naciones y Campo de Maniobras) — 2026-12-31 · Antigravity
+
+**Estado:** Subido a `main` y verificado en GitHub Actions (`android_apk.yml`). Respaldo de la versión anterior con monstruos preservado en la rama `archive/horda-monstruos`.
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), posiciones guardadas `puestos` en `scripts/interfaz/mandos.gd`, `scripts/nucleo/guardado.gd`.
+
+### Cambios realizados
+
+- **Respaldo seguro (`archive/horda-monstruos`):**
+  - Creada y subida la rama `archive/horda-monstruos` desde el build verde `b598ed0` antes de iniciar la transición limpia a 100% Guerra Moderna.
+- **Rediseño del Menú Principal (`scripts/interfaz/menu.gd`):**
+  - Identidad renovada a **Guerra Mundial · Armas Combinadas (2031 · Moderno)** con acceso directo a **«Campo de Maniobras»** y **«Taller y 7 Naciones»**, ficha de vehículo/recursos activa y sin referencias a grietas ni monstruos.
+- **7 Naciones Modernas en el Taller (`scripts/interfaz/hangar.gd`):**
+  - Ampliado `PAISES` a las **7 potencias modernas**: **Estados Unidos, Rusia, Alemania, Francia, Reino Unido, China y Latinoamérica**, con banderas vectoriales limpias para Alemania, Francia y Reino Unido y árboles modernos 2025–2035 (`M1A2 SEPv3`, `T-90M`, `Leopard 2A7+`, `Leclerc XLR`, `Challenger 3`, `ZTZ-99A`, `TAM 2C-A2`, `PzH 2000`, `CAESAR 155`, etc.).
+- **Nuevo Campo de Maniobras en Mapa Completo (`scripts/nucleo/misiones.gd`, `scripts/interfaz/laboratorio.gd`, `scripts/operacion/campo_prueba.gd`, `scripts/operacion/operacion.gd`):**
+  - Retiradas las grietas y monstruos del configurador y ejecución del Laboratorio.
+  - Añadido selector de **4 sectores del mapa completo** (*Ciudad Urbana*, *Base Militar*, *Línea Norte*, *Goldstone*), controles de fuerza aliada y enemiga de armas combinadas, taller móvil en cada sector, aliado averiado junto al jugador y menú de pausa limpio.
+
+---
+
 ## Horda OTAN en Laboratorio de Pruebas + Hotfix GDScript 4.7 (`aviacion.gd`) — 2026-12-31 · Antigravity
 
 **Estado:** Subido a `main` y verificado en GitHub Actions (`android_apk.yml`).

@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** Horda OTAN en Laboratorio de Pruebas + Hotfix GDScript 4.7 (Antigravity) — Corregido `aviacion.gd` para compilación 4.7 e integrados `OB-01 COFFIN`, `Nido Biológico Grande`, `CH-01 TORCH` y `SPG-01 HOWLER` (`scripts/operacion/horda_otan.gd`, `arte/enemigos/`, `sonido/enemigos/`) en `campo_prueba.gd` + botón de desembarco en pausa del Laboratorio.
+- **Último parche integrado:** Fase 0 + Fase 1 Pivote Guerra Mundial Moderna (Antigravity) — Respaldada rama `archive/horda-monstruos`, rediseñado el Menú Principal, ampliado el Taller a **7 Naciones Modernas (2025–2035)** y renovado el Laboratorio como **Campo de Maniobras** en 4 sectores del mapa completo (Ciudad Urbana, Base Militar, Línea Norte, Goldstone) sin grietas ni monstruos.
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 

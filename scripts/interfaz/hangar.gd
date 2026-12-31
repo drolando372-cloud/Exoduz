@@ -4,12 +4,24 @@ extends Papel
 
 const Cuaderno := preload("res://scripts/interfaz/cuaderno.gd")
 const CLASES := [["Ligero", "c_ligero"], ["Medio", "c_medio"], ["Pesado", "c_pesado"], ["Cazacarros", "c_cazacarros"], ["Artillería", "c_artilleria"]]
-const PAISES := [["Estados Unidos", "EE. UU.", "b_eeuu"], ["Rusia", "Rusia", "b_rusia"], ["China", "China", "b_china"], ["Latinoamérica", "LATAM", "b_latam"]]
-# Los del taller 2 ya elegidos.
-const DESPUES := {"Rusia": {"Ligero": "PT-76", "Medio": "T-54", "Pesado": "IS-3", "Artillería": "ISU-152"},
-	"Estados Unidos": {"Ligero": "M41 Walker Bulldog", "Medio": "M48 Patton", "Pesado": "M103", "Artillería": "M44"}}
-# Latinoamérica es un solo camino: un vehículo por taller, del 1 al 10.
-const CAMINO := [["EE-9 Cascavel", "Ligero"], ["Nahuel DL 43", "Medio"], ["Sherman Repotenciado", "Cazacarros"], ["X1A2", "Ligero"], ["TAM", "Medio"], ["VCA 155", "Artillería"], ["Tamoyo III", "Medio"], ["Osório", "Pesado"], ["Astros", "Artillería"], ["El camión minero", "Pesado"]]
+const PAISES := [
+	["Estados Unidos", "EE. UU.", "b_eeuu"],
+	["Rusia", "Rusia", "b_rusia"],
+	["Alemania", "Alemania", ""],
+	["Francia", "Francia", ""],
+	["Reino Unido", "R. Unido", ""],
+	["China", "China", "b_china"],
+	["Latinoamérica", "LATAM", "b_latam"]]
+# Árboles modernos 2025–2035 (Taller 2) por país y rama.
+const DESPUES := {
+	"Estados Unidos": {"Ligero": "Stryker Recon", "Medio": "M2A4 Bradley", "Pesado": "M1A2 SEPv3", "Cazacarros": "M10 Booker", "Artillería": "M109A7 Paladin"},
+	"Rusia": {"Ligero": "Tigr-M Kornet", "Medio": "BMP-3M", "Pesado": "T-90M Proryv", "Cazacarros": "2S25 Sprut-SDM", "Artillería": "2S19 Msta-S"},
+	"Alemania": {"Ligero": "Fennek Recon", "Medio": "Puma IFV", "Pesado": "Leopard 2A7+", "Cazacarros": "Wiesel 1 TOW", "Artillería": "PzH 2000"},
+	"Francia": {"Ligero": "EBRC Jaguar", "Medio": "VBCI-2", "Pesado": "Leclerc XLR", "Cazacarros": "AMX-10 RC", "Artillería": "CAESAR 155"},
+	"Reino Unido": {"Ligero": "Jackal 2", "Medio": "Ajax IFV", "Pesado": "Challenger 3", "Cazacarros": "Warrior MILAN", "Artillería": "AS-90 Braveheart"},
+	"China": {"Ligero": "ZBD-04A", "Medio": "ZTQ-15", "Pesado": "ZTZ-99A", "Cazacarros": "ZTL-11", "Artillería": "PLZ-05"}}
+# Latinoamérica: línea progresiva moderna de blindados.
+const CAMINO := [["EE-9 Cascavel", "Ligero"], ["VBTP-MR Guarani", "Medio"], ["SK-105 Patagón", "Cazacarros"], ["VBC Cav 8×8", "Ligero"], ["TAM 2C-A2", "Medio"], ["VCA 155 Palmaria", "Artillería"], ["Tamoyo III", "Medio"], ["EE-T1 Osório", "Pesado"], ["Astros II MK6", "Artillería"], ["MBT Alianza", "Pesado"]]
 const ROMANOS := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 const NOTAS := ["Wilk la probó contra un barril. Ya no hay barril.", "Suena peor y corre más. Wilk dice que es buena señal.", "Acosta le dio tres golpes con la llave. Se dañó la llave.", "Mori ya ve quién saluda desde la torre de agua."]
 var principal: Node
@@ -132,7 +144,7 @@ func _misiones() -> void:
 			var r := Rect2(106 + k * 56, 424, 46, 52)
 			_punteado(r)
 			_centro(r, "?", 27, Color(TINTA, 0.6))
-	_texto(Vector2(34, 488), 690, "Las cruces rojas son las primeras grietas que se abrieron. Cada operación nueva se marca en el mapa cuando llega la orden.", 26)
+	_texto(Vector2(34, 488), 690, "Frentes activos del conflicto mundial entre potencias. Cada teatro de operaciones se desbloquea al asegurar el sector anterior.", 26)
 	_ficha_mision()
 
 func _pasar(cuanto: int) -> void:
@@ -568,15 +580,41 @@ func _montar_arbol() -> void:
 		if not v.is_empty():
 			_tanque(v, Guardado.piezas(principal.datos, v.id), Rect2(HOJA + Vector2(220 + c * 192, 160), Vector2(172, 84)), _encima, 0.0, Camuflajes.cual(principal.datos, v.id))
 
+func _dibujar_bandera(nacion: String, arte_bandera: String, r: Rect2) -> void:
+	if arte_bandera != "":
+		_imagen(Datos.arte(arte_bandera), r, false, Color.WHITE if nacion == "Latinoamérica" else Color(0.95, 0.90, 0.82))
+		return
+	var p := r.position
+	var s := r.size
+	match nacion:
+		"Alemania":
+			draw_rect(Rect2(p.x, p.y, s.x, s.y / 3.0), Color("1a1a1a"))
+			draw_rect(Rect2(p.x, p.y + s.y / 3.0, s.x, s.y / 3.0), Color("b82020"))
+			draw_rect(Rect2(p.x, p.y + s.y * 2.0 / 3.0, s.x, s.y / 3.0), Color("e0b224"))
+		"Francia":
+			draw_rect(Rect2(p.x, p.y, s.x / 3.0, s.y), Color("1b3f8b"))
+			draw_rect(Rect2(p.x + s.x / 3.0, p.y, s.x / 3.0, s.y), Color("ece9df"))
+			draw_rect(Rect2(p.x + s.x * 2.0 / 3.0, p.y, s.x / 3.0, s.y), Color("c42828"))
+		"Reino Unido":
+			draw_rect(r, Color("142c66"))
+			draw_line(p, p + s, Color("ece9df"), 5.0)
+			draw_line(Vector2(p.x + s.x, p.y), Vector2(p.x, p.y + s.y), Color("ece9df"), 5.0)
+			draw_rect(Rect2(p.x, p.y + s.y * 0.36, s.x, s.y * 0.28), Color("ece9df"))
+			draw_rect(Rect2(p.x + s.x * 0.40, p.y, s.x * 0.20, s.y), Color("ece9df"))
+			draw_rect(Rect2(p.x, p.y + s.y * 0.42, s.x, s.y * 0.16), Color("c42424"))
+			draw_rect(Rect2(p.x + s.x * 0.44, p.y, s.x * 0.12, s.y), Color("c42424"))
+	draw_rect(r, Color(TINTA, 0.45), false, 1.5)
+
 func _arbol() -> void:
-	_titulo("Árbol de " + bandera)
+	_titulo("Fuerzas Blindadas · " + bandera)
 	for i in PAISES.size():
-		var r := Rect2(22, 84 + i * 116, 126, 106)
+		var r := Rect2(20, 80 + i * 66, 132, 60)
 		var suya: bool = PAISES[i][0] == bandera
 		var hundida := _zona(r, _izar.bind(PAISES[i][0]))
-		_marco(r, Color("f3ead2") if suya else Color(FICHA, 0.25 if hundida else 0.6), ROJA if suya else TINTA, 4 if suya else 3)
-		_imagen(Datos.arte(PAISES[i][2]), Rect2(43, 90 + i * 116, 84, 66), false, Color.WHITE if i == 3 else Color(0.95, 0.90, 0.82))
-		_centro(Rect2(22, 160 + i * 116, 126, 24), PAISES[i][1], 17, TINTA, _letra)
+		_marco(r, Color("f3ead2") if suya else Color(FICHA, 0.25 if hundida else 0.6), ROJA if suya else TINTA, 4 if suya else 2)
+		_dibujar_bandera(str(PAISES[i][0]), str(PAISES[i][2]), Rect2(28, 86 + i * 66, 42, 30))
+		_texto(Vector2(76, 92 + i * 66), 72, str(PAISES[i][1]), 15, ROJA if suya else TINTA, _letra)
+		_texto(Vector2(28, 120 + i * 66), 116, "MODERNO · 5 RAMAS", 10, Color(TINTA, 0.62), _letra)
 	if bandera == "Latinoamérica":
 		_camino()
 		return

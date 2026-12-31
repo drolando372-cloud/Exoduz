@@ -2584,22 +2584,12 @@ func _pausar() -> void:
 func _menu_pausa() -> void:
 	if Misiones.ficha(principal.mision).has("prueba"):
 		principal.sonido.callar_lazos()
-		_mostrar("PAUSA · LABORATORIO", mision.parte(), [
+		_mostrar("PAUSA · CAMPO DE MANIOBRAS", mision.parte(), [
 			["CONTINUAR", _cerrar_panel, true],
-			["Abrir grietas / oleada ahora", func() -> void:
-				mision.forzar_oleada()
-				_cerrar_panel(), false],
-			["Desembarco OB-01 COFFIN", func() -> void:
-				if mision.has_method("invocar_coffin"):
-					mision.invocar_coffin()
-				_cerrar_panel(), false],
-			["Invocar El Cerco", func() -> void:
-				mision.invocar_cerco()
-				_cerrar_panel(), false],
-			["Limpiar enemigos del campo", func() -> void:
+			["Cambiar sector / batalla", _menu_laboratorio, false],
+			["Despejar campo", func() -> void:
 				mision.limpiar_campo()
 				_cerrar_panel(), false],
-			["Cambiar la batalla", _menu_laboratorio, false],
 			["Pasar a la noche" if mision.hora < 0.5 else "Pasar a la tarde", func() -> void:
 				mision.cambiar_hora()
 				_cerrar_panel(), false],
