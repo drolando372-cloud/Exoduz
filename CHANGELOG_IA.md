@@ -4,6 +4,21 @@
 
 ---
 
+## Banda sonora completa (4 pistas OGG integradas) — 2026-12-31 · Antigravity
+
+**Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`).
+
+### Cambios realizados
+
+- **Banda sonora completa de 4 pistas (`sonido/`):**
+  - Descargadas desde Google Drive (`Banda sonora/`) y convertidas a Ogg Vorbis estéreo 48 kHz (`-q 4`, ~120 kbps) para mantener el APK liviano (103 MB en WAV → 8.1 MB en OGG):
+    - `sonido/musica_exploracion.ogg` (2.3 MB · 2m 39s)
+    - `sonido/musica_combate.ogg` (2.7 MB · 3m 01s)
+    - `sonido/musica_jefe.ogg` (3.1 MB · 3m 29s)
+  - Junto con `sonido/musica_menu.ogg` (1.7 MB), quedan operativas las 4 pistas dinámicas con fundido cruzado en `scripts/nucleo/sonido.gd`.
+
+---
+
 ## Ajuste de cámara (Zoom +14%) — 2026-12-31 · Antigravity
 
 **Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`).

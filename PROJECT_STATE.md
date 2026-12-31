@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** Fase 2b (Antigravity, sobre Fase 2a) — eliminada la doble ametralladora 360° (cúpula solo anti-trepadores/Coloso en tu casco, `4.5 tiros/s`, `14` daño, trazadora fina) y conos de faros direccionales nocturnos visibles en `unidad.gd`.
+- **Último parche integrado:** Banda sonora completa 4 pistas OGG (`musica_menu`, `musica_exploracion`, `musica_combate`, `musica_jefe`) + cámara +14% (`ZOOM_CERCA 0.57`, `ZOOM_LEJOS 0.48`) + Fase 2b (sin doble MG 360°, faros direccionales nocturnos en aliados).
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 
