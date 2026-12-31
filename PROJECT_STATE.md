@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** Banda sonora completa 4 pistas OGG (`musica_menu`, `musica_exploracion`, `musica_combate`, `musica_jefe`) + cámara +14% (`ZOOM_CERCA 0.57`, `ZOOM_LEJOS 0.48`) + Fase 2b (sin doble MG 360°, faros direccionales nocturnos en aliados).
+- **Último parche integrado:** Optimización de rendimiento y fin de micro-destellos (Antigravity) — `medir_por_partes()` atómico, histéresis de `rendimiento.gd`, tope de `destellos` sin raycasts en disparos cortos y `cielo.gdshader` con cortes por contador activo y distancias al cuadrado.
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 

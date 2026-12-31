@@ -221,9 +221,9 @@ func medir() -> void:
 
 func medir_por_partes() -> void:
 	var medida := Vector2i((Vector2(get_tree().root.size) * Calidad.mundo()).max(Vector2(64, 64)))
+	if escena.size == medida and mezcla.size == medida:
+		return
 	escena.size = medida
-	for i in 6:
-		await get_tree().process_frame
 	mezcla.size = medida
 	velo.size = Vector2(medida)
 
@@ -424,8 +424,10 @@ func contacto(p: Vector2, fuerza: int) -> void:
 # --- Luces ---
 
 func destello(donde: Vector2, radio: float, color: Color, dura: float, descubre: float = 1.0) -> void:
+	if destellos.size() >= 14:
+		destellos.remove_at(0)
 	var f := {"p": donde, "r": radio, "c": color, "e": 0.0, "ve": 0.0, "t": dura, "dura": dura, "descubre": descubre, "malla": {}}
-	if Calidad.v("sombras") >= 2.0 and radio > 300.0:
+	if Calidad.v("sombras") >= 2.0 and radio > 460.0 and dura >= 0.16:
 		f.malla = _recortar(donde, radio)
 	destellos.append(f)
 	if descubre >= 1.0:
@@ -621,12 +623,27 @@ func avanzar(delta: float) -> void:
 		_tinta.set_shader_parameter("noche", noche)
 		_tinta.set_shader_parameter("alba", alba)
 		_tinta.set_shader_parameter("ciega", ciega)
+		var na := 0
+		for v: Vector4 in op.negras.agujeros:
+			if v.w > 0.01:
+				na += 1
+		var np := 0
+		for v: Vector4 in op.estallido.pulsos:
+			if v.w > 0.01:
+				np += 1
+		var nt := 0
+		for v: Vector4 in op.estallido.tragos:
+			if v.w > 0.01:
+				nt += 1
 		_tinta.set_shader_parameter("agujeros", op.negras.agujeros)
+		_tinta.set_shader_parameter("n_agujeros", na)
 		_tinta.set_shader_parameter("vehiculos", op.lugares)
 		_tinta.set_shader_parameter("aire", 1.0 if Calidad.nivel > 0 and Calidad.recorte < 3 else 0.0)
 		_tinta.set_shader_parameter("tiempo", op.tiempo)
 		_tinta.set_shader_parameter("pulsos", op.estallido.pulsos)
+		_tinta.set_shader_parameter("n_pulsos", np)
 		_tinta.set_shader_parameter("tragos", op.estallido.tragos)
+		_tinta.set_shader_parameter("n_tragos", nt)
 		_tinta.set_shader_parameter("brillo", lerpf(0.70, 1.30, op.principal.datos.brillo / 100.0))
 		return
 	_tinta.set_shader_parameter("despejes", claras)

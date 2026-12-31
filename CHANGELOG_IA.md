@@ -4,6 +4,24 @@
 
 ---
 
+## Optimización de rendimiento y fin de micro-destellos — 2026-12-31 · Antigravity
+
+**Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente.
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `puestos` en `scripts/interfaz/mandos.gd`, `scripts/nucleo/guardado.gd`.
+
+### Cambios realizados
+
+- **Eliminación de micro-destellos / parpadeos en Android (`scripts/operacion/atmosfera.gd`, `scripts/nucleo/rendimiento.gd`):**
+  - `medir_por_partes()` antes redimensionaba `escena.size`, esperaba **6 cuadros** con `escena` y `mezcla` desfasados, y luego redimensionaba `mezcla.size` (causando doble reasignación de framebuffer OpenGL / parpadeo). Ahora el cambio de tamaño es atómico en un solo cuadro y solo si la medida cambió.
+  - `rendimiento.gd`: aumentada la histéresis (`_malas >= 3`, `_buenas >= 10`, `_subidas < 2`) y añadido enfriamiento de `12s` tras cada ajuste para evitar oscilaciones continuas de resolución.
+- **Reducción de picos de CPU y saturación de luz (`scripts/operacion/atmosfera.gd`):**
+  - `destello()` ya no lanza `180` raycasts (`_recortar()`) en cada disparo corto de ametralladora (`radio > 460.0 and dura >= 0.16`) y limita el arreglo a `14` destellos activos simultáneos.
+- **Optimización de shader a pantalla completa (`scripts/operacion/cielo.gdshader`, `scripts/operacion/atmosfera.gd`):**
+  - Añadidos contadores activos (`n_pulsos`, `n_tragos`, `n_agujeros`) para que la GPU omita iteraciones vacías por píxel.
+  - Reemplazadas raíces cuadradas (`length`/`distance`) por distancias al cuadrado (`dot`) en el bucle de `agujeros` y `vehiculos`.
+
+---
+
 ## Banda sonora completa (4 pistas OGG integradas) — 2026-12-31 · Antigravity
 
 **Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`).

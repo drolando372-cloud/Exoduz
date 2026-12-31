@@ -24,6 +24,9 @@ uniform float aire = 0.0;
 uniform vec4 agujeros[6];
 // La escuadra: a su alrededor el espacio se queda quieto, para que cada vehículo se vea donde está.
 uniform vec2 vehiculos[3];
+uniform int n_pulsos = 4;
+uniform int n_tragos = 2;
+uniform int n_agujeros = 6;
 
 // Lente gravitacional hacia adentro: curva la luz y el suelo al interior del agujero negro.
 vec2 traga(vec2 q, float radio, float fuerza, float t) {
@@ -51,6 +54,7 @@ void fragment() {
 	float filo = 0.0;
 	vec2 parte = vec2(0.0);
 	for (int i = 0; i < 4; i++) {
+		if (i >= n_pulsos) break;
 		vec4 p = pulsos[i];
 		if (p.w > 0.01) {
 			vec2 q = mundo - p.xy;
@@ -67,10 +71,11 @@ void fragment() {
 		}
 	}
 	for (int i = 0; i < 2; i++) {
+		if (i >= n_tragos) break;
 		vec4 p = tragos[i];
 		if (p.w > 0.01) {
 			vec2 q = mundo - p.xy;
-			float r = length(q) / p.z;
+			float r = length(q) / max(p.z, 1.0);
 			if (r < 1.6) {
 				vec2 radial = q / max(length(q), 1.0);
 				float k = p.w * p.w * (0.85 + 0.15 * sin(tiempo * 38.0));
@@ -84,11 +89,16 @@ void fragment() {
 		}
 	}
 	for (int i = 0; i < 6; i++) {
+		if (i >= n_agujeros) break;
 		if (agujeros[i].w > 0.01) {
 			vec2 q = mundo - agujeros[i].xy;
-			if (length(q) < agujeros[i].z * 2.6) {
-				float cerca = min(distance(mundo, vehiculos[0]), min(distance(mundo, vehiculos[1]), distance(mundo, vehiculos[2])));
-				dobla += traga(q, agujeros[i].z, agujeros[i].w, tiempo) * smoothstep(75.0, 210.0, cerca);
+			float lim = agujeros[i].z * 1.55;
+			if (dot(q, q) < lim * lim) {
+				vec2 d0 = mundo - vehiculos[0];
+				vec2 d1 = mundo - vehiculos[1];
+				vec2 d2 = mundo - vehiculos[2];
+				float cerca2 = min(dot(d0, d0), min(dot(d1, d1), dot(d2, d2)));
+				dobla += traga(q, agujeros[i].z, agujeros[i].w, tiempo) * smoothstep(5625.0, 44100.0, cerca2);
 			}
 		}
 	}

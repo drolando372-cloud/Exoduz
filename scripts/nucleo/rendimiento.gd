@@ -66,17 +66,18 @@ func _vigilar(media: float) -> void:
 	elif media < tope * 1.10:
 		_buenas += 1
 		_malas = 0
-	if _malas >= 2 and Calidad.recorte < 4:
+	if _malas >= 3 and Calidad.recorte < 4:
 		_malas = 0
 		Calidad.recorte += 1
 		_ajustar()
-	elif _buenas >= 5 and Calidad.recorte > 0 and _subidas < 4:
+	elif _buenas >= 10 and Calidad.recorte > 0 and _subidas < 2:
 		_buenas = 0
 		_subidas += 1
 		Calidad.recorte -= 1
 		_ajustar()
 
-# Cambiar el tamaño de todas las imágenes en el mismo cuadro da un tirón: de una en una no se nota.
+# Ajuste atómico con enfriamiento largo para evitar parpadeos por reasignación de framebuffer.
 func _ajustar() -> void:
-	op.ajustando = 24
-	await op.atmosfera.medir_por_partes()
+	_espera = 12.0
+	op.ajustando = 12
+	op.atmosfera.medir_por_partes()
