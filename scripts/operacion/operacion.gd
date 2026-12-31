@@ -33,8 +33,8 @@ const Choques := preload("res://scripts/operacion/choques.gd")
 const GrietasNegras := preload("res://scripts/operacion/grietas_negras.gd")
 const Pantalla := preload("res://scripts/operacion/pantalla.gd")
 # Cámara alta: caben tres vehículos y los edificios enteros. Se aleja más con la horda.
-const ZOOM_CERCA := 0.50
-const ZOOM_LEJOS := 0.42
+const ZOOM_CERCA := 0.57
+const ZOOM_LEJOS := 0.48
 # Las escenas guiadas sí se acercan a lo que cuentan.
 const ZOOM_ESCENA := 0.75
 const LATON := Color(0.80, 0.62, 0.30)

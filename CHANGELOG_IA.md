@@ -4,6 +4,17 @@
 
 ---
 
+## Ajuste de cámara (Zoom +14%) — 2026-12-31 · Antigravity
+
+**Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`).
+
+### Cambios realizados
+
+- **Cámara de combate ligeramente más cercana (`scripts/operacion/operacion.gd`):**
+  - `ZOOM_CERCA`: `0.50` → `0.57` y `ZOOM_LEJOS`: `0.42` → `0.48` (+14%) para mejorar la legibilidad de los vehículos sin perder visibilidad táctica de la horda.
+
+---
+
 ## Fase 2b (Fin de doble ametralladora + faros direccionales aliados) — 2026-12-31 · Antigravity
 
 **Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente.
