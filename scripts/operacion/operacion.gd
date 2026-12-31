@@ -44,6 +44,7 @@ const LUZ_FUEGO := Color(1.0, 0.82, 0.58, 0.85)
 const LUZ_BOCA := Color(1.0, 0.90, 0.72)
 const RECARGA_ARTILLERIA := 38.0
 const RECARGA_A10 := 48.0
+const RECARGA_GERAN3 := 48.0
 const ALCANCE_CABLE := 240.0
 const LARGO_CABLE := 148.0
 const FUEGO := Color(1.0, 0.6, 0.25, 0.9)
@@ -176,7 +177,7 @@ var pantalla: Control
 var _salto: Button
 var _alumbra := 0.0
 # Lo que ya aprendiste a usar.
-var permite := {"canon": true, "artilleria": true, "motor": true, "a10": true}
+var permite := {"canon": true, "artilleria": true, "a10": true, "geran3": true}
 # Un punto que el guion quiere que mires.
 var marca := Vector2.INF
 var motor_parado := false
@@ -202,8 +203,10 @@ var avisos_dados := {}
 var explosion := Vector3.ZERO
 var artilleria := RECARGA_ARTILLERIA
 var a10 := RECARGA_A10
+var geran3 := RECARGA_GERAN3
 var recarga_artilleria := RECARGA_ARTILLERIA
 var recarga_a10 := RECARGA_A10
+var recarga_geran3 := RECARGA_GERAN3
 var _remolcado: Node2D = null
 var _aviso_remolque := 0.0
 var _abandonada := false
@@ -609,8 +612,8 @@ func _capas() -> void:
 	mandos.pausa.connect(_pausar)
 	mandos.artilleria.connect(_pedir_artilleria)
 	mandos.a10.connect(_pedir_a10)
+	mandos.geran3.connect(_pedir_geran3)
 	mandos.cable.connect(_alternar_cable)
-	mandos.motor.connect(_llave)
 	mandos.cambiar.connect(cambiar)
 	_salto = Estilo.boton("SALTAR", func() -> void:
 		tablero.salta_todo = true
@@ -1798,6 +1801,8 @@ func _armas(delta: float) -> void:
 	mandos.carga = artilleria / maxf(recarga_artilleria, 0.1)
 	a10 = minf(recarga_a10, a10 + delta)
 	mandos.carga_a10 = a10 / maxf(recarga_a10, 0.1)
+	geran3 = minf(recarga_geran3, geran3 + delta)
+	mandos.carga_geran = geran3 / maxf(recarga_geran3, 0.1)
 	for i in range(obuses.size() - 1, -1, -1):
 		obuses[i].t -= delta
 		if obuses[i].t <= 0.0:
@@ -2076,14 +2081,16 @@ func _pedir_artilleria(desvio: Vector2) -> void:
 	if leccion.activa and not leccion.acepta(centro):
 		return
 	artilleria = 0.0
-	if abierto:
-		sonido("silbido", 0.0)
-	for i in 9:
+	aviacion.marcar_humo_tactico(centro, 4.0)
+	principal.sonido.sonar_apoyo("artilleria_disparo_lejano", 0.5, randf_range(0.95, 1.05))
+	aviacion._sonidos_prog.append({"nombre": "artilleria_silbido", "t": 1.6, "vol": 0.0, "tono": 1.0})
+	for i in 7:
 		var donde := centro + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * 270.0
-		obuses.append({"p": donde, "t": 1.4 + i * 0.24})
+		obuses.append({"p": donde, "t": 3.0 + i * 0.32})
 	ruido = minf(100.0, ruido + 20.0)
+	tablero.anunciar("SALVA 155 MM EN CAMINO")
 	if not tablero.hablando():
-		tablero.radio("Los cañones lo oyen. Agache la cabeza.")
+		tablero.radio("Batería disparando. Siete proyectiles en el aire, cúbranse.", "control")
 
 func _pedir_a10(desvio: Vector2) -> void:
 	if a10 < recarga_a10 or panel.visible or terminado or escena or not bool(permite.get("a10", false)):
@@ -2094,7 +2101,18 @@ func _pedir_a10(desvio: Vector2) -> void:
 	ruido = minf(100.0, ruido + 28.0)
 	tablero.anunciar("PASADA A-10 EN CAMINO")
 	if not tablero.hablando():
-		tablero.radio("A-10 entrando sobre el punto marcado. Mantenga distancia.")
+		tablero.radio("A-10 en aproximación visual por el vector marcado. Despejen la línea de fuego.", "control")
+
+func _pedir_geran3(desvio: Vector2) -> void:
+	if geran3 < recarga_geran3 or panel.visible or terminado or escena or not bool(permite.get("geran3", false)):
+		return
+	var centro: Vector2 = tanque.position + desvio
+	geran3 = 0.0
+	aviacion.salva_geran3(centro)
+	ruido = minf(100.0, ruido + 24.0)
+	tablero.anunciar("SALVA GERAN-3 EN RUTA")
+	if not tablero.hablando():
+		tablero.radio("Copiado. Tres Geran-3 de carga pesada en ruta inercial. Tres segundos a impacto, mantengan distancia.", "control")
 
 # --- Ambiente ---
 
@@ -2362,6 +2380,8 @@ func _dibujar_avisos() -> void:
 		_mira_artilleria(tanque.position + mandos.marca)
 	if mandos.marcando_a10:
 		_mira_a10(tanque.position + mandos.marca_a10)
+	if mandos.marcando_geran:
+		_mira_artilleria(tanque.position + mandos.marca_geran)
 
 # Una casa con gente se ve desde lejos: es lo único encendido en la calle.
 func _dibujar_ventanas() -> void:

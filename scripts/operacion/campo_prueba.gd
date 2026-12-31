@@ -75,18 +75,21 @@ func empezar(_desde_puesto: bool) -> void:
 	dureza = 0.42
 	op.manadas.sordas = true
 	op.mundo.nidos.clear()
-	op.permite.motor = false
 	op.permite.artilleria = true
 	op.permite.a10 = true
+	op.permite.geran3 = true
 	op.avisos_dados["apagado"] = true
 	if int(Misiones.ajuste("apoyo")) == 1:
 		op.recarga_artilleria = 5.0
 		op.recarga_a10 = 5.0
+		op.recarga_geran3 = 5.0
 	else:
 		op.recarga_artilleria = op.RECARGA_ARTILLERIA
 		op.recarga_a10 = op.RECARGA_A10
+		op.recarga_geran3 = op.RECARGA_GERAN3
 	op.artilleria = op.recarga_artilleria
 	op.a10 = op.recarga_a10
+	op.geran3 = op.recarga_geran3
 	hora = op.atmosfera.noche
 	var i := 0
 	for a: Array in AUTOS + ARBOLES:

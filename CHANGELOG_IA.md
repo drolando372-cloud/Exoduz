@@ -4,6 +4,27 @@
 
 ---
 
+## Apoyos Humanos 2031 (Geran-3 + Humo 155 mm + A-10 0.45 s + Fin botón Motor) — 2026-12-31 · Antigravity
+
+**Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente.
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), posiciones guardadas `puestos` en `scripts/interfaz/mandos.gd`, `scripts/nucleo/guardado.gd`.
+
+### Cambios realizados
+
+- **Nuevo Apoyo: Salva de Drones Pesados «Geran-3» (`arte/apoyos/geran_3.png`, `vfx_termobarica_4x4.jpg`, `aviacion.gd`, `operacion.gd`, `mandos.gd`, `campo_prueba.gd`):**
+  - Integrado sprite cenital limpio desde Drive (`512×512` orientado a `+X`) y hoja VFX termobárica asimétrica `4×4` (`BLEND_MODE_ADD`).
+  - Lanza 3 drones escalonados que priorizan blancos pesados/nidos, con sombra independiente acercándose en picado (`scale 1.25 → 0.90`), efecto Doppler y detonación pesada de 90 kg HE/termobárica (`620` daño, `210` px radio, onda de sobrepresión y *camera shake*).
+  - Registrado en `RADIOS` y `NOMBRES` de `mandos.gd` con ícono de ala delta y diálogo oficial de Coronel Voss.
+- **Artillería 155 mm y Pasada A-10 con audio realista (`sonido/apoyos/*.ogg`, `sonido.gd`, `aviacion.gd`, `operacion.gd`):**
+  - Creado bus `SFX_Apoyos` con compresor suave y helper `sonido.sonar_apoyo()`.
+  - Generados 6 SFX físicos realistas en `sonido/apoyos/` (`geran_turbina_loop`, `geran_impacto_termobarico`, `a10_impactos`, `a10_brrrt`, `artilleria_disparo_lejano`, `artilleria_silbido`).
+  - Artillería 155 mm ahora lanza bote de humo táctico rojo/naranja con deriva de viento (`4.0 s`) + disparo lejano + silbido descendente + 7 impactos escalonados.
+  - A-10 implementa **desfase acústico supersónico obligatorio**: impactos de 30 mm en `0.0 s` y rugido `BRRRRRRT` del GAU-8 `0.45 s` después.
+- **Eliminación del botón obsoleto de «Motor» (`mandos.gd`, `operacion.gd`, `campo_prueba.gd`):**
+  - Removido el botón `motor` del HUD/controles según las specs v1.9, respetando todas las posiciones guardadas `puestos` de los demás botones.
+
+---
+
 ## Fase A (Audio limpio en cinemáticas, voces normalizadas, fin de pitido/hienas y contador simple) — 2026-12-31 · Antigravity
 
 **Estado:** Subido a `main` para compilación automática en GitHub Actions (`android_apk.yml`). Validado estáticamente.

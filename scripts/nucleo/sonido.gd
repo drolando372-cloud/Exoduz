@@ -57,6 +57,15 @@ func _ready() -> void:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, canal)
 			AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
+	if AudioServer.get_bus_index("SFX_Apoyos") < 0:
+		AudioServer.add_bus()
+		var idx_ap := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx_ap, "SFX_Apoyos")
+		AudioServer.set_bus_send(idx_ap, "Master")
+		var comp := AudioEffectCompressor.new()
+		comp.threshold = -6.0
+		comp.ratio = 3.0
+		AudioServer.add_bus_effect(idx_ap, comp)
 	for canal: String in DE:
 		for nombre: String in DE[canal]:
 			_canal[nombre] = canal
@@ -294,3 +303,23 @@ func motor(esfuerzo: float) -> void:
 	var vueltas := maxf(esfuerzo, 0.55 * smoothstep(0.0, 0.7, _sube))
 	_motor.pitch_scale = lerpf(_motor.pitch_scale, (0.62 + 0.75 * vueltas) * _tono, 0.12 if _sube <= 0.0 else 0.06)
 	_motor.volume_db = lerpf(-14.0, -5.0, vueltas)
+
+var _apoyos_sfx := {}
+
+func sonar_apoyo(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> void:
+	if not activo or _voces.is_empty():
+		return
+	var st: AudioStream = _apoyos_sfx.get(nombre)
+	if st == null:
+		var ruta := "res://sonido/apoyos/%s.ogg" % nombre
+		if not ResourceLoader.exists(ruta):
+			return
+		st = load(ruta)
+		_apoyos_sfx[nombre] = st
+	var voz := _voces[_turno]
+	_turno = (_turno + 1) % _voces.size()
+	voz.bus = "SFX_Apoyos" if AudioServer.get_bus_index("SFX_Apoyos") >= 0 else "Master"
+	voz.stream = st
+	voz.volume_db = volumen
+	voz.pitch_scale = tono
+	voz.play()

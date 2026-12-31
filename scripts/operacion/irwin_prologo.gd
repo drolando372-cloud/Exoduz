@@ -35,6 +35,7 @@ func empezar(_desde_puesto: bool) -> void:
 	op.permite.canon = false
 	op.permite.artilleria = false
 	op.permite.a10 = false
+	op.permite.geran3 = false
 	for o: Dictionary in op.especiales:
 		if o.tipo == "grieta":
 			if o.grupo == 1:

@@ -13,13 +13,25 @@ var aviones: Array[Dictionary] = []
 var cargueros: Array[Dictionary] = []
 var _bombas: Array[Dictionary] = []
 var _rafaga_a10: Array[Dictionary] = []
+var _geranes: Array[Dictionary] = []
+var _humos_tacticos: Array[Dictionary] = []
+var _sonidos_prog: Array[Dictionary] = []
 var _pala := 0.0
 var _sombras: Node2D
+var _tex_geran: Texture2D
+var _tex_termo: Texture2D
+var _mat_add: CanvasItemMaterial
 
 func preparar(sombras: Node2D) -> void:
 	_sombras = sombras
 	_sombras.draw.connect(_dibujar_sombras)
 	draw.connect(_dibujar)
+	if ResourceLoader.exists("res://arte/apoyos/geran_3.png"):
+		_tex_geran = load("res://arte/apoyos/geran_3.png")
+	if ResourceLoader.exists("res://arte/apoyos/vfx_termobarica_4x4.jpg"):
+		_tex_termo = load("res://arte/apoyos/vfx_termobarica_4x4.jpg")
+	_mat_add = CanvasItemMaterial.new()
+	_mat_add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 
 # Pareja en escalón: entra por un lado, recorre la horda de punta a punta y sale por el otro.
 func pasada(centro: Vector2, este: bool) -> void:
@@ -81,17 +93,43 @@ func bombardeo(centro: Vector2, este: bool) -> void:
 	for i in 7:
 		_bombas.append({"p": centro + d * (i - 3) * 250.0 + Vector2(randf_range(-50, 50), randf_range(-70, 70)), "t": 2.35 + i * 0.085})
 
-# Pasada normal del A-10 sobre el objetivo marcado por el jugador: ráfaga de cañón de 30mm + ondas
-# de choque, trazadoras, polvo y humo (sin napalm).
+# Bote de humo táctico rojo/naranja apagado arrastrado por el viento (Artillería 155 mm).
+func marcar_humo_tactico(centro: Vector2, dura: float = 4.2) -> void:
+	_humos_tacticos.append({"p": centro, "t": dura})
+
+# Salva de 3 drones rusos pesados «Geran-3» a reacción (ojiva 90 kg HE/termobárica).
+func salva_geran3(centro: Vector2) -> void:
+	var blancos: Array[Vector2] = []
+	for c: Dictionary in op.colosos.lista:
+		if (c.p as Vector2).distance_to(centro) < 520.0:
+			blancos.append(c.p)
+	for g: Dictionary in op.especiales:
+		if g.tipo == "grieta" and g.vivo and (g.p as Vector2).distance_to(centro) < 560.0:
+			blancos.append(g.p)
+	for i in 3:
+		var destino: Vector2 = blancos[i] if i < blancos.size() else (centro + Vector2.from_angle(i * TAU / 3.0 + randf_range(-0.35, 0.35)) * randf_range(55.0, 155.0))
+		var ang := randf_range(-0.35, 0.35)
+		var dir := Vector2.from_angle(ang)
+		var desde := destino - dir * 3200.0
+		_geranes.append({
+			"de": desde, "a": destino, "p": desde, "d": dir,
+			"t": -0.38 * i, "dura": 2.35, "sonado": false
+		})
+	_sonidos_prog.append({"nombre": "geran_turbina_loop", "t": 0.05, "vol": -2.0, "tono": 1.18})
+	_sonidos_prog.append({"nombre": "geran_turbina_loop", "t": 0.85, "vol": 0.0, "tono": 0.84})
+
+# Pasada normal del A-10 sobre el objetivo marcado por el jugador: ráfaga de cañón GAU-8 30 mm
+# con desfase acústico supersónico obligatorio (impactos primero en 0.0 s, BRRRRRRT 0.45 s después).
 func pasada_a10(centro: Vector2, este: bool = true) -> void:
 	var d := Vector2(1.0 if este else -1.0, randf_range(-0.06, 0.06)).normalized()
-	op.sonido("avion", 3.5)
 	aviones.append({"p": centro - d * 8600.0, "d": d, "t": 0.0})
-	var n := 11
+	var n := 18
 	for i in n:
-		var avance := (i - (n - 1) * 0.5) * 105.0
-		var p := centro + d * avance + d.orthogonal() * randf_range(-28.0, 28.0)
-		_rafaga_a10.append({"p": p, "d": d, "t": 2.20 + i * 0.062, "n": i})
+		var avance := (i - (n - 1) * 0.5) * 72.0
+		var p := centro + d * avance + d.orthogonal() * randf_range(-24.0, 24.0)
+		_rafaga_a10.append({"p": p, "d": d, "t": 2.15 + i * 0.038, "n": i})
+	_sonidos_prog.append({"nombre": "a10_impactos", "t": 2.15, "vol": 1.5, "tono": 1.0})
+	_sonidos_prog.append({"nombre": "a10_brrrt", "t": 2.60, "vol": 2.5, "tono": 1.0})
 
 func avanzar(delta: float) -> void:
 	_pala += delta * 23.0
@@ -142,16 +180,66 @@ func avanzar(delta: float) -> void:
 			var p: Vector2 = r.p
 			var d: Vector2 = r.d
 			var origen: Vector2 = p - d * 680.0 - ALTURA * 1.4
-			op.fuego.trazo(origen, p, 14.0, 0.09, Color(1.0, 0.78, 0.36, 0.95))
+			op.fuego.trazo(origen, p, 8.0, 0.06, Color(1.0, 0.80, 0.42, 0.92))
 			op.impactos.bala(p, d, 2.2)
 			op.explotar(p, 148.0, 310.0, true, {}, origen, 4, false, 205.0, true)
-			op.sonido("rafaga", -1.5, randf_range(0.50, 0.58))
-			if int(r.n) % 4 == 0:
+			if int(r.n) % 6 == 0:
 				op.estallido.soltar_onda(p, 980.0, 0.0)
 			op.humo.soltar(p, d * 80.0 + Vector2(0, -45.0), 28.0, 96.0, randf_range(1.6, 2.8), Color(0.42, 0.36, 0.30, 0.42))
+	for i in range(_geranes.size() - 1, -1, -1):
+		var g := _geranes[i]
+		g.t += delta
+		if g.t < 0.0:
+			continue
+		var k := clampf(g.t / float(g.dura), 0.0, 1.0)
+		var curva := pow(k, 1.22)
+		g.p = (g.de as Vector2).lerp(g.a, curva)
+		if randf() < delta * 28.0:
+			var dir_g: Vector2 = g.d
+			op.humo.soltar(g.p - dir_g * 44.0, -dir_g * 90.0 + Vector2(0, -14.0), 10.0, 26.0, 0.45, Color(0.28, 0.27, 0.26, 0.36))
+		if k >= 1.0:
+			var imp: Vector2 = g.a
+			_geranes.remove_at(i)
+			# Ojiva pesada rusa de 90 kg HE/termobárica (~1.2x largo IS-2).
+			op.explotar(imp, 210.0, 620.0, true, {}, imp - (g.d as Vector2) * 200.0, 5, false, 280.0, true)
+			op.estallido.soltar_onda(imp, 1450.0, 0.0)
+			op.principal.sonido.sonar_apoyo("geran_impacto_termobarico", 2.0, randf_range(0.95, 1.05))
+			op.sacudida = maxf(op.sacudida, 26.0)
+			_soltar_termobarica(imp)
+	for i in range(_humos_tacticos.size() - 1, -1, -1):
+		var h := _humos_tacticos[i]
+		h.t -= delta
+		if randf() < delta * 18.0:
+			op.humo.soltar(h.p + Vector2(randf_range(-10, 10), randf_range(-10, 10)), Vector2(randf_range(35, 70), randf_range(-55, -25)), 18.0, 68.0, randf_range(1.6, 2.8), Color(0.76, 0.26, 0.16, 0.46))
+		if h.t <= 0.0:
+			_humos_tacticos.remove_at(i)
+	for i in range(_sonidos_prog.size() - 1, -1, -1):
+		_sonidos_prog[i].t -= delta
+		if _sonidos_prog[i].t <= 0.0:
+			var s := _sonidos_prog[i]
+			_sonidos_prog.remove_at(i)
+			op.principal.sonido.sonar_apoyo(str(s.nombre), float(s.vol), float(s.tono))
 	op.principal.sonido.lazo("b_helice", clampf(1.25 - cerca / 2600.0, 0.0, 1.0), delta)
 	queue_redraw()
 	_sombras.queue_redraw()
+
+func _soltar_termobarica(donde: Vector2) -> void:
+	if _tex_termo == null:
+		return
+	var spr := Sprite2D.new()
+	spr.texture = _tex_termo
+	spr.hframes = 4
+	spr.vframes = 4
+	spr.frame = 0
+	spr.position = donde
+	spr.rotation = randf() * TAU
+	spr.scale = Vector2.ONE * 1.45
+	spr.material = _mat_add
+	add_child(spr)
+	var tw := create_tween()
+	tw.tween_property(spr, "frame", 15, 0.82)
+	tw.parallel().tween_property(spr, "modulate:a", 0.0, 0.85).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(spr.queue_free)
 
 func _ametrallar(n: Dictionary, delta: float) -> void:
 	var d := Vector2.from_angle(n.g)
@@ -194,6 +282,14 @@ func _dibujar_sombras() -> void:
 		# Ala recta y dos motores atrás: la sombra cruza antes que el ruido.
 		_sombras.draw_set_transform(a.p, a.d.angle(), Vector2.ONE * 1.25)
 		_sombras.draw_texture_rect(Datos.arte("alto_avion"), Rect2(-211, -227, 422, 454), false, Color(0, 0, 0, 0.42))
+	if _tex_geran != null:
+		for g in _geranes:
+			if g.t < 0.0:
+				continue
+			var k := clampf(g.t / float(g.dura), 0.0, 1.0)
+			var alto := 1.0 - smoothstep(0.55, 1.0, k)
+			_sombras.draw_set_transform(g.p + ALTURA * 0.65 * alto, (g.d as Vector2).angle(), Vector2.ONE * lerpf(0.85, 0.92, 1.0 - alto))
+			_sombras.draw_texture_rect(_tex_geran, Rect2(-52, -52, 104, 104), false, Color(0, 0, 0, 0.35))
 	_sombras.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _dibujar() -> void:
@@ -225,4 +321,12 @@ func _dibujar() -> void:
 		# Muy por encima: su sombra va lejos de él.
 		draw_set_transform(a.p - ALTURA * 1.6, a.d.angle(), Vector2.ONE * 1.45)
 		draw_texture_rect(Datos.arte("alto_avion"), Rect2(-211, -227, 422, 454), false)
+	if _tex_geran != null:
+		for g in _geranes:
+			if g.t < 0.0:
+				continue
+			var k := clampf(g.t / float(g.dura), 0.0, 1.0)
+			var esc := lerpf(1.25, 0.90, smoothstep(0.55, 1.0, k))
+			draw_set_transform(g.p, (g.d as Vector2).angle(), Vector2.ONE * esc)
+			draw_texture_rect(_tex_geran, Rect2(-52, -52, 104, 104), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

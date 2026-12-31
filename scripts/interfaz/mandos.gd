@@ -5,10 +5,10 @@ extends Control
 
 signal pausa
 signal mapa
-signal motor
 signal cambiar(cual: int)
 signal artilleria(desplazamiento: Vector2)
 signal a10(desplazamiento: Vector2)
+signal geran3(desplazamiento: Vector2)
 signal cable
 
 const Mapa := preload("res://scripts/interfaz/mapa.gd")
@@ -16,8 +16,8 @@ const Mapa := preload("res://scripts/interfaz/mapa.gd")
 const PLENO := 0.62
 const RADIO_MIRA := 100.0
 # Radio de fábrica de cada pieza movible.
-const RADIOS := {"palanca": 124.0, "fuego": 86.0, "salva": 62.0, "a10": 54.0, "tanque0": 46.0, "tanque1": 46.0, "motor": 48.0, "cable": 50.0}
-const NOMBRES := {"palanca": "Palanca", "fuego": "Disparar", "salva": "Apoyo: artillería", "a10": "Apoyo aéreo A-10", "tanque0": "Cambiar al segundo tanque", "tanque1": "Cambiar al tercer tanque", "motor": "Motor", "cable": "Remolcar aliado"}
+const RADIOS := {"palanca": 124.0, "fuego": 86.0, "salva": 62.0, "a10": 54.0, "geran3": 54.0, "tanque0": 46.0, "tanque1": 46.0, "cable": 50.0}
+const NOMBRES := {"palanca": "Palanca", "fuego": "Disparar", "salva": "Apoyo: artillería 155 mm", "a10": "Apoyo aéreo A-10", "geran3": "Salva de Drones Geran-3", "tanque0": "Cambiar al segundo tanque", "tanque1": "Cambiar al tercer tanque", "cable": "Remolcar aliado"}
 const ESCALA_APUNTADO := 4.5
 var mover := Vector2.ZERO
 var apuntar := Vector2.ZERO
@@ -29,19 +29,21 @@ var al_soltar := false
 var recarga := 1.0
 var marcando := false
 var marcando_a10 := false
+var marcando_geran := false
 var viendo_mapa := false
 # Los botones aparecen cuando ya te enseñaron a usarlos.
-var permite := {"canon": true, "artilleria": true, "motor": true, "a10": false}
+var permite := {"canon": true, "artilleria": true, "a10": false, "geran3": false}
 var marca := Vector2.ZERO
 var marca_a10 := Vector2.ZERO
+var marca_geran := Vector2.ZERO
 var carga := 1.0
 var carga_a10 := 1.0
+var carga_geran := 1.0
 var hay_remolque := false
 var remolcando := false
 var reversa := false
 var apagado := false
 var arranque := 1.0
-# Empuja la palanca con el motor apagado: el botón se enciende para decir por qué no anda.
 var insiste := false
 # Los que no llevas tú: {nombre, plano, vida, caido, auxilio}. Vacío si vas solo.
 var aliados := []
@@ -56,6 +58,7 @@ var _origen := [Vector2.ZERO, Vector2.ZERO]
 var _punto := [Vector2.ZERO, Vector2.ZERO]
 var _dedo_marca := -1
 var _dedo_a10 := -1
+var _dedo_geran := -1
 var _dedo_fuego := -1
 var _origen_fuego := Vector2.ZERO
 
@@ -67,10 +70,13 @@ func soltar() -> void:
 	_dedos = [-1, -1]
 	_dedo_marca = -1
 	_dedo_a10 = -1
+	_dedo_geran = -1
 	_dedo_fuego = -1
 	marcando = false
 	marcando_a10 = false
+	marcando_geran = false
 	marca_a10 = Vector2.ZERO
+	marca_geran = Vector2.ZERO
 	apuntando = false
 	fuego = false
 	tiro = 0.0
@@ -80,14 +86,15 @@ func soltar() -> void:
 
 func _process(_delta: float) -> void:
 	var ver_a10 := bool(permite.get("a10", false))
+	var ver_geran := bool(permite.get("geran3", false))
 	var ahora := [
 		_dedos[0], _dedos[1], _punto[0], _punto[1], mover, reversa, fuego,
-		marcando, marcando_a10, viendo_mapa,
-		bool(permite.get("canon", true)), bool(permite.get("artilleria", true)), bool(permite.get("motor", true)), ver_a10,
+		marcando, marcando_a10, marcando_geran, viendo_mapa,
+		bool(permite.get("canon", true)), bool(permite.get("artilleria", true)), ver_a10, ver_geran,
 		hay_remolque, remolcando,
-		apagado, insiste, int(arranque * 24.0), al_soltar,
-		int(recarga * 24.0), int(carga * 24.0), int(carga_a10 * 24.0),
-		recarga >= 1.0, carga >= 1.0, carga_a10 >= 1.0,
+		al_soltar,
+		int(recarga * 24.0), int(carga * 24.0), int(carga_a10 * 24.0), int(carga_geran * 24.0),
+		recarga >= 1.0, carga >= 1.0, carga_a10 >= 1.0, carga_geran >= 1.0,
 		get_viewport_rect().size, aliados, elegido, hash(puestos)
 	]
 	if ahora != _dibujado:
@@ -102,7 +109,7 @@ func _de_fabrica(cual: String) -> Vector2:
 		"fuego": return Vector2(v.x - 160.0, v.y - 150.0)
 		"salva": return Vector2(v.x - 112.0, v.y * 0.40)
 		"a10": return Vector2(v.x - 112.0, v.y * 0.40 + 136.0)
-		"motor": return centro("palanca") + Vector2(154.0, -112.0)
+		"geran3": return Vector2(v.x - 236.0, v.y * 0.40 + 68.0)
 		"cable": return centro("palanca") + Vector2(214.0, 22.0)
 	return Vector2(m + 58.0 + 112.0 * int(cual.right(1)), v.y * 0.44)
 
@@ -155,6 +162,8 @@ func _arrastrar(dedo: int, donde: Vector2) -> void:
 		marca = ((donde - centro("salva")) * ESCALA_APUNTADO).limit_length(1000.0)
 	if dedo == _dedo_a10:
 		marca_a10 = ((donde - centro("a10")) * ESCALA_APUNTADO).limit_length(1150.0)
+	if dedo == _dedo_geran:
+		marca_geran = ((donde - centro("geran3")) * ESCALA_APUNTADO).limit_length(1150.0)
 	if dedo == _dedo_fuego and _dedos[1] == -1:
 		# Sin levantar el dedo de FUEGO también se corrige la puntería.
 		var corre := donde - _origen_fuego
@@ -201,14 +210,17 @@ func _tocar(dedo: int, donde: Vector2) -> void:
 			marcando_a10 = true
 			marca_a10 = Vector2.ZERO
 		return
+	if bool(permite.get("geran3", false)) and _toca("geran3", donde):
+		if carga_geran >= 1.0:
+			_dedo_geran = dedo
+			marcando_geran = true
+			marca_geran = Vector2.ZERO
+		return
 	if bool(permite.get("canon", true)) and not al_soltar and _toca("fuego", donde):
 		_dedo_fuego = dedo
 		_origen_fuego = donde
 		fuego = true
 		tiro = 1.3
-		return
-	if bool(permite.get("motor", true)) and _toca("motor", donde):
-		motor.emit()
 		return
 	if (hay_remolque or remolcando) and _toca("cable", donde):
 		cable.emit()
@@ -237,6 +249,11 @@ func _levantar(dedo: int) -> void:
 		marcando_a10 = false
 		if marca_a10.length() > 90.0:
 			a10.emit(marca_a10)
+	if dedo == _dedo_geran:
+		_dedo_geran = -1
+		marcando_geran = false
+		if marca_geran.length() > 90.0:
+			geran3.emit(marca_geran)
 	if dedo == _dedo_fuego:
 		_dedo_fuego = -1
 		fuego = false
@@ -295,12 +312,12 @@ func _boton(cual: String, parte: float, pulsado: bool) -> void:
 		"a10":
 			_icono_a10(p + Vector2(0, -5), r * 0.64, tinta)
 			_micro_rotulo(p + Vector2(0, r * 0.44), "A-10", tinta)
+		"geran3":
+			_icono_geran(p + Vector2(0, -5), r * 0.56, tinta)
+			_micro_rotulo(p + Vector2(0, r * 0.44), "GERAN", tinta)
 		"cable":
 			_icono_cable(p + Vector2(0, -6), r * 0.48, tinta)
 			_micro_rotulo(p + Vector2(0, r * 0.44), "SOLTAR" if remolcando else "CABLE", tinta)
-		"motor":
-			_icono_motor(p + Vector2(0, -6), r * 0.34, tinta)
-			_micro_rotulo(p + Vector2(0, r * 0.44), "ENCENDER" if apagado else "MOTOR", tinta)
 
 # Clean minimalist artillery shell vector silhouette.
 func _proyectil(p: Vector2, alto: float, tinta: Color) -> void:
@@ -339,11 +356,16 @@ func _icono_cable(p: Vector2, tam: float, tinta: Color) -> void:
 	Trazo.arco(self, p + Vector2(d, 0), tam * 0.36, PI + 0.45, TAU + PI - 0.45, col, 2.8)
 	draw_line(p + Vector2(-d * 0.45, 0), p + Vector2(d * 0.45, 0), col, 2.8)
 
-# Clean minimalist engine power glyph.
-func _icono_motor(p: Vector2, tam: float, tinta: Color) -> void:
+# Clean minimalist top-down Geran-3 delta-wing drone silhouette.
+func _icono_geran(p: Vector2, tam: float, tinta: Color) -> void:
 	var col := _c(tinta, 0.92)
-	Trazo.arco(self, p, tam, -PI * 0.25, PI * 1.25, col, 2.6)
-	draw_line(p + Vector2(0, -tam * 1.2), p + Vector2(0, -tam * 0.2), col, 2.6)
+	var pts := PackedVector2Array([
+		p + Vector2(0, -tam * 0.82),
+		p + Vector2(tam * 0.72, tam * 0.56),
+		p + Vector2(0, tam * 0.34),
+		p + Vector2(-tam * 0.72, tam * 0.56)
+	])
+	draw_colored_polygon(pts, col)
 
 # Un compañero: anillo fino de vida; caído, progreso para reanimarlo.
 func _companero(cual: String, aliado: Dictionary) -> void:
@@ -414,8 +436,8 @@ func _draw() -> void:
 		_boton("salva", carga, marcando)
 	if bool(permite.get("a10", false)):
 		_boton("a10", carga_a10, marcando_a10)
-	if bool(permite.get("motor", true)):
-		_boton("motor", arranque if apagado else 1.0, insiste)
+	if bool(permite.get("geran3", false)):
+		_boton("geran3", carga_geran, marcando_geran)
 	if hay_remolque or remolcando or elegido != "":
 		_boton("cable", 1.0, remolcando)
 	if bool(permite.get("canon", true)) and not al_soltar:

@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** Fase A (Antigravity) — silencio musical en cinemáticas (`"silencio"`), voces de intro normalizadas y subidas (`+4 dB`), fin de pitido `aturde`, subtítulos desfasados ocultados, bucle `b_garganta` silenciado y contador de trepadores simple (`1, 2, 3, 4`).
+- **Último parche integrado:** Apoyos Humanos 2031 (Antigravity) — Salva de 3 Drones Geran-3 (sprite + VFX `4×4` termobárico + Doppler), Artillería 155 mm con humo táctico, A-10 con desfase acústico de `0.45 s`, bus `SFX_Apoyos` con 6 SFX realistas y eliminación del botón obsoleto `Motor`.
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 
