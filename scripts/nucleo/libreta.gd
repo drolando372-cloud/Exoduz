@@ -1,22 +1,49 @@
-# La libreta de Mori: registros recuperados de cinco balizas militares negras y hojas de campaña.
-# Redacción de informe de campo: solo hechos verificados por radio, telemetría o inspección visual.
+# Informes militares: cinco balizas negras escondidas en el mapa, una por hoja, y dos hojas de campaña.
+# Cada informe son hechos en viñetas y una frase a mano de Mori.
 class_name Libreta
 
-enum {RASTREADOR, RUIZ, PUEBLO, AVISOS, CERCO, COMPANIA}
+enum {RASTREADOR, CAUDILLO, RUIZ, PUEBLO, AVISOS, CERCO, COMPANIA}
 const HOJAS := [
-	{"titulo": "Rastreador", "premio": "su ametralladora limpia a los trepados un 10 % más rápido", "piezas": ["rastreador_1", "rastreador_2", "rastreador_3"]},
-	{"titulo": "Columna Ruiz", "premio": "emblema con los cinco nombres para su torreta", "piezas": ["ruiz_1"]},
-	{"titulo": "El pueblo de mentira", "premio": "sin baliza asignada", "piezas": []},
+	{"titulo": "Rastreador", "premio": "La ametralladora limpia a los trepados un 10 % más rápido", "piezas": ["rastreador_1"]},
+	{"titulo": "Caudillo", "premio": "El cañón le hace un 10 % más de daño por el costado", "piezas": ["caudillo_1"]},
+	{"titulo": "Columna Ruiz", "premio": "Emblema con los cinco nombres en su torreta", "piezas": ["ruiz_1"]},
+	{"titulo": "Ciudad falsa", "premio": "Tina le llama antes de cada operación", "piezas": ["pueblo_1"]},
 	{"titulo": "Goldstone", "premio": "Kern le avisa de cada grieta dos segundos antes", "piezas": ["avisos_1"]},
 	{"titulo": "El Cerco", "piezas": []},
 	{"titulo": "Compañía Alba", "piezas": []}]
-# Dónde está (metros), qué dice la tarjeta al encontrarla y la pista mientras falta.
+# Dónde está (metros), la baliza, la frase de la tarjeta al encontrarla y la pista mientras falta.
 const PIEZAS := {
-	"rastreador_1": [1940, 1336, "Baliza ALPHA-1 · Museo", "INFORME 01: Contacto con espécimen de clase ligera. Tejido queratinizado de densidad anómala; melló herramienta de corte de taller.", "ala oeste del museo"],
-	"rastreador_2": [1519, 1299, "Baliza BRAVO-2 · Depósito", "INFORME 02: Corte eléctrico coordinado en sector de munición. Las unidades hostiles esperan sobre accesos y claraboyas.", "junto al depósito de munición"],
-	"rastreador_3": [515, 785, "Baliza CHARLIE-3 · Pueblo Falso", "INFORME 03: Marcaje táctico detectado en puertas de práctica. Una raya: vacío. Dos rayas: personal en interior. Cuentan antes de entrar.", "patio lateral del pueblo falso"],
-	"ruiz_1": [1929, 871, "Baliza DELTA-4 · Columna Ruiz", "PARTE DE COLUMNA: Cinco blindados sin munición pesada. 1 ABUELA, 2 SIN FRENOS, 3 DOÑA ROSA, 4 MARTES, 5 ÚLTIMA CUOTA. Mantienen línea defensiva.", "puesto de avanzada de Ruiz"],
-	"avisos_1": [301, 329, "Baliza ECHO-5 · Goldstone", "MEMO KERN 11/11: Anomalía de frecuencia recurrente de origen subterráneo. Once avisos archivados sin respuesta previa a la apertura.", "sector de antenas Goldstone"]}
+	"rastreador_1": [2012, 1285, "BALIZA ALFA", "No huyen y no comen. Vienen a cumplir una tarea.", "entre las cajas del patio del museo"],
+	"caudillo_1": [1589, 1261, "BALIZA BRAVO", "Alguien le enseñó cómo pelea un tanque.", "dentro del almacén de munición"],
+	"ruiz_1": [1829, 959, "BALIZA CHARLIE", "La radio de Ruiz funciona perfectamente.", "el patio de blindados, detrás del hospital"],
+	"pueblo_1": [795, 697, "BALIZA DELTA", "No eligieron la base. Eligieron a la gente.", "un callejón de la ciudad falsa, lejos de la avenida"],
+	"avisos_1": [301, 329, "BALIZA ECO", "Alguien sabía la hora.", "las antenas de Goldstone"]}
+# Lo que dice cada uno, entero.
+const INFORMES := {
+	"rastreador_1": {"lugar": "PATIO DEL MUSEO · 13 NOV, 23:40", "titulo": "INFORME DE CONTACTO: RASTREADOR", "foto": "rastreador", "pie": "Ejemplar sobre la mesa del taller", "cierre": "No huyen y no comen. Vienen a cumplir una tarea.", "lineas": [
+		"Ataca en grupo y nunca de frente si puede rodear.",
+		"Blindado detenido: se suben y arrancan piezas. Blindado en marcha: se caen.",
+		"Dos impactos de ametralladora lo derriban. No gaste cañón en uno solo.",
+		"Cortan la luz antes de entrar. Siempre encuentran el cable correcto."]},
+	"caudillo_1": {"lugar": "DEPÓSITO DE MUNICIÓN · 13 NOV, 21:15", "titulo": "INFORME DE CONTACTO: CAUDILLO", "foto": "caudillo", "pie": "Desde el dron, en picada", "cierre": "Alguien le enseñó cómo pelea un tanque.", "lineas": [
+		"Dirige a los Rastreadores. Si él cae, la manada se desordena.",
+		"La ametralladora no le atraviesa la coraza. Hace falta cañón.",
+		"De frente aguanta más. Péguele por el costado o por detrás.",
+		"Embiste cuando usted recarga. Está contando sus disparos."]},
+	"ruiz_1": {"lugar": "PATIO DE BLINDADOS · 14 NOV, 01:50", "titulo": "PARTE DE LA COLUMNA RUIZ", "foto": "cinco", "pie": "Los cinco, antes de salir", "cierre": "La radio de Ruiz funciona perfectamente.", "lineas": [
+		"Cinco tanques en el cruce, cero proyectiles de cañón. Detrás, un hospital lleno.",
+		"1 Abuela (Ruiz) · 2 Sin Frenos (Dawson) · 3 Doña Rosa · 4 Martes · 5 Última Cuota (Ellis).",
+		"Se le ordenó retirarse dos veces. Respuesta de Ruiz: «Repita, no se oye»."]},
+	"pueblo_1": {"lugar": "CIUDAD FALSA · 14 NOV, 02:20", "titulo": "CIVILES EN LA CIUDAD DE PRÁCTICA", "foto": "puerta", "pie": "Dos rayas: hay gente", "cierre": "No eligieron la base. Eligieron a la gente.", "lineas": [
+		"43 personas del turno de noche. Les pagan por actuar en una guerra de mentira.",
+		"Hay marcas de garra en cada puerta. Una raya: casa vacía. Dos rayas: hay gente.",
+		"Las marcas estaban antes del primer ataque. Alguien entró a contar.",
+		"Una menor, Tina, sigue transmitiendo por teléfono. Cumple nueve años hoy."]},
+	"avisos_1": {"lugar": "ANTENAS DE GOLDSTONE · 14 NOV, 05:30", "titulo": "AVISOS DE LA DOCTORA KERN", "foto": "plato", "pie": "Antena 2, Goldstone", "cierre": "Alguien sabía la hora.", "lineas": [
+		"Once avisos en once meses: una señal que sale de debajo del desierto. Todos archivados.",
+		"La señal suena justo antes de que se abra cada grieta.",
+		"13 NOV, 09:00, ocho horas antes del ataque: orden de recoger 40 cajas vacías y forradas. Devolverlas llenas el 14. Firma: «V.»",
+		"Patrulla 12 vio salir dos camiones negros sin placas. Saludaron."]}}
 
 static func hoja_de(id: String) -> int:
 	for i in HOJAS.size():

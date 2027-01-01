@@ -27,6 +27,11 @@ static func energia(reserva: float, t: float) -> float:
 	return 0.94 + 0.06 * sin(t * 47.0)
 
 func _process(_delta: float) -> void:
+	# A plena vista no hay letreros de luz: el taller se conoce por su techo y su entrada.
+	if op.abierto:
+		visible = false
+		set_process(false)
+		return
 	queue_redraw()
 
 func _draw() -> void:

@@ -154,6 +154,9 @@ var suelo: Node2D
 var pisos: Node2D
 # Copas, puentes y marquesinas: por encima de los vehículos.
 var techos: Node2D
+# Quien levanta las paredes, si el mapa las tiene, y la altura a la que apoya el techo.
+var alturas: Node2D
+const CUMBRERA := 114.0
 var zona := Rect2()
 var rutas: RefCounted
 # Lo mismo con holgura para un cuerpo de Coloso; solo se calcula cuando hay alguno.
@@ -1432,33 +1435,8 @@ func _dibujar_entrada(p: Vector2, g: float, ancho: float) -> void:
 func dibujar_techos() -> void:
 	var r := vista.grow(320.0)
 	for m in _techos:
-		if not vista.grow(m.t.length() * 0.5 + 200.0).has_point(m.p):
-			continue
-		var local: Vector2 = (quien - m.p).rotated(-m.g).abs()
-		var debajo: bool = local.x < m.t.x * 0.5 + 60.0 and local.y < m.t.y * 0.5 + 60.0
-		var casa: bool = m.cercha == "casa"
-		var cercha: bool = m.cercha != "" and not casa
-		if casa:
-			# El techo de un edificio desaparece del todo solo cuando ya cruzaste la puerta.
-			debajo = local.x < m.t.x * 0.5 - 10.0 and local.y < m.t.y * 0.5 - 10.0
-		m.alfa = move_toward(m.alfa, (0.0 if cercha or casa else 0.16) if debajo else 1.0, 0.085)
-		if casa and m.alfa <= 0.02:
-			continue
-		var pos_techo: Vector2 = inclinado(m.p, m.k)
-		if casa and m.alfa > 0.15:
-			# Sombra proyectada y borde elevado para que el techo se lea sobre los muros y no en el suelo.
-			techos.draw_set_transform(pos_techo + Vector2(18.0, 22.0), m.g, Vector2.ONE * (1.0 + m.k))
-			techos.draw_rect(Rect2(-m.t * 0.5, m.t), Color(0.0, 0.0, 0.0, 0.42 * m.alfa))
-		techos.draw_set_transform(pos_techo, m.g, Vector2.ONE * (1.0 + m.k))
-		var dibujo := Datos.arte(m.arte)
-		var tinte := Color(1, 1, 1, m.alfa) if cercha or casa else Color(0.72, 0.72, 0.72, m.alfa)
-		techos.draw_texture_rect_region(dibujo, Rect2(-m.t * 0.5, m.t), Rect2(Vector2.ZERO, dibujo.get_size() * Vector2(1.0, float(m.get("parte", 1.0)))), tinte)
-		if casa:
-			techos.draw_rect(Rect2(-m.t * 0.5, m.t), Color(0.18, 0.17, 0.15, 0.65 * m.alfa), false, 8.0)
-		if m.has("cruz"):
-			_dibujar_llave_taller(techos, m.alfa)
-		if cercha and m.alfa < 0.98:
-			techos.draw_texture_rect(Datos.arte(m.cercha), Rect2(-m.t * 0.5, m.t), false, Color(1, 1, 1, 0.8 * (1.0 - m.alfa)))
+		if m.cercha != "casa" or alturas == null:
+			_techo(techos, m)
 	for o: Dictionary in cercanos(r.get_center(), r.size.length() * 0.5):
 		if o.vivo and es(o, "tronco") and vista.grow(o.r).has_point(o.p):
 			techos.draw_set_transform(inclinado(o.p, o.k), o.g, Vector2.ONE * (1.0 + o.k))
@@ -1476,3 +1454,44 @@ func dibujar_techos() -> void:
 				techos.draw_set_transform(inclinado(p, alto_monte * INCLINA), a.z, Vector2.ONE)
 				techos.draw_texture_rect(copa, Rect2(-155.0, -155.0, 310.0, 310.0), false, Color(0.62, 0.62, 0.62))
 	techos.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+# Los techos de los edificios donde se entra van encima de las paredes que levanta `alturas`.
+func techar_casas(l: Node2D) -> void:
+	for m in _techos:
+		if m.cercha == "casa":
+			_techo(l, m)
+	l.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _techo(l: Node2D, m: Dictionary) -> void:
+	if not vista.grow(m.t.length() * 0.5 + 200.0).has_point(m.p):
+		return
+	var local: Vector2 = (quien - m.p).rotated(-m.g).abs()
+	var debajo: bool = local.x < m.t.x * 0.5 + 60.0 and local.y < m.t.y * 0.5 + 60.0
+	var casa: bool = m.cercha == "casa"
+	var cercha: bool = m.cercha != "" and not casa
+	if casa:
+		# El techo de un edificio desaparece del todo solo cuando ya cruzaste la puerta.
+		debajo = local.x < m.t.x * 0.5 - 10.0 and local.y < m.t.y * 0.5 - 10.0
+	m.alfa = move_toward(m.alfa, (0.0 if cercha or casa else 0.16) if debajo else 1.0, 0.085)
+	if casa and m.alfa <= 0.02:
+		return
+	var pos_techo: Vector2 = inclinado(m.p, m.k)
+	var crece: float = 1.0 + m.k
+	if casa and alturas != null:
+		# Las paredes las levanta `alturas` con su propia inclinación: el techo se apoya en ellas.
+		pos_techo = alturas.techo_en(m.p, CUMBRERA)
+		crece = alturas.techo_crece(CUMBRERA)
+	if casa and m.alfa > 0.15:
+		# Sombra proyectada y borde elevado para que el techo se lea sobre los muros y no en el suelo.
+		l.draw_set_transform(pos_techo + Vector2(18.0, 22.0), m.g, Vector2.ONE * crece)
+		l.draw_rect(Rect2(-m.t * 0.5, m.t), Color(0.0, 0.0, 0.0, 0.42 * m.alfa))
+	l.draw_set_transform(pos_techo, m.g, Vector2.ONE * crece)
+	var dibujo := Datos.arte(m.arte)
+	var tinte := Color(1, 1, 1, m.alfa) if cercha or casa else Color(0.72, 0.72, 0.72, m.alfa)
+	l.draw_texture_rect_region(dibujo, Rect2(-m.t * 0.5, m.t), Rect2(Vector2.ZERO, dibujo.get_size() * Vector2(1.0, float(m.get("parte", 1.0)))), tinte)
+	if casa:
+		l.draw_rect(Rect2(-m.t * 0.5, m.t), Color(0.18, 0.17, 0.15, 0.65 * m.alfa), false, 8.0)
+	if m.has("cruz"):
+		_dibujar_llave_taller(l, m.alfa)
+	if cercha and m.alfa < 0.98:
+		l.draw_texture_rect(Datos.arte(m.cercha), Rect2(-m.t * 0.5, m.t), false, Color(1, 1, 1, 0.8 * (1.0 - m.alfa)))

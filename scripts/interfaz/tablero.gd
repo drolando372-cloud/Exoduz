@@ -418,7 +418,7 @@ func _dibujar_rotulo(fuente: Font) -> void:
 	var letras := int(_escrito * 26.0)
 	var alfa := clampf((4.0 - _escrito) * 1.4, 0.0, 1.0)
 	var ancho := fuente.get_string_size(_rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-	var p := Vector2((size.x - ancho) * 0.5, size.y * 0.21)
+	var p := Vector2((size.x - ancho) * 0.5, size.y * 0.28)
 	_escribir(fuente, p, _rotulo.left(letras) + ("_" if letras < _rotulo.length() or fposmod(_escrito, 0.5) < 0.25 else ""), 30, Color(Estilo.HUESO, alfa))
 
 # Durante una ilustración no hay instrumentos.

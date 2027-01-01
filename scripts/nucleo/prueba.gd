@@ -701,8 +701,21 @@ func _lugares(op: Node) -> void:
 		var p := par.split(":")
 		op.camara = Vector2(float(p[0]), float(p[1])) * 25.6
 		op.ojo = op.camara
+		if _dato("lejos", "") != "":
+			op.acerca = float(_dato("lejos", "1"))
+			op.zoom = op.ZOOM_ESCENA * op.acerca
+		if _hay("--de_dia"):
+			op.atmosfera.noche = 0.0
+			op.atmosfera.hora = 0.0
 		await _espera(0.8)
 		await _capturar("m%s_%s" % [p[0], p[1]])
+	if _hay("--mapa"):
+		op.escena = false
+		op._ver_mapa()
+		for z: float in [1.0, 2.0]:
+			op.mapa._zoom_mapa = z
+			await _espera(0.5)
+			await _capturar("mapa_%d" % int(z))
 
 func _capturar(nombre: String) -> void:
 	_tomando += 1

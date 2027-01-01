@@ -142,8 +142,6 @@ func _preparar_taller() -> void:
 
 func _dibujar_marca_taller(p: Vector2) -> void:
 	var fuente := ThemeDB.fallback_font
-	var pulso := 0.55 + 0.35 * sin(op.tiempo * 2.8)
-	Trazo.arco(_taller_aviso, p, 148.0, 0.0, TAU, Color(Estilo.ROJO, pulso * 0.45), 4.0)
 	_taller_aviso.draw_string(fuente, p + Vector2(-72.0, -162.0), "TALLER · REPARACIÓN", HORIZONTAL_ALIGNMENT_CENTER, 144.0, 18, Estilo.HUESO)
 
 # Prepara un vehículo aliado averiado junto al jugador para probar el cable de remolque obligatorio.

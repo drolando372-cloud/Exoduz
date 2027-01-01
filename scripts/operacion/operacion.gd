@@ -956,7 +956,11 @@ func _process(delta: float) -> void:
 	_guiar(delta)
 	_medir_vista()
 	var antes := Time.get_ticks_usec()
-	mundo.rutas.avanzar(perseguidos, atmosfera)
+	if abierto:
+		# Con cuatro rastreadores no hace falta rehacer el plano de la horda a toda prisa.
+		mundo.rutas.por_cuadro = clampi(marea.cantidad, 90, 260)
+	if marea.cantidad > 0 or not colosos.lista.is_empty() or not abierto:
+		mundo.rutas.avanzar(perseguidos, atmosfera)
 	if not colosos.lista.is_empty():
 		mundo.rutas_anchas.avanzar(perseguidos, atmosfera)
 	marea.acechan = not mision.cerco and not abierto
@@ -2445,7 +2449,8 @@ func _dibujar_escuadra() -> void:
 		Trazo.disco(avisos, b, 6.0 * trazo, Color("e6a955"))
 	for t in escuadra:
 		if t.caido:
-			Trazo.arco(avisos, t.position, 104.0, 0.0, TAU, Color(Estilo.ROJO, 0.45 + 0.25 * sin(tiempo * 4.0)), 4.0 * trazo)
+			if not abierto:
+				Trazo.arco(avisos, t.position, 104.0, 0.0, TAU, Color(Estilo.ROJO, 0.45 + 0.25 * sin(tiempo * 4.0)), 4.0 * trazo)
 			if t.auxilio > 0.0:
 				_arco(t.position, 104.0, -PI / 2.0, -PI / 2.0 + TAU * t.auxilio, Estilo.SODIO, 7.0)
 			var rotulo_caido := "ENGANCHE CABLE Y LLEVE AL TALLER"
@@ -2526,9 +2531,12 @@ func _dibujar_mira() -> void:
 
 # Cada cuánto dispara la cúpula: la hoja del Rastreador la hace un 10 % más rápida.
 var _cadencia_cupula := 0.095
+# El informe del Caudillo: el cañón le hace un 10 % más por el costado.
+var sabe_caudillo := false
 
 func _premiar_hojas() -> void:
 	_cadencia_cupula = 0.086 if Libreta.completa(principal.datos, Libreta.RASTREADOR) else 0.095
+	sabe_caudillo = Libreta.completa(principal.datos, Libreta.CAUDILLO)
 	for t in escuadra:
 		t.emblema = Libreta.completa(principal.datos, Libreta.RUIZ)
 

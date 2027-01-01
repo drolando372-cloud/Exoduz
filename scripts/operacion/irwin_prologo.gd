@@ -49,6 +49,9 @@ func empezar(_desde_puesto: bool) -> void:
 		i += 1
 	_levantar()
 	_patio()
+	# El hospital del museo y su taller también enseñan por dónde se entra.
+	for q: Vector2 in [m(2090, 1307), m(2160, 1299)]:
+		op.mundo.marcar("marca_entrada", q + Vector2(0, 90), 190.0, true, 0.0)
 	cielo_abierto()
 	_historia(int(guardado("etapa", 1)))
 

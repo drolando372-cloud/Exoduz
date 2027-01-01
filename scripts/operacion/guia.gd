@@ -15,6 +15,7 @@ var _ciego := Ciego.new()
 var _destino := Vector2.INF
 var _calculando := false
 var _adelantado := false
+var _sobra := 0
 var _reloj := 0.0
 var _mundo: Node2D
 
@@ -68,7 +69,7 @@ func avanzar(delta: float, desde: Vector2, meta: Vector2) -> void:
 		senda = PackedVector2Array([desde, meta])
 		largo = desde.distance_to(meta)
 		return
-	if meta.distance_to(_destino) > 90.0 and not _calculando:
+	if meta.distance_to(_destino) > 90.0 and (not _calculando or _adelantado):
 		# Mientras se busca, derecho: la senda vieja llevaría a otra parte.
 		if meta.distance_to(_destino) > 900.0:
 			senda = PackedVector2Array([desde, meta])
@@ -79,12 +80,20 @@ func avanzar(delta: float, desde: Vector2, meta: Vector2) -> void:
 		_adelantado = false
 		_campo.empezar(meta)
 	if _calculando:
-		# Hasta que la flecha sabe por dónde ir, se le da prisa.
-		_campo.por_cuadro = 340 if _adelantado else 1100
-		_calculando = not _campo.repartir(_ciego)
-		# En un mapa enorme no se espera a tenerlo entero.
-		if _calculando and not _adelantado:
-			_adelantado = _campo.adelantar(desde)
+		# Se calcula desde el destino hasta pasar un poco del tanque y ahí se para: el resto del mapa
+		# no hace falta. Si el tanque se sale de lo calculado, sigue desde donde quedó.
+		if _adelantado and _sobra <= 0 and not _campo.conoce(desde):
+			_adelantado = false
+		if not _adelantado or _sobra > 0:
+			_campo.por_cuadro = 340 if _adelantado else 1100
+			_calculando = not _campo.repartir(_ciego)
+			if _calculando and _adelantado:
+				_sobra -= 1
+				if _sobra == 0:
+					_campo.publicar()
+			elif _calculando and _campo.adelantar(desde):
+				_adelantado = true
+				_sobra = 90
 	_reloj -= delta
 	if _reloj <= 0.0:
 		_reloj = 0.22

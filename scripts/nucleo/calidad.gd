@@ -21,7 +21,7 @@ static func v(clave: String) -> float:
 
 static func mundo() -> float:
 	# En la batalla más grande cede un poco de nitidez para no caer de 45 cuadros; al calmarse la recupera.
-	return maxf(minf(v("mundo"), 0.60), v("mundo") - 0.05 * recorte)
+	return maxf(minf(v("mundo"), 0.50), v("mundo") - 0.06 * recorte)
 
 static func efectos() -> float:
 	return v("particulas") / 900.0 * (0.5 if recorte >= 2 else 1.0)

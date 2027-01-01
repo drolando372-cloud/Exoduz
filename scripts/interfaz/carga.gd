@@ -8,7 +8,7 @@ const COMUNES := ["arcen", "asfalto", "tierra", "patio", "baranda_rota", "barrer
 	"maleza_0", "maleza_1", "maleza_2", "maleza_3", "maleza_4", "maleza_5", "maleza_7", "contenedor_0", "contenedor_1", "contenedor_2", "contenedor_3",
 	"i_rastrero", "i_coloso", "i_chatarra", "i_aleacion", "retrato_kern", "retrato_control", "retrato_vega", "retrato_nora", "retrato_wilk", "retrato_acosta", "retrato_mori", "clavo", "estacion", "fx_real", "fuego_real", "sedan_aplastado", "sedan_quemado", "quemado_suelo", "josue_tocon", "josue_ramas", "impactos_suelo", "fi_helicoptero_solo", "rotor", "t34_casco", "t34_torreta", "m4_casco", "m4_torreta"]
 # Gente, soldados y unidades de Fort Irwin: no están en el mapa, los trae el guion.
-const REPARTO := ["gente_piezas", "alto_farola", "alto_red", "alto_porton", "alto_copa_josue", "alto_copa_seca", "alto_copa_mezquite", "coloso_monta", "int_taller",
+const REPARTO := ["muralla", "arbol_pie", "arbol_tronco", "alto_paracaidas", "gente_piezas", "alto_farola", "alto_red", "alto_porton", "alto_copa_josue", "alto_copa_seca", "alto_copa_mezquite", "coloso_monta", "int_taller",
 	"fi_tanque_casco", "fi_tanque_torreta", "fi_tanque", "fi_oruga_infanteria", "fi_camion_lona", "fi_helicoptero", "autobus",
 	"retrato_wilk_despues", "retrato_acosta_despues", "retrato_mori_despues", "retrato_tina", "retrato_tina_puerta", "retrato_andres", "retrato_marisol", "retrato_ruiz", "retrato_ibarra", "retrato_pena", "retrato_conductor", "retrato_piloto"]
 # Lo que se ve mientras carga cada misión.

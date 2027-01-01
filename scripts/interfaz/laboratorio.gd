@@ -29,7 +29,7 @@ func _draw() -> void:
 	_libro("PRUEBAS", [["PRUEBAS", queue_redraw], ["VOLVER", cerrado.emit]])
 	_titulo("Laboratorio de pruebas")
 	_texto(Vector2(626, 16), 530, "Hasta 5000 enemigos, 6 grietas por tamaño, taller de remolque y El Cerco.", 19, ROJA)
-	_texto(Vector2(32, 58), 520, "VEHÍCULO Y ALIADOS", 15, Color(TINTA, 0.72), _letra)
+	_texto(Vector2(420, 36), 150, "VEHÍCULO Y ALIADOS", 15, Color(TINTA, 0.72), _letra)
 	_texto(Vector2(626, 58), 520, "GRIETAS, TAMAÑOS, JEFE Y CAMPO", 15, Color(TINTA, 0.72), _letra)
 	var mitad := 9
 	for n in Misiones.LAB.size():

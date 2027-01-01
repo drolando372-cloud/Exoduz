@@ -55,11 +55,19 @@ func _ready() -> void:
 	_fondo.show_behind_parent = true
 	add_child(_fondo)
 
+static var _margen := 24.0
+static var _margen_hasta := -1
+
+# Preguntarle al teléfono por la cámara frontal es caro: con una vez cada dos segundos basta.
 static func margen(nodo: Control) -> float:
-	var ventana := Vector2(DisplayServer.window_get_size())
-	var segura := DisplayServer.get_display_safe_area()
-	var escala := nodo.get_viewport_rect().size.x / maxf(ventana.x, 1.0)
-	return clampf(segura.position.x * escala, 24.0, 110.0)
+	var ahora := Time.get_ticks_msec()
+	if ahora > _margen_hasta:
+		_margen_hasta = ahora + 2000
+		var ventana := Vector2(DisplayServer.window_get_size())
+		var segura := DisplayServer.get_display_safe_area()
+		var escala := nodo.get_viewport_rect().size.x / maxf(ventana.x, 1.0)
+		_margen = clampf(segura.position.x * escala, 24.0, 110.0)
+	return _margen
 
 func recuadro() -> Rect2:
 	if abierto:
@@ -173,8 +181,8 @@ func _process(_delta: float) -> void:
 		_tramo = Vector2.ONE / _zoom_mapa
 		_desde = _centro_mapa - _tramo * 0.5
 		_btn_cerrar = Rect2(r.end.x - 134.0, r.position.y - 54.0, 134.0, 44.0)
-		_btn_mas = Rect2(r.end.x - 62.0, r.end.y - 122.0, 48.0, 48.0)
-		_btn_menos = Rect2(r.end.x - 62.0, r.end.y - 64.0, 48.0, 48.0)
+		_btn_mas = Rect2(minf(r.end.x + 34.0, size.x - 70.0), r.end.y - 136.0, 56.0, 56.0)
+		_btn_menos = Rect2(minf(r.end.x + 34.0, size.x - 70.0), r.end.y - 68.0, 56.0, 56.0)
 	else:
 		_zoom_mapa = 1.0
 		_centro_mapa = Vector2(0.5, 0.5)
@@ -237,12 +245,18 @@ func _draw() -> void:
 	# Nombres de zona del mapa (cuando está expandido).
 	if abierto:
 		for lug: Variant in op.mundo.datos.get("lugares", []):
-			if lug is Array and lug.size() >= 3:
-				var p_lug := _punto(Vector2(float(lug[1]), float(lug[2])), r)
+			if lug is Array and lug.size() >= 5:
+				var p_lug := _punto(Vector2(float(lug[1]) + float(lug[3]), float(lug[2]) + float(lug[4])) * 0.5, r)
 				if r.grow(-8.0).has_point(p_lug):
 					var nom := str(lug[0]).to_upper()
 					draw_string_outline(fuente, p_lug + Vector2(-110, 0), nom, HORIZONTAL_ALIGNMENT_CENTER, 220, 17, 5, Color(0.06, 0.05, 0.04, 0.82))
 					draw_string(fuente, p_lug + Vector2(-110, 0), nom, HORIZONTAL_ALIGNMENT_CENTER, 220, 17, Color(0.96, 0.90, 0.74, 0.92))
+		if _zoom_mapa >= 1.8:
+			for rot: Array in op.mundo.datos.get("rotulos", []):
+				var p_rot := _punto(Vector2(float(rot[1]), float(rot[2])), r)
+				if r.grow(-8.0).has_point(p_rot):
+					draw_string_outline(fuente, p_rot + Vector2(-110, 0), rot[0], HORIZONTAL_ALIGNMENT_CENTER, 220, 14, 5, Color(0.06, 0.05, 0.04, 0.82))
+					draw_string(fuente, p_rot + Vector2(-110, 0), rot[0], HORIZONTAL_ALIGNMENT_CENTER, 220, 14, Color(0.90, 0.88, 0.80, 0.9))
 	# Camino hasta el objetivo.
 	var senda := PackedVector2Array()
 	for paso: Vector2 in op.guia.senda:
@@ -265,6 +279,16 @@ func _draw() -> void:
 					var rad := clampf(4.0 + sqrt(float(op.marea.vivos[g])) * 0.55, 4.5, 13.0) * (1.2 if abierto else 0.9)
 					Trazo.disco(self, pg, rad, Color(color_horda, 0.36))
 					Trazo.disco(self, pg, rad * 0.52, Color(color_horda, 0.90))
+	# Y uno de cada tantos, suelto: así se ve por dónde viene la masa.
+	if op.abierto:
+		var marea: Node = op.marea
+		var lado := 4.0 if abierto else 3.0
+		var salto := maxi(1, ceili(marea.cantidad / 90.0))
+		for i in range(0, marea.cantidad, salto):
+			if marea.modo[marea.grupo[i]] != marea.EMBOSCA:
+				var pi_ := _punto(marea.pos[i], r)
+				if dentro.has_point(pi_):
+					draw_rect(Rect2(pi_ - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), color_horda)
 	for c: Dictionary in op.colosos.lista:
 		if op.abierto or op.atmosfera.ve(c.p):
 			var pc := _punto(c.p, r)

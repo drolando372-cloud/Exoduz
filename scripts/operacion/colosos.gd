@@ -764,7 +764,8 @@ func golpear(a: Vector2, b: Vector2, radio: float, dano: float, penetracion: int
 		var de_frente: bool = desde != Vector2.INF and viene.dot(Vector2.from_angle(c.g)) > 0.64
 		var blindaje := FRENTE if de_frente else COSTADO
 		var entra := penetracion >= blindaje
-		c.vida -= dano * (0.3 if not entra else 1.25 if penetracion > blindaje else 1.0)
+		var sabe := 1.1 if propio and penetracion > 1 and not de_frente and op.sabe_caudillo else 1.0
+		c.vida -= dano * sabe * (0.3 if not entra else 1.25 if penetracion > blindaje else 1.0)
 		c["ultimo_propio"] = propio
 		c.luz = 1.0
 		if c.fase == "encima":

@@ -4,6 +4,22 @@
 
 ---
 
+## 0.13.0 (código 27) — 2027-01-01 · Claude
+
+**Estado:** probado en Godot 4.7: prólogo entero, misión 1 desde las etapas 1, 3, 5 y 7, menús y partidas guardadas. Sin probar en teléfono.
+
+- **Estabilidad.** Sin niebla ya no se sube el plano de visión (3 MB) a la tarjeta varias veces por segundo (`atmosfera.gd`, `_avistar`). El margen de la cámara frontal se consulta cada dos segundos y no en cada cuadro (`Mapa.margen`). La ruta de la horda se calcula al ritmo de la horda que hay y la guía se detiene al pasar del tanque (`guia.gd`, `rutas.gd`). Durante la partida se guarda en otro hilo (`Guardado.guardar_aparte`). El recorte automático puede bajar la nitidez hasta 0,50.
+- **Almacén.** La grieta de adentro no recibía daño: faltaba `_archivar`. La misión se quedaba ahí.
+- **Flecha.** Con el mapa a medio calcular señalaba a través de una casa; `cercana_con_ruta` ya no cruza paredes.
+- **Edificios.** Los camiones y el autobús no se levantan como edificios (`alturas.gd`, `BAJOS`). Los techos donde se entra se dibujan encima de sus paredes (`mundo.techar_casas`).
+- **Brillos.** Fuera el círculo rojo de talleres y hospital y el neón del puesto cuando `op.abierto`. Entradas marcadas también en el museo y su taller.
+- **Informes.** Cinco balizas, una por hoja, con luz roja pequeña y pitido de radio al acercarse (`libreta.gd`, `cuaderno.gd`, `hallazgos.gd`). Quien tenía `rastreador_1`, `ruiz_1` o `avisos_1` los conserva. Nueva hoja del Caudillo.
+- **Mapa.** Nombres en el centro de su zona, rótulos menores con zoom (`rotulos` en `irwin.json`), enemigos sueltos en rojo y botones de zoom fuera del papel.
+- **Pruebas.** `--etapa=N` vuelve a funcionar solo en las pruebas; nuevos `--lejos=`, `--de_dia` y `--mapa`.
+- **Sin tocar:** `trepadores.gd`, cadencia de la ametralladora, posiciones de botones en `mandos.gd` y dificultad (espera decisión de Rolando).
+
+---
+
 ## PR #30 — 2026-12-30 · Gemini (sobre PR #29)
 
 **Estado:** Parche preparado y validado estáticamente (sin CLI de Godot en este entorno).
