@@ -413,6 +413,19 @@ func _anotar() -> void:
 			contacto(c.p, 255)
 			visto = op.tiempo
 
+# Sin niebla el plano no cambia: subirlo entero a la tarjeta (3 MB) varias veces por segundo
+# era puro gasto. Solo hace falta saber cuándo se vio al último enemigo.
+func _avistar() -> void:
+	var marea: Node = op.marea
+	for c: Dictionary in op.colosos.lista:
+		if ve(c.p):
+			visto = op.tiempo
+			return
+	for k in range(_turno % 9, marea.cantidad, 9):
+		if marea.modo[marea.grupo[k]] != marea.EMBOSCA and ve(marea.pos[k]):
+			visto = op.tiempo
+			return
+
 func contacto(p: Vector2, fuerza: int) -> void:
 	var c := (p - zona.position) / CELDA
 	if c.x < 0.0 or c.y < 0.0 or int(c.x) >= columnas or int(c.y) >= filas:
@@ -544,7 +557,7 @@ func _alumbrar(delta: float) -> void:
 	var t: float = op.tiempo
 	for f in focos:
 		match f.clave:
-			"estacion":
+			"estacion" when not abierto:
 				f.e = f.base * Brillos.energia(f.o.reserva, t)
 			"puesto":
 				# Nadie lo encendió por ti: se ilumina cuando tu escuadra lo asegura.
@@ -592,11 +605,14 @@ func avanzar(delta: float) -> void:
 				if abierto:
 					continue
 				_recordar(m.t, (_turno if m.t == t else _turno >> 1) & 1)
-		_disipar()
-		if _turno % 2 == 0:
-			_anotar()
-		_imagen.set_data(columnas, filas, false, Image.FORMAT_RGB8, bytes)
-		memoria.update(_imagen)
+		if abierto:
+			_avistar()
+		else:
+			_disipar()
+			if _turno % 2 == 0:
+				_anotar()
+			_imagen.set_data(columnas, filas, false, Image.FORMAT_RGB8, bytes)
+			memoria.update(_imagen)
 	var k := 1.0 - exp(-15.0 * delta)
 	_alumbrar(delta)
 	_titilar(delta)

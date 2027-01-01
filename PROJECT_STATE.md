@@ -4,7 +4,7 @@
 - **Motor:** Godot 4.7+ (`GL Compatibility`), Android horizontal, sin conexión
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
-- **Último parche preparado:** PR #24.2 (sobre PR #24 / PR #23 / PR #22) — incluye menú principal táctico moderno (`menu.gd`).
+- **Última versión:** 0.13.0 (código 27). Detalle en `CHANGELOG_IA.md`.
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 
@@ -22,6 +22,9 @@
 - **Identidad y dossier:** Renombrado a **`Exterminio`** y la libreta renombrada/rediseñada como **`Informe de Inteligencia`** (carpeta militar oscura en `cuaderno.gd`, conservando claves/datos de `Libreta`).
 - **Audio y música:** 4 estados dinámicos (`calma`, `grieta`, `horda`, `evacuacion`) en `sonido.gd` con pulso en bucle `sonido/musica_alerta.wav` + WAVs sintetizados mejorados (`multitud.wav`, `rugido.wav`, `topetazo_0..1.wav`, `garras_0..2.wav`).
 - **Flecha y diálogos:** Flecha corregida para no desviar hacia atrás (`hacia.dot(desvio) > -0.2`). Diálogos con opacidad completa hasta los últimos `0.25s`. Panel superior (`_dibujar_parte`) compactado sin tocar `mandos.gd`.
+
+- **Edificios (0.13.0):** sin círculos ni brillos de color. El taller se reconoce por la llave del techo y toda entrada por las franjas amarillas con `P`. Los techos donde se entra los dibuja `alturas.gd` encima de sus paredes.
+- **Rendimiento (0.13.0):** a cielo abierto no se actualiza `memoria`; en partida se guarda con `Guardado.guardar_aparte`; nada de `DisplayServer` en cada cuadro.
 
 ## Mapa rápido de archivos clave
 

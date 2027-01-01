@@ -39,6 +39,7 @@ static func poner_pieza(datos: Dictionary, vehiculo: String, cual: int, nivel: i
 	datos.garaje[vehiculo][cual] = nivel
 
 static func cargar() -> Dictionary:
+	esperar()
 	for ruta: String in [RUTA, RESPALDO]:
 		if not FileAccess.file_exists(ruta):
 			continue
@@ -95,13 +96,30 @@ static func _de_numeros(datos: Dictionary, leido: Dictionary) -> void:
 		agregar(datos, "brdm1")
 		datos.estrena = "brdm1"
 
+static var _tarea := -1
+
+# En plena partida: el texto se arma aquí y el disco trabaja aparte, sin detener el cuadro.
+static func guardar_aparte(datos: Dictionary) -> void:
+	esperar()
+	var texto := JSON.stringify(datos)
+	_tarea = WorkerThreadPool.add_task(func() -> void: _escribir(texto))
+
+static func esperar() -> void:
+	if _tarea >= 0:
+		WorkerThreadPool.wait_for_task_completion(_tarea)
+		_tarea = -1
+
 static func guardar(datos: Dictionary) -> void:
+	esperar()
+	_escribir(JSON.stringify(datos))
+
+static func _escribir(texto: String) -> void:
 	var temporal := RUTA + ".tmp"
 	var archivo := FileAccess.open(temporal, FileAccess.WRITE)
 	if archivo == null:
 		push_error("No se pudo guardar")
 		return
-	archivo.store_string(JSON.stringify(datos))
+	archivo.store_string(texto)
 	archivo.close()
 	if FileAccess.file_exists(RUTA):
 		DirAccess.copy_absolute(RUTA, RESPALDO)

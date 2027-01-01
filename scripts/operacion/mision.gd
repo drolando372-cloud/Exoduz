@@ -332,7 +332,7 @@ func ensenar_escuadra() -> void:
 		return
 	await leccion("cambiar", "CAMBIE DE VEHÍCULO\nToque el botón de un compañero para conducirlo.\nEl que deja lo sigue y pelea solo.")
 	datos.ordenes = 1
-	Guardado.guardar(datos)
+	Guardado.guardar_aparte(datos)
 
 # Lo que el jugador alcanza a ver, con margen; en una escena, también lo que verá al volver.
 func a_la_vista(p: Vector2, margen: float) -> bool:

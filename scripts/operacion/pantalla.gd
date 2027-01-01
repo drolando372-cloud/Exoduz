@@ -349,7 +349,11 @@ func dibujar_telefono(l: Control) -> void:
 		l.draw_string(fuente, r.position + Vector2(29, 23), "REC", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
 	if f.pie != "":
 		l.draw_rect(Rect2(r.position + Vector2(0, h - 25.0), Vector2(w, 25.0)), Color(0, 0, 0, 0.55))
-		l.draw_string(fuente, r.position + Vector2(8, h - 7.0), f.pie, HORIZONTAL_ALIGNMENT_LEFT, w - 16.0, 16, Estilo.HUESO)
+		# La letra se encoge hasta caber: el número de los que miran no puede salir cortado.
+		var tam := 16
+		while tam > 9 and fuente.get_string_size(f.pie, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > w - 16.0:
+			tam -= 1
+		l.draw_string(fuente, r.position + Vector2(8, h - 7.0), f.pie, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Estilo.HUESO)
 	l.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _borde(c: Color, radio: int) -> StyleBoxFlat:

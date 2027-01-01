@@ -146,6 +146,9 @@ func _preparar_mapa() -> void:
 		op.especiales.append(t)
 		op.mundo.cruz(t.p)
 		op.mundo.marcar("marca_entrada", t.p + Vector2(0, 120), 190.0, true, 0.0)
+	# El hospital del museo y su taller también enseñan por dónde se entra.
+	for q: Vector2 in [m(2090, 1307), m(2160, 1299)]:
+		op.mundo.marcar("marca_entrada", q + Vector2(0, 90), 190.0, true, 0.0)
 	# Marca también las entradas transitables del almacén.
 	for o in _persianas:
 		op.mundo.marcar("marca_entrada", o.p + Vector2(85.0 if o.p.x > 1570.0 * 25.6 else -85.0, 0.0), 190.0, true, 0.0)
@@ -161,7 +164,7 @@ func _preparar_mapa() -> void:
 		var p: Vector2 = _grieta(g).p / 25.6
 		limpiar(p.x - 9, p.y - 9, p.x + 9, p.y + 9, ["coche", "fi_"])
 	for dato: Array in [["chatarra", 1552, 1304, 40], ["chatarra", 1586, 1282, 40], ["chatarra", 1836, 1330, 45], ["chatarra", 1702, 914, 60], ["aleacion", 1757, 914, 2], ["chatarra", 1735, 905, 50], ["chatarra", 1966, 780, 60], ["aleacion", 1974, 777, 2], ["chatarra", 838, 547, 45], ["aleacion", 560, 640, 2], ["chatarra", 520, 700, 45], ["chatarra", 800, 700, 45], ["chatarra", 878, 604, 60], ["chatarra", 1500, 720, 45], ["aleacion", 300, 420, 2]]:
-		op.hallazgos.poner(dato[0], m(dato[1], dato[2]), dato[3], "")
+		op.hallazgos.poner(dato[0], op.mundo.ajustar(m(dato[1], dato[2]), 70.0), dato[3], "")
 	for id: String in Libreta.PIEZAS:
 		op.hallazgos.poner("pagina", op.mundo.ajustar(m(Libreta.PIEZAS[id][0], Libreta.PIEZAS[id][1]), 70.0), 0, id)
 
@@ -694,13 +697,16 @@ func _emboscada() -> void:
 		_grieta_almacen["abre"] = 0.0
 		_grieta_almacen["dormida"] = true
 		op.especiales.append(_grieta_almacen)
+		# Sin archivarla, los disparos no la encontraban y la escena no terminaba nunca.
+		op.mundo._archivar(_grieta_almacen)
+		op.mundo._hoyos.append(_grieta_almacen)
 	op.camara = punto_g
 	op.acerca = 1.0
 	op.sacudida = 15.0
 	op.sonido("desgarro", 5.0, 0.68)
 	await op.abrir_grieta(_grieta_almacen, 2.0)
 	brotar(_grieta_almacen, extra_oleada(28), 1.25)
-	# Un Colosal bloquea la salida principal del almacén.
+	# Un Caudillo bloquea la salida principal del almacén.
 	var salida: Dictionary = _persianas[0] if _persianas[0].p.x > _persianas[1].p.x else _persianas[1]
 	_abrir_persiana(salida)
 	var p_col: Vector2 = salida.p + Vector2(180.0, 0.0)
@@ -709,7 +715,7 @@ func _emboscada() -> void:
 	op.colosos.nacer(p_col, 720.0 * clampf(presion_balance() * 0.78, 1.0, 1.7))
 	op.sonido("rugido", 5.0, 0.55)
 	await espera(1.0)
-	await habla("Se abrió una grieta adentro y un Colosal nos cerró la salida. Están rodeando el edificio.", "mori")
+	await habla("Se abrió una grieta adentro y un Caudillo nos cerró la salida. Están rodeando el edificio.", "mori")
 	await habla("Cierren la grieta interior o abran paso a cañonazos. ¡Los camiones no pueden quedarse aquí!", "wilk")
 	await volver()
 	# La horda rodea el exterior mientras se combate adentro.
@@ -717,7 +723,7 @@ func _emboscada() -> void:
 	_ritmo = 3.8
 	for ang: float in [-0.7, 0.0, 0.7, PI]:
 		_carga(m(1570, 1296), ang, 1300.0, 48, 1.25)
-	orden = "ELIMINE LA GRIETA Y AL COLOSAL"
+	orden = "CIERRE LA GRIETA A CAÑONAZOS"
 	destino = _grieta_almacen.p
 	var tanda_t := 4.5
 	while _grieta_almacen.vivo:

@@ -3,6 +3,8 @@
 extends Node2D
 
 const ALCANCE := 135.0
+# Desde unos 45 metros se empieza a oír una baliza.
+const OYE := 1150.0
 const ARTE := {"chatarra": "i_chatarra", "aleacion": "i_aleacion", "pagina": "mapa_papel"}
 var op: Node
 var lista: Array[Dictionary] = []
@@ -18,6 +20,7 @@ func avanzar() -> void:
 		if op.tanque.position.distance_to(h.p) < ALCANCE and not op.tanque.caido:
 			lista.remove_at(i)
 			_tomar(h)
+	_pitar(get_process_delta_time())
 	queue_redraw()
 
 func _tomar(h: Dictionary) -> void:
@@ -31,7 +34,7 @@ func _tomar(h: Dictionary) -> void:
 			op.botin.aleacion += h.n
 		"pagina":
 			op.principal.datos.paginas[h.id] = 1
-			Guardado.guardar(op.principal.datos)
+			Guardado.guardar_aparte(op.principal.datos)
 			op.apuntar(h.id)
 
 func _draw() -> void:
@@ -50,44 +53,49 @@ func _draw() -> void:
 		draw_texture_rect(dibujo, Rect2(-t * 0.5, t), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-# Caja negra militar con franja táctica, antena corta y LED de pulso discreto.
+# Caja negra con una luz roja pequeña: se reconoce de cerca, y antes se oye.
 func _dibujar_baliza(p: Vector2, g: float) -> void:
-	var pulso := 0.5 + 0.5 * sin(op.tiempo * 4.2 + p.x * 0.01)
-	var aro_r := lerpf(24.0, 48.0, fposmod(op.tiempo * 0.65 + p.x * 0.003, 1.0))
-	var aro_a := (1.0 - fposmod(op.tiempo * 0.65 + p.x * 0.003, 1.0)) * 0.42
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	draw_arc(p, aro_r, 0.0, TAU, 28, Color(0.95, 0.66, 0.22, aro_a), 2.5, true)
 	draw_set_transform(p + Vector2(4, 6), g, Vector2.ONE)
 	draw_rect(Rect2(-21, -15, 42, 30), Color(0, 0, 0, 0.52))
 	draw_set_transform(p, g, Vector2.ONE)
 	draw_rect(Rect2(-21, -15, 42, 30), Color("1d2124"))
 	draw_rect(Rect2(-21, -15, 42, 30), Color("5c656c"), false, 2.0)
-	# Franja naranja/ámbar de caja negra y asas laterales.
-	draw_rect(Rect2(-15, -15, 30, 5), Color("d9822b"))
 	draw_rect(Rect2(-24, -7, 3, 14), Color("3c4348"))
 	draw_rect(Rect2(21, -7, 3, 14), Color("3c4348"))
-	# Antena plegada.
 	draw_line(Vector2(14, -4), Vector2(28, -18), Color("8c969c"), 2.0, true)
-	# LEDs de estado (ámbar intermitente + cian tenue).
-	draw_circle(Vector2(-8, 2), 3.6, Color(1.0, 0.68, 0.20, 0.55 + 0.45 * pulso))
-	draw_circle(Vector2(4, 2), 2.6, Color(0.32, 0.88, 0.94, 0.4 + 0.4 * (1.0 - pulso)))
+	if _prende():
+		draw_circle(Vector2(-10, 2), 3.2, Color(1.0, 0.16, 0.10))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-# Baliza visible sutilmente por encima de la niebla hasta 1400 u. para premiar la exploración.
+func _prende() -> bool:
+	return fposmod(op.tiempo, 1.1) < 0.18
+
+# El pitido de radio: a más cerca, más fuerte y más seguido.
+var _pitido := 0.0
+func _pitar(delta: float) -> void:
+	_pitido -= delta
+	if _pitido > 0.0 or op.escena:
+		return
+	_pitido = 0.5
+	for h in lista:
+		var lejos: float = op.tanque.position.distance_to(h.p)
+		if h.tipo == "pagina" and lejos < OYE:
+			var cerca := 1.0 - lejos / OYE
+			_pitido = lerpf(1.7, 0.45, cerca)
+			op.sonido("baliza", lerpf(-26.0, -11.0, cerca))
+			return
+
 func brillar(lienzo: Node2D) -> void:
 	for h in lista:
 		var lejos: float = op.tanque.position.distance_to(h.p)
-		var alcance := 1400.0 if h.tipo == "pagina" else 900.0
+		var alcance := 520.0 if h.tipo == "pagina" else 900.0
 		if lejos > alcance:
 			continue
-		var fade := 1.0 - lejos / alcance
 		if h.tipo == "pagina":
-			var pulso := pow(maxf(0.0, sin(op.tiempo * 3.1 + h.p.x * 0.01)), 4.0) * fade
-			var onda := fposmod(op.tiempo * 0.55 + h.p.x * 0.002, 1.0)
-			lienzo.draw_arc(h.p, lerpf(18.0, 54.0, onda) * op.trazo, 0.0, TAU, 24, Color(0.98, 0.68, 0.24, (1.0 - onda) * 0.45 * fade), 2.0 * op.trazo, true)
-			lienzo.draw_circle(h.p, 6.0 * op.trazo, Color(1.0, 0.72, 0.28, (0.35 + 0.65 * pulso) * fade))
+			if _prende():
+				lienzo.draw_circle(h.p + Vector2(-10, 2).rotated(h.g), 4.5 * op.trazo, Color(1.0, 0.16, 0.10, 0.85))
 			continue
-		var k := pow(maxf(0.0, sin(op.tiempo * 2.2 + h.p.x)), 14.0) * fade
+		var k := pow(maxf(0.0, sin(op.tiempo * 2.2 + h.p.x)), 14.0) * (1.0 - lejos / alcance)
 		if k > 0.02:
 			var r: float = 26.0 * k * op.trazo
 			for d: Vector2 in [Vector2(r, 0), Vector2(0, r)]:

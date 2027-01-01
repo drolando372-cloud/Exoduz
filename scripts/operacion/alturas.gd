@@ -83,12 +83,15 @@ func copa(o: Dictionary, cual: String, ancho: float, alto: float) -> void:
 const COPAS := {"fi_josue_alto": "alto_copa_josue", "fi_josue_joven": "alto_copa_josue", "fi_josue_seco": "alto_copa_seca"}
 # Edificios que no son un rectángulo: su bulto se levanta repitiendo la silueta.
 const RAROS := ["fi_edificio_esquina", "fi_enfermeria", "fi_alcaldia", "fi_casa_patio_techos", "fi_hotel_falso", "fi_ruina"]
+# Tienen tamaño de caseta pero no son edificios: se quedan en el suelo con su sombra.
+const BAJOS := ["fi_garita", "fi_camion_lona", "fi_camion_cisterna", "fi_autobus_entero"]
 # Qué parte de abajo del dibujo es fachada y no techo.
 const FACHADAS := {"fi_hangar": 0.075, "fi_barracon": 0.115, "fi_barracon_roto": 0.09, "fi_comedor": 0.075, "fi_casa_1": 0.06, "fi_casa_2": 0.17, "fi_tienda_falsa": 0.17, "fi_cochera": 0.10, "fi_lavanderia": 0.10, "fi_taller_autos": 0.10}
 var moles: Array[Dictionary] = []
 
 # Todo el mapa cobra altura: cada árbol su copa y cada edificio sus paredes y su techo.
 func levantar_mapa() -> void:
+	op.mundo.alturas = self
 	for o: Dictionary in op.mundo.objetos:
 		if o.has("dentro") or not o.has("arte"):
 			continue
@@ -100,7 +103,7 @@ func levantar_mapa() -> void:
 			copa(o, cual, ancho, ancho * randf_range(0.60, 0.72))
 			continue
 		var clase: Dictionary = op.mundo.CLASES[o.tipo]
-		if clase.has("planta") and clase.has("tapa") and float(clase.h) >= 60.0 and not clase.has("llano") and absf(wrapf(o.g, -PI, PI)) < 0.02 and o.tipo != "fi_garita":
+		if clase.has("planta") and clase.has("tapa") and float(clase.h) >= 60.0 and not clase.has("llano") and absf(wrapf(o.g, -PI, PI)) < 0.02 and not o.tipo in BAJOS:
 			o["dentro"] = true
 			var techo: String = "fi_casa_patio_techos" if o.tipo == "fi_casa_patio" else o.arte
 			var raro: bool = o.tipo in RAROS or techo in RAROS
@@ -267,6 +270,12 @@ func avanzar(delta: float) -> void:
 func _alto(p: Vector2, h: float) -> Vector2:
 	return _ojo + (p - _ojo) * (1.0 + h * CORRE) - Vector2(0, h * RECUESTA)
 
+func techo_en(p: Vector2, h: float) -> Vector2:
+	return _alto(p, h)
+
+func techo_crece(h: float) -> float:
+	return 1.0 + h * CORRE
+
 func _se_ve(p: Vector2, r: float) -> bool:
 	return op.vista.grow(r + 260.0).has_point(p)
 
@@ -418,6 +427,7 @@ func _dibujar() -> void:
 	for c in _cerca_moles:
 		if c.o.vivo and _se_ve(c.p, c.t.x * 0.6):
 			_mole(c)
+	op.mundo.techar_casas(self)
 	for c in _cerca_cajas:
 		if _se_ve(c.p, c.t.x * 0.6):
 			_techar(c)

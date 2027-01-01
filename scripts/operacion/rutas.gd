@@ -175,6 +175,15 @@ func adelantar(p: Vector2) -> bool:
 				return true
 	return false
 
+# Lo calculado hasta ahora pasa a ser el plano en uso, aunque falte mapa.
+func publicar() -> void:
+	campo = _nuevo.duplicate()
+
+# ¿Hay ruta en la celda o en las de al lado, sin una pared de por medio?
+func conoce(p: Vector2) -> bool:
+	var q := cercana_con_ruta(p)
+	return q != Vector2.INF and despejado(p.move_toward(q, 45.0), q)
+
 func _celda(p: Vector2) -> Vector2i:
 	return Vector2i(((p - origen) / CELDA).floor())
 
@@ -188,6 +197,9 @@ func cercana_con_ruta(p: Vector2) -> Vector2:
 			if campo[y * columnas + x] != NADA:
 				var centro := origen + Vector2(x + 0.5, y + 0.5) * CELDA
 				var d := centro.distance_squared_to(p)
+				# La del otro lado de una pared solo sirve si no hay otra.
+				if d < minimo and d > 2500.0 and not despejado(p.move_toward(centro, 45.0), centro):
+					d += 1.0e7
 				if d < minimo:
 					minimo = d
 					mejor = centro

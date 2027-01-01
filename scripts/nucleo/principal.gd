@@ -58,11 +58,12 @@ func intro() -> void:
 	# La historia empieza dentro del juego.
 	desplegar("prologo", false)
 
-func desplegar(cual: String, _puesto: bool = false) -> void:
+func desplegar(cual: String, puesto: bool = false) -> void:
 	sonido.musica_estado("calma")
 	mision = cual
-	desde_puesto = false
-	if datos.get("puestos") is Dictionary and datos.puestos.has(cual):
+	# Retomar a mitad es solo para las pruebas: la partida siempre empieza la operación desde el principio.
+	desde_puesto = puesto
+	if not puesto and datos.get("puestos") is Dictionary and datos.puestos.has(cual):
 		datos.puestos.erase(cual)
 		Guardado.guardar(datos)
 	Calidad.aplicar(datos)

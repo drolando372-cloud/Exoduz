@@ -3,7 +3,7 @@
 extends Papel
 
 const ESTA := 6.5
-const FOTOS := {"arriba": preload("res://arte/libreta/arriba.png"), "dibujo": preload("res://arte/libreta/dibujo.png"), "cinco": preload("res://arte/libreta/cinco.jpg"), "kern": preload("res://arte/libreta/kern.jpg"), "cerco": preload("res://arte/libreta/cerco.jpg")}
+const FOTOS := {"rastreador": preload("res://arte/libreta/rastreador.jpg"), "cinco": preload("res://arte/libreta/cinco.jpg"), "caudillo": preload("res://arte/libreta/caudillo.jpg"), "puerta": preload("res://arte/libreta/puerta.jpg"), "plato": preload("res://arte/libreta/plato.jpg"), "cerco": preload("res://arte/libreta/cerco.jpg")}
 var datos: Dictionary
 # Con pieza es una tarjeta; sin ella, la libreta entera.
 var pieza := ""
@@ -67,38 +67,6 @@ func _hueco(o: Vector2, r: Rect2, id: String) -> void:
 	var alto := _gruesa.get_multiline_string_size(letra, HORIZONTAL_ALIGNMENT_CENTER, fin.x - 24, 26).y
 	_texto(Vector2(12, (fin.y - alto) * 0.5), fin.x - 24, letra, 26, Color(TINTA, 0.56), _mano, 1.1, true)
 
-func _papel(o: Vector2, p: Vector2, ancho: float, alto: float, giro: float, que: String, sello: String = "") -> void:
-	_en(o + p, giro, Vector2(ancho, alto) * 0.5)
-	_caja(Rect2(0, 0, ancho, alto), Color("efeadb"), 0.0, Color.TRANSPARENT, 0, 7)
-	_cinta_pegante(Vector2(ancho * 0.36, -12))
-	var baja := _texto(Vector2(18, 15), ancho - 36, que, 18, TINTA, _letra, 1.3)
-	if sello != "":
-		_en(o + p + Vector2(18, 24 + baja), giro - 5.0)
-		var largo := _letra.get_string_size(sello, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
-		_caja(Rect2(0, 0, largo + 22, 32), Color.TRANSPARENT, 0.0, Color("a3352a"), 3)
-		_texto(Vector2(11, 7), largo + 10, sello, 18, Color("a3352a"), _letra)
-
-func _telefono(o: Vector2, p: Vector2, giro: float, nombre: String, mensajes: Array) -> void:
-	_en(o + p, giro, Vector2(138, 150))
-	_caja(Rect2(0, 0, 276, 300), Color("0b0c0e"), 24.0, Color("1d1e21"), 7, 8)
-	var f := get_theme_default_font()
-	_texto(Vector2(18, 20), 240, nombre, 13, Color("aaaaaa"), f, 1.2)
-	var y := 45.0
-	for m: String in mensajes:
-		var mio := m.begins_with(">")
-		var letra := m.trim_prefix(">")
-		var alto := f.get_multiline_string_size(letra, HORIZONTAL_ALIGNMENT_LEFT, 188, 14).y + 12.0
-		var x := 48.0 if mio else 17.0
-		_caja(Rect2(x, y, 210, alto), Color("2f5d8a") if mio else Color("3b3d42"), 11.0)
-		draw_multiline_string(f, Vector2(x + 11, y + 6 + f.get_ascent(14)), letra, HORIZONTAL_ALIGNMENT_LEFT, 188, 14, -1, Color("eeeeee"))
-		y += alto + 7.0
-	var raja := Color(1, 1, 1, 0.38)
-	for linea: Array in [[262, 7, 205, 52, 230, 96, 178, 120, 160, 180], [205, 52, 150, 38, 120, 7], [230, 96, 268, 116]]:
-		var pts := PackedVector2Array()
-		for i in range(0, linea.size(), 2):
-			pts.append(Vector2(linea[i], linea[i + 1]))
-		draw_polyline(pts, raja, 1.2, true)
-
 # --- Tarjeta ---
 
 func _tarjeta() -> void:
@@ -112,19 +80,7 @@ func _tarjeta() -> void:
 	_texto(Vector2(34, 4), 380, "INFORME DE INTELIGENCIA // BALIZA", 14, Color("c9b37b"), _letra)
 	_caja(Rect2(0, 0, 24, 176), Color("7d2922"), 2.0)
 	var suya: Array = Libreta.PIEZAS[pieza]
-	match hoja:
-		Libreta.RUIZ:
-			_foto(Vector2.ZERO, Rect2(42, 24, 152, 122), -4.0, FOTOS.cinco, "los cinco", 18)
-		Libreta.AVISOS:
-			_foto(Vector2.ZERO, Rect2(46, 16, 138, 146), -4.0, FOTOS.kern, "Kern", 18)
-		Libreta.PUEBLO:
-			_en(Vector2(82, 14), -5.0)
-			_caja(Rect2(0, 0, 76, 144), Color("0b0c0e"), 12.0, Color("1d1e21"), 4, 6)
-			for m: Array in [[9, 24, 44, 14], [24, 45, 44, 24], [9, 76, 50, 18], [24, 101, 44, 14]]:
-				_caja(Rect2(m[0], m[1], m[2], m[3]), Color("2f5d8a") if m[0] == 24 else Color("3b3d42"), 5.0)
-			draw_polyline(PackedVector2Array([Vector2(70, 6), Vector2(48, 40), Vector2(58, 72), Vector2(34, 96)]), Color(1, 1, 1, 0.5), 1.2, true)
-		_:
-			_foto(Vector2.ZERO, Rect2(42, 14, 150, 132), -4.0, FOTOS.arriba, "visto de arriba", 18)
+	_foto(Vector2.ZERO, Rect2(42, 14, 150, 140), -4.0, FOTOS[Libreta.INFORMES[pieza].foto], "", 18, true)
 	_en(Vector2.ZERO)
 	var titulo := str(suya[2])
 	_texto(Vector2(206, 32), 290, titulo, 28 if titulo.length() < 18 else 23, Color("ebe6d6"), _letra)
@@ -156,19 +112,19 @@ func _libreta() -> void:
 		var volver := i == Libreta.HOJAS.size()
 		if not volver and not Libreta.existe(datos, i):
 			continue
-		var r := Rect2(1300, 32 + i * 78, 108, 70)
+		var r := Rect2(1300, 26 + i * 70, 108, 66)
 		_en(Vector2.ZERO)
 		var suya := i == hoja
 		_caja(r, Color("8a2b22") if volver else (Color("dad2ba") if suya else Color("4a5048")), 6.0, Color("252925"), 2, 5)
 		_zona(r, _hojear.bind(i))
 		if volver:
-			_centro(Rect2(1324, r.position.y, 78, 70), "CERRAR", 18, Color("f3e9d0"), _letra)
+			_centro(Rect2(1324, r.position.y, 78, 66), "CERRAR", 18, Color("f3e9d0"), _letra)
 			continue
 		var sola: bool = Libreta.HOJAS[i].piezas.is_empty()
 		var color_tab := TINTA if suya else Color("e0ddd0")
-		_texto(Vector2(1322, r.position.y + (16 if sola else 7)), 82, ["Rastrea-\ndor", "Los de\nRuiz", "Pueblo\nfalso", "Golds-\ntone", "El\nCerco", "Cía.\nAlba"][i], 15, color_tab, _letra, 1.05, true)
+		_texto(Vector2(1322, r.position.y + (16 if sola else 7)), 82, ["Rastrea-\ndor", "Caudi-\nllo", "Los de\nRuiz", "Ciudad\nfalsa", "Golds-\ntone", "El\nCerco", "Cía.\nAlba"][i], 15, color_tab, _letra, 1.05, true)
 		if not sola:
-			_texto(Vector2(1322, r.position.y + 46), 82, "%d/%d" % [Libreta.van(datos, i), Libreta.HOJAS[i].piezas.size()], 16, Color("992d22") if Libreta.completa(datos, i) else color_tab, _letra, 1.0, true)
+			_texto(Vector2(1322, r.position.y + 44), 82, "%d/%d" % [Libreta.van(datos, i), Libreta.HOJAS[i].piezas.size()], 16, Color("992d22") if Libreta.completa(datos, i) else color_tab, _letra, 1.0, true)
 	_en(Vector2.ZERO)
 	# Carpeta militar rígida con cabecera oscura clasificada.
 	_caja(Rect2(26, 12, 1304, 586), Color("242926"), 8.0, Color("49524b"), 3, 18)
@@ -192,125 +148,51 @@ func _libreta() -> void:
 	_texto(Vector2(28, 38), 600, Libreta.HOJAS[hoja].titulo.to_upper(), 30, TINTA, _letra, 1.0)
 	draw_line(Vector2(28, 76), Vector2(598, 76), Color("2f3530"), 2.5, true)
 	match hoja:
-		0: _rastreador(i_, d_)
-		1: _ruiz(i_, d_)
-		2: _pueblo(i_, d_)
-		3: _avisos(i_, d_)
-		4: _cerco(i_, d_)
-		5: _compania(i_, d_)
+		Libreta.CERCO: _cerco(i_, d_)
+		Libreta.COMPANIA: _compania(i_, d_)
+		_: _informe(i_, d_, Libreta.HOJAS[hoja].piezas[0])
 	_en(d_)
 	_caja(Rect2(26, 492, 586, 48), Color.TRANSPARENT, 11.0, TINTA, 3)
 	if Libreta.HOJAS[hoja].piezas.is_empty():
-		var pie := "Vencido el 14 de noviembre. Bajas nuestras: ocho" if hoja == Libreta.CERCO else ("Sin balizas negras en este sector" if hoja == Libreta.PUEBLO else "Hasta que amanezca")
+		var pie := "Vencido el 14 de noviembre. Bajas nuestras: ocho" if hoja == Libreta.CERCO else "Hasta que amanezca"
 		_texto(Vector2(43, 502), 565, pie, 24, TINTA, _gruesa)
 		return
 	var faltan: int = Libreta.HOJAS[hoja].piezas.size() - Libreta.van(datos, hoja)
-	_texto(Vector2(43, 502), 565, "Registro completo: %s" % Libreta.HOJAS[hoja].premio if faltan == 0 else ("Falta 1 baliza" if faltan == 1 else "Faltan %d balizas" % faltan), 22, TINTA, _gruesa)
+	_texto(Vector2(43, 502), 565, "Premio: %s" % Libreta.HOJAS[hoja].premio if faltan == 0 else "Falta la baliza", 22, TINTA, _gruesa)
 
-func _nota(o: Vector2, r: Rect2, id: String, titulo: String, que: String, roja: String = "") -> void:
+# Un informe: a la izquierda la foto y de dónde salió; a la derecha, lo que se sabe.
+func _informe(i: Vector2, d: Vector2, id: String) -> void:
 	if not _tiene(id):
-		_hueco(o, r, id)
-		return
-	_en(o)
-	_texto(r.position, r.size.x, titulo, 28, TINTA, _gruesa)
-	var baja := _texto(r.position + Vector2(0, 31), r.size.x, que)
-	if roja != "":
-		_texto(r.position + Vector2(0, 31 + baja), r.size.x, roja, 25, ROJA)
-
-func _rastreador(i: Vector2, d: Vector2) -> void:
-	_en(i)
-	var t: Texture2D = FOTOS.dibujo
-	if Libreta.van(datos, 0) > 0:
-		draw_texture_rect(t, Rect2(18, 84, 420, 420.0 * t.get_height() / t.get_width()), false)
-		_texto(Vector2(430, 276), 185, "Articulación invertida. Uso confirmado en escalada vertical.")
-	_nota(i, Rect2(430, 92, 185, 165), "rastreador_1", "ALPHA-1 · Museo", "Espécimen de clase ligera. Tejido queratinizado de densidad anómala; melló herramienta de corte de taller.")
-	_nota(i, Rect2(28, 434, 580, 98), "rastreador_2", "BRAVO-2 · Depósito", "Corte eléctrico coordinado en sector de munición. Emboscada sobre accesos y claraboyas.", "Aislamiento intencional.")
-	_nota(d, Rect2(28, 16, 580, 128), "rastreador_3", "CHARLIE-3 · Pueblo Falso", "Marcaje táctico en puertas de práctica. Una raya: vacío. Dos rayas: personal en interior. Cuentan antes de entrar.")
-	if Libreta.van(datos, 0) > 1:
+		_hueco(i, Rect2(30, 92, 570, 400), id)
 		_en(d)
-		_texto(Vector2(28, 224), 560, "EVALUACIÓN DE INTELIGENCIA: No muestran huida ante fuego ni pérdida de cohesión tras bajas. Operan por reconocimiento previo.")
-		_texto(Vector2(28, 340), 560, "PRIORIDAD ALTA: Despejar rutas elevadas antes de avanzar.", 25, ROJA, _gruesa)
-
-# Las pisadas del perro, y las otras que se abren para no tocarlo.
-func _huellas(o: Vector2) -> void:
-	_en(o)
-	for k: int in [0, 2, 4]:
-		var p := Vector2(134 + k * 15, 74 + (k % 2) * 12)
-		draw_circle(p + Vector2(-4, 0), 5.5, TINTA)
-		for y: float in [-7.0, -2.5, 2.5, 7.0]:
-			draw_circle(p + Vector2(4.0 if absf(y) > 5.0 else 7.5, y), 2.6, TINTA)
-	for lado: float in [-1.0, 1.0]:
-		for j in 2:
-			for k in 8:
-				var x := 16.0 + k * 41.0
-				var b := (26.0 + j * 22.0) + 34.0 * exp(-pow((x - 165.0) / 62.0, 2.0))
-				var g := lado * 30.0 * exp(-pow((x - 215.0) / 36.0, 2.0)) - lado * 30.0 * exp(-pow((x - 115.0) / 36.0, 2.0)) - 90.0
-				var p := Vector2(x, 78.0 + lado * (b - 6.0))
-				for punta: Vector2 in [Vector2(-7, -8), Vector2(0, -11), Vector2(7, -8)]:
-					draw_line(p + Vector2(0, 8).rotated(deg_to_rad(g)), p + punta.rotated(deg_to_rad(g)), TINTA, 2.4, true)
-
-func _rotulo(o: Vector2, y: float, giro: float, id: String, nombre: String, que: String) -> void:
-	if not _tiene(id):
-		_hueco(o, Rect2(30, y + 2, 570, 78), id)
+		_texto(Vector2(28, 38), 576, "Sin recuperar", 30, Color(TINTA, 0.5), _letra)
+		for y in 5:
+			draw_rect(Rect2(28, 104 + y * 62, 560 - (y % 3) * 70, 24), Color(TINTA, 0.10))
 		return
-	_en(o + Vector2(30, y), giro)
-	var largo := _letra.get_string_size(nombre, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	_caja(Rect2(0, 0, largo + 28, 27), Color("cfd2c4"), 0.0, Color.TRANSPARENT, 0, 3)
-	_texto(Vector2(14, 4), largo + 20, nombre, 22, TINTA, _letra)
-	_en(o + Vector2(30, y))
-	if datos.oidos.has("06:41") and id == "ruiz_1":
-		_texto(Vector2(largo + 44, 2), 90, "06:41", 23, ROJA, _gruesa)
-	_texto(Vector2(0, 31), 575, que)
-
-func _ruiz(i: Vector2, d: Vector2) -> void:
-	_foto(i, Rect2(34, 84, 560, 250), -1.2, FOTOS.cinco, "Columna Ruiz · último registro conjunto antes del despliegue.")
+	var suyo: Dictionary = Libreta.INFORMES[id]
+	_foto(i, Rect2(64, 100, 500, 330), -1.2, FOTOS[suyo.foto], suyo.pie, 24, true)
 	_en(i)
-	_texto(Vector2(34, 356), 580, "Parte consolidado de los cinco blindados:", 25, TINTA, _gruesa)
-	_rotulo(i, 392, -0.8, "ruiz_1", "BALIZA DELTA-4 · COLUMNA RUIZ", "5 unidades M1/M60 sin munición de cañón. Defienden el pasillo de heridos.")
-	if _tiene("ruiz_1"):
-		_en(d)
-		for fila: Array in [
-			[22, "1 · ABUELA", "Vehículo de mando (Sargento Ruiz). Mantiene enlace de radio."],
-			[104, "2 · SIN FRENOS", "Transmisión operativa; conductor Dawson en turno continuo."],
-			[186, "3 · DOÑA ROSA", "Blindaje frontal dañado; sostienen flanco oeste."],
-			[268, "4 · MARTES", "Cierre de columna. Baja programada suspendida por emergencia."],
-			[350, "5 · ÚLTIMA CUOTA", "Cierre de columna junto a MARTES. Artillero: Ellis."]]:
-			_caja(Rect2(28, fila[0], _ancho(fila[1], 20, _letra) + 24, 26), Color("cfd2c4"), 0.0, Color.TRANSPARENT, 0, 3)
-			_texto(Vector2(40, float(fila[0]) + 4), 400, fila[1], 20, TINTA, _letra)
-			_texto(Vector2(28, float(fila[0]) + 32), 575, fila[2], 22)
-		if datos.oidos.has("06:41"):
-			_texto(Vector2(28, 434), 575, "06:41 — Unidades 4 y 5 perdidas tras apertura de grieta bajo la columna.", 23, ROJA)
-	else:
-		_hueco(d, Rect2(30, 36, 570, 380), "ruiz_1")
-
-func _pueblo(i: Vector2, d: Vector2) -> void:
-	_en(i)
-	_texto(Vector2(30, 120), 570, "SECTOR: CIUDAD DE PRÁCTICA (FORT IRWIN)", 26, TINTA, _gruesa)
-	_texto(Vector2(30, 168), 570, "No hay balizas negras asignadas a esta carpeta. Las pruebas de marcaje táctico del pueblo falso están consolidadas en la baliza CHARLIE-3 (hoja Rastreador).")
+	draw_circle(Vector2(40, 462), 6.0, ROJA)
+	_texto(Vector2(56, 450), 550, "%s · %s" % [Libreta.PIEZAS[id][2], suyo.lugar], 19, TINTA, _letra)
 	_en(d)
-	_texto(Vector2(30, 120), 570, "NOTA DE RADIO: Se mantiene vigilancia sobre el cable de campaña civil y las familias evacuadas.", 24, Color(TINTA, 0.85))
-
-func _avisos(i: Vector2, d: Vector2) -> void:
-	_foto(i, Rect2(408, 92, 196, 218), 3.0, FOTOS.kern, "Dra. E. Kern")
-	if _tiene("avisos_1"):
-		_papel(i, Vector2(26, 88), 360, 262, -1.5, "BALIZA ECHO-5 · GOLDSTONE\nREMITENTE: Dra. E. Kern\n\nOnce avisos de anomalía VLF enviados en once meses. La señal es subterránea y precede a cada grieta.", "ARCHIVADO SIN RESPUESTA")
-		_en(i)
-		_texto(Vector2(28, 378), 580, "Registros de Goldstone verificados. Se activó alerta temprana de apertura sísmica en consola táctica.")
-		_papel(d, Vector2(28, 28), 576, 190, 0.6, "RESUMEN DE INTERCEPTACIÓN\n\n1. Orden logística previa al evento: 40 contenedores sellados.\n2. Dos camiones sin identificación en perímetro norte.\n3. La señal responde a la masa blindada en superficie.")
-		_en(d)
-		_texto(Vector2(28, 262), 576, "ESTADO DE LA RED: Con las antenas en pie, Kern puede anticipar cada grieta con dos segundos de margen.", 24, ROJA, _gruesa)
-	else:
-		_hueco(i, Rect2(26, 88, 360, 262), "avisos_1")
-		_hueco(d, Rect2(28, 28, 576, 220), "avisos_1")
+	var y := 44.0 + _texto(Vector2(28, 44), 576, suyo.titulo, 25, TINTA, _letra, 1.05)
+	draw_line(Vector2(28, y + 8), Vector2(600, y + 8), TINTA, 2.0, true)
+	y += 22.0
+	for linea: String in suyo.lineas:
+		_texto(Vector2(28, y), 20, "–", 20, TINTA, _letra)
+		y += _texto(Vector2(50, y), 552, linea, 20, TINTA, _letra, 1.15) + 10.0
+	if id == "ruiz_1" and datos.oidos.has("06:41"):
+		y += _texto(Vector2(50, y), 552, "06:41. Martes y Última Cuota perdidos: la grieta se abrió debajo.", 20, ROJA, _letra, 1.15) + 10.0
+	_texto(Vector2(28, maxf(y + 8.0, 410.0)), 576, "Mori: «%s»" % suyo.cierre, 30, ROJA)
 
 func _cerco(i: Vector2, d: Vector2) -> void:
 	_foto(i, Rect2(34, 88, 560, 338), -1.2, FOTOS.cerco, "06:41. Desde el dron, dos segundos antes de perderlo.", 21, true)
 	_en(i)
 	_texto(Vector2(34, 440), 580, "Siete dedos. Los conté tres veces, porque las dos primeras quería que me dieran cinco.")
 	_en(d)
-	for t: Array in [[22, "LO QUE HIZO", "Se abrió debajo de la calle y esperó a que pasara toda la columna. Agarró a los dos últimos: Martes y Última Cuota."],
-		[142, "CÓMO SE LE PEGA", "Los dedos se rompen uno por uno. Con todos rotos, el centro queda abierto."],
-		[262, "LO QUE DEJÓ", "Un metal que nadie conoce. Seguía tibio una hora después."]]:
+	for t: Array in [[38, "LO QUE HIZO", "Se abrió debajo de la calle y esperó a que pasara toda la columna. Agarró a los dos últimos: Martes y Última Cuota."],
+		[154, "CÓMO SE LE PEGA", "Los dedos se rompen uno por uno. Con todos rotos, el centro queda abierto."],
+		[270, "LO QUE DEJÓ", "Un metal que nadie conoce. Seguía tibio una hora después."]]:
 		_caja(Rect2(28, t[0], _ancho(t[1], 22, _letra) + 28, 27), Color("cfd2c4"), 0.0, Color.TRANSPARENT, 0, 3)
 		_texto(Vector2(42, float(t[0]) + 4), 400, t[1], 22, TINTA, _letra)
 		_texto(Vector2(28, float(t[0]) + 34), 580, t[2])
@@ -321,8 +203,8 @@ func _compania(i: Vector2, d: Vector2) -> void:
 	_quien(i, 246, 1.5, "retrato_acosta_despues", "Acosta, artillero", "Si habla mucho, tiene miedo. Si se calla, téngalo usted.")
 	_quien(i, 400, -1.0, "retrato_mori_despues", "Mori, radio", "Yo. Odio esta foto. Es la única que hay.")
 	_en(d)
-	_texto(Vector2(28, 26), 390, "Los que se nos pegaron", 32, TINTA, _gruesa)
-	_texto(Vector2(28, 64), 390, "El dibujo es de Tina. Dice que es un sol que apenas se asoma.")
+	_texto(Vector2(28, 40), 390, "Los que se nos pegaron", 32, TINTA, _gruesa)
+	_texto(Vector2(28, 78), 390, "El dibujo es de Tina. Dice que es un sol que apenas se asoma.")
 	# El sol de crayón.
 	_en(d + Vector2(432, 20))
 	var crayon := Color("b23a28")
