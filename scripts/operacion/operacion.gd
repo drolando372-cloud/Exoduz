@@ -1880,6 +1880,8 @@ func _armas(delta: float) -> void:
 					if es_mio or cerca_s > 0.35:
 						sacudida = maxf(sacudida, 6.5 * maxf(0.45, cerca_s))
 					principal.sonido.sonar_impacto("canon", sup_sfx, p.p as Vector2, tanque.position, 2.0)
+					if not en_obj.is_empty():
+						danar_estructura(en_obj, float(suyo.dano) * 0.45, p.p as Vector2, false)
 				else:
 					impactos.chispa(p.p, 14.0)
 					impactos.bala(p.p, p.d as Vector2, 1.4)
@@ -1889,14 +1891,19 @@ func _armas(delta: float) -> void:
 						humo.soltar(p.p + Vector2(randf_range(-10, 10), randf_range(-10, 10)), -(p.d as Vector2) * randf_range(20.0, 70.0), 11.0, 28.0, randf_range(0.40, 0.75), Color(0.58, 0.56, 0.52, 0.30))
 					principal.sonido.sonar_impacto("mg", sup_sfx, p.p as Vector2, tanque.position, -2.5)
 					unidades.danar_area(p.p, float(suyo.radio) * 0.45, float(suyo.dano) * 0.35, str(p.get("bando", "aliado")))
+					if not en_obj.is_empty():
+						danar_estructura(en_obj, float(suyo.dano) * 0.18, p.p as Vector2, false)
 			elif arma_p == "canon" and tipo_mun == "HEAT":
 				# BUG-03: Impacto térmico/carga hueca localizado (fuego pequeño proporcional, no explosión de artillería).
 				impactos.chispa(p.p, 28.0)
 				fuego.soltar(p.p, Vector2.ZERO, 34.0, 70.0, 0.16, FUEGO)
 				for ch_h in 8:
 					fuego.soltar(p.p, -(p.d as Vector2).rotated(randf_range(-1.4, 1.4)) * randf_range(160.0, 480.0), randf_range(3.0, 5.0), 0.0, randf_range(0.18, 0.36), Color(1.0, 0.68, 0.28), fuego.CHISPA)
-				if abierto and (bool(p.get("impacto_directo", false)) or not (p.get("en", {}) as Dictionary).is_empty()):
+				var en_h: Dictionary = p.get("en", {})
+				if abierto and (bool(p.get("impacto_directo", false)) or not en_h.is_empty()):
 					hogueras.prender(p.p, 20.0, 14.0)
+				if not en_h.is_empty():
+					danar_estructura(en_h, float(suyo.dano) * 0.75, p.p as Vector2, false)
 				var cerca_h: float = clampf(1.0 - (p.p as Vector2).distance_to(tanque.position) / 1600.0, 0.0, 1.0)
 				sonido("estalla_cerca" if cerca_h > 0.4 else "estalla_lejos", lerpf(-10.0, -1.0, cerca_h), randf_range(1.10, 1.24))
 				unidades.danar_area(p.p, float(suyo.radio) * 0.50, float(suyo.dano) * 0.45, str(p.get("bando", "aliado")))
@@ -2180,17 +2187,41 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 			# El Cerco no pierde más de un tercio de golpe: antes tiene que ceder.
 			# Una SALVA entera quita como mucho una décima parte a un jefe, el que tiene suelo.
 			var quita := minf(dano, float(o.total) * 0.10 / 9.0) if salva and o.has("suelo") else dano
-			o.vida = maxf(float(o.get("suelo", -INF)), o.vida - quita)
-			if o.vida <= 0.0:
-				# Se encadena un instante después, no todo a la vez.
-				if abierto and choques.reventar(o, donde):
-					continue
-				get_tree().create_timer(randf_range(0.05, 0.22)).timeout.connect(romper.bind(o))
+			danar_estructura(o, quita, donde, radio >= 360.0)
 	if propia or dano <= 0.0:
 		return
 	for t in en_pie.duplicate():
 		if donde.distance_to(t.position) < radio + 30.0:
 			herir(48.0, Vector2.INF, false, t)
+
+# BUG-04: Daño progresivo de edificios por categoría (Sano -> Brechas -> En llamas -> Ruina habitable / Nivel 4 Arrasado).
+func danar_estructura(o: Dictionary, dano: float, donde: Vector2, es_demolicion: bool = false) -> void:
+	if not o.vivo or dano <= 0.0 or float(o.vida) == INF:
+		return
+	var total_hp: float = maxf(1.0, float(o.get("total", o.vida)))
+	o.vida = maxf(float(o.get("suelo", -INF)), float(o.vida) - dano)
+	var ratio: float = clampf(float(o.vida) / total_hp, 0.0, 1.0)
+	var fase_prev: int = int(o.get("fase", 0))
+	if o.vida > 0.0 and total_hp >= 400.0:
+		if ratio < 0.30 and fase_prev < 2:
+			o["fase"] = 2
+			_desplomar(donde, 10)
+			if abierto:
+				hogueras.prender(o.p as Vector2, clampf(Vector2(o.t).length() * 0.08, 18.0, 32.0), 22.0)
+			sonido("golpe", 1.0, 0.65)
+			mundo.queue_redraw()
+		elif ratio < 0.65 and fase_prev < 1:
+			o["fase"] = 1
+			_desplomar(donde, 6)
+			for p_b in 4:
+				humo.soltar(donde + Vector2(randf_range(-20, 20), randf_range(-20, 20)), Vector2(randf_range(-30, 30), -randf_range(35, 85)), 18.0, 48.0, randf_range(0.8, 1.5), Color(0.46, 0.43, 0.38, 0.44))
+			mundo.queue_redraw()
+	if o.vida <= 0.0:
+		if es_demolicion:
+			o["arrasado"] = true
+		if abierto and choques.reventar(o, donde):
+			return
+		get_tree().create_timer(randf_range(0.05, 0.22)).timeout.connect(romper.bind(o))
 
 # Un tapón que se puede romper, pero que nadie va a romper: la flecha y los aliados lo rodean.
 func cerrar(o: Dictionary) -> void:

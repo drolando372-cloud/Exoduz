@@ -487,15 +487,37 @@ func _andar_uno(g: Dictionary, delta: float, tope: float) -> void:
 				d.y = lerpf(d.y, medio.y * (1.0 if d.y >= 0.0 else -1.0), minf(1.0, 9.0 * delta))
 				g.p = t.position + d.rotated(t.rumbo)
 
+# BUG-06: Busca trincheras, puestos de sacos, ruinas o cobertura tras edificios cercanos para infantería.
+func _buscar_cobertura(amenaza: Vector2) -> Vector2:
+	var mejor_cob := Vector2.INF
+	var mejor_d: float = 420.0
+	for o: Dictionary in op.mundo.cercanos(position, 420.0):
+		var t_o: String = str(o.get("tipo", ""))
+		var es_trinchera: bool = t_o == "fi_trinchera" or t_o == "fi_puesto_sacos" or t_o == "sacos" or t_o == "fi_bunker_tierra" or t_o == "fi_ruina"
+		var es_edificio: bool = bool(o.get("vivo", false)) and op.mundo.es(o, "tapa")
+		if not es_trinchera and not es_edificio:
+			continue
+		var p_o: Vector2 = o.p as Vector2
+		var punto_cob: Vector2 = p_o if es_trinchera else p_o + amenaza.direction_to(p_o) * (Vector2(o.m).length() + 42.0)
+		var d_cob: float = position.distance_to(punto_cob)
+		if d_cob < mejor_d:
+			mejor_d = d_cob
+			mejor_cob = punto_cob
+	return mejor_cob
+
 func _buscar() -> void:
 	_blanco = Vector2.INF
 	apunta = Vector2.INF
 	_objetivo = null
 	if not ficha.has("rafaga") or agoniza >= 0.0:
 		return
-	# IA Táctica Unificada: busca primero unidades del bando contrario con línea de visión real.
+	# BUG-06: IA Táctica por Rol (Artillería/MLRS standoff, ATGM emboscada, Infantería busca cobertura, IFV flanquea, MBT punta de lanza).
+	var arma_ia: String = str(ficha.get("arma_tipo", "canon"))
+	var es_arti: bool = rama_ia == "artilleria" or arma_ia == "mlrs"
+	var es_caza: bool = rama_ia == "cazacarros" or arma_ia == "atgm"
+	var es_inf: bool = ficha.has("gente")
 	var mejor: Node2D = null
-	var mejor_dist: float = 1350.0 if ficha.has("tiro") else 760.0
+	var mejor_dist: float = 1950.0 if es_arti else (1550.0 if es_caza else (1350.0 if ficha.has("tiro") else 780.0))
 	var candidatos: Array[Node2D] = []
 	if bando == "enemigo":
 		for p_t: Node2D in op.en_pie:
@@ -513,7 +535,7 @@ func _buscar() -> void:
 		if d_c < mejor_dist:
 			if op.unidades.en_humo(cand.position) or op.unidades.en_humo(position):
 				continue
-			if op.mundo.choque(position, cand.position, 8.0).is_empty():
+			if es_arti or op.mundo.choque(position, cand.position, 8.0).is_empty():
 				mejor_dist = d_c
 				mejor = cand
 	if mejor != null:
@@ -521,37 +543,69 @@ func _buscar() -> void:
 		_blanco = mejor.position
 		if ficha.has("tiro") and not sin_proyectiles:
 			apunta = mejor.position
-		# Maniobra unificada por rama (MBT avanza, Cazacarros guarda distancia, IFV flanquea).
 		if tramo >= senda.size() and not ficha.has("vuela"):
 			var dir_obj: Vector2 = position.direction_to(mejor.position)
-			if rama_ia == "cazacarros":
-				if mejor_dist < 430.0:
+			if es_inf:
+				var cob: Vector2 = _buscar_cobertura(mejor.position)
+				if cob != Vector2.INF and position.distance_to(cob) > 48.0:
+					manera = "embiste"
+					_meta = cob
+					_maneja = 2.6
+				elif mejor_dist < 240.0:
 					manera = "retrocede"
-					_meta = position - dir_obj * 220.0
+					_meta = position - dir_obj * 150.0
+					_maneja = 1.8
+			elif es_arti:
+				# Artillería / MLRS mantiene distancia segura y retrocede si el enemigo cierra el cerco.
+				if mejor_dist < 780.0:
+					manera = "retrocede"
+					_meta = position - dir_obj * 320.0
+					_maneja = 2.6
+				elif mejor_dist > 1550.0:
+					manera = "embiste"
+					_meta = position + dir_obj * 220.0
 					_maneja = 2.2
-				elif mejor_dist > 820.0:
+			elif es_caza:
+				# Cazacarros / ATGM combate a distancia media-larga y evita duelo cuerpo a cuerpo.
+				if mejor_dist < 620.0:
+					manera = "retrocede"
+					_meta = position - dir_obj * 260.0
+					_maneja = 2.4
+				elif mejor_dist > 1180.0:
 					manera = "embiste"
 					_meta = position + dir_obj * 240.0
-					_maneja = 2.6
-			elif rama_ia == "pesado" or rama_ia == "medio":
-				if mejor_dist > 520.0:
+					_maneja = 2.4
+			elif rama_ia == "medio" or rama_ia == "ligero":
+				# IFV / Recon flanquea lateralmente para evitar blindaje frontal de MBT.
+				if mejor_dist < 320.0:
+					manera = "retrocede"
+					_meta = position - dir_obj * 180.0
+					_maneja = 1.8
+				elif mejor_dist > 640.0:
+					manera = "embiste"
+					_meta = position + (dir_obj + dir_obj.orthogonal() * _sentido * 0.45).normalized() * 250.0
+					_maneja = 2.5
+				else:
+					manera = "embiste"
+					_meta = position + dir_obj.orthogonal() * _sentido * 220.0
+					_maneja = 2.0
+			else:
+				# MBT pesado lidera el empuje frontal manteniendo distancia de combate efectiva.
+				if mejor_dist > 540.0:
 					manera = "embiste"
 					_meta = position + dir_obj * 260.0
 					_maneja = 2.8
-				elif rama_ia == "medio" and mejor_dist < 320.0:
-					manera = "embiste"
-					_meta = position + dir_obj.orthogonal() * _sentido * 210.0
-					_maneja = 2.0
 		return
 	# Si no hay unidades humanas rivales a la vista y somos aliados, mantenemos compatibilidad con campaña.
 	if bando == "enemigo":
-		# Avanza hacia el jugador si aún no tiene contacto visual.
+		# Aproximación doctrinal respetando distancia de seguridad por rol (sin lanzarse a lo loco).
 		if op.tanque != null and not op.tanque.caido and tramo >= senda.size() and not ficha.has("vuela"):
 			var dist_j: float = position.distance_to(op.tanque.position)
-			if dist_j > 560.0 and dist_j < 4200.0:
+			var dist_min: float = 1250.0 if es_arti else (920.0 if es_caza else (420.0 if es_inf else 540.0))
+			if dist_j > dist_min and dist_j < 4200.0:
 				manera = "embiste"
-				_meta = op.tanque.position
-				_maneja = 3.2
+				_meta = op.tanque.position - position.direction_to(op.tanque.position) * (dist_min * 0.85)
+				_maneja = 3.0
 		return
 	_blanco = op.marea.cercana(position, 340.0)
 	if _blanco == Vector2.INF:

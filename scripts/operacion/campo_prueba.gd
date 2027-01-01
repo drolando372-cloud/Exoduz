@@ -125,6 +125,7 @@ func empezar(_desde_puesto: bool) -> void:
 	var p_spawn: Vector2 = op.mundo.ajustar(m((_sector.spawn as Vector2).x, (_sector.spawn as Vector2).y), 75.0)
 	colocar(p_spawn, float(_sector.rumbo))
 	_preparar_taller()
+	_desplegar_poligono_modular()
 	if int(Misiones.ajuste("remolque")) == 1:
 		_preparar_remolque()
 	_desplegar_aliados_sector(sec_idx)
@@ -242,11 +243,48 @@ func _preparar_taller() -> void:
 	_taller_aviso.draw.connect(_dibujar_marca_taller.bind(taller.p))
 	op.tanque.get_parent().add_child(_taller_aviso)
 
+var _etiquetas_poligono: Array[Dictionary] = []
+
+# BUG-05: Polígono modular limpio para probar las 4 categorías de edificios (1p, 2p, 3p, Industrial), trincheras y búnkeres.
+func _desplegar_poligono_modular() -> void:
+	_etiquetas_poligono.clear()
+	var dir_f: Vector2 = Vector2.from_angle(float(_sector.rumbo))
+	var lat: Vector2 = dir_f.orthogonal()
+	var origen: Vector2 = op.tanque.position + dir_f * 520.0 + lat * 540.0
+	var piezas: Array = [
+		{"tipo": "fi_casa_1", "off": Vector2(-360.0, 0.0), "lbl": "CASA 1P (1100 HP)"},
+		{"tipo": "fi_casa_patio", "off": Vector2(0.0, 0.0), "lbl": "RESIDENCIAL 2P (1850 HP)"},
+		{"tipo": "fi_edificio_esquina", "off": Vector2(400.0, 0.0), "lbl": "APARTAMENTOS 3P (2700 HP)"},
+		{"tipo": "fi_taller_autos", "off": Vector2(780.0, 0.0), "lbl": "INDUSTRIAL (2100 HP)"},
+		{"tipo": "fi_trinchera", "off": Vector2(-240.0, -290.0), "lbl": "TRINCHERA"},
+		{"tipo": "fi_puesto_sacos", "off": Vector2(60.0, -290.0), "lbl": "PUESTO SACOS"},
+		{"tipo": "fi_bunker_tierra", "off": Vector2(420.0, -320.0), "lbl": "BÚNKER"}
+	]
+	for item: Dictionary in piezas:
+		var off_v: Vector2 = item.off as Vector2
+		var pos: Vector2 = origen + lat * off_v.x + dir_f * (-off_v.y)
+		if pos.x < op.mundo.zona.position.x + 350.0 or pos.x > op.mundo.zona.end.x - 350.0 or pos.y < op.mundo.zona.position.y + 350.0 or pos.y > op.mundo.zona.end.y - 350.0:
+			continue
+		var o: Dictionary = op.mundo._poner(str(item.tipo), pos, 0.0)
+		op.mundo._archivar(o)
+		_etiquetas_poligono.append({"p": pos, "lbl": str(item.lbl), "o": o})
+
 func _dibujar_marca_taller(p: Vector2) -> void:
 	var fuente := ThemeDB.fallback_font
 	var pulso := 0.55 + 0.35 * sin(op.tiempo * 2.8)
 	Trazo.arco(_taller_aviso, p, 148.0, 0.0, TAU, Color(Estilo.ROJO, pulso * 0.45), 4.0)
 	_taller_aviso.draw_string(fuente, p + Vector2(-72.0, -162.0), "TALLER · REPARACIÓN", HORIZONTAL_ALIGNMENT_CENTER, 144.0, 18, Estilo.HUESO)
+	for et: Dictionary in _etiquetas_poligono:
+		var o_ref: Dictionary = et.o as Dictionary
+		var pos_e: Vector2 = et.p as Vector2
+		var suf: String = ""
+		if not bool(o_ref.get("vivo", true)):
+			suf = " [ARRASADO]" if o_ref.has("arrasado") else " [RUINA]"
+		elif int(o_ref.get("fase", 0)) == 2:
+			suf = " [CRÍTICO]"
+		elif int(o_ref.get("fase", 0)) == 1:
+			suf = " [DAÑADO]"
+		_taller_aviso.draw_string(fuente, pos_e + Vector2(-120.0, -155.0), str(et.lbl) + suf, HORIZONTAL_ALIGNMENT_CENTER, 240.0, 14, Color(0.92, 0.90, 0.82, 0.85))
 
 # Prepara un vehículo aliado averiado junto al jugador para probar el cable de remolque obligatorio.
 func _preparar_remolque() -> void:

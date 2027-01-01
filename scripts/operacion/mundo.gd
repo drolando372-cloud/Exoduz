@@ -732,8 +732,9 @@ func _poner(tipo: String, donde: Vector2, giro: float = 0.0, ancho: float = 0.0)
 	if tipo != "muro" and tipo != "bulto":
 		var textura := Datos.arte(arte)
 		t = Vector2(w, w * textura.get_height() / textura.get_width())
+	var vida_ini: float = clase.v if clase.v > 0.0 else INF
 	var o := {"tipo": tipo, "arte": arte, "p": donde, "g": giro, "t": t, "m": t * 0.5 * float(clase.get("c", 1.0)),
-		"vida": clase.v if clase.v > 0.0 else INF, "solido": clase.has("s"), "vivo": true, "k": float(clase.h) * INCLINA, "r": t.length() * 0.5 + 60.0}
+		"vida": vida_ini, "total": vida_ini, "fase": 0, "solido": clase.has("s"), "vivo": true, "k": float(clase.h) * INCLINA, "r": t.length() * 0.5 + 60.0}
 	if clase.has("tronco"):
 		o.m = Vector2(20, 20)
 	if clase.has("planta"):
@@ -1190,8 +1191,27 @@ func _plantar(o: Dictionary) -> void:
 			draw_set_transform(aro + (Vector2(5, 7) if sombra else Vector2.ZERO), o.g + gira, Vector2.ONE)
 			draw_texture_rect(Datos.arte("fi_tanque_torreta"), Rect2(-230.0 * 0.318, -98.0 * 0.55, 230, 98), false, Color(0, 0, 0, 0.5) if sombra else o.tinte)
 		return
+	var tinte_dib: Color = o.tinte as Color
+	var fase_dano: int = int(o.get("fase", 0))
+	if fase_dano == 1:
+		tinte_dib = tinte_dib.darkened(0.20)
+	elif fase_dano >= 2:
+		tinte_dib = tinte_dib.darkened(0.38)
 	draw_set_transform(o.p, o.g, lado)
-	draw_texture_rect(dibujo, caja, false, o.tinte)
+	draw_texture_rect(dibujo, caja, false, tinte_dib)
+	if fase_dano >= 1 and float(o.get("total", 0.0)) >= 400.0:
+		# BUG-04: Brechas estructurales y marcas de hollín deterministas según fase de daño.
+		var sem: float = fposmod(o.p.x * 0.037 + o.p.y * 0.071, TAU)
+		var b1 := Vector2(cos(sem) * o.t.x * 0.22, sin(sem) * o.t.y * 0.20)
+		var b2 := Vector2(-cos(sem * 1.7) * o.t.x * 0.24, sin(sem * 1.3) * o.t.y * 0.22)
+		var r1: float = minf(o.t.x, o.t.y) * (0.14 if fase_dano == 1 else 0.22)
+		draw_circle(b1, r1, Color(0.08, 0.07, 0.06, 0.72))
+		draw_circle(b1, r1 * 0.58, Color(0.03, 0.03, 0.03, 0.85))
+		if fase_dano >= 2:
+			var r2: float = minf(o.t.x, o.t.y) * 0.18
+			draw_circle(b2, r2, Color(0.07, 0.06, 0.05, 0.78))
+			draw_circle(b2, r2 * 0.45, Color(0.85, 0.32, 0.08, 0.52 + 0.18 * sin(_tiempo * 7.5 + sem)))
+			draw_circle(b1, r1 * 0.32, Color(0.95, 0.42, 0.10, 0.45 + 0.15 * cos(_tiempo * 6.0 + sem)))
 
 # Una grieta herida se encoge: así se ve cuánto le falta sin ponerle barra.
 func entereza(o: Dictionary) -> float:
@@ -1347,13 +1367,19 @@ func _resto(o: Dictionary) -> void:
 		_chafado(o)
 		return
 	if es(o, "planta"):
+		if o.has("arrasado"):
+			draw_set_transform(o.p, o.g, Vector2.ONE)
+			var r_cr: float = minf(t.x, t.y) * 0.48
+			draw_circle(Vector2.ZERO, r_cr, Color(0.11, 0.10, 0.09, 0.72))
+			draw_circle(Vector2.ZERO, r_cr * 0.62, Color(0.06, 0.055, 0.05, 0.80))
+			return
 		var queda: String = CLASES[o.tipo].get("resto", "")
 		if queda == "":
 			# La mata aplastada se seca; lo demás se quema.
 			_imagen(Datos.arte(o.arte), o.p, o.g, t * Vector2(1.03, 0.92), Color(0.52, 0.47, 0.40, 0.9) if o.tipo.begins_with("fi_josue") else Color(0.24, 0.22, 0.20))
 		else:
 			var dibujo := Datos.arte(queda)
-			_imagen(dibujo, o.p, o.g, Vector2(1.0, float(dibujo.get_height()) / dibujo.get_width()) * t.x, o.tinte)
+			_imagen(dibujo, o.p, o.g, Vector2(1.0, float(dibujo.get_height()) / dibujo.get_width()) * t.x, (o.tinte as Color).darkened(0.18))
 		return
 	match o.tipo:
 		"cabina":

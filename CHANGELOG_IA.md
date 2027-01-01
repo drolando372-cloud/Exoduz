@@ -4,6 +4,27 @@
 
 ---
 
+## Sprint 2: Destrucción Progresiva de Edificios (BUG-04), Polígono Modular (BUG-05) e IA Táctica por Rol (BUG-06) — 2027-01-01 · Antigravity
+
+**Estado:** Subido a `main` y verificado con `godot --headless --check-only` + `--prueba --guardado` vía GitHub Actions (`android_apk.yml`).
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, `scripts/interfaz/mandos.gd`.
+
+### Cambios realizados
+
+- **BUG-04 — Destrucción progresiva de edificios por categoría (`piezas_irwin.gd`, `mundo.gd`, `operacion.gd`):**
+  - Escalado el HP de los edificios modulares por categoría: **Casa 1p** (`1100–1200 HP`), **Residencial 2p** (`1850 HP`), **Apartamentos 3p** (`2700–2800 HP`) e **Industrial / Taller** (`2100 HP`).
+  - Añadido `danar_estructura()` en `operacion.gd` y estados progresivos en `mundo.gd` (`_poner`, `_plantar`, `_resto`): **Sano (`> 65%`) → Dañado / Brechas (`30–65%`) → Crítico / En llamas (`< 30%`, brasas + incendio localizado) → Ruina habitable (`0 HP`) → Nivel 4 Arrasado** (cráter carbonizado en detonación nuclear/demolición).
+  - Conectados los impactos directos de `APFSDS` (`45%`), `autocanon` (`18%`), `HEAT` (`75%`) y `explotar()` a `danar_estructura()`, evitando la demolición instantánea con un solo disparo.
+- **BUG-05 — Polígono modular en Campo de Pruebas (`campo_prueba.gd`):**
+  - Añadido `_desplegar_poligono_modular()` con una muestra limpia de cada categoría de edificio (`CASA 1P`, `RESIDENCIAL 2P`, `APARTAMENTOS 3P`, `INDUSTRIAL`) más defensas fijas (`TRINCHERA`, `PUESTO SACOS`, `BÚNKER`) con etiquetas tácticas dinámicas de estado (`[DAÑADO]`, `[CRÍTICO]`, `[RUINA]`, `[ARRASADO]`).
+- **BUG-06 — IA Táctica por rol (`unidad.gd`):**
+  - **Artillería / MLRS:** fuego indirecto hasta `1950 px` y disciplina *standoff* (retrocede si el enemigo baja de `780 px`, nunca carga cuerpo a cuerpo).
+  - **Cazacarros / ATGM:** combate de emboscada a media-larga distancia (`620–1180 px`), retrocede si le acortan distancia.
+  - **Infantería:** nuevo `_buscar_cobertura()` que busca trincheras, sacos, búnkeres, ruinas o sombra tras edificios cercanos (`420 px`).
+  - **IFV / Recon:** flanqueo lateral para evitar blindaje frontal de MBT; **MBT pesado:** punta de lanza frontal.
+
+---
+
 ## Sprint Consolidado 1B+1C: Combate/Audio, Minimapa Táctico Killstreaks, IA Central Única ANTI, Geran-3 & A-10 — 2027-01-01 · Antigravity
 
 **Estado:** Subido a `main` y verificado con `godot --headless --check-only` + `--prueba --guardado` vía GitHub Actions (`android_apk.yml`).
