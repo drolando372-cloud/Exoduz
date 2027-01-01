@@ -184,7 +184,7 @@ func soltar_atlas_artilleria(donde: Vector2) -> void:
 	_soltar_atlas(_tex_artilleria, donde, 1.25, 0.72)
 
 func soltar_atlas_termobarica(donde: Vector2) -> void:
-	_soltar_atlas(_tex_termobarica, donde, 1.85, 1.05)
+	_soltar_atlas(_tex_termo, donde, 1.85, 1.05)
 
 func avanzar(delta: float) -> void:
 	_pala += delta * 23.0
