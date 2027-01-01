@@ -27,7 +27,7 @@
  "dano": 340,
  "recarga": 2.5,
  "alcance": 740,
- "radio": 230,
+ "radio": 240,
  "penetracion": 5,
  "retroceso": 15,
  "mg_dano": 13,
@@ -72,7 +72,11 @@
  ],
  "oruga": "vehiculos/trojan_avre_oruga",
  "orugas": [
-  14.2,
-  127.8
- ]
+  21.8,
+  123.2
+ ],
+ "arma_tipo": "ingeniero",
+ "salva": 1,
+ "salva_dt": 0.0,
+ "curvo": true
 }

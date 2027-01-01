@@ -24,12 +24,12 @@
  "giro_torreta": 2.1,
  "embestida": 92,
  "calibre": "220 mm Termobárico",
- "dano": 520,
- "recarga": 4.8,
+ "dano": 218,
+ "recarga": 5.4,
  "alcance": 1040,
  "radio": 320,
  "penetracion": 5,
- "retroceso": 16,
+ "retroceso": 6,
  "mg_dano": 10,
  "mg_cadencia": 7.5,
  "mg_alcance": 560,
@@ -72,7 +72,12 @@
  ],
  "oruga": "vehiculos/tos1a_oruga",
  "orugas": [
-  20.4,
-  183.6
- ]
+  30.6,
+  173.4
+ ],
+ "arma_tipo": "mlrs",
+ "salva": 6,
+ "salva_dt": 0.13,
+ "curvo": true,
+ "termobarico": true
 }

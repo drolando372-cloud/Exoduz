@@ -198,6 +198,7 @@ var botin := {"chatarra": 0.0, "aleacion": 0}
 var rinde := 1.0
 var asegurado := {"chatarra": 0, "aleacion": 0}
 var proyectiles: Array[Dictionary] = []
+var _salvas: Array[Dictionary] = []
 var obuses: Array[Dictionary] = []
 var mun_canon: String = "APFSDS"
 var mun_mg: String = "FMJ"
@@ -615,6 +616,7 @@ func _capas() -> void:
 	mandos.artilleria.connect(_pedir_artilleria)
 	mandos.a10.connect(_pedir_a10)
 	mandos.geran3.connect(_pedir_geran3)
+	mandos.nuke.connect(_pedir_nuke)
 	mandos.cable.connect(_alternar_cable)
 	mandos.cambiar_mun.connect(_ciclar_mun_canon)
 	mandos.cambiar_mg.connect(_ciclar_mun_mg)
@@ -1763,19 +1765,53 @@ func _armas(delta: float) -> void:
 			# A cielo abierto la ametralladora no espera al cañón.
 			if t.escolta.dispara or abierto:
 				_ametrallar(t, delta)
+	for s_i in range(_salvas.size() - 1, -1, -1):
+		var sv: Dictionary = _salvas[s_i]
+		sv.t = float(sv.t) - delta
+		if float(sv.t) <= 0.0:
+			var tirador: Node2D = sv.get("nodo", null)
+			if is_instance_valid(tirador) and not bool(tirador.get("caido")):
+				var idx_s: int = int(sv.idx)
+				if bool(sv.es_tanque):
+					var b_s: Vector2 = tirador.boca()
+					var d_s: Vector2 = tirador.mira()
+					var r_s: float = maxf(60.0, (tirador.punteria as Vector2).length() - tirador.position.distance_to(b_s))
+					_emitir_proyectil(tirador, sv.v as Dictionary, b_s, d_s, r_s, bool(sv.propio), str(sv.bando), str(sv.mun), str(sv.arma), idx_s)
+				else:
+					var b_u: Vector2 = tirador.position + (tirador.mira() as Vector2) * 110.0
+					var hasta_u: Vector2 = sv.hasta as Vector2
+					var d_u: Vector2 = (hasta_u - b_u).normalized()
+					_emitir_proyectil(tirador, sv.v as Dictionary, b_u, d_u, maxf(60.0, b_u.distance_to(hasta_u)), false, str(sv.bando), str(sv.mun), str(sv.arma), idx_s)
+			sv.restan = int(sv.restan) - 1
+			sv.idx = int(sv.idx) + 1
+			sv.t = float(sv.dt)
+			if int(sv.restan) <= 0:
+				_salvas.remove_at(s_i)
 	for i in range(proyectiles.size() - 1, -1, -1):
 		var p := proyectiles[i]
 		var antes: Vector2 = p.p
 		var suyo: Dictionary = p.v
+		var arma_p: String = str(p.get("arma", "canon"))
 		var tipo_mun: String = str(p.get("mun", "APFSDS"))
 		var perf_m: Dictionary = Balistica.perfil_canon(tipo_mun)
-		var vel_p: float = 2100.0 * float(perf_m.vel)
-		p.p += p.d * vel_p * delta
+		var vel_p: float = float(p.get("vel", 2100.0 * float(perf_m.vel)))
+		if arma_p == "atgm":
+			vel_p = minf(1240.0, vel_p + 760.0 * delta)
+			p["vel"] = vel_p
+			var objetivo_atgm: Vector2 = _blanco_atgm(p.p as Vector2, p.d as Vector2, str(p.get("bando", "aliado")))
+			if objetivo_atgm != Vector2.INF:
+				var ang_act: float = (p.d as Vector2).angle()
+				var ang_obj: float = (objetivo_atgm - (p.p as Vector2)).angle()
+				p.d = Vector2.from_angle(rotate_toward(ang_act, ang_obj, 3.4 * delta))
+		elif arma_p == "mlrs":
+			vel_p = minf(1420.0, vel_p + 580.0 * delta)
+			p["vel"] = vel_p
+		p.p += (p.d as Vector2) * vel_p * delta
 		p.r -= vel_p * delta
 		var fin: bool = p.r <= 0.0 or not mundo.dentro(p.p)
 		var es_mio: bool = bool(p.get("propio", false))
 		if not bool(perf_m.humo):
-			marea.golpear(antes, p.p, 22.0, float(suyo.dano), 60, es_mio)
+			marea.golpear(antes, p.p, 18.0 if arma_p == "autocanon" else 24.0, float(suyo.dano), 20 if arma_p == "autocanon" else 60, es_mio)
 			if unidades.impactar_proyectil(p, p.p):
 				fin = true
 				p["impacto_directo"] = true
@@ -1790,22 +1826,44 @@ func _armas(delta: float) -> void:
 					if punto.distance_to(g.p) < 130.0:
 						fin = true
 						p.p = punto
-		# Muros, bloques, camiones y edificios lo detienen vengas del ángulo que vengas.
-		if not suyo.has("curvo"):
+		# Muros, bloques, camiones y edificios detienen tiro tenso; MLRS/ingeniero vuelan en parábola.
+		if not bool(suyo.get("curvo", false)):
 			var golpe: Array = mundo.choque(antes, p.p, 6.0)
 			if not golpe.is_empty():
 				fin = true
 				p.p = antes.lerp(p.p, golpe[0])
 				p["en"] = golpe[1]
-		humo.soltar(p.p, Vector2.ZERO, 7.0, 16.0, 0.35, Color(0.6, 0.6, 0.58, 0.3))
-		fuego.trazo(antes, p.p, 24.0, 0.07, Color(perf_m.color as Color, 0.92))
+		if arma_p == "atgm":
+			humo.soltar(p.p, -(p.d as Vector2) * 45.0, 10.0, 26.0, 0.72, Color(0.84, 0.84, 0.80, 0.46))
+			fuego.trazo(antes, p.p, 14.0, 0.11, Color(1.0, 0.62, 0.20, 0.96))
+			fuego.soltar(p.p, Vector2.ZERO, 12.0, 4.0, 0.08, Color(1.0, 0.92, 0.68, 0.95))
+		elif arma_p == "mlrs":
+			humo.soltar(p.p, -(p.d as Vector2) * 55.0, 14.0, 38.0, 0.95, Color(0.82, 0.80, 0.76, 0.52))
+			fuego.trazo(antes, p.p, 18.0, 0.12, Color(1.0, 0.48, 0.14, 0.96))
+			fuego.soltar(p.p, Vector2.ZERO, 15.0, 6.0, 0.09, Color(1.0, 0.84, 0.45, 0.95))
+		elif arma_p == "autocanon":
+			fuego.trazo(antes, p.p, 10.0, 0.05, Color(1.0, 0.88, 0.48, 0.94))
+		else:
+			humo.soltar(p.p, Vector2.ZERO, 7.0, 16.0, 0.35, Color(0.6, 0.6, 0.58, 0.3))
+			fuego.trazo(antes, p.p, 24.0, 0.07, Color(perf_m.color as Color, 0.92))
 		atmosfera.apartar(p.p, 90.0)
 		if fin:
 			if bool(perf_m.humo):
 				unidades.soltar_humo(p.p, 220.0, 14.0)
 				sonido("explosion", -8.0, 1.35)
-			elif not bool(p.get("impacto_directo", false)) or tipo_mun == "HE":
-				var r_mult: float = float(perf_m.radio)
+			elif arma_p == "autocanon":
+				impactos.chispa(p.p, 16.0)
+				fuego.soltar(p.p, Vector2.ZERO, 18.0, 42.0, 0.12, FUEGO)
+				unidades.danar_area(p.p, float(suyo.radio) * 0.55, float(suyo.dano) * 0.45, str(p.get("bando", "aliado")))
+			elif not bool(p.get("impacto_directo", false)) or tipo_mun == "HE" or arma_p == "mlrs" or arma_p == "atgm" or arma_p == "ingeniero":
+				var r_mult: float = float(perf_m.radio) if arma_p == "canon" else (1.35 if arma_p == "mlrs" else 1.0)
+				if aviacion != null:
+					if bool(suyo.get("termobarico", false)):
+						aviacion.soltar_atlas_termobarica(p.p)
+						if abierto:
+							hogueras.prender(p.p, 58.0)
+					elif arma_p == "mlrs" or arma_p == "ingeniero":
+						aviacion.soltar_atlas_artilleria(p.p)
 				if abierto:
 					var mide: Array = ALCANCES.get(suyo.get("id", "aliado"), ALCANCES.aliado)
 					explotar(p.p, mide[0] * 25.6 * r_mult, float(suyo.dano) * float(perf_m.dano), true, p.get("en", {}), p.sale, int(suyo.penetracion), false, mide[1] * 25.6 * r_mult, es_mio)
@@ -1900,45 +1958,126 @@ func _ametrallar(t: Node2D, delta: float) -> void:
 		t.recarga_mg = float(v.mg_recarga)
 		sonido("cinta", -3.0 + _apagado(t))
 
+func _blanco_atgm(pos: Vector2, dir: Vector2, bando_tirador: String) -> Vector2:
+	var mejor: Vector2 = Vector2.INF
+	var mejor_d: float = 540.0
+	for u: Node2D in unidades.lista:
+		if not is_instance_valid(u) or u.caido or u.agoniza >= 0.0 or u.bando == bando_tirador:
+			continue
+		var diff: Vector2 = u.position - pos
+		var dist: float = diff.length()
+		if dist > 40.0 and dist < mejor_d and dir.dot(diff / dist) > 0.55:
+			mejor_d = dist
+			mejor = u.position
+	if bando_tirador == "enemigo" and is_instance_valid(tanque) and not tanque.caido:
+		var diff_t: Vector2 = tanque.position - pos
+		var dist_t: float = diff_t.length()
+		if dist_t > 40.0 and dist_t < mejor_d and dir.dot(diff_t / dist_t) > 0.55:
+			mejor = tanque.position
+	return mejor
+
+func lanzar_arma_ia(u: Node2D, v_ia: Dictionary, hasta: Vector2, bando_u: String, arma: String, salva_n: int, salva_dt: float) -> void:
+	var boca: Vector2 = u.position + (u.mira() as Vector2) * 110.0
+	var d_u: Vector2 = (hasta - boca).normalized()
+	var mun_u: String = "HEAT" if arma == "atgm" else ("HE" if (arma == "mlrs" or arma == "ingeniero") else "APFSDS")
+	_emitir_proyectil(u, v_ia, boca, d_u, maxf(60.0, boca.distance_to(hasta)), false, bando_u, mun_u, arma, 0)
+	if salva_n > 1 and salva_dt > 0.0:
+		_salvas.append({"nodo": u, "v": v_ia, "hasta": hasta, "es_tanque": false, "propio": false, "bando": bando_u, "mun": mun_u, "arma": arma, "restan": salva_n - 1, "idx": 1, "dt": salva_dt, "t": salva_dt})
+
+func _emitir_proyectil(tirador: Node2D, v: Dictionary, boca: Vector2, d_base: Vector2, alcance: float, mio: bool, bando_t: String, mun_t: String, arma: String, idx_salva: int) -> void:
+	var d: Vector2 = d_base
+	var p_salida: Vector2 = boca
+	if arma == "mlrs":
+		var lat_m: Vector2 = d.orthogonal() * (float(idx_salva % 3 - 1) * 14.0)
+		p_salida = boca + lat_m
+		d = d.rotated(randf_range(-0.075, 0.075))
+		alcance = maxf(120.0, alcance + randf_range(-110.0, 120.0))
+	elif arma == "autocanon":
+		d = d.rotated(randf_range(-0.025, 0.025))
+	elif arma == "atgm" and idx_salva > 0:
+		p_salida = boca + d.orthogonal() * 14.0
+	var vel_ini: float = 2100.0 * float(Balistica.perfil_canon(mun_t).vel)
+	if arma == "atgm":
+		vel_ini = 620.0
+	elif arma == "mlrs":
+		vel_ini = 760.0
+	elif arma == "autocanon":
+		vel_ini = 2450.0
+	elif arma == "ingeniero":
+		vel_ini = 1150.0
+	var disparo := {"p": p_salida, "sale": tirador.position, "v": v, "d": d, "r": maxf(45.0, alcance), "propio": mio, "bando": bando_t, "mun": mun_t, "arma": arma, "vel": vel_ini}
+	if not bool(v.get("curvo", false)) and tirador.has_method("anillo") and not mundo.choque(tirador.anillo(), p_salida, 4.0).is_empty():
+		disparo.p = tirador.anillo()
+	proyectiles.append(disparo)
+	if not vista.grow(700.0).has_point(p_salida):
+		return
+	var cerca: float = clampf(1.0 - p_salida.distance_to(tanque.position) / 1600.0, 0.0, 1.0)
+	if arma == "atgm":
+		sonido("cohete", lerpf(-8.0, 2.5, cerca), randf_range(1.02, 1.14))
+		atmosfera.destello(p_salida, 580.0, Color(1.0, 0.72, 0.34, 0.62), 0.14, 0.6)
+		for k in 5:
+			humo.soltar(p_salida - d * (18.0 + k * 8.0), -d * randf_range(90.0, 240.0) + d.orthogonal() * randf_range(-40.0, 40.0), 16.0, 56.0, 0.85, Color(0.84, 0.84, 0.80, 0.45))
+	elif arma == "mlrs":
+		if idx_salva == 0:
+			principal.sonido.sonar_apoyo_pos("mlrs_salva", p_salida, tanque.position, 2.0, randf_range(0.95, 1.05), 0.0)
+		sonido("cohete", lerpf(-6.0, 1.5, cerca), randf_range(0.82, 0.96))
+		atmosfera.destello(p_salida, 780.0, Color(1.0, 0.62, 0.24, 0.72), 0.16, 0.8)
+		for k in 6:
+			humo.soltar(p_salida - d * (22.0 + k * 10.0), -d * randf_range(120.0, 280.0) + d.orthogonal() * randf_range(-60.0, 60.0), 20.0, 74.0, 1.1, Color(0.82, 0.80, 0.76, 0.52))
+	elif arma == "autocanon":
+		principal.sonido.sonar_vehiculo("autocanon_ifv", p_salida, tanque.position, 1.5, randf_range(0.94, 1.08))
+		atmosfera.destello(p_salida + d * 24.0, 420.0, Color(LUZ_BOCA, 0.55), 0.07, 0.4)
+		impactos.fogonazo(p_salida, d.angle(), 18.0)
+	elif arma == "ingeniero":
+		principal.sonido.sonar_vehiculo("canon_120", p_salida, tanque.position, 2.0, 0.78)
+		atmosfera.destello(p_salida + d * 36.0, 760.0, Color(LUZ_BOCA, 0.65), 0.16, 0.7)
+		impactos.fogonazo(p_salida, d.angle(), 36.0)
+	else:
+		var snd_n: String = str(v.get("sonido", "canon_120"))
+		if snd_n == "canon_120" or snd_n == "autocanon_ifv":
+			principal.sonido.sonar_vehiculo(snd_n, p_salida, tanque.position, 3.0 if mio else 0.5, float(v.get("sonido_tono", 1.0)) * randf_range(0.96, 1.04))
+		else:
+			sonido(snd_n, (3.0 if mio else lerpf(-10.0, -1.0, cerca)), float(v.get("sonido_tono", 1.0)) * randf_range(0.96, 1.04))
+		atmosfera.destello(p_salida + d * 56.0, 1050.0, Color(LUZ_BOCA, 0.70), 0.20, 0.9)
+		atmosfera.apartar(p_salida + d * 80.0, 230.0)
+		fuego.soltar(p_salida + d * 20.0, Vector2.ZERO, 30.0, 420.0, 0.14, Color(1.0, 0.75, 0.5, 0.14), fuego.ONDA)
+		for k in tantas(9):
+			fuego.soltar(p_salida, d.rotated(randf_range(-0.35, 0.35)) * randf_range(400.0, 1100.0), randf_range(3.0, 5.0), 0.0, randf_range(0.15, 0.4), Color(1.0, 0.78, 0.45), fuego.CHISPA)
+		impactos.fogonazo(p_salida, d.angle(), 26.0 + float(v.get("retroceso", 14.0)) * 1.3)
+		for k in 7:
+			fuego.soltar(p_salida + d * k * 9.0, d * 120.0, 34.0 - k * 3.0, 60.0, 0.12, FUEGO)
+			humo.soltar(p_salida + d * k * 8.0, d * randf_range(60.0, 260.0) + d.orthogonal() * randf_range(-50.0, 50.0), 16.0, 70.0, 0.9, Color(0.55, 0.54, 0.5, 0.35))
+
 func _canon(t: Node2D) -> void:
 	var mio := t == tanque
 	var v: Dictionary = t.v
 	var d: Vector2 = t.mira()
 	var boca: Vector2 = t.boca()
-	var disparo := {"p": boca, "sale": t.position, "v": v, "d": d, "r": maxf(30.0, t.punteria.length() - t.position.distance_to(boca)), "propio": mio, "bando": "aliado", "mun": mun_canon if mio else "APFSDS"}
-	if not v.has("curvo") and not mundo.choque(t.anillo(), boca, 4.0).is_empty():
-		# Con el cañón pegado a un muro, el proyectil sale ya dentro de él.
-		disparo.p = t.anillo()
-	proyectiles.append(disparo)
+	var arma: String = str(v.get("arma_tipo", "canon"))
+	var mun_uso: String = "HEAT" if arma == "atgm" else ("HE" if (arma == "mlrs" or arma == "ingeniero") else (mun_canon if mio else "APFSDS"))
+	var alc_t: float = maxf(60.0, t.punteria.length() - t.position.distance_to(boca))
+	_emitir_proyectil(t, v, boca, d, alc_t, mio, "aliado", mun_uso, arma, 0)
+	var salva_n: int = int(v.get("salva", 1))
+	var salva_dt: float = float(v.get("salva_dt", 0.0))
+	if salva_n > 1 and salva_dt > 0.0:
+		_salvas.append({"nodo": t, "v": v, "hasta": Vector2.ZERO, "es_tanque": true, "propio": mio, "bando": "aliado", "mun": mun_uso, "arma": arma, "restan": salva_n - 1, "idx": 1, "dt": salva_dt, "t": salva_dt})
 	# Rebufo: a quemarropa el disparo también barre lo que está pegado al casco.
-	marea.golpear(t.anillo(), boca + d * 90.0, 44.0, float(v.dano), 60, mio)
+	if arma == "canon":
+		marea.golpear(t.anillo(), boca + d * 90.0, 44.0, float(v.dano), 60, mio)
+		restos.soltar(t.anillo() - d * 34.0, (-d + d.orthogonal() * randf_range(-0.5, 0.5)) * 240.0, 11.0, 0.0, 40.0, LATON, restos.CASQUILLO)
 	t.disparado()
 	var fuerza := float(v.retroceso)
 	if mio:
 		ultimo_tiro = tiempo
-		sacudida = maxf(sacudida, fuerza * 0.7)
-		golpe_camara = -d * fuerza * 2.4
-		Calidad.vibrar(55)
+		sacudida = maxf(sacudida, fuerza * (0.35 if arma == "autocanon" else 0.7))
+		golpe_camara = -d * fuerza * (1.0 if arma == "autocanon" else 2.4)
+		Calidad.vibrar(30 if arma == "autocanon" else 55)
 	t.ruido = minf(100.0, t.ruido + 15.0)
 	sonar(t.position, 60.0)
 	if abierto:
-		var voz: Array = DISPAROS.get(v.id, DISPAROS.abrams)
-		sonido(voz[0], 4.0 + _apagado(t), voz[1] * randf_range(0.97, 1.03))
 		trepadores.barrer(t, d, 0.9, 0.5, mio)
 		colosos.sacudir(t, fuerza, mio)
 		mundo.marcar("luz", boca + d * 60.0, 190.0, false, d.angle(), Rect2(), Color(0.10, 0.08, 0.06, 0.16))
-	else:
-		sonido(v.sonido, (3.0 if float(v.recarga) > 0.6 else -5.0) + _apagado(t), float(v.get("sonido_tono", 1.0)))
-	atmosfera.destello(boca + d * 60.0, 1050.0, Color(LUZ_BOCA, 0.70), 0.20, 0.9)
-	atmosfera.apartar(boca + d * 80.0, 230.0)
-	fuego.soltar(boca + d * 20.0, Vector2.ZERO, 30.0, 420.0, 0.14, Color(1.0, 0.75, 0.5, 0.14), fuego.ONDA)
-	for i in tantas(9):
-		fuego.soltar(boca, d.rotated(randf_range(-0.35, 0.35)) * randf_range(400.0, 1100.0), randf_range(3.0, 5.0), 0.0, randf_range(0.15, 0.4), Color(1.0, 0.78, 0.45), fuego.CHISPA)
-	restos.soltar(t.anillo() - d * 34.0, (-d + d.orthogonal() * randf_range(-0.5, 0.5)) * 240.0, 11.0, 0.0, 40.0, LATON, restos.CASQUILLO)
-	impactos.fogonazo(boca, d.angle(), 26.0 + fuerza * 1.3)
-	for i in 7:
-		fuego.soltar(boca + d * i * 9.0, d * 120.0, 34.0 - i * 3.0, 60.0, 0.12, FUEGO)
-		humo.soltar(boca + d * i * 8.0, d * randf_range(60.0, 260.0) + d.orthogonal() * randf_range(-50.0, 50.0), 16.0, 70.0, 0.9, Color(0.55, 0.54, 0.5, 0.35))
 
 # `visible`: hasta dónde llega el polvo, cuando no es lo mismo que el daño.
 func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: Dictionary = {}, desde: Vector2 = Vector2.INF, penetracion: int = 3, salva: bool = false, visible: float = 0.0, es_mio: bool = false) -> void:
@@ -2145,6 +2284,12 @@ func _pedir_geran3(desvio: Vector2) -> void:
 	tablero.anunciar("SALVA GERAN-3 EN RUTA")
 	if not tablero.hablando():
 		tablero.radio("Copiado. Tres Geran-3 de carga pesada en ruta inercial. Tres segundos a impacto, mantengan distancia.", "control")
+
+func _pedir_nuke(desvio: Vector2) -> void:
+	if panel.visible or terminado or escena or not bool(permite.get("nuke", false)):
+		return
+	var centro: Vector2 = tanque.position + desvio
+	aviacion.lanzar_nuclear(centro)
 
 # --- Ambiente ---
 
@@ -2414,6 +2559,8 @@ func _dibujar_avisos() -> void:
 		_mira_a10(tanque.position + mandos.marca_a10)
 	if mandos.marcando_geran:
 		_mira_artilleria(tanque.position + mandos.marca_geran)
+	if mandos.marcando_nuke:
+		_mira_artilleria(tanque.position + mandos.marca_nuke)
 
 # Una casa con gente se ve desde lejos: es lo único encendido en la calle.
 func _dibujar_ventanas() -> void:

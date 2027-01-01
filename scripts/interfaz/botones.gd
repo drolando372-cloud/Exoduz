@@ -30,7 +30,7 @@ func _ready() -> void:
 	add_child(fondo)
 	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_mandos = Mandos.new()
-	_mandos.permite = {"canon": true, "artilleria": true, "motor": true, "a10": true}
+	_mandos.permite = {"canon": true, "artilleria": true, "a10": true, "geran3": true, "nuke": true}
 	_mandos.hay_remolque = true
 	_mandos.puestos = (principal.datos.botones as Dictionary).duplicate(true)
 	_mandos.elegido = "fuego"

@@ -24,12 +24,12 @@
  "giro_torreta": 1.95,
  "embestida": 55,
  "calibre": "300 mm Modular",
- "dano": 515,
- "recarga": 4.8,
+ "dano": 216,
+ "recarga": 5.4,
  "alcance": 1320,
  "radio": 310,
  "penetracion": 5,
- "retroceso": 15,
+ "retroceso": 6,
  "mg_dano": 9,
  "mg_cadencia": 7.5,
  "mg_alcance": 550,
@@ -73,5 +73,10 @@
  "costados": [
   -55.4,
   55.4
- ]
+ ],
+ "arma_tipo": "mlrs",
+ "salva": 4,
+ "salva_dt": 0.18,
+ "curvo": true,
+ "termobarico": false
 }

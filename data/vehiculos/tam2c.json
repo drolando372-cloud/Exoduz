@@ -72,7 +72,10 @@
  ],
  "oruga": "vehiculos/tam2c_oruga",
  "orugas": [
-  19.1,
-  171.9
- ]
+  28.6,
+  162.3
+ ],
+ "arma_tipo": "canon",
+ "salva": 1,
+ "salva_dt": 0.0
 }

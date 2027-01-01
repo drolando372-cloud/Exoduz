@@ -24,12 +24,12 @@
  "giro_torreta": 2.0,
  "embestida": 52,
  "calibre": "180/300 mm SS-80",
- "dano": 495,
- "recarga": 4.6,
+ "dano": 208,
+ "recarga": 5.4,
  "alcance": 1290,
  "radio": 300,
  "penetracion": 5,
- "retroceso": 14,
+ "retroceso": 6,
  "mg_dano": 9,
  "mg_cadencia": 7.5,
  "mg_alcance": 540,
@@ -73,5 +73,10 @@
  "costados": [
   -53.7,
   53.7
- ]
+ ],
+ "arma_tipo": "mlrs",
+ "salva": 4,
+ "salva_dt": 0.17,
+ "curvo": true,
+ "termobarico": false
 }

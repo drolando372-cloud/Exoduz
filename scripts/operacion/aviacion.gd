@@ -25,13 +25,41 @@ var _tex_geran: Texture2D
 var _tex_termo: Texture2D
 var _tex_artilleria: Texture2D
 var _tex_nuclear: Texture2D
+var _tex_nube_suave: Texture2D
+var _tex_brillo_suave: Texture2D
+var _tex_aro_suave: Texture2D
 var _mat_add: CanvasItemMaterial
+
+func _crear_texturas_suaves() -> void:
+	var img_n := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+	var img_b := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+	for y in 96:
+		for x in 96:
+			var dx: float = (float(x) - 47.5) / 47.5
+			var dy: float = (float(y) - 47.5) / 47.5
+			var r2: float = dx * dx + dy * dy
+			var an: float = pow(maxf(0.0, 1.0 - r2), 2.1)
+			var ab: float = exp(-r2 * 4.2) * maxf(0.0, 1.0 - r2)
+			img_n.set_pixel(x, y, Color(1.0, 1.0, 1.0, an))
+			img_b.set_pixel(x, y, Color(1.0, 1.0, 1.0, ab))
+	_tex_nube_suave = ImageTexture.create_from_image(img_n)
+	_tex_brillo_suave = ImageTexture.create_from_image(img_b)
+	var img_a := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+	for y in 128:
+		for x in 128:
+			var dx: float = (float(x) - 63.5) / 63.5
+			var dy: float = (float(y) - 63.5) / 63.5
+			var r: float = sqrt(dx * dx + dy * dy)
+			var band: float = exp(-pow((r - 0.86) / 0.085, 2.0)) * (1.0 if r <= 1.0 else 0.0)
+			img_a.set_pixel(x, y, Color(1.0, 1.0, 1.0, band))
+	_tex_aro_suave = ImageTexture.create_from_image(img_a)
 
 func preparar(sombras: Node2D) -> void:
 	z_index = 95
 	_sombras = sombras
 	_sombras.draw.connect(_dibujar_sombras)
 	draw.connect(_dibujar)
+	_crear_texturas_suaves()
 	if ResourceLoader.exists("res://arte/apoyos/geran_3.png"):
 		_tex_geran = load("res://arte/apoyos/geran_3.png")
 	if ResourceLoader.exists("res://arte/apoyos/vfx_termobarica_4x4.jpg"):
@@ -154,6 +182,9 @@ func ataque_nuclear_tactico(centro: Vector2) -> void:
 
 func soltar_atlas_artilleria(donde: Vector2) -> void:
 	_soltar_atlas(_tex_artilleria, donde, 1.25, 0.72)
+
+func soltar_atlas_termobarica(donde: Vector2) -> void:
+	_soltar_atlas(_tex_termobarica, donde, 1.85, 1.05)
 
 func avanzar(delta: float) -> void:
 	_pala += delta * 23.0
@@ -320,32 +351,44 @@ func _avanzar_nucleares(delta: float) -> void:
 			_zonas_rad.remove_at(i)
 
 func _detonar_nuclear(centro: Vector2) -> void:
-	# T=0.0s: Destello blanco térmico cegador (~0.35s) + corte seco de audio ambiente/música.
+	# T=0.0s: Destello blanco térmico cegador (~0.45s) + iluminación masiva del sector + corte seco de audio.
 	op.atmosfera.ciega = 1.0
-	op.atmosfera.destello(centro, 5200.0, Color(1.0, 0.99, 0.94, 1.0), 0.45, 1.0)
+	op.atmosfera.destello(centro, 6200.0, Color(1.0, 0.98, 0.90, 1.0), 2.6, 1.0)
 	op.principal.sonido.duckear_musica(12.0)
-	# T=0.35-2.0s+: Onda de choque supersónica visible (180-220 m = ~5200 px) y hongo 3 capas (2-12s).
+	# T=0.32-2.0s+: Onda de choque supersónica visible (180-220 m = ~5400 px) y hongo 3 capas (2-12s).
 	op.estallido.soltar_onda(centro, 5400.0, 0.0)
-	_ondas_nuke.append({"p": centro, "r": 50.0, "t": 0.0, "hongo": 0.0, "barrido_cero": false, "barrido_sec": false})
+	_ondas_nuke.append({"p": centro, "r": 60.0, "t": 0.0, "hongo": 0.0, "barrido_cero": false, "barrido_sec": false})
 	# T=1.5s+: Rugido grave real con retardo por distancia + camera shake con caída cuadrática.
 	var dist_m: float = centro.distance_to(op.tanque.position) / 25.6
 	var retardo_sonido: float = maxf(1.45, dist_m / 343.0)
 	_sonidos_prog.append({"nombre": "nuke_rugido", "t": retardo_sonido, "vol": 5.0, "tono": 0.92, "p": centro, "doppler": 0.0, "sacude_nuke": true})
-	# Bola de fuego inicial escala real ~95 m (~2450 px): atlas 4x4 lento (4.8 s) + hongo de ceniza.
-	_soltar_atlas(_tex_nuclear, centro, 6.2, 4.8)
-	VfxHibrido.emisor_humo_continuo(self, centro, Color(0.14, 0.135, 0.13, 0.72), 38.0, 4.2)
-	op.impactos.hoyo(centro, 920.0, true)
-	for j in 32:
+	# Bola de fuego inicial escala real (~105 m): doble capa aditiva HDR brillante + núcleo térmico blanco-dorado.
+	_soltar_atlas(_tex_nuclear, centro, 9.5, 6.2, Color(2.4, 1.95, 1.35, 1.0))
+	_soltar_atlas(_tex_termo, centro, 6.4, 3.6, Color(2.1, 1.65, 1.15, 0.9))
+	# Halo aditivo HDR de plasma blanco-naranja en el núcleo.
+	var halo_spr := Sprite2D.new()
+	halo_spr.texture = _tex_brillo_suave
+	halo_spr.position = centro
+	halo_spr.scale = Vector2.ONE * 16.0
+	halo_spr.modulate = Color(2.5, 2.15, 1.55, 0.95)
+	halo_spr.material = _mat_add
+	halo_spr.z_index = 2
+	add_child(halo_spr)
+	var tw_h := create_tween()
+	tw_h.tween_property(halo_spr, "scale", Vector2.ONE * 34.0, 2.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw_h.parallel().tween_property(halo_spr, "modulate", Color(1.8, 0.85, 0.25, 0.55), 3.6)
+	tw_h.tween_property(halo_spr, "modulate:a", 0.0, 4.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw_h.tween_callback(halo_spr.queue_free)
+	op.impactos.hoyo(centro, 980.0, true)
+	for j in 24:
 		var ang_h: float = randf() * TAU
-		var vel_h: Vector2 = Vector2.from_angle(ang_h) * randf_range(120.0, 560.0) + Vector2(0.0, -110.0)
-		op.humo.soltar(centro + Vector2.from_angle(ang_h) * randf_range(20.0, 260.0), vel_h, 95.0, 260.0, randf_range(5.0, 9.5), Color(0.16, 0.15, 0.14, 0.65))
-		op.restos.soltar(centro, Vector2.from_angle(ang_h) * randf_range(340.0, 1250.0), randf_range(6.0, 16.0), 0.0, randf_range(12.0, 38.0), Color(0.12, 0.11, 0.10), op.restos.TERRON)
+		op.restos.soltar(centro, Vector2.from_angle(ang_h) * randf_range(380.0, 1400.0), randf_range(6.0, 15.0), 0.0, randf_range(14.0, 38.0), Color(0.14, 0.12, 0.10), op.restos.TERRON)
 	# Zona Contaminada Persistente por 45 segundos (~60 m radio cero).
 	_zonas_rad.append({"p": centro, "r": 1650.0, "t": 45.0, "pulso": 1.6})
 	if op.tablero != null:
 		op.tablero.anunciar("DETONACIÓN NUCLEAR TÁCTICA (0.5 kT) · ZONA CONTAMINADA")
 
-func _soltar_atlas(tex: Texture2D, donde: Vector2, escala: float, dura: float) -> void:
+func _soltar_atlas(tex: Texture2D, donde: Vector2, escala: float, dura: float, tinte: Color = Color.WHITE) -> void:
 	if tex == null:
 		return
 	var spr := Sprite2D.new()
@@ -356,11 +399,13 @@ func _soltar_atlas(tex: Texture2D, donde: Vector2, escala: float, dura: float) -
 	spr.position = donde
 	spr.rotation = randf() * TAU
 	spr.scale = Vector2.ONE * escala
+	spr.modulate = tinte
 	spr.material = _mat_add
+	spr.z_index = 1
 	add_child(spr)
 	var tw := create_tween()
 	tw.tween_property(spr, "frame", 15, dura)
-	tw.parallel().tween_property(spr, "modulate:a", 0.0, dura + 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(spr, "modulate:a", 0.0, dura + 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(spr.queue_free)
 
 func _ametrallar(n: Dictionary, delta: float) -> void:
@@ -412,19 +457,17 @@ func _dibujar_sombras() -> void:
 			var alto: float = 1.0 - smoothstep(0.55, 1.0, k)
 			_sombras.draw_set_transform((dr.p as Vector2) + ALTURA * 0.65 * alto, (dr.d as Vector2).angle(), Vector2.ONE * lerpf(0.85, 0.92, 1.0 - alto))
 			_sombras.draw_texture_rect(_tex_geran, Rect2(-52, -52, 104, 104), false, Color(0, 0, 0, 0.35))
-	# Capa B (Hongo 2D top-down): sombra larga proyectada en el terreno para dar sensación de altura vertical.
-	for od_s: Dictionary in _ondas_nuke:
-		var h_s: float = float(od_s.get("hongo", 0.0))
-		if h_s > 0.02:
-			var cp_s: Vector2 = od_s.p as Vector2
-			var fade_s: float = clampf(1.0 - maxf(0.0, float(od_s.t) - 10.5) / 4.0, 0.0, 1.0)
-			var largo_sombra: Vector2 = Vector2(560.0, 740.0) * h_s
-			var r_sombra: float = lerpf(360.0, 1480.0, h_s)
-			_sombras.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			# Sombra del tallo vertical conectando zona cero con la cúpula.
-			_sombras.draw_line(cp_s, cp_s + largo_sombra, Color(0.0, 0.0, 0.0, 0.34 * fade_s), lerpf(220.0, 520.0, h_s))
-			# Sombra masiva de la cúpula sobre edificios y calles.
-			_sombras.draw_circle(cp_s + largo_sombra, r_sombra, Color(0.0, 0.0, 0.0, 0.38 * fade_s))
+	# Capa B (Hongo 2D top-down): sombra larga suavizada proyectada en el terreno para dar altura vertical.
+	if _tex_nube_suave != null:
+		for od_s: Dictionary in _ondas_nuke:
+			var h_s: float = float(od_s.get("hongo", 0.0))
+			if h_s > 0.02:
+				var cp_s: Vector2 = od_s.p as Vector2
+				var fade_s: float = clampf(1.0 - maxf(0.0, float(od_s.t) - 10.5) / 4.0, 0.0, 1.0)
+				var largo_sombra: Vector2 = Vector2(560.0, 740.0) * h_s
+				var r_sombra: float = lerpf(420.0, 1750.0, h_s)
+				_sombras.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				_sombras.draw_texture_rect(_tex_nube_suave, Rect2(cp_s + largo_sombra - Vector2.ONE * r_sombra, Vector2.ONE * r_sombra * 2.0), false, Color(0.0, 0.0, 0.0, 0.44 * fade_s))
 	_sombras.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _dibujar() -> void:
@@ -465,41 +508,50 @@ func _dibujar() -> void:
 			draw_set_transform(dr.p as Vector2, (dr.d as Vector2).angle(), Vector2.ONE * esc)
 			draw_texture_rect(_tex_geran, Rect2(-52, -52, 104, 104), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# Bruma persistente de ceniza y radiación térmica (tono ceniza-carbón realista, cero neón).
-	for zr: Dictionary in _zonas_rad:
-		var alfa_z: float = clampf(float(zr.t) / 45.0, 0.0, 1.0)
-		var p_z: Vector2 = zr.p as Vector2
-		var r_z: float = float(zr.r)
-		draw_circle(p_z, r_z, Color(0.16, 0.15, 0.14, 0.18 * alfa_z))
-		Trazo.arco(self, p_z, r_z, 0.0, TAU, Color(0.64, 0.56, 0.44, 0.28 * alfa_z), 3.0)
-	# Onda de choque supersónica (180-220 m) + Hongo Nuclear 2D en 3 capas (T=2.0-12.0 s).
+	# Bruma persistente suavizada de ceniza y radiación térmica (cero círculos planos, cero neón).
+	if _tex_nube_suave != null:
+		for zr: Dictionary in _zonas_rad:
+			var alfa_z: float = clampf(float(zr.t) / 45.0, 0.0, 1.0)
+			var p_z: Vector2 = zr.p as Vector2
+			var r_z: float = float(zr.r)
+			draw_texture_rect(_tex_nube_suave, Rect2(p_z - Vector2.ONE * r_z, Vector2.ONE * r_z * 2.0), false, Color(0.24, 0.21, 0.18, 0.24 * alfa_z))
+	# Onda de choque supersónica (180-220 m) + Hongo Nuclear 2D suavizado en 3 capas (T=0.3-12.5 s).
 	for od: Dictionary in _ondas_nuke:
 		var t_od: float = float(od.t)
 		var r_od: float = float(od.r)
 		var p_od: Vector2 = od.p as Vector2
-		if t_od >= 0.30 and r_od < 5400.0:
+		if _tex_aro_suave != null and t_od >= 0.30 and r_od < 5400.0:
 			var alfa_od: float = clampf(1.0 - r_od / 5400.0, 0.0, 1.0)
-			Trazo.arco(self, p_od, r_od, 0.0, TAU, Color(0.92, 0.90, 0.86, 0.62 * alfa_od), 44.0 * alfa_od + 10.0)
-			Trazo.arco(self, p_od, maxf(10.0, r_od - 65.0), 0.0, TAU, Color(0.46, 0.42, 0.37, 0.38 * alfa_od), 34.0 * alfa_od + 8.0)
+			var rad_aro: float = r_od / 0.86
+			# Onda de condensación blanca-plateada brillante
+			draw_texture_rect(_tex_aro_suave, Rect2(p_od - Vector2.ONE * rad_aro, Vector2.ONE * rad_aro * 2.0), false, Color(1.0, 0.97, 0.92, 0.78 * alfa_od))
+			# Frente de polvo levantado detrás de la onda
+			var rad_pol: float = rad_aro * 0.93
+			draw_texture_rect(_tex_aro_suave, Rect2(p_od - Vector2.ONE * rad_pol, Vector2.ONE * rad_pol * 2.0), false, Color(0.68, 0.58, 0.46, 0.42 * alfa_od))
 		var h_n: float = float(od.get("hongo", 0.0))
-		if h_n > 0.01:
+		if _tex_nube_suave != null and _tex_brillo_suave != null and h_n > 0.01:
 			var fade_h: float = clampf(1.0 - maxf(0.0, t_od - 10.5) / 4.0, 0.0, 1.0)
-			# Capa A: anillo de polvo base rasante (base surge) expandiéndose por el suelo.
-			var r_polvo: float = lerpf(320.0, 1850.0, h_n)
-			Trazo.arco(self, p_od, r_polvo, 0.0, TAU, Color(0.42, 0.38, 0.33, 0.46 * fade_h), lerpf(110.0, 240.0, h_n))
-			# Capa C: cúpula densa de humo y ceniza elevándose por encima de edificios y vehículos.
+			# Capa A: anillo de polvo base rasante (base surge) suavizado expandiéndose por el suelo.
+			var r_polvo: float = lerpf(380.0, 2100.0, h_n)
+			if _tex_aro_suave != null:
+				draw_texture_rect(_tex_aro_suave, Rect2(p_od - Vector2.ONE * r_polvo, Vector2.ONE * r_polvo * 2.0), false, Color(0.62, 0.54, 0.44, 0.46 * fade_h))
+			# Capa C: cúpula de hongo nuclear voluminosa (lóbulos suaves iluminados desde el núcleo).
 			var alzado: Vector2 = Vector2(-110.0, -180.0) * h_n
 			var centro_cupula: Vector2 = p_od + alzado
-			var r_cupula: float = lerpf(280.0, 1320.0, ease(h_n, 0.65))
-			# Anillo exterior ceniza oscura / carbón
-			draw_circle(centro_cupula, r_cupula, Color(0.14, 0.135, 0.13, 0.78 * fade_h))
-			# Lóbulos turbulentos del hongo en expansión lenta
-			for lob in 8:
-				var ang_l: float = lob * TAU / 8.0 + t_od * 0.06
-				var p_lob: Vector2 = centro_cupula + Vector2.from_angle(ang_l) * (r_cupula * 0.56)
-				draw_circle(p_lob, r_cupula * 0.46, Color(0.22, 0.20, 0.18, 0.62 * fade_h))
-			# Resplandor térmico incandescente interior (se enfría lentamente de blanco-ámbar a brasa)
-			var calor: float = clampf(1.0 - h_n * 1.15, 0.0, 1.0)
+			var r_cupula: float = lerpf(360.0, 1520.0, ease(h_n, 0.65))
+			# Base de ceniza cálida semitransparente
+			draw_texture_rect(_tex_nube_suave, Rect2(centro_cupula - Vector2.ONE * r_cupula, Vector2.ONE * r_cupula * 2.0), false, Color(0.28, 0.24, 0.21, 0.72 * fade_h))
+			# 10 lóbulos turbulentos suaves con luz rasante cálida en el borde
+			for lob in 10:
+				var ang_l: float = lob * TAU / 10.0 + t_od * 0.045
+				var p_lob: Vector2 = centro_cupula + Vector2.from_angle(ang_l) * (r_cupula * 0.48)
+				var r_lob: float = r_cupula * (0.48 + 0.08 * sin(lob * 2.3 + t_od * 0.6))
+				var luz_lob: float = clampf(0.45 + 0.35 * cos(ang_l + 0.8), 0.22, 0.85)
+				draw_texture_rect(_tex_nube_suave, Rect2(p_lob - Vector2.ONE * r_lob, Vector2.ONE * r_lob * 2.0), false, Color(luz_lob * 0.92, luz_lob * 0.76, luz_lob * 0.64, 0.56 * fade_h))
+			# Núcleo incandescente brillante que enfría progresivamente de blanco-dorado a brasa ardiente
+			var calor: float = clampf(1.0 - h_n * 0.92, 0.0, 1.0)
 			if calor > 0.02:
-				draw_circle(centro_cupula, r_cupula * 0.52, Color(0.95, 0.52, 0.18, 0.52 * calor * fade_h))
-				draw_circle(centro_cupula, r_cupula * 0.28, Color(1.0, 0.88, 0.65, 0.65 * calor * fade_h))
+				var r_fuego: float = r_cupula * lerpf(0.85, 0.55, h_n)
+				draw_texture_rect(_tex_brillo_suave, Rect2(centro_cupula - Vector2.ONE * r_fuego, Vector2.ONE * r_fuego * 2.0), false, Color(1.0, 0.62, 0.20, 0.92 * calor * fade_h))
+				var r_sol: float = r_cupula * lerpf(0.55, 0.28, h_n)
+				draw_texture_rect(_tex_brillo_suave, Rect2(centro_cupula - Vector2.ONE * r_sol, Vector2.ONE * r_sol * 2.0), false, Color(1.0, 0.95, 0.78, 0.95 * calor * fade_h))

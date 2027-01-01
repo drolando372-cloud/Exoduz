@@ -4,6 +4,32 @@
 
 ---
 
+## Hotfix Integral: Orugas, Armas Reales (ATGM/MLRS/IFV), Enemigos en Maniobras, Audio Real Geran-3, Botones HUD y Nuclear HDR — 2027-01-01 · Antigravity
+
+**Estado:** Subido a `main` y verificado con `godot --headless --check-only` en todos los `.gd` vía GitHub Actions (`android_apk.yml`).
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, posiciones guardadas `puestos` en `scripts/interfaz/mandos.gd`.
+
+### Cambios realizados
+
+- **Orugas corregidas en los 28 vehículos (`tanque.gd`, `arte/vehiculos/*_oruga.png`, `data/vehiculos/*.json`):**
+  - `_orugas()` calcula ahora largo y ancho dinámicamente desde `_casco.get_size() * LARGO` (antes `494.0 * LARGO` sobresalía delante/detrás del casco).
+  - Todas las tiras `*_oruga.png` normalizadas a `512×64` sin costuras (potencia de 2 para `GL Compatibility` Android) con bordes metidos bajo los faldones (`0.15 / 0.85`).
+- **Armas diferenciadas reales para jugador e IA (`operacion.gd`, `unidad.gd`, `unidades.gd`, `aviacion.gd`, `data/vehiculos/*.json`):**
+  - **ATGM (`stryker_atgm`, `kornet_d`, `wiesel_tow`):** misiles guiados reales con aceleración, persecución activa (`_blanco_atgm`), estela blanca densa, rebufo trasero y sonido `cohete` (Kornet-D dispara salva doble).
+  - **MLRS (`himars`, `tos1a`, `phl16`, `astros_mk6`):** salvas escalonadas de 4–6 cohetes parabólicos (`curvo: true`) con estelas de humo, audio `mlrs_salva` + `cohete` y explosión termobárica `4×4` + fuego en el `TOS-1A`.
+  - **IFV / Autocañón (`bradley_m2a4`, `bmp3m`, `puma_ifv`, `vbci`, `warrior_csp`, `zbd04a`, `guarani`, `ajax_recon`):** ráfagas rápidas de 3 disparos con audio `autocanon_ifv` y trazadoras rápidas.
+  - **Ingenieros (`kodiak`, `ebg`, `trojan_avre`):** carga pesada de demolición parabólica con atlas de artillería.
+- **Hotfix `ENEMIGOS 0` en Campo de Maniobras (`campo_prueba.gd`):**
+  - Corregida la asignación de array ternario sin tipo hacia `Array[String]` que abortaba `_desplegar_enemigos_sector()` en tiempo de ejecución en Godot 4.7.
+- **Audio Real Geran-3 restaurado y Botones de Apoyo en HUD + Configurador (`sonido.gd`, `mandos.gd`, `botones.gd`, `operacion.gd`):**
+  - `_cargar_apoyo()` prioriza las grabaciones reales OGG de `res://sonido/apoyos/` (`geran_turbina_loop.ogg`, `geran_impacto_termobarico.ogg`, `a10_brrrt.ogg`, `artilleria_disparo_lejano.ogg`).
+  - Habilitados **`geran3`** y **`nuke` (Nuclear Táctica 0.5 kT)** en `mandos.gd`, `botones.gd` (ya movibles y redimensionables en Opciones) y `campo_prueba.gd`, respetando `puestos` guardados.
+- **Detonación Nuclear Táctica HDR brillante y suavizada (`aviacion.gd`):**
+  - Eliminados los círculos planos marrones y los cuadros negros de humo en el centro.
+  - Sustituidos por texturas radiales gaussianas suavizadas (`_tex_nube_suave`, `_tex_brillo_suave`, `_tex_aro_suave`), doble bola de fuego aditiva HDR (`9.5×` `vfx_nuclear_4x4.jpg` + `6.4×` `vfx_termobarica_4x4.jpg`), núcleo de plasma blanco-dorado incandescente y hongo cenital suavizado en 3 capas.
+
+---
+
 ## 28 Vehículos Modernos (7 Naciones), Nuclear Táctica Escala 1:1 con Hongo 3 Capas y Menú Maniobras — 2027-01-01 · Antigravity
 
 **Estado:** Subido a `main` y verificado con `godot --headless --check-only` en todos los `.gd` vía GitHub Actions (`android_apk.yml`).

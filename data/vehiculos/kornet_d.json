@@ -28,8 +28,8 @@
  "recarga": 3.5,
  "alcance": 1050,
  "radio": 145,
- "penetracion": 7,
- "retroceso": 9,
+ "penetracion": 8,
+ "retroceso": 5,
  "mg_dano": 10,
  "mg_cadencia": 8.0,
  "mg_alcance": 580,
@@ -73,5 +73,8 @@
  "costados": [
   -87.1,
   87.1
- ]
+ ],
+ "arma_tipo": "atgm",
+ "salva": 2,
+ "salva_dt": 0.22
 }

@@ -28,8 +28,8 @@
  "recarga": 3.1,
  "alcance": 1000,
  "radio": 130,
- "penetracion": 7,
- "retroceso": 8,
+ "penetracion": 8,
+ "retroceso": 5,
  "mg_dano": 9,
  "mg_cadencia": 9.0,
  "mg_alcance": 580,
@@ -72,7 +72,10 @@
  ],
  "oruga": "vehiculos/wiesel_tow_oruga",
  "orugas": [
-  21.3,
-  191.7
- ]
+  31.9,
+  181.0
+ ],
+ "arma_tipo": "atgm",
+ "salva": 1,
+ "salva_dt": 0.0
 }

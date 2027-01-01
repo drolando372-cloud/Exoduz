@@ -89,6 +89,7 @@ func empezar(_desde_puesto: bool) -> void:
 	op.permite.artilleria = true
 	op.permite.a10 = true
 	op.permite.geran3 = true
+	op.permite.nuke = true
 	op.avisos_dados["apagado"] = true
 	if int(Misiones.ajuste("apoyo")) == 1:
 		op.recarga_artilleria = 5.0
@@ -156,29 +157,29 @@ func _desplegar_enemigos_sector() -> void:
 	var n_ap: int = int(Misiones.ajuste("enem_apoyo"))
 	var n_inf: int = int(Misiones.ajuste("enem_inf"))
 	var flota: Array = _flota_enemiga()
-	var modelos_mbt: Array[String] = [str(flota[0])] if flota.size() >= 4 else ["t90m", "ztz99a", "leopard_2a7v", "leclerc_xlr", "challenger2_tes", "tam2c"]
-	var modelos_ifv: Array[String] = [str(flota[1])] if flota.size() >= 4 else ["bmp3m", "zbd04a", "puma_ifv", "vbci", "warrior_csp", "guarani"]
-	var modelos_td: Array[String] = [str(flota[2])] if flota.size() >= 4 else ["kornet_d", "ztl11", "wiesel_tow", "amx10_rcr", "ajax_recon", "cascavel_mod"]
-	var modelos_ap: Array[String] = [str(flota[3])] if flota.size() >= 4 else ["tos1a", "phl16", "kodiak", "ebg", "trojan_avre", "astros_mk6"]
+	var modelos_mbt: Array = [str(flota[0])] if flota.size() >= 4 else ["t90m", "ztz99a", "leopard_2a7v", "leclerc_xlr", "challenger2_tes", "tam2c"]
+	var modelos_ifv: Array = [str(flota[1])] if flota.size() >= 4 else ["bmp3m", "zbd04a", "puma_ifv", "vbci", "warrior_csp", "guarani"]
+	var modelos_td: Array = [str(flota[2])] if flota.size() >= 4 else ["kornet_d", "ztl11", "wiesel_tow", "amx10_rcr", "ajax_recon", "cascavel_mod"]
+	var modelos_ap: Array = [str(flota[3])] if flota.size() >= 4 else ["tos1a", "phl16", "kodiak", "ebg", "trojan_avre", "astros_mk6"]
 	for k in n_t:
 		var raw_p: Vector2 = centro_en + lat * ((k - (n_t - 1) * 0.5) * 260.0) + dir_en * randf_range(-80.0, 120.0)
 		var pos_e: Vector2 = op.mundo.ajustar(raw_p, 80.0)
-		var u_e: Node2D = op.unidades.crear_vehiculo(modelos_mbt[k % modelos_mbt.size()], pos_e, rumbo_en, "enemigo")
+		var u_e: Node2D = op.unidades.crear_vehiculo(str(modelos_mbt[k % modelos_mbt.size()]), pos_e, rumbo_en, "enemigo")
 		u_e.vigila = op.tanque.position
 	for k in n_ifv:
 		var raw_i: Vector2 = centro_en + lat * ((k - (n_ifv - 1) * 0.5) * 240.0) - dir_en * 140.0
 		var pos_i: Vector2 = op.mundo.ajustar(raw_i, 72.0)
-		var u_i: Node2D = op.unidades.crear_vehiculo(modelos_ifv[k % modelos_ifv.size()], pos_i, rumbo_en, "enemigo")
+		var u_i: Node2D = op.unidades.crear_vehiculo(str(modelos_ifv[k % modelos_ifv.size()]), pos_i, rumbo_en, "enemigo")
 		u_i.vigila = op.tanque.position
 	for k in n_caza:
 		var raw_c: Vector2 = centro_en + lat * ((k - (n_caza - 1) * 0.5) * 320.0) + dir_en * 260.0
 		var pos_c: Vector2 = op.mundo.ajustar(raw_c, 76.0)
-		var u_c: Node2D = op.unidades.crear_vehiculo(modelos_td[k % modelos_td.size()], pos_c, rumbo_en, "enemigo")
+		var u_c: Node2D = op.unidades.crear_vehiculo(str(modelos_td[k % modelos_td.size()]), pos_c, rumbo_en, "enemigo")
 		u_c.vigila = op.tanque.position
 	for k in n_ap:
 		var raw_a: Vector2 = centro_en + lat * ((k - (n_ap - 1) * 0.5) * 340.0) + dir_en * 420.0
 		var pos_a: Vector2 = op.mundo.ajustar(raw_a, 82.0)
-		var u_a: Node2D = op.unidades.crear_vehiculo(modelos_ap[k % modelos_ap.size()], pos_a, rumbo_en, "enemigo")
+		var u_a: Node2D = op.unidades.crear_vehiculo(str(modelos_ap[k % modelos_ap.size()]), pos_a, rumbo_en, "enemigo")
 		u_a.vigila = op.tanque.position
 	for k in n_inf:
 		var raw_p: Vector2 = centro_en + lat * ((k - (n_inf - 1) * 0.5) * 210.0) - dir_en * 210.0

@@ -391,11 +391,27 @@ func mecanica_vehiculo(vel_norm: float, giro_torreta: float) -> void:
 		elif _torreta_sfx.playing:
 			_torreta_sfx.stop()
 
+const APOYOS_REALES := {
+	"geran_turbina": "geran_turbina_loop",
+	"geran_impacto": "geran_impacto_termobarico",
+	"a10_brrrt": "a10_brrrt",
+	"a10_impactos": "a10_impactos",
+	"artilleria_155_disparo": "artilleria_disparo_lejano",
+	"artilleria_155_silbido": "artilleria_silbido"
+}
+
 func _cargar_apoyo(nombre: String) -> AudioStream:
 	var st: AudioStream = _apoyos_sfx.get(nombre)
 	if st != null:
 		return st
-	for ruta: String in ["res://audio/apoyos/%s.wav" % nombre, "res://audio/apoyos/%s.ogg" % nombre, "res://sonido/apoyos/%s.ogg" % nombre]:
+	var real_ogg: String = str(APOYOS_REALES.get(nombre, ""))
+	var rutas: Array[String] = []
+	if real_ogg != "":
+		rutas.append("res://sonido/apoyos/%s.ogg" % real_ogg)
+	rutas.append("res://audio/apoyos/%s.wav" % nombre)
+	rutas.append("res://audio/apoyos/%s.ogg" % nombre)
+	rutas.append("res://sonido/apoyos/%s.ogg" % nombre)
+	for ruta: String in rutas:
 		if ResourceLoader.exists(ruta):
 			st = load(ruta)
 			_apoyos_sfx[nombre] = st

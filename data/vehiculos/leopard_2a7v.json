@@ -72,7 +72,10 @@
  ],
  "oruga": "vehiculos/leopard_2a7v_oruga",
  "orugas": [
-  19.3,
-  173.7
- ]
+  28.9,
+  164.0
+ ],
+ "arma_tipo": "canon",
+ "salva": 1,
+ "salva_dt": 0.0
 }

@@ -27,7 +27,7 @@
  "dano": 335,
  "recarga": 2.6,
  "alcance": 760,
- "radio": 225,
+ "radio": 240,
  "penetracion": 5,
  "retroceso": 16,
  "mg_dano": 12,
@@ -72,7 +72,11 @@
  ],
  "oruga": "vehiculos/ebg_oruga",
  "orugas": [
-  14.2,
-  127.8
- ]
+  21.9,
+  124.1
+ ],
+ "arma_tipo": "ingeniero",
+ "salva": 1,
+ "salva_dt": 0.0,
+ "curvo": true
 }

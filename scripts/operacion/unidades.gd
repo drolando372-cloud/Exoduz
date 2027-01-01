@@ -251,27 +251,20 @@ func danar_area(donde: Vector2, radio_exp: float, dano_exp: float, bando_atacant
 			u.herida(dano_exp * cae * (1.35 if u.ficha.has("gente") else 0.72))
 
 func canonazo(u: Node2D, hasta: Vector2) -> void:
-	var boca: Vector2 = u.position + u.mira() * 145.0
 	var tiro: Array = u.ficha.tiro
-	var pen_u: float = float(u.ficha.get("penetracion", 3.5))
-	op.proyectiles.append({
-		"p": boca, "sale": u.position,
-		"v": {"dano": tiro[0], "radio": tiro[1], "penetracion": pen_u, "id": u.bando},
-		"d": (hasta - boca).normalized(), "r": maxf(60.0, boca.distance_to(hasta)),
-		"ajeno": true, "bando": u.bando, "mun": "APFSDS"
-	})
-	if not op.vista.grow(600.0).has_point(boca):
-		return
-	var cerca: float = clampf(1.0 - boca.distance_to(op.tanque.position) / 1500.0, 0.0, 1.0)
-	if op.abierto:
-		op.sonido("tiro_120", lerpf(-10.0, -2.0, cerca), 0.94)
-	else:
-		op.sonido("canon_m4", lerpf(-20.0, -4.0, cerca), 0.8)
-	op.sacudida = maxf(op.sacudida, 5.0 * cerca)
-	op.atmosfera.destello(boca, 900.0, Color(1.0, 0.90, 0.72, 0.62), 0.18, 0.9)
-	op.impactos.fogonazo(boca, u.torre, 48.0)
-	for i in 6:
-		op.humo.soltar(boca + u.mira() * i * 10.0, u.mira() * randf_range(60, 260), 18.0, 74.0, 0.9, Color(0.55, 0.54, 0.5, 0.32))
+	var arma: String = str(u.ficha.get("arma_tipo", "canon"))
+	var salva_n: int = int(u.ficha.get("salva", 1))
+	var salva_dt: float = float(u.ficha.get("salva_dt", 0.0))
+	var v_ia := {
+		"dano": float(tiro[0]),
+		"radio": float(tiro[1]),
+		"penetracion": float(u.ficha.get("penetracion", 3.5)),
+		"id": u.bando,
+		"arma_tipo": arma,
+		"curvo": bool(u.ficha.get("curvo", false)),
+		"termobarico": bool(u.ficha.get("termobarico", false))
+	}
+	op.lanzar_arma_ia(u, v_ia, hasta, u.bando, arma, salva_n, salva_dt)
 
 # --- Estallido de un vehículo ---
 

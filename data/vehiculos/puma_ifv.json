@@ -24,12 +24,12 @@
  "giro_torreta": 3.2,
  "embestida": 74,
  "calibre": "30 mm MK30-2",
- "dano": 126,
- "recarga": 0.44,
+ "dano": 69,
+ "recarga": 0.95,
  "alcance": 790,
  "radio": 92,
  "penetracion": 4,
- "retroceso": 8,
+ "retroceso": 4,
  "mg_dano": 11,
  "mg_cadencia": 9.5,
  "mg_alcance": 640,
@@ -72,7 +72,10 @@
  ],
  "oruga": "vehiculos/puma_ifv_oruga",
  "orugas": [
-  21.3,
-  191.7
- ]
+  31.9,
+  181.0
+ ],
+ "arma_tipo": "autocanon",
+ "salva": 3,
+ "salva_dt": 0.09
 }

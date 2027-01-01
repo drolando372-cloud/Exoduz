@@ -72,7 +72,10 @@
  ],
  "oruga": "vehiculos/t90m_oruga",
  "orugas": [
-  21.9,
-  197.1
- ]
+  32.9,
+  186.2
+ ],
+ "arma_tipo": "canon",
+ "salva": 1,
+ "salva_dt": 0.0
 }

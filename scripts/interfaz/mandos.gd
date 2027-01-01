@@ -9,6 +9,7 @@ signal cambiar(cual: int)
 signal artilleria(desplazamiento: Vector2)
 signal a10(desplazamiento: Vector2)
 signal geran3(desplazamiento: Vector2)
+signal nuke(desplazamiento: Vector2)
 signal cable
 signal cambiar_mun
 signal cambiar_mg
@@ -18,8 +19,8 @@ const Mapa := preload("res://scripts/interfaz/mapa.gd")
 const PLENO := 0.62
 const RADIO_MIRA := 100.0
 # Radio de fábrica de cada pieza movible.
-const RADIOS := {"palanca": 124.0, "fuego": 86.0, "salva": 62.0, "a10": 54.0, "geran3": 54.0, "tanque0": 46.0, "tanque1": 46.0, "cable": 50.0, "mun": 42.0, "mun_mg": 38.0}
-const NOMBRES := {"palanca": "Palanca", "fuego": "Disparar", "salva": "Apoyo: artillería 155 mm", "a10": "Apoyo aéreo A-10", "geran3": "Salva de Drones Geran-3", "tanque0": "Cambiar al segundo tanque", "tanque1": "Cambiar al tercer tanque", "cable": "Remolcar aliado", "mun": "Munición cañón (AP/HE/HEAT/Humo)", "mun_mg": "Munición MG (FMJ/AP-I)"}
+const RADIOS := {"palanca": 124.0, "fuego": 86.0, "salva": 62.0, "a10": 54.0, "geran3": 54.0, "nuke": 54.0, "tanque0": 46.0, "tanque1": 46.0, "cable": 50.0, "mun": 42.0, "mun_mg": 38.0}
+const NOMBRES := {"palanca": "Palanca", "fuego": "Disparar", "salva": "Apoyo: artillería 155 mm", "a10": "Apoyo aéreo A-10", "geran3": "Salva de Drones Geran-3", "nuke": "Nuclear Táctica (0.5 kT)", "tanque0": "Cambiar al segundo tanque", "tanque1": "Cambiar al tercer tanque", "cable": "Remolcar aliado", "mun": "Munición cañón (AP/HE/HEAT/Humo)", "mun_mg": "Munición MG (FMJ/AP-I)"}
 const ESCALA_APUNTADO := 4.5
 var etiqueta_mun: String = "APFSDS"
 var etiqueta_mg: String = "FMJ"
@@ -34,15 +35,18 @@ var recarga := 1.0
 var marcando := false
 var marcando_a10 := false
 var marcando_geran := false
+var marcando_nuke := false
 var viendo_mapa := false
 # Los botones aparecen cuando ya te enseñaron a usarlos.
-var permite := {"canon": true, "artilleria": true, "a10": false, "geran3": false}
+var permite := {"canon": true, "artilleria": true, "a10": false, "geran3": false, "nuke": false}
 var marca := Vector2.ZERO
 var marca_a10 := Vector2.ZERO
 var marca_geran := Vector2.ZERO
+var marca_nuke := Vector2.ZERO
 var carga := 1.0
 var carga_a10 := 1.0
 var carga_geran := 1.0
+var carga_nuke := 1.0
 var hay_remolque := false
 var remolcando := false
 var reversa := false
@@ -63,6 +67,7 @@ var _punto := [Vector2.ZERO, Vector2.ZERO]
 var _dedo_marca := -1
 var _dedo_a10 := -1
 var _dedo_geran := -1
+var _dedo_nuke := -1
 var _dedo_fuego := -1
 var _origen_fuego := Vector2.ZERO
 
@@ -75,12 +80,15 @@ func soltar() -> void:
 	_dedo_marca = -1
 	_dedo_a10 = -1
 	_dedo_geran = -1
+	_dedo_nuke = -1
 	_dedo_fuego = -1
 	marcando = false
 	marcando_a10 = false
 	marcando_geran = false
+	marcando_nuke = false
 	marca_a10 = Vector2.ZERO
 	marca_geran = Vector2.ZERO
+	marca_nuke = Vector2.ZERO
 	apuntando = false
 	fuego = false
 	tiro = 0.0
@@ -91,14 +99,15 @@ func soltar() -> void:
 func _process(_delta: float) -> void:
 	var ver_a10 := bool(permite.get("a10", false))
 	var ver_geran := bool(permite.get("geran3", false))
+	var ver_nuke := bool(permite.get("nuke", false))
 	var ahora := [
 		_dedos[0], _dedos[1], _punto[0], _punto[1], mover, reversa, fuego,
-		marcando, marcando_a10, marcando_geran, viendo_mapa,
-		bool(permite.get("canon", true)), bool(permite.get("artilleria", true)), ver_a10, ver_geran,
+		marcando, marcando_a10, marcando_geran, marcando_nuke, viendo_mapa,
+		bool(permite.get("canon", true)), bool(permite.get("artilleria", true)), ver_a10, ver_geran, ver_nuke,
 		hay_remolque, remolcando,
 		al_soltar,
-		int(recarga * 24.0), int(carga * 24.0), int(carga_a10 * 24.0), int(carga_geran * 24.0),
-		recarga >= 1.0, carga >= 1.0, carga_a10 >= 1.0, carga_geran >= 1.0,
+		int(recarga * 24.0), int(carga * 24.0), int(carga_a10 * 24.0), int(carga_geran * 24.0), int(carga_nuke * 24.0),
+		recarga >= 1.0, carga >= 1.0, carga_a10 >= 1.0, carga_geran >= 1.0, carga_nuke >= 1.0,
 		get_viewport_rect().size, aliados, elegido, hash(puestos), etiqueta_mun, etiqueta_mg
 	]
 	if ahora != _dibujado:
@@ -114,6 +123,7 @@ func _de_fabrica(cual: String) -> Vector2:
 		"salva": return Vector2(v.x - 112.0, v.y * 0.40)
 		"a10": return Vector2(v.x - 112.0, v.y * 0.40 + 136.0)
 		"geran3": return Vector2(v.x - 236.0, v.y * 0.40 + 68.0)
+		"nuke": return Vector2(v.x - 236.0, v.y * 0.40 - 60.0)
 		"mun": return Vector2(v.x - 294.0, v.y - 112.0)
 		"mun_mg": return Vector2(v.x - 294.0, v.y - 204.0)
 		"cable": return centro("palanca") + Vector2(214.0, 22.0)
@@ -170,6 +180,8 @@ func _arrastrar(dedo: int, donde: Vector2) -> void:
 		marca_a10 = ((donde - centro("a10")) * ESCALA_APUNTADO).limit_length(1150.0)
 	if dedo == _dedo_geran:
 		marca_geran = ((donde - centro("geran3")) * ESCALA_APUNTADO).limit_length(1150.0)
+	if dedo == _dedo_nuke:
+		marca_nuke = ((donde - centro("nuke")) * ESCALA_APUNTADO).limit_length(1400.0)
 	if dedo == _dedo_fuego and _dedos[1] == -1:
 		# Sin levantar el dedo de FUEGO también se corrige la puntería.
 		var corre := donde - _origen_fuego
@@ -222,6 +234,12 @@ func _tocar(dedo: int, donde: Vector2) -> void:
 			marcando_geran = true
 			marca_geran = Vector2.ZERO
 		return
+	if bool(permite.get("nuke", false)) and _toca("nuke", donde):
+		if carga_nuke >= 1.0:
+			_dedo_nuke = dedo
+			marcando_nuke = true
+			marca_nuke = Vector2.ZERO
+		return
 	if bool(permite.get("canon", true)) and not al_soltar and _toca("fuego", donde):
 		_dedo_fuego = dedo
 		_origen_fuego = donde
@@ -266,6 +284,11 @@ func _levantar(dedo: int) -> void:
 		marcando_geran = false
 		if marca_geran.length() > 90.0:
 			geran3.emit(marca_geran)
+	if dedo == _dedo_nuke:
+		_dedo_nuke = -1
+		marcando_nuke = false
+		if marca_nuke.length() > 90.0:
+			nuke.emit(marca_nuke)
 	if dedo == _dedo_fuego:
 		_dedo_fuego = -1
 		fuego = false
@@ -327,6 +350,9 @@ func _boton(cual: String, parte: float, pulsado: bool) -> void:
 		"geran3":
 			_icono_geran(p + Vector2(0, -5), r * 0.56, tinta)
 			_micro_rotulo(p + Vector2(0, r * 0.44), "GERAN", tinta)
+		"nuke":
+			_icono_nuke(p + Vector2(0, -5), r * 0.52, tinta)
+			_micro_rotulo(p + Vector2(0, r * 0.44), "NUKE", tinta)
 		"cable":
 			_icono_cable(p + Vector2(0, -6), r * 0.48, tinta)
 			_micro_rotulo(p + Vector2(0, r * 0.44), "SOLTAR" if remolcando else "CABLE", tinta)
@@ -378,6 +404,14 @@ func _icono_geran(p: Vector2, tam: float, tinta: Color) -> void:
 		p + Vector2(-tam * 0.72, tam * 0.56)
 	])
 	draw_colored_polygon(pts, col)
+
+func _icono_nuke(p: Vector2, tam: float, tinta: Color) -> void:
+	var col := _c(tinta, 0.94)
+	Trazo.disco(self, p, tam * 0.18, col)
+	for i in 3:
+		var a0: float = -PI * 0.5 + i * TAU / 3.0 - 0.42
+		var a1: float = a0 + 0.84
+		Trazo.arco(self, p, tam * 0.56, a0, a1, col, tam * 0.36)
 
 # Un compañero: anillo fino de vida; caído, progreso para reanimarlo.
 func _companero(cual: String, aliado: Dictionary) -> void:
@@ -450,6 +484,8 @@ func _draw() -> void:
 		_boton("a10", carga_a10, marcando_a10)
 	if bool(permite.get("geran3", false)):
 		_boton("geran3", carga_geran, marcando_geran)
+	if bool(permite.get("nuke", false)):
+		_boton("nuke", carga_nuke, marcando_nuke)
 	if hay_remolque or remolcando or elegido != "":
 		_boton("cable", 1.0, remolcando)
 	if bool(permite.get("canon", true)) and not al_soltar:

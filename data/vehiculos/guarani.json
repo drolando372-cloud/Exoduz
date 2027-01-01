@@ -24,12 +24,12 @@
  "giro_torreta": 3.25,
  "embestida": 58,
  "calibre": "30 mm UT30BR",
- "dano": 122,
- "recarga": 0.45,
+ "dano": 67,
+ "recarga": 0.95,
  "alcance": 780,
  "radio": 90,
  "penetracion": 4,
- "retroceso": 8,
+ "retroceso": 4,
  "mg_dano": 11,
  "mg_cadencia": 9.0,
  "mg_alcance": 620,
@@ -73,5 +73,8 @@
  "costados": [
   -74.4,
   74.4
- ]
+ ],
+ "arma_tipo": "autocanon",
+ "salva": 3,
+ "salva_dt": 0.09
 }

@@ -72,7 +72,10 @@
  ],
  "oruga": "vehiculos/leclerc_xlr_oruga",
  "orugas": [
-  20.6,
-  185.4
- ]
+  30.9,
+  175.1
+ ],
+ "arma_tipo": "canon",
+ "salva": 1,
+ "salva_dt": 0.0
 }

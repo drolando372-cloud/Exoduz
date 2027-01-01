@@ -140,9 +140,14 @@ func preparar_vehiculo(veh_id: String, donde: Vector2, giro: float, bando_nuevo:
 		"vel": float(dat.get("velocidad", 170.0)) * 0.78,
 		"radio": clampf(largo_c * 0.32, 46.0, 68.0),
 		"clase": rama_ia,
-		"tiro": [float(dat.get("dano", 150.0)), float(dat.get("radio", 120.0)), maxf(1.8, float(dat.get("recarga", 2.4)) * 1.15), float(dat.get("alcance", 780.0))],
+		"tiro": [float(dat.get("dano", 150.0)), float(dat.get("radio", 120.0)), maxf(1.2, float(dat.get("recarga", 2.4)) * 1.15), float(dat.get("alcance", 780.0))],
 		"rafaga": [float(dat.get("mg_dano", 10.0)), maxf(0.14, 1.0 / maxf(1.0, float(dat.get("mg_cadencia", 6.0)))), float(dat.get("mg_alcance", 540.0))],
 		"penetracion": float(dat.get("penetracion", 3.0)),
+		"arma_tipo": str(dat.get("arma_tipo", "canon")),
+		"salva": int(dat.get("salva", 1)),
+		"salva_dt": float(dat.get("salva_dt", 0.0)),
+		"curvo": bool(dat.get("curvo", false)),
+		"termobarico": bool(dat.get("termobarico", false)),
 		"luz": 500.0
 	}
 	nombre = str(ficha.nombre)

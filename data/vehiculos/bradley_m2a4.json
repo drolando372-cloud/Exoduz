@@ -24,12 +24,12 @@
  "giro_torreta": 3.1,
  "embestida": 68,
  "calibre": "25 mm + TOW",
- "dano": 118,
- "recarga": 0.42,
+ "dano": 65,
+ "recarga": 0.95,
  "alcance": 760,
  "radio": 88,
  "penetracion": 3,
- "retroceso": 7,
+ "retroceso": 4,
  "mg_dano": 11,
  "mg_cadencia": 9.0,
  "mg_alcance": 620,
@@ -72,7 +72,10 @@
  ],
  "oruga": "vehiculos/bradley_m2a4_oruga",
  "orugas": [
-  21.4,
-  192.6
- ]
+  32.1,
+  181.9
+ ],
+ "arma_tipo": "autocanon",
+ "salva": 3,
+ "salva_dt": 0.09
 }

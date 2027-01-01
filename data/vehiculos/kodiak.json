@@ -27,7 +27,7 @@
  "dano": 310,
  "recarga": 2.4,
  "alcance": 720,
- "radio": 210,
+ "radio": 240,
  "penetracion": 5,
  "retroceso": 14,
  "mg_dano": 13,
@@ -72,7 +72,11 @@
  ],
  "oruga": "vehiculos/kodiak_oruga",
  "orugas": [
-  16.7,
-  150.3
- ]
+  25.3,
+  143.7
+ ],
+ "arma_tipo": "ingeniero",
+ "salva": 1,
+ "salva_dt": 0.0,
+ "curvo": true
 }

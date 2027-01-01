@@ -24,12 +24,12 @@
  "giro_torreta": 2.0,
  "embestida": 48,
  "calibre": "227 mm GMLRS",
- "dano": 490,
- "recarga": 4.6,
+ "dano": 206,
+ "recarga": 5.4,
  "alcance": 1280,
  "radio": 295,
  "penetracion": 5,
- "retroceso": 14,
+ "retroceso": 6,
  "mg_dano": 9,
  "mg_cadencia": 7.5,
  "mg_alcance": 540,
@@ -73,5 +73,10 @@
  "costados": [
   -64.2,
   64.2
- ]
+ ],
+ "arma_tipo": "mlrs",
+ "salva": 4,
+ "salva_dt": 0.18,
+ "curvo": true,
+ "termobarico": false
 }

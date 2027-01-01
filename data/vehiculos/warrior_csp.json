@@ -24,12 +24,12 @@
  "giro_torreta": 3.15,
  "embestida": 68,
  "calibre": "40 mm CTAS",
- "dano": 152,
- "recarga": 0.56,
+ "dano": 84,
+ "recarga": 1.1,
  "alcance": 800,
  "radio": 102,
  "penetracion": 4,
- "retroceso": 9,
+ "retroceso": 4,
  "mg_dano": 11,
  "mg_cadencia": 9.0,
  "mg_alcance": 620,
@@ -72,7 +72,10 @@
  ],
  "oruga": "vehiculos/warrior_csp_oruga",
  "orugas": [
-  19.7,
-  177.3
- ]
+  29.5,
+  167.4
+ ],
+ "arma_tipo": "autocanon",
+ "salva": 3,
+ "salva_dt": 0.11
 }

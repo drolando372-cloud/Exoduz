@@ -250,16 +250,16 @@ func _montar(cual: int, dibujo: Texture2D, r: Rect2, claro: float) -> void:
 
 # Los eslabones corren con la marcha y con el giro; el casco tapa casi todo y asoma el canto.
 func _orugas() -> void:
-	if _oruga == null:
+	if _oruga == null or _casco == null:
 		return
 	draw_set_transform(Vector2.ZERO, rumbo, Vector2.ONE)
-	var largo := 494.0 * LARGO
-	var ancho := 56.0 * LARGO
-	var k := _oruga.get_height() / ancho
+	var largo := _casco.get_width() * 0.86 * LARGO
+	var ancho := clampf(_casco.get_height() * 0.14 * LARGO, 8.0, 22.0)
+	var k := _oruga.get_height() / maxf(ancho, 1.0)
 	for borde in _bordes:
 		var lado := signf(borde)
 		var corrida := rodado - lado * giro_oruga * 3.0
-		var fuera := borde + lado * 11.0 * LARGO
+		var fuera := borde + lado * 2.5 * LARGO
 		draw_texture_rect_region(_oruga, Rect2(-largo * 0.5, minf(fuera, fuera - lado * ancho), largo, ancho), Rect2(fposmod(-corrida * k, _oruga.get_width()), 0.0, largo * k, _oruga.get_height()), Color(0.72, 0.70, 0.68))
 
 func _draw() -> void:
