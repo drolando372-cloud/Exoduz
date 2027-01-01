@@ -1,0 +1,78 @@
+{
+ "clase": "medio",
+ "id": "warrior_csp",
+ "nombre": "Warrior CSP",
+ "nacion": "Reino Unido",
+ "tier": 3,
+ "coste": 1850,
+ "casco": "vehiculos/warrior_csp_casco",
+ "torreta": "vehiculos/warrior_csp_torreta",
+ "anillo": [
+  11.4,
+  0.0
+ ],
+ "pivote": [
+  -38.5,
+  0.0
+ ],
+ "boca": 140,
+ "integridad": 880,
+ "blindaje": 0.38,
+ "velocidad": 246,
+ "aceleracion": 165,
+ "giro": 1.85,
+ "giro_torreta": 3.15,
+ "embestida": 68,
+ "calibre": "40 mm CTAS",
+ "dano": 152,
+ "recarga": 0.56,
+ "alcance": 800,
+ "radio": 102,
+ "penetracion": 4,
+ "retroceso": 9,
+ "mg_dano": 11,
+ "mg_cadencia": 9.0,
+ "mg_alcance": 620,
+ "mg_cinta": 210,
+ "mg_recarga": 2.6,
+ "vision": 900,
+ "freno": 239,
+ "inercia_giro": 4.44,
+ "texto": "IFV de orugas modernizado con torre estabilizada de 40 mm CTAS.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.12,
+ "sonido": "autocanon_ifv",
+ "sonido_tono": 0.95,
+ "ruido": 0.95,
+ "tarjeta": "",
+ "sello": "warrior_csp",
+ "plano": "vehiculos/warrior_csp",
+ "rama": "Medio",
+ "escala": 0.4312,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   43.3
+  ],
+  [
+   368,
+   153.7
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   43.3
+  ],
+  [
+   10,
+   153.7
+  ]
+ ],
+ "oruga": "vehiculos/warrior_csp_oruga",
+ "orugas": [
+  19.7,
+  177.3
+ ]
+}

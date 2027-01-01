@@ -1,0 +1,78 @@
+{
+ "clase": "pesado",
+ "id": "challenger2_tes",
+ "nombre": "Challenger 2 TES",
+ "nacion": "Reino Unido",
+ "tier": 4,
+ "coste": 0,
+ "casco": "vehiculos/challenger2_tes_casco",
+ "torreta": "vehiculos/challenger2_tes_torreta",
+ "anillo": [
+  19.0,
+  0.0
+ ],
+ "pivote": [
+  -72.5,
+  0.0
+ ],
+ "boca": 244,
+ "integridad": 1460,
+ "blindaje": 0.6,
+ "velocidad": 202,
+ "aceleracion": 132,
+ "giro": 1.44,
+ "giro_torreta": 2.35,
+ "embestida": 120,
+ "calibre": "120 mm L30A1",
+ "dano": 390,
+ "recarga": 2.35,
+ "alcance": 910,
+ "radio": 200,
+ "penetracion": 6,
+ "retroceso": 25,
+ "mg_dano": 12,
+ "mg_cadencia": 8.5,
+ "mg_alcance": 650,
+ "mg_cinta": 180,
+ "mg_recarga": 2.6,
+ "vision": 910,
+ "freno": 191,
+ "inercia_giro": 3.46,
+ "texto": "MBT británico hiperprotegido con blindaje Dorchester y bloques ERA Megatron.",
+ "motor": "motor_diesel",
+ "motor_tono": 0.9,
+ "sonido": "canon_120",
+ "sonido_tono": 0.92,
+ "ruido": 1.15,
+ "tarjeta": "",
+ "sello": "challenger2_tes",
+ "plano": "vehiculos/challenger2_tes",
+ "rama": "Pesado",
+ "escala": 0.5592,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   46.0
+  ],
+  [
+   368,
+   163.0
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   46.0
+  ],
+  [
+   10,
+   163.0
+  ]
+ ],
+ "oruga": "vehiculos/challenger2_tes_oruga",
+ "orugas": [
+  20.9,
+  188.1
+ ]
+}

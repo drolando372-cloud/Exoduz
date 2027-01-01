@@ -1,0 +1,77 @@
+{
+ "clase": "cazacarros",
+ "id": "cascavel_mod",
+ "nombre": "EE-9 Cascavel Mod.",
+ "nacion": "Latinoamérica",
+ "tier": 3,
+ "coste": 1850,
+ "casco": "vehiculos/cascavel_mod_casco",
+ "torreta": "vehiculos/cascavel_mod_torreta",
+ "anillo": [
+  11.4,
+  0.0
+ ],
+ "pivote": [
+  -76.5,
+  0.0
+ ],
+ "boca": 238,
+ "integridad": 720,
+ "blindaje": 0.27,
+ "velocidad": 298,
+ "aceleracion": 205,
+ "giro": 2.35,
+ "giro_torreta": 3.15,
+ "embestida": 50,
+ "calibre": "90 mm + ATGM",
+ "dano": 295,
+ "recarga": 2.15,
+ "alcance": 900,
+ "radio": 150,
+ "penetracion": 5,
+ "retroceso": 16,
+ "mg_dano": 10,
+ "mg_cadencia": 8.8,
+ "mg_alcance": 610,
+ "mg_cinta": 180,
+ "mg_recarga": 2.6,
+ "vision": 970,
+ "freno": 297,
+ "inercia_giro": 5.64,
+ "texto": "Blindado 6x6 de reconocimiento y caza modernizado con cañón de 90 mm y óptica térmica.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.24,
+ "sonido": "tiro_105",
+ "sonido_tono": 1.06,
+ "ruido": 0.78,
+ "tarjeta": "",
+ "sello": "cascavel_mod",
+ "plano": "vehiculos/cascavel_mod",
+ "rama": "Cazacarros",
+ "escala": 0.4177,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   38.3
+  ],
+  [
+   368,
+   135.7
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   38.3
+  ],
+  [
+   10,
+   135.7
+  ]
+ ],
+ "costados": [
+  -76.6,
+  76.6
+ ]
+}

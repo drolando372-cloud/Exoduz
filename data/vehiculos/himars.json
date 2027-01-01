@@ -1,0 +1,77 @@
+{
+ "clase": "artilleria",
+ "id": "himars",
+ "nombre": "M142 HIMARS",
+ "nacion": "Estados Unidos",
+ "tier": 4,
+ "coste": 3200,
+ "casco": "vehiculos/himars_casco",
+ "torreta": "vehiculos/himars_torreta",
+ "anillo": [
+  -91.2,
+  0.0
+ ],
+ "pivote": [
+  -13.9,
+  0.0
+ ],
+ "boca": 127,
+ "integridad": 680,
+ "blindaje": 0.2,
+ "velocidad": 280,
+ "aceleracion": 175,
+ "giro": 1.9,
+ "giro_torreta": 2.0,
+ "embestida": 48,
+ "calibre": "227 mm GMLRS",
+ "dano": 490,
+ "recarga": 4.6,
+ "alcance": 1280,
+ "radio": 295,
+ "penetracion": 5,
+ "retroceso": 14,
+ "mg_dano": 9,
+ "mg_cadencia": 7.5,
+ "mg_alcance": 540,
+ "mg_cinta": 120,
+ "mg_recarga": 2.6,
+ "vision": 960,
+ "freno": 253,
+ "inercia_giro": 4.56,
+ "texto": "Lanzacohetes múltiple táctico 6x6 de precisión a largo alcance.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.1,
+ "sonido": "cohete",
+ "sonido_tono": 0.88,
+ "ruido": 0.78,
+ "tarjeta": "",
+ "sello": "himars",
+ "plano": "vehiculos/himars",
+ "rama": "Artillería",
+ "escala": 0.4716,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   32.1
+  ],
+  [
+   368,
+   113.9
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   32.1
+  ],
+  [
+   10,
+   113.9
+  ]
+ ],
+ "costados": [
+  -64.2,
+  64.2
+ ]
+}

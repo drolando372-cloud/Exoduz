@@ -1,0 +1,78 @@
+{
+ "clase": "pesado",
+ "id": "t90m",
+ "nombre": "T-90M Proryv",
+ "nacion": "Rusia",
+ "tier": 4,
+ "coste": 0,
+ "casco": "vehiculos/t90m_casco",
+ "torreta": "vehiculos/t90m_torreta",
+ "anillo": [
+  15.2,
+  0.0
+ ],
+ "pivote": [
+  -75.5,
+  0.0
+ ],
+ "boca": 233,
+ "integridad": 1300,
+ "blindaje": 0.55,
+ "velocidad": 224,
+ "aceleracion": 150,
+ "giro": 1.62,
+ "giro_torreta": 2.45,
+ "embestida": 105,
+ "calibre": "125 mm 2A46M-5",
+ "dano": 385,
+ "recarga": 2.25,
+ "alcance": 890,
+ "radio": 195,
+ "penetracion": 6,
+ "retroceso": 26,
+ "mg_dano": 12,
+ "mg_cadencia": 8.5,
+ "mg_alcance": 650,
+ "mg_cinta": 180,
+ "mg_recarga": 2.6,
+ "vision": 900,
+ "freno": 217,
+ "inercia_giro": 3.89,
+ "texto": "MBT ruso de perfil bajo protegido por blindaje reactivo Relikt y cañón 125 mm.",
+ "motor": "motor_diesel",
+ "motor_tono": 0.94,
+ "sonido": "canon_120",
+ "sonido_tono": 0.9,
+ "ruido": 1.15,
+ "tarjeta": "",
+ "sello": "t90m",
+ "plano": "vehiculos/t90m",
+ "rama": "Pesado",
+ "escala": 0.4918,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   48.2
+  ],
+  [
+   368,
+   170.8
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   48.2
+  ],
+  [
+   10,
+   170.8
+  ]
+ ],
+ "oruga": "vehiculos/t90m_oruga",
+ "orugas": [
+  21.9,
+  197.1
+ ]
+}

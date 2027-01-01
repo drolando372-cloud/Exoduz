@@ -1,0 +1,77 @@
+{
+ "clase": "medio",
+ "id": "vbci",
+ "nombre": "VBCI T40",
+ "nacion": "Francia",
+ "tier": 3,
+ "coste": 1850,
+ "casco": "vehiculos/vbci_casco",
+ "torreta": "vehiculos/vbci_torreta",
+ "anillo": [
+  15.2,
+  0.0
+ ],
+ "pivote": [
+  -34.0,
+  0.0
+ ],
+ "boca": 134,
+ "integridad": 840,
+ "blindaje": 0.34,
+ "velocidad": 282,
+ "aceleracion": 192,
+ "giro": 2.15,
+ "giro_torreta": 3.25,
+ "embestida": 64,
+ "calibre": "40 mm CTA",
+ "dano": 148,
+ "recarga": 0.55,
+ "alcance": 810,
+ "radio": 102,
+ "penetracion": 4,
+ "retroceso": 9,
+ "mg_dano": 11,
+ "mg_cadencia": 9.0,
+ "mg_alcance": 620,
+ "mg_cinta": 210,
+ "mg_recarga": 2.6,
+ "vision": 920,
+ "freno": 278,
+ "inercia_giro": 5.16,
+ "texto": "IFV 8x8 de gran velocidad con torre estabilizada de 40 mm telescopada.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.18,
+ "sonido": "autocanon_ifv",
+ "sonido_tono": 0.94,
+ "ruido": 0.95,
+ "tarjeta": "",
+ "sello": "vbci",
+ "plano": "vehiculos/vbci",
+ "rama": "Medio",
+ "escala": 0.512,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   41.1
+  ],
+  [
+   368,
+   145.9
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   41.1
+  ],
+  [
+   10,
+   145.9
+  ]
+ ],
+ "costados": [
+  -82.3,
+  82.3
+ ]
+}

@@ -1,0 +1,78 @@
+{
+ "clase": "pesado",
+ "id": "leopard_2a7v",
+ "nombre": "Leopard 2A7V",
+ "nacion": "Alemania",
+ "tier": 4,
+ "coste": 0,
+ "casco": "vehiculos/leopard_2a7v_casco",
+ "torreta": "vehiculos/leopard_2a7v_torreta",
+ "anillo": [
+  19.0,
+  0.0
+ ],
+ "pivote": [
+  -72.0,
+  0.0
+ ],
+ "boca": 252,
+ "integridad": 1380,
+ "blindaje": 0.58,
+ "velocidad": 228,
+ "aceleracion": 152,
+ "giro": 1.6,
+ "giro_torreta": 2.65,
+ "embestida": 112,
+ "calibre": "120 mm L/55A1",
+ "dano": 375,
+ "recarga": 2.05,
+ "alcance": 910,
+ "radio": 185,
+ "penetracion": 7,
+ "retroceso": 24,
+ "mg_dano": 12,
+ "mg_cadencia": 8.8,
+ "mg_alcance": 670,
+ "mg_cinta": 180,
+ "mg_recarga": 2.6,
+ "vision": 940,
+ "freno": 220,
+ "inercia_giro": 3.84,
+ "texto": "MBT alemán de alta precisión con cuñas frontales y cañón Rheinmetall L/55A1.",
+ "motor": "motor_diesel",
+ "motor_tono": 0.98,
+ "sonido": "canon_120",
+ "sonido_tono": 1.0,
+ "ruido": 1.15,
+ "tarjeta": "",
+ "sello": "leopard_2a7v",
+ "plano": "vehiculos/leopard_2a7v",
+ "rama": "Pesado",
+ "escala": 0.5187,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   42.5
+  ],
+  [
+   368,
+   150.5
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   42.5
+  ],
+  [
+   10,
+   150.5
+  ]
+ ],
+ "oruga": "vehiculos/leopard_2a7v_oruga",
+ "orugas": [
+  19.3,
+  173.7
+ ]
+}

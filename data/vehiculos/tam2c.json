@@ -1,0 +1,78 @@
+{
+ "clase": "pesado",
+ "id": "tam2c",
+ "nombre": "TAM 2C / Osório",
+ "nacion": "Latinoamérica",
+ "tier": 4,
+ "coste": 0,
+ "casco": "vehiculos/tam2c_casco",
+ "torreta": "vehiculos/tam2c_torreta",
+ "anillo": [
+  -7.6,
+  0.0
+ ],
+ "pivote": [
+  -77.5,
+  0.0
+ ],
+ "boca": 239,
+ "integridad": 1180,
+ "blindaje": 0.48,
+ "velocidad": 254,
+ "aceleracion": 175,
+ "giro": 1.82,
+ "giro_torreta": 2.85,
+ "embestida": 94,
+ "calibre": "105/120 mm Modern.",
+ "dano": 345,
+ "recarga": 1.95,
+ "alcance": 880,
+ "radio": 180,
+ "penetracion": 6,
+ "retroceso": 20,
+ "mg_dano": 12,
+ "mg_cadencia": 8.8,
+ "mg_alcance": 650,
+ "mg_cinta": 190,
+ "mg_recarga": 2.6,
+ "vision": 940,
+ "freno": 253,
+ "inercia_giro": 4.37,
+ "texto": "Carro de combate ágil regional con óptica térmica digital y gran relación peso/potencia.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.06,
+ "sonido": "tiro_105",
+ "sonido_tono": 0.95,
+ "ruido": 1.15,
+ "tarjeta": "",
+ "sello": "tam2c",
+ "plano": "vehiculos/tam2c",
+ "rama": "Pesado",
+ "escala": 0.4716,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   42.0
+  ],
+  [
+   368,
+   149.0
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   42.0
+  ],
+  [
+   10,
+   149.0
+  ]
+ ],
+ "oruga": "vehiculos/tam2c_oruga",
+ "orugas": [
+  19.1,
+  171.9
+ ]
+}

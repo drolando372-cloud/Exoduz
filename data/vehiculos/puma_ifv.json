@@ -1,0 +1,78 @@
+{
+ "clase": "medio",
+ "id": "puma_ifv",
+ "nombre": "Puma IFV",
+ "nacion": "Alemania",
+ "tier": 3,
+ "coste": 1950,
+ "casco": "vehiculos/puma_ifv_casco",
+ "torreta": "vehiculos/puma_ifv_torreta",
+ "anillo": [
+  -7.6,
+  0.0
+ ],
+ "pivote": [
+  -48.5,
+  0.0
+ ],
+ "boca": 153,
+ "integridad": 920,
+ "blindaje": 0.41,
+ "velocidad": 252,
+ "aceleracion": 170,
+ "giro": 1.85,
+ "giro_torreta": 3.2,
+ "embestida": 74,
+ "calibre": "30 mm MK30-2",
+ "dano": 126,
+ "recarga": 0.44,
+ "alcance": 790,
+ "radio": 92,
+ "penetracion": 4,
+ "retroceso": 8,
+ "mg_dano": 11,
+ "mg_cadencia": 9.5,
+ "mg_alcance": 640,
+ "mg_cinta": 220,
+ "mg_recarga": 2.6,
+ "vision": 920,
+ "freno": 246,
+ "inercia_giro": 4.44,
+ "texto": "IFV pesado modular con protección nivel carro y autocañón programable 30 mm.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.1,
+ "sonido": "autocanon_ifv",
+ "sonido_tono": 1.06,
+ "ruido": 0.95,
+ "tarjeta": "",
+ "sello": "puma_ifv",
+ "plano": "vehiculos/puma_ifv",
+ "rama": "Medio",
+ "escala": 0.4985,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   46.9
+  ],
+  [
+   368,
+   166.1
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   46.9
+  ],
+  [
+   10,
+   166.1
+  ]
+ ],
+ "oruga": "vehiculos/puma_ifv_oruga",
+ "orugas": [
+  21.3,
+  191.7
+ ]
+}

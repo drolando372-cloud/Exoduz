@@ -1,0 +1,78 @@
+{
+ "clase": "pesado",
+ "id": "ztz99a",
+ "nombre": "ZTZ-99A",
+ "nacion": "China",
+ "tier": 4,
+ "coste": 0,
+ "casco": "vehiculos/ztz99a_casco",
+ "torreta": "vehiculos/ztz99a_torreta",
+ "anillo": [
+  15.2,
+  0.0
+ ],
+ "pivote": [
+  -83.0,
+  0.0
+ ],
+ "boca": 244,
+ "integridad": 1320,
+ "blindaje": 0.55,
+ "velocidad": 236,
+ "aceleracion": 158,
+ "giro": 1.65,
+ "giro_torreta": 2.55,
+ "embestida": 106,
+ "calibre": "125 mm ZPT-98",
+ "dano": 380,
+ "recarga": 2.15,
+ "alcance": 900,
+ "radio": 195,
+ "penetracion": 6,
+ "retroceso": 25,
+ "mg_dano": 12,
+ "mg_cadencia": 8.6,
+ "mg_alcance": 660,
+ "mg_cinta": 180,
+ "mg_recarga": 2.6,
+ "vision": 920,
+ "freno": 229,
+ "inercia_giro": 3.96,
+ "texto": "MBT chino de tercera generación con blindaje ERA en cuña y alta potencia específica.",
+ "motor": "motor_diesel",
+ "motor_tono": 0.96,
+ "sonido": "canon_120",
+ "sonido_tono": 0.94,
+ "ruido": 1.15,
+ "tarjeta": "",
+ "sello": "ztz99a",
+ "plano": "vehiculos/ztz99a",
+ "rama": "Pesado",
+ "escala": 0.512,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   44.4
+  ],
+  [
+   368,
+   157.6
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   44.4
+  ],
+  [
+   10,
+   157.6
+  ]
+ ],
+ "oruga": "vehiculos/ztz99a_oruga",
+ "orugas": [
+  20.2,
+  181.8
+ ]
+}

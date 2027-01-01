@@ -1,0 +1,77 @@
+{
+ "clase": "medio",
+ "id": "guarani",
+ "nombre": "VBTP-MR Guarani",
+ "nacion": "Latinoamérica",
+ "tier": 3,
+ "coste": 1700,
+ "casco": "vehiculos/guarani_casco",
+ "torreta": "vehiculos/guarani_torreta",
+ "anillo": [
+  11.4,
+  0.0
+ ],
+ "pivote": [
+  -40.0,
+  0.0
+ ],
+ "boca": 134,
+ "integridad": 810,
+ "blindaje": 0.32,
+ "velocidad": 286,
+ "aceleracion": 195,
+ "giro": 2.2,
+ "giro_torreta": 3.25,
+ "embestida": 58,
+ "calibre": "30 mm UT30BR",
+ "dano": 122,
+ "recarga": 0.45,
+ "alcance": 780,
+ "radio": 90,
+ "penetracion": 4,
+ "retroceso": 8,
+ "mg_dano": 11,
+ "mg_cadencia": 9.0,
+ "mg_alcance": 620,
+ "mg_cinta": 210,
+ "mg_recarga": 2.6,
+ "vision": 920,
+ "freno": 282,
+ "inercia_giro": 5.28,
+ "texto": "Blindado 6x6 modular anfibio con estación remota de 30 mm y alta movilidad.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.2,
+ "sonido": "autocanon_ifv",
+ "sonido_tono": 1.02,
+ "ruido": 0.95,
+ "tarjeta": "",
+ "sello": "guarani",
+ "plano": "vehiculos/guarani",
+ "rama": "Medio",
+ "escala": 0.4648,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   37.2
+  ],
+  [
+   368,
+   131.8
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   37.2
+  ],
+  [
+   10,
+   131.8
+  ]
+ ],
+ "costados": [
+  -74.4,
+  74.4
+ ]
+}

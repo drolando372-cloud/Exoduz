@@ -1,0 +1,78 @@
+{
+ "clase": "artilleria",
+ "id": "ebg",
+ "nombre": "EBG Ingeniero",
+ "nacion": "Francia",
+ "tier": 4,
+ "coste": 2800,
+ "casco": "vehiculos/ebg_casco",
+ "torreta": "vehiculos/ebg_torreta",
+ "anillo": [
+  30.4,
+  0.0
+ ],
+ "pivote": [
+  -79.6,
+  0.0
+ ],
+ "boca": 187,
+ "integridad": 1320,
+ "blindaje": 0.5,
+ "velocidad": 215,
+ "aceleracion": 145,
+ "giro": 1.58,
+ "giro_torreta": 2.7,
+ "embestida": 138,
+ "calibre": "Mortero 142 mm / Brazo",
+ "dano": 335,
+ "recarga": 2.6,
+ "alcance": 760,
+ "radio": 225,
+ "penetracion": 5,
+ "retroceso": 16,
+ "mg_dano": 12,
+ "mg_cadencia": 9.0,
+ "mg_alcance": 620,
+ "mg_cinta": 220,
+ "mg_recarga": 2.6,
+ "vision": 880,
+ "freno": 210,
+ "inercia_giro": 3.79,
+ "texto": "Vehículo blindado de ingenieros de combate con pala dozer y brazo hidráulico.",
+ "motor": "motor_diesel",
+ "motor_tono": 0.96,
+ "sonido": "canon_120",
+ "sonido_tono": 0.88,
+ "ruido": 0.78,
+ "tarjeta": "",
+ "sello": "ebg",
+ "plano": "vehiculos/ebg",
+ "rama": "Artillería",
+ "escala": 0.4783,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   31.2
+  ],
+  [
+   368,
+   110.8
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   31.2
+  ],
+  [
+   10,
+   110.8
+  ]
+ ],
+ "oruga": "vehiculos/ebg_oruga",
+ "orugas": [
+  14.2,
+  127.8
+ ]
+}

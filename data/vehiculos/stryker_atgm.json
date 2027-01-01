@@ -1,0 +1,77 @@
+{
+ "clase": "cazacarros",
+ "id": "stryker_atgm",
+ "nombre": "Stryker M1134 ATGM",
+ "nacion": "Estados Unidos",
+ "tier": 3,
+ "coste": 2100,
+ "casco": "vehiculos/stryker_atgm_casco",
+ "torreta": "vehiculos/stryker_atgm_torreta",
+ "anillo": [
+  -19.0,
+  0.0
+ ],
+ "pivote": [
+  10.0,
+  0.0
+ ],
+ "boca": 40,
+ "integridad": 740,
+ "blindaje": 0.28,
+ "velocidad": 295,
+ "aceleracion": 195,
+ "giro": 2.25,
+ "giro_torreta": 3.3,
+ "embestida": 52,
+ "calibre": "TOW-2B ATGM",
+ "dano": 430,
+ "recarga": 3.4,
+ "alcance": 1020,
+ "radio": 135,
+ "penetracion": 7,
+ "retroceso": 10,
+ "mg_dano": 10,
+ "mg_cadencia": 8.5,
+ "mg_alcance": 600,
+ "mg_cinta": 160,
+ "mg_recarga": 2.6,
+ "vision": 980,
+ "freno": 282,
+ "inercia_giro": 5.4,
+ "texto": "Cazacarros 8x8 de alta velocidad con lanzador dual elevado TOW-2B.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.24,
+ "sonido": "cohete",
+ "sonido_tono": 1.08,
+ "ruido": 0.78,
+ "tarjeta": "",
+ "sello": "stryker_atgm",
+ "plano": "vehiculos/stryker_atgm",
+ "rama": "Cazacarros",
+ "escala": 0.4682,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   35.6
+  ],
+  [
+   368,
+   126.4
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   35.6
+  ],
+  [
+   10,
+   126.4
+  ]
+ ],
+ "costados": [
+  -71.3,
+  71.3
+ ]
+}

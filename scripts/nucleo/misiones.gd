@@ -65,42 +65,49 @@ static func superada(datos: Dictionary, id: String) -> bool:
 		return false
 	return int(datos.avance) > lugar(id)
 
-# Campo de Maniobras: 8 controles a la izquierda (sector y aliados) y 8 a la derecha (enemigos y condiciones).
+# Campo de Maniobras: 8 controles a la izquierda (tu fuerza y sector) y 8 a la derecha (enemigo, apoyos y clima).
+# "tanque" permanece en índice 0 para compatibilidad con scripts/nucleo/prueba.gd (--tanque=).
 const LAB := [
-	["tanque", "Su vehículo", ["abrams", "m8", "m4a3e8", "m26", "m18", "m7", "brdm1", "t34_85m", "kv2", "isu122s", "gongchen", "tipo58", "is2", "su100", "cascavel"], 0],
-	["escuadra", "Su escuadra", [0, 1, 2], 1],
+	["tanque", "Su vehículo", Datos.VEHICULOS, 0],
+	["nacion", "Nación aliada", Datos.NACIONES, 0],
+	["escuadra", "Escolta jugador", [0, 1, 2], 1],
 	["sector", "Sector del mapa", ["Ciudad Urbana", "Base Militar", "Línea Norte", "Goldstone"], 0],
-	["tanques", "Tanques aliados", [0, 1, 2, 3, 5, 8], 2],
-	["blindados", "Blindados IFV", [0, 1, 2, 3, 5, 8], 2],
-	["pelotones", "Infantería aliada", [0, 2, 4, 6, 8], 2],
-	["refuerzos", "Refuerzos aliados", ["Normales", "Rápidos 2s"], 1],
+	["tanques", "MBT aliados", [0, 1, 2, 3, 4, 6], 2],
+	["blindados", "IFV aliados", [0, 1, 2, 3, 4, 6], 2],
+	["pelotones", "Infantería aliada", [0, 2, 4, 6], 2],
 	["remolque", "Aliado averiado", ["No", "Sí"], 1],
+	["bando_en", "Nación enemiga", ["Rusia", "China", "Estados Unidos", "Alemania", "Francia", "Reino Unido", "Latinoamérica", "Coalición"], 0],
+	["enem_tanques", "MBT enemigos", [0, 1, 2, 4, 6], 2],
+	["enem_ifv", "IFV enemigos", [0, 1, 2, 4, 6], 2],
+	["enem_caza", "Recon/ATGM enem.", [0, 1, 2, 4], 1],
+	["enem_apoyo", "MLRS/Ing. enem.", [0, 1, 2], 1],
+	["enem_inf", "Infantería AT", [0, 2, 4, 6], 2],
 	["apoyo", "Recarga Apoyos", ["Normal", "Rápida 5s"], 1],
-	["ia_apoyo", "Apoyo aéreo auto", ["No", "Batería+Aire"], 0],
-	["enem_tanques", "Tanques enemigos", [0, 2, 4, 6, 8], 2],
-	["enem_ifv", "Blindados enem.", [0, 2, 4, 6], 1],
-	["enem_caza", "Cazacarros enem.", [0, 1, 2, 4], 2],
-	["enem_inf", "Infantería AT", [0, 2, 4, 6], 1],
-	["hora", "Hora", ["Tarde", "Noche"], 0],
-	["dano", "Recibe daño", ["Sí", "No"], 0]]
+	["hora", "Hora / Clima", ["Día", "Noche"], 0]]
 static var lab := {}
 
 # El valor puesto en el laboratorio; para los de texto, su lugar en la lista.
 static func ajuste(clave: String) -> Variant:
+	if clave == "dano":
+		return int(lab.get("dano", 0))
 	for fila: Array in LAB:
 		if fila[0] == clave:
-			var i: int = lab.get(clave, fila[3])
-			return fila[2][i] if fila[2][i] is int or clave == "tanque" else i
+			var arr: Array = fila[2]
+			var i: int = clampi(int(lab.get(clave, fila[3])), 0, arr.size() - 1)
+			return arr[i] if arr[i] is int or clave == "tanque" else i
 	return 0
 
-# Los vehículos que salen: el elegido, el ligero y la artillería. El sitio del que falte
-# o del que ya elegiste lo ocupa el primero de los otros que tengas.
+# Los vehículos que salen: el elegido y escoltas modernos de su nación.
 static func escuadra(datos: Dictionary, id: String) -> Array[String]:
 	var cual := ficha(id)
 	var salen: Array[String] = [str(cual.get("empieza", datos.vehiculo))]
 	if cual.has("prueba"):
-		salen = [str(ajuste("tanque"))]
-		for otro: String in ["m4a3e8", "brdm1", "t34_85m"]:
+		var elegido: String = str(ajuste("tanque"))
+		salen = [elegido]
+		var nac_idx: int = clampi(int(ajuste("nacion")), 0, Datos.NACIONES.size() - 1)
+		var flota: Array = Datos.de_nacion(Datos.NACIONES[nac_idx])
+		for otro_v: Variant in flota:
+			var otro: String = str(otro_v)
 			if salen.size() <= int(ajuste("escuadra")) and not salen.has(otro):
 				salen.append(otro)
 		return salen

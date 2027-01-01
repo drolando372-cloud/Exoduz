@@ -1,0 +1,77 @@
+{
+ "clase": "artilleria",
+ "id": "phl16",
+ "nombre": "PHL-16 (PCL-191)",
+ "nacion": "China",
+ "tier": 4,
+ "coste": 3300,
+ "casco": "vehiculos/phl16_casco",
+ "torreta": "vehiculos/phl16_torreta",
+ "anillo": [
+  -83.6,
+  0.0
+ ],
+ "pivote": [
+  -10.5,
+  0.0
+ ],
+ "boca": 95,
+ "integridad": 720,
+ "blindaje": 0.22,
+ "velocidad": 268,
+ "aceleracion": 168,
+ "giro": 1.78,
+ "giro_torreta": 1.95,
+ "embestida": 55,
+ "calibre": "300 mm Modular",
+ "dano": 515,
+ "recarga": 4.8,
+ "alcance": 1320,
+ "radio": 310,
+ "penetracion": 5,
+ "retroceso": 15,
+ "mg_dano": 9,
+ "mg_cadencia": 7.5,
+ "mg_alcance": 550,
+ "mg_cinta": 130,
+ "mg_recarga": 2.6,
+ "vision": 960,
+ "freno": 243,
+ "inercia_giro": 4.27,
+ "texto": "Sistema lanzacohetes modular 8x8 de gran alcance y doble contenedor.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.06,
+ "sonido": "cohete",
+ "sonido_tono": 0.84,
+ "ruido": 0.78,
+ "tarjeta": "",
+ "sello": "phl16",
+ "plano": "vehiculos/phl16",
+ "rama": "Artillería",
+ "escala": 0.5659,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   27.7
+  ],
+  [
+   368,
+   98.3
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   27.7
+  ],
+  [
+   10,
+   98.3
+  ]
+ ],
+ "costados": [
+  -55.4,
+  55.4
+ ]
+}

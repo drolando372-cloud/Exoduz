@@ -1,0 +1,77 @@
+{
+ "clase": "cazacarros",
+ "id": "ajax_recon",
+ "nombre": "Ajax Recon",
+ "nacion": "Reino Unido",
+ "tier": 3,
+ "coste": 2150,
+ "casco": "vehiculos/ajax_recon_casco",
+ "torreta": "vehiculos/ajax_recon_torreta",
+ "anillo": [
+  7.6,
+  0.0
+ ],
+ "pivote": [
+  -40.0,
+  0.0
+ ],
+ "boca": 134,
+ "integridad": 940,
+ "blindaje": 0.4,
+ "velocidad": 262,
+ "aceleracion": 178,
+ "giro": 1.92,
+ "giro_torreta": 3.3,
+ "embestida": 72,
+ "calibre": "40 mm CTAS",
+ "dano": 156,
+ "recarga": 0.52,
+ "alcance": 860,
+ "radio": 105,
+ "penetracion": 5,
+ "retroceso": 9,
+ "mg_dano": 11,
+ "mg_cadencia": 9.2,
+ "mg_alcance": 650,
+ "mg_cinta": 220,
+ "mg_recarga": 2.6,
+ "vision": 1040,
+ "freno": 258,
+ "inercia_giro": 4.61,
+ "texto": "Blindado pesado de reconocimiento con óptica térmica de largo alcance y 40 mm.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.14,
+ "sonido": "autocanon_ifv",
+ "sonido_tono": 0.98,
+ "ruido": 0.78,
+ "tarjeta": "",
+ "sello": "ajax_recon",
+ "plano": "vehiculos/ajax_recon",
+ "rama": "Cazacarros",
+ "escala": 0.512,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   37.2
+  ],
+  [
+   368,
+   131.8
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   37.2
+  ],
+  [
+   10,
+   131.8
+  ]
+ ],
+ "costados": [
+  -74.4,
+  74.4
+ ]
+}

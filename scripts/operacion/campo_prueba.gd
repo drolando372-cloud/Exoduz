@@ -137,6 +137,13 @@ func invocar_columna_enemiga() -> void:
 	_desplegar_enemigos_sector()
 	op.tablero.anunciar("COLUMNA BLINDADA ENEMIGA EN SECTOR")
 
+func _flota_enemiga() -> Array:
+	var idx: int = int(Misiones.ajuste("bando_en"))
+	var orden := ["Rusia", "China", "Estados Unidos", "Alemania", "Francia", "Reino Unido", "Latinoamérica"]
+	if idx >= 0 and idx < orden.size():
+		return Datos.de_nacion(orden[idx])
+	return []
+
 func _desplegar_enemigos_sector() -> void:
 	var frente_pt: Vector2 = _sector.frente as Vector2
 	var dir_en: Vector2 = Vector2.from_angle(float(_sector.rumbo))
@@ -146,10 +153,13 @@ func _desplegar_enemigos_sector() -> void:
 	var n_t: int = int(Misiones.ajuste("enem_tanques"))
 	var n_ifv: int = int(Misiones.ajuste("enem_ifv"))
 	var n_caza: int = int(Misiones.ajuste("enem_caza"))
+	var n_ap: int = int(Misiones.ajuste("enem_apoyo"))
 	var n_inf: int = int(Misiones.ajuste("enem_inf"))
-	var modelos_mbt: Array[String] = ["is2", "t34_85m", "tipo58", "kv2"]
-	var modelos_ifv: Array[String] = ["brdm1", "cascavel", "m8"]
-	var modelos_td: Array[String] = ["su100", "isu122s", "m18"]
+	var flota: Array = _flota_enemiga()
+	var modelos_mbt: Array[String] = [str(flota[0])] if flota.size() >= 4 else ["t90m", "ztz99a", "leopard_2a7v", "leclerc_xlr", "challenger2_tes", "tam2c"]
+	var modelos_ifv: Array[String] = [str(flota[1])] if flota.size() >= 4 else ["bmp3m", "zbd04a", "puma_ifv", "vbci", "warrior_csp", "guarani"]
+	var modelos_td: Array[String] = [str(flota[2])] if flota.size() >= 4 else ["kornet_d", "ztl11", "wiesel_tow", "amx10_rcr", "ajax_recon", "cascavel_mod"]
+	var modelos_ap: Array[String] = [str(flota[3])] if flota.size() >= 4 else ["tos1a", "phl16", "kodiak", "ebg", "trojan_avre", "astros_mk6"]
 	for k in n_t:
 		var raw_p: Vector2 = centro_en + lat * ((k - (n_t - 1) * 0.5) * 260.0) + dir_en * randf_range(-80.0, 120.0)
 		var pos_e: Vector2 = op.mundo.ajustar(raw_p, 80.0)
@@ -165,6 +175,11 @@ func _desplegar_enemigos_sector() -> void:
 		var pos_c: Vector2 = op.mundo.ajustar(raw_c, 76.0)
 		var u_c: Node2D = op.unidades.crear_vehiculo(modelos_td[k % modelos_td.size()], pos_c, rumbo_en, "enemigo")
 		u_c.vigila = op.tanque.position
+	for k in n_ap:
+		var raw_a: Vector2 = centro_en + lat * ((k - (n_ap - 1) * 0.5) * 340.0) + dir_en * 420.0
+		var pos_a: Vector2 = op.mundo.ajustar(raw_a, 82.0)
+		var u_a: Node2D = op.unidades.crear_vehiculo(modelos_ap[k % modelos_ap.size()], pos_a, rumbo_en, "enemigo")
+		u_a.vigila = op.tanque.position
 	for k in n_inf:
 		var raw_p: Vector2 = centro_en + lat * ((k - (n_inf - 1) * 0.5) * 210.0) - dir_en * 210.0
 		var pos_p: Vector2 = op.mundo.ajustar(raw_p, 58.0)
@@ -173,14 +188,10 @@ func _desplegar_enemigos_sector() -> void:
 		u_p.vigila = op.tanque.position
 
 func _desplegar_aliados_sector(sec_idx: int) -> void:
-	if sec_idx == 2:
-		for x: int in _centrales(PUESTOS_LAB, "tanques"):
-			_tanques.append(_en_linea("tanque", x, 402))
-		for x: int in _centrales(BLINDADOS_LAB, "blindados"):
-			_blindados.append(_en_linea("blindado", x, 416))
-		for x: int in _centrales(PELOTONES_LAB, "pelotones"):
-			_pelotones.append(_en_linea("peloton", x, 407, 6))
-		return
+	var nac_idx: int = clampi(int(Misiones.ajuste("nacion")), 0, Datos.NACIONES.size() - 1)
+	var flota: Array = Datos.de_nacion(Datos.NACIONES[nac_idx])
+	var id_mbt: String = str(flota[0])
+	var id_ifv: String = str(flota[1])
 	var base_p: Vector2 = _sector.spawn as Vector2
 	var mira_p: Vector2 = m((_sector.frente as Vector2).x, (_sector.frente as Vector2).y)
 	var rumbo_s: float = float(_sector.rumbo)
@@ -188,15 +199,15 @@ func _desplegar_aliados_sector(sec_idx: int) -> void:
 	var n_b: int = int(Misiones.ajuste("blindados"))
 	var n_p: int = int(Misiones.ajuste("pelotones"))
 	for k in n_t:
-		var off := Vector2((k - (n_t - 1) * 0.5) * 14.0, -14.0)
-		var pos: Vector2 = op.mundo.ajustar(m(base_p.x + off.x, base_p.y + off.y), 75.0)
-		var u := aliado("tanque", pos.x / 25.6, pos.y / 25.6, rumbo_s)
+		var off := Vector2((k - (n_t - 1) * 0.5) * 14.0, -14.0) if sec_idx != 2 else Vector2(20.0 + k * 14.0, -28.0)
+		var pos: Vector2 = op.mundo.ajustar(m(base_p.x + off.x, base_p.y + off.y), 78.0)
+		var u: Node2D = op.unidades.crear_vehiculo(id_mbt, pos, rumbo_s, "aliado")
 		u.vigila = mira_p
 		_tanques.append(u)
 	for k in n_b:
-		var off := Vector2((k - (n_b - 1) * 0.5) * 14.0, -24.0)
-		var pos: Vector2 = op.mundo.ajustar(m(base_p.x + off.x, base_p.y + off.y), 70.0)
-		var u := aliado("blindado", pos.x / 25.6, pos.y / 25.6, rumbo_s)
+		var off := Vector2((k - (n_b - 1) * 0.5) * 14.0, -24.0) if sec_idx != 2 else Vector2(26.0 + k * 14.0, -16.0)
+		var pos: Vector2 = op.mundo.ajustar(m(base_p.x + off.x, base_p.y + off.y), 72.0)
+		var u: Node2D = op.unidades.crear_vehiculo(id_ifv, pos, rumbo_s, "aliado")
 		u.vigila = mira_p
 		_blindados.append(u)
 	for k in n_p:
@@ -235,7 +246,9 @@ func _dibujar_marca_taller(p: Vector2) -> void:
 
 # Prepara un vehículo aliado averiado junto al jugador para probar el cable de remolque obligatorio.
 func _preparar_remolque() -> void:
-	var id_aliado := "m4a3e8" if str(op.tanque.v.id) != "m4a3e8" else "brdm1"
+	var nac_idx: int = clampi(int(Misiones.ajuste("nacion")), 0, Datos.NACIONES.size() - 1)
+	var flota: Array = Datos.de_nacion(Datos.NACIONES[nac_idx])
+	var id_aliado: String = str(flota[1]) if str(op.tanque.v.id) != str(flota[1]) else str(flota[2])
 	var p_av: Vector2 = op.mundo.ajustar(op.tanque.position + Vector2(220.0, 40.0), 75.0)
 	var averiado: Node2D = op.aparcar(id_aliado, p_av, float(_sector.rumbo))
 	op.sumar(averiado)

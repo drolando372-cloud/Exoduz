@@ -1,0 +1,78 @@
+{
+ "clase": "artilleria",
+ "id": "trojan_avre",
+ "nombre": "Trojan AVRE",
+ "nacion": "Reino Unido",
+ "tier": 4,
+ "coste": 2950,
+ "casco": "vehiculos/trojan_avre_casco",
+ "torreta": "vehiculos/trojan_avre_torreta",
+ "anillo": [
+  30.4,
+  0.0
+ ],
+ "pivote": [
+  -96.8,
+  0.0
+ ],
+ "boca": 228,
+ "integridad": 1480,
+ "blindaje": 0.58,
+ "velocidad": 198,
+ "aceleracion": 130,
+ "giro": 1.42,
+ "giro_torreta": 2.5,
+ "embestida": 152,
+ "calibre": "Arado / Demolición",
+ "dano": 340,
+ "recarga": 2.5,
+ "alcance": 740,
+ "radio": 230,
+ "penetracion": 5,
+ "retroceso": 15,
+ "mg_dano": 13,
+ "mg_cadencia": 9.0,
+ "mg_alcance": 630,
+ "mg_cinta": 230,
+ "mg_recarga": 2.6,
+ "vision": 880,
+ "freno": 188,
+ "inercia_giro": 3.41,
+ "texto": "Blindado británico de apertura de brechas sobre chasis Challenger 2 con arado.",
+ "motor": "motor_diesel",
+ "motor_tono": 0.88,
+ "sonido": "canon_120",
+ "sonido_tono": 0.84,
+ "ruido": 0.78,
+ "tarjeta": "",
+ "sello": "trojan_avre",
+ "plano": "vehiculos/trojan_avre",
+ "rama": "Artillería",
+ "escala": 0.5524,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   31.2
+  ],
+  [
+   368,
+   110.8
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   31.2
+  ],
+  [
+   10,
+   110.8
+  ]
+ ],
+ "oruga": "vehiculos/trojan_avre_oruga",
+ "orugas": [
+  14.2,
+  127.8
+ ]
+}

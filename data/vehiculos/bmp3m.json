@@ -1,0 +1,78 @@
+{
+ "clase": "medio",
+ "id": "bmp3m",
+ "nombre": "BMP-3M",
+ "nacion": "Rusia",
+ "tier": 3,
+ "coste": 1750,
+ "casco": "vehiculos/bmp3m_casco",
+ "torreta": "vehiculos/bmp3m_torreta",
+ "anillo": [
+  15.2,
+  0.0
+ ],
+ "pivote": [
+  -48.5,
+  0.0
+ ],
+ "boca": 152,
+ "integridad": 820,
+ "blindaje": 0.33,
+ "velocidad": 260,
+ "aceleracion": 178,
+ "giro": 1.95,
+ "giro_torreta": 3.15,
+ "embestida": 62,
+ "calibre": "100+30 mm",
+ "dano": 142,
+ "recarga": 0.52,
+ "alcance": 780,
+ "radio": 105,
+ "penetracion": 4,
+ "retroceso": 9,
+ "mg_dano": 11,
+ "mg_cadencia": 9.2,
+ "mg_alcance": 620,
+ "mg_cinta": 220,
+ "mg_recarga": 2.6,
+ "vision": 880,
+ "freno": 258,
+ "inercia_giro": 4.68,
+ "texto": "IFV anfibio de alto poder de fuego con módulo combinado de 100 mm y 30 mm.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.16,
+ "sonido": "autocanon_ifv",
+ "sonido_tono": 0.96,
+ "ruido": 0.95,
+ "tarjeta": "",
+ "sello": "bmp3m",
+ "plano": "vehiculos/bmp3m",
+ "rama": "Medio",
+ "escala": 0.4514,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   44.0
+  ],
+  [
+   368,
+   156.0
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   44.0
+  ],
+  [
+   10,
+   156.0
+  ]
+ ],
+ "oruga": "vehiculos/bmp3m_oruga",
+ "orugas": [
+  20.0,
+  180.0
+ ]
+}

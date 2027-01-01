@@ -1,0 +1,77 @@
+{
+ "clase": "cazacarros",
+ "id": "ztl11",
+ "nombre": "ZTL-11",
+ "nacion": "China",
+ "tier": 3,
+ "coste": 2050,
+ "casco": "vehiculos/ztl11_casco",
+ "torreta": "vehiculos/ztl11_torreta",
+ "anillo": [
+  7.6,
+  0.0
+ ],
+ "pivote": [
+  -87.5,
+  0.0
+ ],
+ "boca": 256,
+ "integridad": 770,
+ "blindaje": 0.3,
+ "velocidad": 294,
+ "aceleracion": 200,
+ "giro": 2.25,
+ "giro_torreta": 3.1,
+ "embestida": 58,
+ "calibre": "105 mm Alta Presión",
+ "dano": 330,
+ "recarga": 2.3,
+ "alcance": 940,
+ "radio": 160,
+ "penetracion": 6,
+ "retroceso": 19,
+ "mg_dano": 10,
+ "mg_cadencia": 8.5,
+ "mg_alcance": 620,
+ "mg_cinta": 180,
+ "mg_recarga": 2.6,
+ "vision": 960,
+ "freno": 290,
+ "inercia_giro": 5.4,
+ "texto": "Cazacarros anfibio 8x8 con cañón de 105 mm de alta velocidad inicial.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.2,
+ "sonido": "tiro_105",
+ "sonido_tono": 0.98,
+ "ruido": 0.78,
+ "tarjeta": "",
+ "sello": "ztl11",
+ "plano": "vehiculos/ztl11",
+ "rama": "Cazacarros",
+ "escala": 0.5053,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   38.9
+  ],
+  [
+   368,
+   138.1
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   38.9
+  ],
+  [
+   10,
+   138.1
+  ]
+ ],
+ "costados": [
+  -77.9,
+  77.9
+ ]
+}

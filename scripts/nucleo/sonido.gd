@@ -270,15 +270,30 @@ func tocar(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> void:
 	if not activo or ahora - int(_ultimo.get(nombre, -9999)) < int(PAUSA.get(nombre, 30)):
 		return
 	_ultimo[nombre] = ahora
+	var st: AudioStream = null
+	var bus_destino := str(_canal.get(nombre, "armas"))
+	if _sonidos.has(nombre):
+		st = _sonidos[nombre].pick_random()
+	else:
+		st = _vehiculos_sfx.get(nombre)
+		if st == null:
+			for ruta: String in ["res://audio/vehiculos/%s.wav" % nombre, "res://audio/vehiculos/%s.ogg" % nombre]:
+				if ResourceLoader.exists(ruta):
+					st = load(ruta)
+					_vehiculos_sfx[nombre] = st
+					break
+		if st == null:
+			return
+		bus_destino = "SFX_Vehiculos" if AudioServer.get_bus_index("SFX_Vehiculos") >= 0 else "armas"
 	var voz: AudioStreamPlayer
-	if GRANDES.has(nombre):
+	if GRANDES.has(nombre) or nombre == "canon_120":
 		voz = _mayores[_turno_mayor]
 		_turno_mayor = (_turno_mayor + 1) % _mayores.size()
 	else:
 		voz = _voces[_turno]
 		_turno = (_turno + 1) % _voces.size()
-	voz.bus = _canal.get(nombre, "armas")
-	voz.stream = _sonidos[nombre].pick_random()
+	voz.bus = bus_destino
+	voz.stream = st
 	voz.volume_db = volumen
 	voz.pitch_scale = tono * randf_range(0.93, 1.07)
 	voz.play()
@@ -287,7 +302,12 @@ var _tono := 1.0
 
 func elegir_motor(nombre: String, tono: float = 1.0) -> void:
 	_motor.stop()
-	_motor.stream = load("res://sonido/%s.wav" % nombre)
+	var st: AudioStream = null
+	for ruta: String in ["res://audio/vehiculos/%s.wav" % nombre, "res://audio/vehiculos/%s.ogg" % nombre, "res://sonido/%s.wav" % nombre]:
+		if ResourceLoader.exists(ruta):
+			st = load(ruta)
+			break
+	_motor.stream = st
 	_tono = tono
 
 # Al apagarse no se corta: las vueltas caen con el mismo sonido del motor hasta calarse.

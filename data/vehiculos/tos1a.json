@@ -1,0 +1,78 @@
+{
+ "clase": "artilleria",
+ "id": "tos1a",
+ "nombre": "TOS-1A Solntsepyok",
+ "nacion": "Rusia",
+ "tier": 4,
+ "coste": 3400,
+ "casco": "vehiculos/tos1a_casco",
+ "torreta": "vehiculos/tos1a_torreta",
+ "anillo": [
+  7.6,
+  0.0
+ ],
+ "pivote": [
+  -10.7,
+  0.0
+ ],
+ "boca": 97,
+ "integridad": 1080,
+ "blindaje": 0.44,
+ "velocidad": 205,
+ "aceleracion": 132,
+ "giro": 1.45,
+ "giro_torreta": 2.1,
+ "embestida": 92,
+ "calibre": "220 mm Termobárico",
+ "dano": 520,
+ "recarga": 4.8,
+ "alcance": 1040,
+ "radio": 320,
+ "penetracion": 5,
+ "retroceso": 16,
+ "mg_dano": 10,
+ "mg_cadencia": 7.5,
+ "mg_alcance": 560,
+ "mg_cinta": 140,
+ "mg_recarga": 2.6,
+ "vision": 860,
+ "freno": 191,
+ "inercia_giro": 3.48,
+ "texto": "Lanzacohetes pesado termobárico sobre chasis de tanque con 24 tubos.",
+ "motor": "motor_diesel",
+ "motor_tono": 0.9,
+ "sonido": "cohete",
+ "sonido_tono": 0.82,
+ "ruido": 0.78,
+ "tarjeta": "",
+ "sello": "tos1a",
+ "plano": "vehiculos/tos1a",
+ "rama": "Artillería",
+ "escala": 0.4851,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   44.9
+  ],
+  [
+   368,
+   159.1
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   44.9
+  ],
+  [
+   10,
+   159.1
+  ]
+ ],
+ "oruga": "vehiculos/tos1a_oruga",
+ "orugas": [
+  20.4,
+  183.6
+ ]
+}

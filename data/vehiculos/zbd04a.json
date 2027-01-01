@@ -1,0 +1,78 @@
+{
+ "clase": "medio",
+ "id": "zbd04a",
+ "nombre": "ZBD-04A",
+ "nacion": "China",
+ "tier": 3,
+ "coste": 1800,
+ "casco": "vehiculos/zbd04a_casco",
+ "torreta": "vehiculos/zbd04a_torreta",
+ "anillo": [
+  11.4,
+  0.0
+ ],
+ "pivote": [
+  -52.5,
+  0.0
+ ],
+ "boca": 160,
+ "integridad": 850,
+ "blindaje": 0.35,
+ "velocidad": 258,
+ "aceleracion": 175,
+ "giro": 1.92,
+ "giro_torreta": 3.15,
+ "embestida": 65,
+ "calibre": "100+30 mm",
+ "dano": 140,
+ "recarga": 0.5,
+ "alcance": 790,
+ "radio": 105,
+ "penetracion": 4,
+ "retroceso": 9,
+ "mg_dano": 11,
+ "mg_cadencia": 9.0,
+ "mg_alcance": 620,
+ "mg_cinta": 210,
+ "mg_recarga": 2.6,
+ "vision": 900,
+ "freno": 253,
+ "inercia_giro": 4.61,
+ "texto": "IFV de orugas con faldones reforzados y módulo de armas de 100 mm + 30 mm.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.15,
+ "sonido": "autocanon_ifv",
+ "sonido_tono": 0.97,
+ "ruido": 0.95,
+ "tarjeta": "",
+ "sello": "zbd04a",
+ "plano": "vehiculos/zbd04a",
+ "rama": "Medio",
+ "escala": 0.4783,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   40.0
+  ],
+  [
+   368,
+   142.0
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   40.0
+  ],
+  [
+   10,
+   142.0
+  ]
+ ],
+ "oruga": "vehiculos/zbd04a_oruga",
+ "orugas": [
+  18.2,
+  163.8
+ ]
+}

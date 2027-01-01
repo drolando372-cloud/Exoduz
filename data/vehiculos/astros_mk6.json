@@ -1,0 +1,77 @@
+{
+ "clase": "artilleria",
+ "id": "astros_mk6",
+ "nombre": "Astros II MK-6",
+ "nacion": "Latinoamérica",
+ "tier": 4,
+ "coste": 3150,
+ "casco": "vehiculos/astros_mk6_casco",
+ "torreta": "vehiculos/astros_mk6_torreta",
+ "anillo": [
+  -91.2,
+  0.0
+ ],
+ "pivote": [
+  -10.6,
+  0.0
+ ],
+ "boca": 96,
+ "integridad": 700,
+ "blindaje": 0.22,
+ "velocidad": 276,
+ "aceleracion": 174,
+ "giro": 1.88,
+ "giro_torreta": 2.0,
+ "embestida": 52,
+ "calibre": "180/300 mm SS-80",
+ "dano": 495,
+ "recarga": 4.6,
+ "alcance": 1290,
+ "radio": 300,
+ "penetracion": 5,
+ "retroceso": 14,
+ "mg_dano": 9,
+ "mg_cadencia": 7.5,
+ "mg_alcance": 540,
+ "mg_cinta": 125,
+ "mg_recarga": 2.6,
+ "vision": 960,
+ "freno": 252,
+ "inercia_giro": 4.51,
+ "texto": "Sistema lanzacohetes múltiple modular 6x6 de saturación táctica.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.08,
+ "sonido": "cohete",
+ "sonido_tono": 0.86,
+ "ruido": 0.78,
+ "tarjeta": "",
+ "sello": "astros_mk6",
+ "plano": "vehiculos/astros_mk6",
+ "rama": "Artillería",
+ "escala": 0.512,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   26.8
+  ],
+  [
+   368,
+   95.2
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   26.8
+  ],
+  [
+   10,
+   95.2
+  ]
+ ],
+ "costados": [
+  -53.7,
+  53.7
+ ]
+}

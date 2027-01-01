@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** Audio Realista CC0, Detonación Nuclear Táctica Física y VFX Híbrido (Antigravity) — 17 samples reales en `audio/vehiculos/` y `audio/apoyos/`, buses `SFX_Vehiculos`/`SFX_Apoyos` con compresor, LPF por distancia, Doppler y ducking musical; detonación nuclear táctica física (`aviacion.gd`); `VfxHibrido` (`Line2D`/`GPUParticles2D`), decals multi-bioma (`impactos_reales.gd`) y assets de Drive (`geran_3.png` + atlas `4×4` nuclear/termobárico/artillería).
+- **Último parche integrado:** 28 Vehículos Modernos (7 Naciones), Nuclear Táctica Escala 1:1 con Hongo 3 Capas y Menú Maniobras Optimizado (Antigravity) — 28 vehículos modernos recortados (`arte/vehiculos/`) con JSON técnicos (`data/vehiculos/`), audio real en `sonido.gd` y árbol completo de 7 naciones en `hangar.gd`; Nuclear Táctica 0.5 kT reescalada 1:1 (`~95 m` núcleo / `~210 m` onda de choque / zoom out / hongo 3 capas en `aviacion.gd`); menú de Campo de Maniobras (`laboratorio.gd` / `misiones.gd` / `campo_prueba.gd`) con selector de nación aliada/enemiga y despliegue real de los 28 vehículos.
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 

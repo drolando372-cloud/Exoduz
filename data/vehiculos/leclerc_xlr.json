@@ -1,0 +1,78 @@
+{
+ "clase": "pesado",
+ "id": "leclerc_xlr",
+ "nombre": "Leclerc XLR",
+ "nacion": "Francia",
+ "tier": 4,
+ "coste": 0,
+ "casco": "vehiculos/leclerc_xlr_casco",
+ "torreta": "vehiculos/leclerc_xlr_torreta",
+ "anillo": [
+  15.2,
+  0.0
+ ],
+ "pivote": [
+  -61.0,
+  0.0
+ ],
+ "boca": 201,
+ "integridad": 1290,
+ "blindaje": 0.53,
+ "velocidad": 242,
+ "aceleracion": 168,
+ "giro": 1.72,
+ "giro_torreta": 2.75,
+ "embestida": 102,
+ "calibre": "120 mm CN120-26",
+ "dano": 360,
+ "recarga": 1.85,
+ "alcance": 900,
+ "radio": 185,
+ "penetracion": 6,
+ "retroceso": 22,
+ "mg_dano": 12,
+ "mg_cadencia": 8.6,
+ "mg_alcance": 660,
+ "mg_cinta": 180,
+ "mg_recarga": 2.6,
+ "vision": 940,
+ "freno": 243,
+ "inercia_giro": 4.13,
+ "texto": "MBT francés de cargador automático rápido y movilidad táctica sobresaliente.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.04,
+ "sonido": "canon_120",
+ "sonido_tono": 1.02,
+ "ruido": 1.15,
+ "tarjeta": "",
+ "sello": "leclerc_xlr",
+ "plano": "vehiculos/leclerc_xlr",
+ "rama": "Pesado",
+ "escala": 0.4985,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   45.3
+  ],
+  [
+   368,
+   160.7
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   45.3
+  ],
+  [
+   10,
+   160.7
+  ]
+ ],
+ "oruga": "vehiculos/leclerc_xlr_oruga",
+ "orugas": [
+  20.6,
+  185.4
+ ]
+}

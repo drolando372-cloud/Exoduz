@@ -28,6 +28,7 @@ var _tex_nuclear: Texture2D
 var _mat_add: CanvasItemMaterial
 
 func preparar(sombras: Node2D) -> void:
+	z_index = 95
 	_sombras = sombras
 	_sombras.draw.connect(_dibujar_sombras)
 	draw.connect(_dibujar)
@@ -264,22 +265,38 @@ func _avanzar_nucleares(delta: float) -> void:
 			_detonar_nuclear(centro_n)
 	for i in range(_ondas_nuke.size() - 1, -1, -1):
 		var od: Dictionary = _ondas_nuke[i]
-		var r_prev: float = float(od.r)
-		var r_act: float = r_prev + 960.0 * delta
-		od.r = r_act
-		od.t = float(od.t) + delta
+		var t_od: float = float(od.t) + delta
+		od.t = t_od
 		var cp: Vector2 = od.p as Vector2
-		# Colapso progresivo de estructuras y daños conforme el frente de choque las alcanza.
-		for o: Dictionary in op.mundo.cercanos(cp, r_act + 120.0):
-			if o.vivo and o.vida < INF:
-				var d_o: float = (o.p as Vector2).distance_to(cp)
-				if d_o >= r_prev - 40.0 and d_o <= r_act + 40.0 and d_o <= 1650.0:
-					op.romper(o)
-		if r_act > 1650.0 and not bool(od.barrido_sec):
-			od.barrido_sec = true
-			op.unidades.danar_area(cp, 1536.0, 2600.0, "neutral")
-			op.unidades.danar_area(cp, 3072.0, 480.0, "neutral")
-		if r_act >= 3200.0:
+		# Zoom-out temporal de cámara (T=0.0 a 9.5s) para percibir la escala real de 220 metros.
+		if t_od < 9.5:
+			var meta_z: float = 0.56 if t_od < 6.8 else lerpf(0.56, 0.88, clampf((t_od - 6.8) / 2.7, 0.0, 1.0))
+			op.amplia = lerpf(float(op.amplia), meta_z, minf(1.0, delta * 2.2))
+		# T=0.35s a 2.8s: onda de choque supersónica barriendo 180-220 m (~5200 px de radio).
+		var r_prev: float = float(od.r)
+		if t_od >= 0.32 and r_prev < 5400.0:
+			var vel_onda: float = lerpf(2400.0, 1500.0, clampf(r_prev / 5400.0, 0.0, 1.0))
+			var r_act: float = r_prev + vel_onda * delta
+			od.r = r_act
+			for o: Dictionary in op.mundo.cercanos(cp, minf(r_act + 140.0, 3200.0)):
+				if o.vivo and o.vida < INF:
+					var d_o: float = (o.p as Vector2).distance_to(cp)
+					if d_o >= r_prev - 60.0 and d_o <= r_act + 60.0 and d_o <= 2800.0:
+						op.romper(o)
+			if r_act > 1600.0 and not bool(od.barrido_cero):
+				od.barrido_cero = true
+				op.unidades.danar_area(cp, 1536.0, 3600.0, "neutral")
+			if r_act > 3100.0 and not bool(od.barrido_sec):
+				od.barrido_sec = true
+				op.unidades.danar_area(cp, 3072.0, 720.0, "neutral")
+		# T=2.0s a 12.0s: expansión lenta del hongo nuclear (anillo de polvo + sombra larga + cúpula alta).
+		if t_od >= 1.8 and t_od <= 12.5:
+			od.hongo = clampf((t_od - 1.8) / 9.2, 0.0, 1.0)
+			if randf() < delta * 20.0:
+				var ang_c: float = randf() * TAU
+				var r_base: float = lerpf(240.0, 1550.0, float(od.hongo))
+				op.humo.soltar(cp + Vector2.from_angle(ang_c) * r_base, Vector2.from_angle(ang_c) * randf_range(70.0, 220.0), 75.0, 195.0, randf_range(3.5, 6.5), Color(0.24, 0.22, 0.20, 0.45))
+		if t_od >= 14.5:
 			_ondas_nuke.remove_at(i)
 	for i in range(_zonas_rad.size() - 1, -1, -1):
 		var zr: Dictionary = _zonas_rad[i]
@@ -290,7 +307,7 @@ func _avanzar_nucleares(delta: float) -> void:
 		if randf() < delta * 14.0:
 			var ang_a: float = randf() * TAU
 			var dist_a: float = sqrt(randf()) * zrad * 0.85
-			op.humo.soltar(zp + Vector2.from_angle(ang_a) * dist_a, Vector2(28.0, -52.0), 42.0, 115.0, randf_range(2.2, 4.0), Color(0.22, 0.21, 0.20, 0.34))
+			op.humo.soltar(zp + Vector2.from_angle(ang_a) * dist_a, Vector2(28.0, -52.0), 48.0, 130.0, randf_range(2.6, 4.8), Color(0.20, 0.19, 0.18, 0.34))
 		if op.tanque != null and not op.tanque.caido and op.tanque.position.distance_to(zp) < zrad:
 			op.herir(12.0 * delta, zp, false)
 			if float(zr.pulso) <= 0.0:
@@ -303,29 +320,30 @@ func _avanzar_nucleares(delta: float) -> void:
 			_zonas_rad.remove_at(i)
 
 func _detonar_nuclear(centro: Vector2) -> void:
-	# 1. Destello blanco térmico instantáneo (0.4 s) PREVIO a la llegada del sonido.
+	# T=0.0s: Destello blanco térmico cegador (~0.35s) + corte seco de audio ambiente/música.
 	op.atmosfera.ciega = 1.0
-	op.atmosfera.destello(centro, 3400.0, Color(1.0, 0.98, 0.92, 1.0), 0.55, 1.0)
-	# 2. Onda de choque supersónica visible barriendo el sector + distorsión atmosférica.
-	op.estallido.soltar_onda(centro, 3600.0, 0.0)
-	_ondas_nuke.append({"p": centro, "r": 40.0, "t": 0.0, "barrido_sec": false})
-	# 3. Retardo acústico físico por distancia (velocidad del sonido 343 m/s, mínimo 0.38 s).
+	op.atmosfera.destello(centro, 5200.0, Color(1.0, 0.99, 0.94, 1.0), 0.45, 1.0)
+	op.principal.sonido.duckear_musica(12.0)
+	# T=0.35-2.0s+: Onda de choque supersónica visible (180-220 m = ~5200 px) y hongo 3 capas (2-12s).
+	op.estallido.soltar_onda(centro, 5400.0, 0.0)
+	_ondas_nuke.append({"p": centro, "r": 50.0, "t": 0.0, "hongo": 0.0, "barrido_cero": false, "barrido_sec": false})
+	# T=1.5s+: Rugido grave real con retardo por distancia + camera shake con caída cuadrática.
 	var dist_m: float = centro.distance_to(op.tanque.position) / 25.6
-	var retardo_sonido: float = maxf(0.38, dist_m / 343.0)
-	_sonidos_prog.append({"nombre": "nuke_rugido", "t": retardo_sonido, "vol": 4.0, "tono": 0.96, "p": centro, "doppler": 0.0, "sacude_nuke": true})
-	# 4. Atlas aditivo 4x4 nuclear + hongo denso de humo carbón y ceniza (CERO verde neón).
-	_soltar_atlas(_tex_nuclear, centro, 3.6, 1.85)
-	VfxHibrido.emisor_humo_continuo(self, centro, Color(0.14, 0.135, 0.13, 0.68), 32.0, 2.8)
-	op.impactos.hoyo(centro, 480.0, true)
-	for j in 24:
+	var retardo_sonido: float = maxf(1.45, dist_m / 343.0)
+	_sonidos_prog.append({"nombre": "nuke_rugido", "t": retardo_sonido, "vol": 5.0, "tono": 0.92, "p": centro, "doppler": 0.0, "sacude_nuke": true})
+	# Bola de fuego inicial escala real ~95 m (~2450 px): atlas 4x4 lento (4.8 s) + hongo de ceniza.
+	_soltar_atlas(_tex_nuclear, centro, 6.2, 4.8)
+	VfxHibrido.emisor_humo_continuo(self, centro, Color(0.14, 0.135, 0.13, 0.72), 38.0, 4.2)
+	op.impactos.hoyo(centro, 920.0, true)
+	for j in 32:
 		var ang_h: float = randf() * TAU
-		var vel_h: Vector2 = Vector2.from_angle(ang_h) * randf_range(90.0, 420.0) + Vector2(0.0, -90.0)
-		op.humo.soltar(centro + Vector2.from_angle(ang_h) * randf_range(10.0, 140.0), vel_h, 68.0, 185.0, randf_range(4.0, 7.5), Color(0.18, 0.17, 0.16, 0.62))
-		op.restos.soltar(centro, Vector2.from_angle(ang_h) * randf_range(260.0, 980.0), randf_range(5.0, 14.0), 0.0, randf_range(10.0, 32.0), Color(0.12, 0.11, 0.10), op.restos.TERRON)
-	# 5. Zona Contaminada Persistente por 45 segundos (negación territorial a ambos bandos).
-	_zonas_rad.append({"p": centro, "r": 1536.0, "t": 45.0, "pulso": 1.2})
+		var vel_h: Vector2 = Vector2.from_angle(ang_h) * randf_range(120.0, 560.0) + Vector2(0.0, -110.0)
+		op.humo.soltar(centro + Vector2.from_angle(ang_h) * randf_range(20.0, 260.0), vel_h, 95.0, 260.0, randf_range(5.0, 9.5), Color(0.16, 0.15, 0.14, 0.65))
+		op.restos.soltar(centro, Vector2.from_angle(ang_h) * randf_range(340.0, 1250.0), randf_range(6.0, 16.0), 0.0, randf_range(12.0, 38.0), Color(0.12, 0.11, 0.10), op.restos.TERRON)
+	# Zona Contaminada Persistente por 45 segundos (~60 m radio cero).
+	_zonas_rad.append({"p": centro, "r": 1650.0, "t": 45.0, "pulso": 1.6})
 	if op.tablero != null:
-		op.tablero.anunciar("DETONACIÓN NUCLEAR TÁCTICA · ZONA CONTAMINADA (45 s)")
+		op.tablero.anunciar("DETONACIÓN NUCLEAR TÁCTICA (0.5 kT) · ZONA CONTAMINADA")
 
 func _soltar_atlas(tex: Texture2D, donde: Vector2, escala: float, dura: float) -> void:
 	if tex == null:
@@ -394,6 +412,19 @@ func _dibujar_sombras() -> void:
 			var alto: float = 1.0 - smoothstep(0.55, 1.0, k)
 			_sombras.draw_set_transform((dr.p as Vector2) + ALTURA * 0.65 * alto, (dr.d as Vector2).angle(), Vector2.ONE * lerpf(0.85, 0.92, 1.0 - alto))
 			_sombras.draw_texture_rect(_tex_geran, Rect2(-52, -52, 104, 104), false, Color(0, 0, 0, 0.35))
+	# Capa B (Hongo 2D top-down): sombra larga proyectada en el terreno para dar sensación de altura vertical.
+	for od_s: Dictionary in _ondas_nuke:
+		var h_s: float = float(od_s.get("hongo", 0.0))
+		if h_s > 0.02:
+			var cp_s: Vector2 = od_s.p as Vector2
+			var fade_s: float = clampf(1.0 - maxf(0.0, float(od_s.t) - 10.5) / 4.0, 0.0, 1.0)
+			var largo_sombra: Vector2 = Vector2(560.0, 740.0) * h_s
+			var r_sombra: float = lerpf(360.0, 1480.0, h_s)
+			_sombras.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			# Sombra del tallo vertical conectando zona cero con la cúpula.
+			_sombras.draw_line(cp_s, cp_s + largo_sombra, Color(0.0, 0.0, 0.0, 0.34 * fade_s), lerpf(220.0, 520.0, h_s))
+			# Sombra masiva de la cúpula sobre edificios y calles.
+			_sombras.draw_circle(cp_s + largo_sombra, r_sombra, Color(0.0, 0.0, 0.0, 0.38 * fade_s))
 	_sombras.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _dibujar() -> void:
@@ -434,17 +465,41 @@ func _dibujar() -> void:
 			draw_set_transform(dr.p as Vector2, (dr.d as Vector2).angle(), Vector2.ONE * esc)
 			draw_texture_rect(_tex_geran, Rect2(-52, -52, 104, 104), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# Onda de choque supersónica física (vapor de condensación blanco-gris, sin verde neón).
-	for od: Dictionary in _ondas_nuke:
-		var r_od: float = float(od.r)
-		var alfa_od: float = clampf(1.0 - r_od / 3200.0, 0.0, 1.0)
-		var p_od: Vector2 = od.p as Vector2
-		Trazo.arco(self, p_od, r_od, 0.0, TAU, Color(0.92, 0.90, 0.86, 0.55 * alfa_od), 26.0 * alfa_od + 6.0)
-		Trazo.arco(self, p_od, maxf(10.0, r_od - 38.0), 0.0, TAU, Color(0.45, 0.42, 0.38, 0.32 * alfa_od), 18.0 * alfa_od + 4.0)
-	# Bruma persistente de ceniza y radiación térmica (tono ceniza-carbón realista).
+	# Bruma persistente de ceniza y radiación térmica (tono ceniza-carbón realista, cero neón).
 	for zr: Dictionary in _zonas_rad:
 		var alfa_z: float = clampf(float(zr.t) / 45.0, 0.0, 1.0)
 		var p_z: Vector2 = zr.p as Vector2
 		var r_z: float = float(zr.r)
-		draw_circle(p_z, r_z, Color(0.18, 0.16, 0.14, 0.16 * alfa_z))
-		Trazo.arco(self, p_z, r_z, 0.0, TAU, Color(0.68, 0.58, 0.42, 0.30 * alfa_z), 3.0)
+		draw_circle(p_z, r_z, Color(0.16, 0.15, 0.14, 0.18 * alfa_z))
+		Trazo.arco(self, p_z, r_z, 0.0, TAU, Color(0.64, 0.56, 0.44, 0.28 * alfa_z), 3.0)
+	# Onda de choque supersónica (180-220 m) + Hongo Nuclear 2D en 3 capas (T=2.0-12.0 s).
+	for od: Dictionary in _ondas_nuke:
+		var t_od: float = float(od.t)
+		var r_od: float = float(od.r)
+		var p_od: Vector2 = od.p as Vector2
+		if t_od >= 0.30 and r_od < 5400.0:
+			var alfa_od: float = clampf(1.0 - r_od / 5400.0, 0.0, 1.0)
+			Trazo.arco(self, p_od, r_od, 0.0, TAU, Color(0.92, 0.90, 0.86, 0.62 * alfa_od), 44.0 * alfa_od + 10.0)
+			Trazo.arco(self, p_od, maxf(10.0, r_od - 65.0), 0.0, TAU, Color(0.46, 0.42, 0.37, 0.38 * alfa_od), 34.0 * alfa_od + 8.0)
+		var h_n: float = float(od.get("hongo", 0.0))
+		if h_n > 0.01:
+			var fade_h: float = clampf(1.0 - maxf(0.0, t_od - 10.5) / 4.0, 0.0, 1.0)
+			# Capa A: anillo de polvo base rasante (base surge) expandiéndose por el suelo.
+			var r_polvo: float = lerpf(320.0, 1850.0, h_n)
+			Trazo.arco(self, p_od, r_polvo, 0.0, TAU, Color(0.42, 0.38, 0.33, 0.46 * fade_h), lerpf(110.0, 240.0, h_n))
+			# Capa C: cúpula densa de humo y ceniza elevándose por encima de edificios y vehículos.
+			var alzado: Vector2 = Vector2(-110.0, -180.0) * h_n
+			var centro_cupula: Vector2 = p_od + alzado
+			var r_cupula: float = lerpf(280.0, 1320.0, ease(h_n, 0.65))
+			# Anillo exterior ceniza oscura / carbón
+			draw_circle(centro_cupula, r_cupula, Color(0.14, 0.135, 0.13, 0.78 * fade_h))
+			# Lóbulos turbulentos del hongo en expansión lenta
+			for lob in 8:
+				var ang_l: float = lob * TAU / 8.0 + t_od * 0.06
+				var p_lob: Vector2 = centro_cupula + Vector2.from_angle(ang_l) * (r_cupula * 0.56)
+				draw_circle(p_lob, r_cupula * 0.46, Color(0.22, 0.20, 0.18, 0.62 * fade_h))
+			# Resplandor térmico incandescente interior (se enfría lentamente de blanco-ámbar a brasa)
+			var calor: float = clampf(1.0 - h_n * 1.15, 0.0, 1.0)
+			if calor > 0.02:
+				draw_circle(centro_cupula, r_cupula * 0.52, Color(0.95, 0.52, 0.18, 0.52 * calor * fade_h))
+				draw_circle(centro_cupula, r_cupula * 0.28, Color(1.0, 0.88, 0.65, 0.65 * calor * fade_h))

@@ -1,0 +1,78 @@
+{
+ "clase": "artilleria",
+ "id": "kodiak",
+ "nombre": "Pionierpanzer 3 Kodiak",
+ "nacion": "Alemania",
+ "tier": 4,
+ "coste": 2900,
+ "casco": "vehiculos/kodiak_casco",
+ "torreta": "vehiculos/kodiak_torreta",
+ "anillo": [
+  30.4,
+  0.0
+ ],
+ "pivote": [
+  -69.1,
+  0.0
+ ],
+ "boca": 162,
+ "integridad": 1420,
+ "blindaje": 0.54,
+ "velocidad": 205,
+ "aceleracion": 138,
+ "giro": 1.5,
+ "giro_torreta": 2.6,
+ "embestida": 145,
+ "calibre": "Brazo / Carga Demo",
+ "dano": 310,
+ "recarga": 2.4,
+ "alcance": 720,
+ "radio": 210,
+ "penetracion": 5,
+ "retroceso": 14,
+ "mg_dano": 13,
+ "mg_cadencia": 9.2,
+ "mg_alcance": 640,
+ "mg_cinta": 240,
+ "mg_recarga": 2.6,
+ "vision": 880,
+ "freno": 200,
+ "inercia_giro": 3.6,
+ "texto": "Blindado pesado de ingenieros sobre chasis Leopard 2 con pala y brazo excavador.",
+ "motor": "motor_diesel",
+ "motor_tono": 0.92,
+ "sonido": "canon_120",
+ "sonido_tono": 0.85,
+ "ruido": 0.78,
+ "tarjeta": "",
+ "sello": "kodiak",
+ "plano": "vehiculos/kodiak",
+ "rama": "Artillería",
+ "escala": 0.5187,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   36.7
+  ],
+  [
+   368,
+   130.3
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   36.7
+  ],
+  [
+   10,
+   130.3
+  ]
+ ],
+ "oruga": "vehiculos/kodiak_oruga",
+ "orugas": [
+  16.7,
+  150.3
+ ]
+}

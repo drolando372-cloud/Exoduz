@@ -1,0 +1,77 @@
+{
+ "clase": "cazacarros",
+ "id": "amx10_rcr",
+ "nombre": "AMX-10 RCR",
+ "nacion": "Francia",
+ "tier": 3,
+ "coste": 2000,
+ "casco": "vehiculos/amx10_rcr_casco",
+ "torreta": "vehiculos/amx10_rcr_torreta",
+ "anillo": [
+  7.6,
+  0.0
+ ],
+ "pivote": [
+  -76.5,
+  0.0
+ ],
+ "boca": 238,
+ "integridad": 740,
+ "blindaje": 0.28,
+ "velocidad": 292,
+ "aceleracion": 200,
+ "giro": 2.3,
+ "giro_torreta": 3.1,
+ "embestida": 54,
+ "calibre": "105 mm F2",
+ "dano": 315,
+ "recarga": 2.35,
+ "alcance": 920,
+ "radio": 155,
+ "penetracion": 6,
+ "retroceso": 18,
+ "mg_dano": 10,
+ "mg_cadencia": 8.5,
+ "mg_alcance": 610,
+ "mg_cinta": 170,
+ "mg_recarga": 2.6,
+ "vision": 970,
+ "freno": 290,
+ "inercia_giro": 5.52,
+ "texto": "Cazacarros 6x6 ágil de reconocimiento armado con cañón de 105 mm.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.22,
+ "sonido": "tiro_105",
+ "sonido_tono": 1.0,
+ "ruido": 0.78,
+ "tarjeta": "",
+ "sello": "amx10_rcr",
+ "plano": "vehiculos/amx10_rcr",
+ "rama": "Cazacarros",
+ "escala": 0.4312,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   38.3
+  ],
+  [
+   368,
+   135.7
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   38.3
+  ],
+  [
+   10,
+   135.7
+  ]
+ ],
+ "costados": [
+  -76.6,
+  76.6
+ ]
+}

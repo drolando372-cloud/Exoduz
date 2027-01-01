@@ -1,0 +1,78 @@
+{
+ "clase": "pesado",
+ "id": "abrams_sepv3",
+ "nombre": "M1A2 Abrams SEPv3",
+ "nacion": "Estados Unidos",
+ "tier": 4,
+ "coste": 0,
+ "casco": "vehiculos/abrams_sepv3_casco",
+ "torreta": "vehiculos/abrams_sepv3_torreta",
+ "anillo": [
+  19.0,
+  0.0
+ ],
+ "pivote": [
+  -73.5,
+  0.0
+ ],
+ "boca": 248,
+ "integridad": 1350,
+ "blindaje": 0.56,
+ "velocidad": 220,
+ "aceleracion": 145,
+ "giro": 1.55,
+ "giro_torreta": 2.55,
+ "embestida": 110,
+ "calibre": "120 mm L/44",
+ "dano": 365,
+ "recarga": 2.1,
+ "alcance": 880,
+ "radio": 185,
+ "penetracion": 6,
+ "retroceso": 24,
+ "mg_dano": 12,
+ "mg_cadencia": 8.5,
+ "mg_alcance": 660,
+ "mg_cinta": 180,
+ "mg_recarga": 2.6,
+ "vision": 920,
+ "freno": 210,
+ "inercia_giro": 3.72,
+ "texto": "MBT insignia estadounidense con turbina AGT1500 y blindaje compuesto DU.",
+ "motor": "motor_turbina",
+ "motor_tono": 1.05,
+ "sonido": "canon_120",
+ "sonido_tono": 0.96,
+ "ruido": 1.15,
+ "tarjeta": "",
+ "sello": "abrams_sepv3",
+ "plano": "vehiculos/abrams_sepv3",
+ "rama": "Pesado",
+ "escala": 0.5322,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   41.4
+  ],
+  [
+   368,
+   146.6
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   41.4
+  ],
+  [
+   10,
+   146.6
+  ]
+ ],
+ "oruga": "vehiculos/abrams_sepv3_oruga",
+ "orugas": [
+  18.8,
+  169.2
+ ]
+}

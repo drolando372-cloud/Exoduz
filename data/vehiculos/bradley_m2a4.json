@@ -1,0 +1,78 @@
+{
+ "clase": "medio",
+ "id": "bradley_m2a4",
+ "nombre": "M2A4 Bradley",
+ "nacion": "Estados Unidos",
+ "tier": 3,
+ "coste": 1800,
+ "casco": "vehiculos/bradley_m2a4_casco",
+ "torreta": "vehiculos/bradley_m2a4_torreta",
+ "anillo": [
+  7.6,
+  0.0
+ ],
+ "pivote": [
+  -31.5,
+  0.0
+ ],
+ "boca": 131,
+ "integridad": 860,
+ "blindaje": 0.36,
+ "velocidad": 248,
+ "aceleracion": 168,
+ "giro": 1.85,
+ "giro_torreta": 3.1,
+ "embestida": 68,
+ "calibre": "25 mm + TOW",
+ "dano": 118,
+ "recarga": 0.42,
+ "alcance": 760,
+ "radio": 88,
+ "penetracion": 3,
+ "retroceso": 7,
+ "mg_dano": 11,
+ "mg_cadencia": 9.0,
+ "mg_alcance": 620,
+ "mg_cinta": 220,
+ "mg_recarga": 2.6,
+ "vision": 900,
+ "freno": 243,
+ "inercia_giro": 4.44,
+ "texto": "IFV de orugas con cañón Bushmaster 25 mm, blindaje BRAT y lanzador TOW.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.12,
+ "sonido": "autocanon_ifv",
+ "sonido_tono": 1.04,
+ "ruido": 0.95,
+ "tarjeta": "",
+ "sello": "bradley_m2a4",
+ "plano": "vehiculos/bradley_m2a4",
+ "rama": "Medio",
+ "escala": 0.4413,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   47.1
+  ],
+  [
+   368,
+   166.9
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   47.1
+  ],
+  [
+   10,
+   166.9
+  ]
+ ],
+ "oruga": "vehiculos/bradley_m2a4_oruga",
+ "orugas": [
+  21.4,
+  192.6
+ ]
+}

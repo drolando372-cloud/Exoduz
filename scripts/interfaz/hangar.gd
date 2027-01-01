@@ -12,16 +12,15 @@ const PAISES := [
 	["Reino Unido", "R. Unido", ""],
 	["China", "China", "b_china"],
 	["Latinoamérica", "LATAM", "b_latam"]]
-# Árboles modernos 2025–2035 (Taller 2) por país y rama.
+# Árboles modernos 2025–2035 (Taller 2 · Artillería Autopropulsada / C-UAS / Expansión) por país y rama.
 const DESPUES := {
-	"Estados Unidos": {"Ligero": "Stryker Recon", "Medio": "M2A4 Bradley", "Pesado": "M1A2 SEPv3", "Cazacarros": "M10 Booker", "Artillería": "M109A7 Paladin"},
-	"Rusia": {"Ligero": "Tigr-M Kornet", "Medio": "BMP-3M", "Pesado": "T-90M Proryv", "Cazacarros": "2S25 Sprut-SDM", "Artillería": "2S19 Msta-S"},
-	"Alemania": {"Ligero": "Fennek Recon", "Medio": "Puma IFV", "Pesado": "Leopard 2A7+", "Cazacarros": "Wiesel 1 TOW", "Artillería": "PzH 2000"},
-	"Francia": {"Ligero": "EBRC Jaguar", "Medio": "VBCI-2", "Pesado": "Leclerc XLR", "Cazacarros": "AMX-10 RC", "Artillería": "CAESAR 155"},
-	"Reino Unido": {"Ligero": "Jackal 2", "Medio": "Ajax IFV", "Pesado": "Challenger 3", "Cazacarros": "Warrior MILAN", "Artillería": "AS-90 Braveheart"},
-	"China": {"Ligero": "ZBD-04A", "Medio": "ZTQ-15", "Pesado": "ZTZ-99A", "Cazacarros": "ZTL-11", "Artillería": "PLZ-05"}}
-# Latinoamérica: línea progresiva moderna de blindados.
-const CAMINO := [["EE-9 Cascavel", "Ligero"], ["VBTP-MR Guarani", "Medio"], ["SK-105 Patagón", "Cazacarros"], ["VBC Cav 8×8", "Ligero"], ["TAM 2C-A2", "Medio"], ["VCA 155 Palmaria", "Artillería"], ["Tamoyo III", "Medio"], ["EE-T1 Osório", "Pesado"], ["Astros II MK6", "Artillería"], ["MBT Alianza", "Pesado"]]
+	"Estados Unidos": {"Ligero": "Stryker M-SHORAD", "Medio": "M10 Booker", "Pesado": "AbramsX", "Cazacarros": "JLTV Spike", "Artillería": "M109A7 Paladin"},
+	"Rusia": {"Ligero": "Pantsir-S1", "Medio": "Kurganets-25", "Pesado": "T-14 Armata", "Cazacarros": "2S25 Sprut-SDM", "Artillería": "2S19 Msta-S"},
+	"Alemania": {"Ligero": "Gepard 1A2", "Medio": "Boxer RCT30", "Pesado": "KF51 Panther", "Cazacarros": "Fennek Recon", "Artillería": "PzH 2000"},
+	"Francia": {"Ligero": "Serval Mistral", "Medio": "EBRC Jaguar", "Pesado": "MGCS", "Cazacarros": "Griffon MEPAC", "Artillería": "CAESAR 155"},
+	"Reino Unido": {"Ligero": "Stormer HVM", "Medio": "Boxer MIV", "Pesado": "Challenger 3", "Cazacarros": "Jackal 2", "Artillería": "AS-90 Braveheart"},
+	"China": {"Ligero": "PGZ-09", "Medio": "ZTQ-15", "Pesado": "ZTZ-99B", "Cazacarros": "ZBD-04B", "Artillería": "PLZ-05"},
+	"Latinoamérica": {"Ligero": "M113 C-UAS", "Medio": "VBC Cav 8×8", "Pesado": "EE-T1 Osório", "Cazacarros": "SK-105 Patagón", "Artillería": "M109 Regional"}}
 const ROMANOS := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 const NOTAS := ["Wilk la probó contra un barril. Ya no hay barril.", "Suena peor y corre más. Wilk dice que es buena señal.", "Acosta le dio tres golpes con la llave. Se dañó la llave.", "Mori ya ve quién saluda desde la torre de agua."]
 var principal: Node
@@ -572,9 +571,6 @@ func _suyo(rama: String) -> Dictionary:
 	return {}
 
 func _montar_arbol() -> void:
-	if bandera == "Latinoamérica":
-		_tanque(_suyo("Ligero"), [0, 0, 0, 0], Rect2(HOJA + Vector2(196, 122), Vector2(150, 78)), _encima, 0.0, Camuflajes.cual(principal.datos, _suyo("Ligero").id))
-		return
 	for c in CLASES.size():
 		var v := _suyo(CLASES[c][0])
 		if not v.is_empty():
@@ -614,10 +610,7 @@ func _arbol() -> void:
 		_marco(r, Color("f3ead2") if suya else Color(FICHA, 0.25 if hundida else 0.6), ROJA if suya else TINTA, 4 if suya else 2)
 		_dibujar_bandera(str(PAISES[i][0]), str(PAISES[i][2]), Rect2(28, 86 + i * 66, 42, 30))
 		_texto(Vector2(76, 92 + i * 66), 72, str(PAISES[i][1]), 15, ROJA if suya else TINTA, _letra)
-		_texto(Vector2(28, 120 + i * 66), 116, "MODERNO · 5 RAMAS", 10, Color(TINTA, 0.62), _letra)
-	if bandera == "Latinoamérica":
-		_camino()
-		return
+		_texto(Vector2(28, 120 + i * 66), 116, "4 MODERNOS", 10, Color(TINTA, 0.62), _letra)
 	for t: Array in [["I", 224.0], ["II", 397.0], ["III", 508.0]]:
 		_centro(Rect2(152, float(t[1]) - 20.0, 60, 40), t[0], 30, ROJA, _letra)
 	for c in CLASES.size():
@@ -630,7 +623,7 @@ func _arbol() -> void:
 		var v := _suyo(rama)
 		if v.is_empty():
 			_punteado(r)
-			_centro(Rect2(x + 4, 132, 176, 30), "Por descubrir", 26, Color(TINTA, 0.6))
+			_centro(Rect2(x + 4, 132, 176, 30), "Próximo lote", 24, Color(TINTA, 0.6))
 			_imagen(Datos.arte(CLASES[c][1]), Rect2(x + 60, 176, 64, 64), false, Color(TINTA, 0.25))
 		else:
 			_del_arbol(r, v)
@@ -640,11 +633,11 @@ func _arbol() -> void:
 		var luego: String = DESPUES.get(bandera, {}).get(rama, "")
 		var q := Rect2(x, 348, 184, 98)
 		_punteado(q)
-		_centro(Rect2(x, 374 if luego != "" else 382, 184, 30), luego if luego != "" else "Por descubrir", 25, Color(TINTA, 0.6))
+		_centro(Rect2(x, 374 if luego != "" else 382, 184, 30), luego if luego != "" else "Por descubrir", 23, Color(TINTA, 0.6))
 		if luego != "":
 			_centro(Rect2(x, 402, 184, 22), "Taller 2", 17, Color(TINTA, 0.6), _letra)
 	_punteado(Rect2(214, 476, 952, 64))
-	_centro(Rect2(214, 476, 952, 64), "Taller 3: sus planos están en algún lugar de la guerra", 27, Color(TINTA, 0.6), _mano)
+	_centro(Rect2(214, 476, 952, 64), "Taller 3: prototipos 2035 y sistemas C-UAS pesados", 25, Color(TINTA, 0.6), _mano)
 
 func _estado(v: Dictionary) -> String:
 	if Guardado.tiene(principal.datos, v.id):
@@ -658,32 +651,3 @@ func _del_arbol(r: Rect2, v: Dictionary) -> void:
 	_carta(r, v, "", uso, _abrir.bind(v.id))
 	_centro(Rect2(r.position + Vector2(4, 124), Vector2(r.size.x - 8, 26)), _estado(v), 17, ROJA if uso else TINTA, _letra)
 	_centro(Rect2(r.position + Vector2(4, 151), Vector2(r.size.x - 8, 30)), "Poder %d" % Piezas.poder(v, Guardado.piezas(datos, v.id)), 24)
-
-func _camino() -> void:
-	for i in CAMINO.size():
-		var r := Rect2(172 + i % 5 * 200, 100 + i / 5 * 218, 188, 190)
-		if i % 5 < 4:
-			draw_line(r.position + Vector2(190, 95), r.position + Vector2(198, 95), TINTA, 3.0, true)
-		if i == 0:
-			var v := _suyo("Ligero")
-			var uso: bool = principal.datos.vehiculo == v.id and Guardado.tiene(principal.datos, v.id)
-			_marco(r, Color("f3ead2") if uso else Color(FICHA, 0.35 if _zona(r, _abrir.bind(v.id)) else 0.6), ROJA if uso else TINTA, 4 if uso else 3)
-			_centro(Rect2(r.position + Vector2(4, 104), Vector2(180, 30)), v.nombre, 26)
-			_centro(Rect2(r.position + Vector2(4, 132), Vector2(180, 24)), "Poder %d" % Piezas.poder(v, Guardado.piezas(principal.datos, v.id)), 23)
-			_centro(Rect2(r.position + Vector2(4, 158), Vector2(180, 22)), _estado(v), 17, ROJA if uso else TINTA, _letra)
-			_texto(r.position + Vector2(10, 9), 80, ROMANOS[i], 22, ROJA, _letra)
-			continue
-		_punteado(r)
-		_texto(r.position + Vector2(10, 9), 80, ROMANOS[i], 22, ROJA, _letra)
-		var icono := ""
-		for c: Array in CLASES:
-			if c[0] == CAMINO[i][1]:
-				icono = c[1]
-		_imagen(Datos.arte(icono), Rect2(r.position + Vector2(62, 32), Vector2(64, 60)), false, Color(TINTA, 0.3))
-		_centro(Rect2(r.position + Vector2(4, 104), Vector2(180, 30)), CAMINO[i][0], 26, Color(TINTA, 0.65))
-		_centro(Rect2(r.position + Vector2(4, 132), Vector2(180, 24)), "Lanzacohetes" if i == 8 else CAMINO[i][1], 21, Color(TINTA, 0.65), _mano)
-		_centro(Rect2(r.position + Vector2(4, 158), Vector2(180, 22)), "Expansión" if i > 6 else "", 17, Color(TINTA, 0.8), _letra)
-	var pts := [Vector2(1066, 292), Vector2(1066, 304), Vector2(266, 304), Vector2(266, 316)]
-	for i in 3:
-		draw_dashed_line(pts[i], pts[i + 1], TINTA, 3.0, 7.0)
-	draw_polyline(PackedVector2Array([Vector2(258, 308), Vector2(266, 317), Vector2(274, 308)]), TINTA, 3.0, true)

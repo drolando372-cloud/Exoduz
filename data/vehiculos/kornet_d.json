@@ -1,0 +1,77 @@
+{
+ "clase": "cazacarros",
+ "id": "kornet_d",
+ "nombre": "Kornet-D 9P163",
+ "nacion": "Rusia",
+ "tier": 3,
+ "coste": 2050,
+ "casco": "vehiculos/kornet_d_casco",
+ "torreta": "vehiculos/kornet_d_torreta",
+ "anillo": [
+  -15.2,
+  0.0
+ ],
+ "pivote": [
+  18.5,
+  0.0
+ ],
+ "boca": 66,
+ "integridad": 690,
+ "blindaje": 0.25,
+ "velocidad": 305,
+ "aceleracion": 210,
+ "giro": 2.45,
+ "giro_torreta": 3.4,
+ "embestida": 44,
+ "calibre": "9M133 Kornet",
+ "dano": 455,
+ "recarga": 3.5,
+ "alcance": 1050,
+ "radio": 145,
+ "penetracion": 7,
+ "retroceso": 9,
+ "mg_dano": 10,
+ "mg_cadencia": 8.0,
+ "mg_alcance": 580,
+ "mg_cinta": 150,
+ "mg_recarga": 2.6,
+ "vision": 990,
+ "freno": 304,
+ "inercia_giro": 5.88,
+ "texto": "Blindado 4x4 compacto armado con lanzadores cuádruples de misiles Kornet.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.28,
+ "sonido": "cohete",
+ "sonido_tono": 1.02,
+ "ruido": 0.78,
+ "tarjeta": "",
+ "sello": "kornet_d",
+ "plano": "vehiculos/kornet_d",
+ "rama": "Cazacarros",
+ "escala": 0.3907,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   43.6
+  ],
+  [
+   368,
+   154.4
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   43.6
+  ],
+  [
+   10,
+   154.4
+  ]
+ ],
+ "costados": [
+  -87.1,
+  87.1
+ ]
+}

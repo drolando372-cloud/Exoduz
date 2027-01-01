@@ -1,0 +1,78 @@
+{
+ "clase": "cazacarros",
+ "id": "wiesel_tow",
+ "nombre": "Wiesel 1A4 TOW",
+ "nacion": "Alemania",
+ "tier": 3,
+ "coste": 1850,
+ "casco": "vehiculos/wiesel_tow_casco",
+ "torreta": "vehiculos/wiesel_tow_torreta",
+ "anillo": [
+  -22.8,
+  0.0
+ ],
+ "pivote": [
+  -16.5,
+  0.0
+ ],
+ "boca": 110,
+ "integridad": 580,
+ "blindaje": 0.22,
+ "velocidad": 315,
+ "aceleracion": 225,
+ "giro": 2.75,
+ "giro_torreta": 3.6,
+ "embestida": 32,
+ "calibre": "TOW ATGM",
+ "dano": 415,
+ "recarga": 3.1,
+ "alcance": 1000,
+ "radio": 130,
+ "penetracion": 7,
+ "retroceso": 8,
+ "mg_dano": 9,
+ "mg_cadencia": 9.0,
+ "mg_alcance": 580,
+ "mg_cinta": 160,
+ "mg_recarga": 2.6,
+ "vision": 1020,
+ "freno": 326,
+ "inercia_giro": 6.6,
+ "texto": "Micro-tanqueta aerotransportable ultracompacta de emboscada antitanque.",
+ "motor": "motor_diesel",
+ "motor_tono": 1.34,
+ "sonido": "cohete",
+ "sonido_tono": 1.14,
+ "ruido": 0.78,
+ "tarjeta": "",
+ "sello": "wiesel_tow",
+ "plano": "vehiculos/wiesel_tow",
+ "rama": "Cazacarros",
+ "escala": 0.2829,
+ "torre_escala": 1.0,
+ "faros": [
+  [
+   368,
+   46.9
+  ],
+  [
+   368,
+   166.1
+  ]
+ ],
+ "pilotos": [
+  [
+   10,
+   46.9
+  ],
+  [
+   10,
+   166.1
+  ]
+ ],
+ "oruga": "vehiculos/wiesel_tow_oruga",
+ "orugas": [
+  21.3,
+  191.7
+ ]
+}

@@ -4,6 +4,27 @@
 
 ---
 
+## 28 Vehículos Modernos (7 Naciones), Nuclear Táctica Escala 1:1 con Hongo 3 Capas y Menú Maniobras — 2027-01-01 · Antigravity
+
+**Estado:** Subido a `main` y verificado con `godot --headless --check-only` en todos los `.gd` vía GitHub Actions (`android_apk.yml`).
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, posiciones guardadas `puestos` en `scripts/interfaz/mandos.gd`.
+
+### Cambios realizados
+
+- **Integración Completa de los 28 Vehículos Modernos (`arte/vehiculos/`, `data/vehiculos/*.json`, `datos.gd`, `hangar.gd`, `sonido.gd`):**
+  - Recortados desde las hojas modulares de Drive (`Vehiculos_Modernos/`) con alfa limpio y orientación `+X` los **28 vehículos** (7 naciones × 4 clases: MBT, IFV, Recon/ATGM, MLRS/Ingeniero): EEUU (`abrams_sepv3`, `bradley_m2a4`, `stryker_atgm`, `himars`), Rusia (`t90m`, `bmp3m`, `kornet_d`, `tos1a`), Alemania (`leopard_2a7v`, `puma_ifv`, `wiesel_tow`, `kodiak`), Francia (`leclerc_xlr`, `vbci`, `amx10_rcr`, `ebg`), Reino Unido (`challenger2_tes`, `warrior_csp`, `ajax_recon`, `trojan_avre`), China (`ztz99a`, `zbd04a`, `ztl11`, `phl16`) y Latinoamérica (`tam2c`, `guarani`, `cascavel_mod`, `astros_mk6`).
+  - Palas/arados frontales integrados en los ingenieros (`kodiak`, `ebg`, `trojan_avre`) con brazo excavador rotatorio como torreta.
+  - Generados los 28 JSON técnicos con escala métrica real (`1 m = 25.6 px`), pivotes calculados automáticamente, faros, orugas/costados y audio realista (`motor_turbina`, `motor_diesel`, `canon_120`, `autocanon_ifv`, `cohete`) con carga directa desde `res://audio/vehiculos/` en `sonido.gd`.
+  - Habilitadas las **7 naciones completas** (incluida Latinoamérica) con render vivo de casco+torreta en el árbol tecnológico de `hangar.gd`.
+- **Detonación Nuclear Táctica (0.5 kT) a Escala Real 1:1 y Hongo 2D en 3 Capas (`scripts/operacion/aviacion.gd`):**
+  - Reescrita a escala real (`1 m = 25.6 px`): núcleo inicial `~95 m`, onda de choque supersónica `~210 m` (`5400 px`) colapsando edificios progresivamente y *zoom out* temporal de cámara (`op.amplia -> 0.56` en `9.5 s`).
+  - Secuencia de 4 tiempos (`~12 s`): `T=0s` destello blanco térmico + corte/ducking de audio → `T=0.32–2.0s` onda de choque supersónica gris-blanca (cero verde neón) → `T=1.45s+` rugido grave real (`nuke_rugido`) con retardo por distancia y sacudida cuadrática → `T=1.8–12.5s` hongo nuclear cenital simulado en 3 capas (anillo de polvo en suelo, sombra larga proyectada en `_sombras` dando altura vertical y cúpula de humo/ceniza en `z_index = 95` escalando sobre edificios y blindados).
+- **Menú de Campo de Maniobras Optimizado (`scripts/interfaz/laboratorio.gd`, `misiones.gd`, `campo_prueba.gd`):**
+  - Rediseñado con encabezados claros, filas alternadas, cajas de valor más anchas (`222 px`), barra superior con ficha del vehículo elegido, selector sincronizado de **Nación Aliada** y **Nación Enemiga** (7 naciones o Coalición), selector de MLRS/Ingenieros enemigos y botón directo de `DAÑO: REALISTA / INVULNERABLE`.
+  - `campo_prueba.gd` y `Misiones.escuadra()` despliegan ahora exactamente los vehículos modernos de las naciones elegidas.
+
+---
+
 ## Audio Realista CC0, Detonación Nuclear Táctica Física y VFX Híbrido (Specs v1.2 / v1.7 / v1.0) — 2027-01-01 · Antigravity
 
 **Estado:** Subido a `main` y verificado con `godot --headless --check-only` en todos los `.gd` vía GitHub Actions (`android_apk.yml`).
