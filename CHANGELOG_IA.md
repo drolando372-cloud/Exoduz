@@ -4,6 +4,27 @@
 
 ---
 
+## Sprint 1A: Humo Suave (BUG-01), Fuego Escalado por Clase (BUG-02), Impactos Secos/Incendiarios/Explosivos (BUG-03) y Limpieza de Personajes Viejos — 2027-01-01 · Antigravity
+
+**Estado:** Subido a `main` y verificado con `godot --headless --check-only` en todos los `.gd` vía GitHub Actions (`android_apk.yml`).
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, `scripts/interfaz/mandos.gd`.
+
+### Cambios realizados
+
+- **BUG-01 — Humo suave sin cuadros (`scripts/operacion/vfx_hibrido.gd`):**
+  - Añadida textura radial gaussiana suave (`_obtener_puff()`, `64×64` RGBA) a `GPUParticles2D` en `emisor_humo_continuo`, con rotación aleatoria (`-180°..180°`), velocidad angular y rampa alfa suave (`GradientTexture1D`).
+- **BUG-02 — Reducción de fuego y escalado por clase de vehículo (`hogueras.gd`, `unidades.gd`, `operacion.gd`):**
+  - Reducida la intensidad general de llamas, altura de columnas y foco lumínico en `hogueras.gd`.
+  - Creado `FUEGO_CLASE` en `unidades.gd` (`camion`, `ligero`, `cazacarros`, `medio`, `pesado`, `artilleria`) para escalar radio y duración de incendios según la masa del vehículo tanto en unidades IA (`reventar`) como en el jugador (`_morir`).
+- **BUG-03 — Separación estricta de Impacto seco vs. Incendiario vs. Explosión grande (`operacion.gd`):**
+  - **Impacto seco (`APFSDS` y `autocanon`):** solo polvo, chispas metálicas, humo mínimo y audio seco (`bala_metal` / `bala_arena`), sin explosiones grandes ni llamas.
+  - **Impacto térmico/incendiario (`HEAT`, `termobarico`):** destello y fuego localizado proporcional al blanco.
+  - **Explosión grande (`explotar`):** reservada exclusivamente para `HE` pesado, cohetes/MLRS, ATGM, ingenieros, artillería `155 mm`, `AMMO_RACK` y destrucción de vehículos.
+- **Limpieza de personajes viejos (`tablero.gd`, `campo_prueba.gd`, `hangar.gd`):**
+  - Eliminados nombres y retratos en pantalla de Mori, Wilk, Voss, Acosta y Nora (indicativos neutrales `MANDO TÁCTICO`, `CONDUCTOR`, `ARTILLERO`, `COMUNICACIONES` y notas técnicas de taller).
+
+---
+
 ## Hotfix Integral: Orugas, Armas Reales (ATGM/MLRS/IFV), Enemigos en Maniobras, Audio Real Geran-3, Botones HUD y Nuclear HDR — 2027-01-01 · Antigravity
 
 **Estado:** Subido a `main` y verificado con `godot --headless --check-only` en todos los `.gd` vía GitHub Actions (`android_apk.yml`).

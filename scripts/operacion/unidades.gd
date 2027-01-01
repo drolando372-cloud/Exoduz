@@ -268,18 +268,30 @@ func canonazo(u: Node2D, hasta: Vector2) -> void:
 
 # --- Estallido de un vehículo ---
 
+const FUEGO_CLASE := {
+	"camion": [22.0, 42.0],
+	"ligero": [24.0, 52.0],
+	"cazacarros": [28.0, 68.0],
+	"medio": [36.0, 98.0],
+	"pesado": [48.0, 150.0],
+	"artilleria": [52.0, 170.0]
+}
+
 func reventar(u: Node2D) -> void:
-	var clase: String = u.ficha.clase
+	var clase: String = str(u.ficha.get("clase", "medio"))
+	var perfil_f: Array = FUEGO_CLASE.get(clase, FUEGO_CLASE.medio)
+	var rad_f: float = float(perfil_f[0])
+	var dura_f: float = float(perfil_f[1])
 	op.mundo.caer(u.ficha.arte, u.position, u.ficha.largo, u.rumbo)
 	if op.abierto:
-		op.hogueras.prender(u.position, 62.0)
+		op.hogueras.prender(u.position, rad_f, dura_f)
 	else:
-		op.mundo.fuegos.append(Vector3(u.position.x, u.position.y, 34.0))
-		op.incendiar(u.position, 60.0, 14.0)
+		op.mundo.fuegos.append(Vector3(u.position.x, u.position.y, rad_f * 0.6))
+		op.incendiar(u.position, rad_f, minf(dura_f * 0.25, 18.0))
 	if not u.foco.is_empty():
 		u.foco.clave = "fuego"
-		u.foco.c = Color(1.0, 0.70, 0.40)
-		u.foco.r = 430.0
+		u.foco.c = Color(1.0, 0.66, 0.34)
+		u.foco.r = 220.0 + rad_f * 4.0
 	estallar(u.position, clase, u)
 	if u.ficha.has("torreta"):
 		lanzar(u.ficha.torreta, u.position, u.ficha.largo_torreta, u.torre)

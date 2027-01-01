@@ -21,24 +21,55 @@ static func estela_cohete(padre: Node, desde: Vector2, hasta: Vector2, color: Co
 static func rafaga_ifv(padre: Node, desde: Vector2, hasta: Vector2, color: Color = Color(1.0, 0.78, 0.36, 0.94)) -> void:
 	estela_cohete(padre, desde, hasta, color, 4.2, 0.09)
 
-static func emisor_humo_continuo(padre: Node, pos: Vector2, color_humo: Color = Color(0.18, 0.17, 0.16, 0.55), dura: float = 14.0, escala: float = 1.0) -> GPUParticles2D:
+static var _tex_puff: Texture2D = null
+
+static func _obtener_puff() -> Texture2D:
+	if _tex_puff != null:
+		return _tex_puff
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var dx: float = (float(x) - 31.5) / 31.5
+			var dy: float = (float(y) - 31.5) / 31.5
+			var r2: float = dx * dx + dy * dy
+			var a: float = pow(maxf(0.0, 1.0 - r2), 2.3)
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
+	_tex_puff = ImageTexture.create_from_image(img)
+	return _tex_puff
+
+static func emisor_humo_continuo(padre: Node, pos: Vector2, color_humo: Color = Color(0.22, 0.21, 0.20, 0.48), dura: float = 14.0, escala: float = 1.0) -> GPUParticles2D:
 	var gpu := GPUParticles2D.new()
 	gpu.position = pos
-	gpu.amount = 24
+	gpu.texture = _obtener_puff()
+	gpu.amount = 20
 	gpu.lifetime = 2.6
-	gpu.preprocess = 0.4
+	gpu.preprocess = 0.35
 	gpu.emitting = true
 	var mat := ParticleProcessMaterial.new()
 	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	mat.emission_sphere_radius = 28.0 * escala
+	mat.emission_sphere_radius = 18.0 * escala
 	mat.direction = Vector3(0.35, -1.0, 0.0)
-	mat.spread = 32.0
-	mat.initial_velocity_min = 18.0 * escala
-	mat.initial_velocity_max = 46.0 * escala
-	mat.gravity = Vector3(12.0, -14.0, 0.0)
-	mat.scale_min = 8.0 * escala
-	mat.scale_max = 22.0 * escala
-	mat.color = color_humo
+	mat.spread = 36.0
+	mat.initial_velocity_min = 16.0 * escala
+	mat.initial_velocity_max = 42.0 * escala
+	mat.gravity = Vector3(10.0, -12.0, 0.0)
+	mat.angle_min = -180.0
+	mat.angle_max = 180.0
+	mat.angular_velocity_min = -32.0
+	mat.angular_velocity_max = 32.0
+	mat.scale_min = 0.48 * escala
+	mat.scale_max = 1.45 * escala
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.16, 0.68, 1.0])
+	grad.colors = PackedColorArray([
+		Color(color_humo.r, color_humo.g, color_humo.b, 0.0),
+		color_humo,
+		Color(color_humo.r, color_humo.g, color_humo.b, color_humo.a * 0.65),
+		Color(color_humo.r, color_humo.g, color_humo.b, 0.0)
+	])
+	var rampa := GradientTexture1D.new()
+	rampa.gradient = grad
+	mat.color_ramp = rampa
 	gpu.process_material = mat
 	padre.add_child(gpu)
 	if dura > 0.0:

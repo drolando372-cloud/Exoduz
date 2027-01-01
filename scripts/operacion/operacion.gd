@@ -1099,10 +1099,12 @@ func _morir(t: Node2D) -> void:
 	t.queue_redraw()
 	atmosfera.ciega = 1.0
 	ritmo = 0.16
-	unidades.estallar(t.position, "pesado", t)
+	var clase_t: String = str(t.v.get("clase", "medio"))
+	unidades.estallar(t.position, clase_t, t)
 	unidades.lanzar(t.v.torreta, t.position, 230.0, t.torre)
 	trepadores.barrer(t, Vector2.INF, 1.0)
-	hogueras.prender(t.position, 78.0)
+	var pf_t: Array = unidades.FUEGO_CLASE.get(clase_t, unidades.FUEGO_CLASE.medio)
+	hogueras.prender(t.position, float(pf_t[0]), float(pf_t[1]))
 	sacudida = 60.0
 	Calidad.vibrar(700)
 	sonido("pitido", -4.0)
@@ -1851,17 +1853,39 @@ func _armas(delta: float) -> void:
 			if bool(perf_m.humo):
 				unidades.soltar_humo(p.p, 220.0, 14.0)
 				sonido("explosion", -8.0, 1.35)
-			elif arma_p == "autocanon":
-				impactos.chispa(p.p, 16.0)
-				fuego.soltar(p.p, Vector2.ZERO, 18.0, 42.0, 0.12, FUEGO)
-				unidades.danar_area(p.p, float(suyo.radio) * 0.55, float(suyo.dano) * 0.45, str(p.get("bando", "aliado")))
-			elif not bool(p.get("impacto_directo", false)) or tipo_mun == "HE" or arma_p == "mlrs" or arma_p == "atgm" or arma_p == "ingeniero":
+			elif (arma_p == "canon" and tipo_mun == "APFSDS") or arma_p == "autocanon":
+				# BUG-03: Impacto seco (cinético/asfalto/muro) — solo polvo, chispas metálicas, humo mínimo y golpe seco.
+				var en_obj: Dictionary = p.get("en", {})
+				var sobre_metal: bool = bool(p.get("impacto_directo", false)) or not en_obj.is_empty()
+				impactos.chispa(p.p, 22.0 if arma_p == "canon" else 14.0)
+				impactos.bala(p.p, p.d as Vector2, 2.2 if arma_p == "canon" else 1.4)
+				for ch_i in (6 if arma_p == "canon" else 3):
+					fuego.soltar(p.p, -(p.d as Vector2).rotated(randf_range(-1.1, 1.1)) * randf_range(140.0, 420.0), randf_range(2.5, 4.5), 0.0, randf_range(0.14, 0.30), Color(1.0, 0.84, 0.52), fuego.CHISPA)
+				for pol_i in (3 if arma_p == "canon" else 2):
+					humo.soltar(p.p + Vector2(randf_range(-12, 12), randf_range(-12, 12)), -(p.d as Vector2) * randf_range(20.0, 75.0), 12.0, 32.0, randf_range(0.45, 0.85), Color(0.58, 0.56, 0.52, 0.32))
+				var cerca_s: float = clampf(1.0 - (p.p as Vector2).distance_to(tanque.position) / 1500.0, 0.0, 1.0)
+				sonido("bala_metal" if sobre_metal else "bala_arena", lerpf(-14.0, -2.0, cerca_s), randf_range(0.84, 1.04))
+				if arma_p == "autocanon":
+					unidades.danar_area(p.p, float(suyo.radio) * 0.45, float(suyo.dano) * 0.35, str(p.get("bando", "aliado")))
+			elif arma_p == "canon" and tipo_mun == "HEAT":
+				# BUG-03: Impacto térmico/carga hueca localizado (fuego pequeño proporcional, no explosión de artillería).
+				impactos.chispa(p.p, 28.0)
+				fuego.soltar(p.p, Vector2.ZERO, 34.0, 70.0, 0.16, FUEGO)
+				for ch_h in 8:
+					fuego.soltar(p.p, -(p.d as Vector2).rotated(randf_range(-1.4, 1.4)) * randf_range(160.0, 480.0), randf_range(3.0, 5.0), 0.0, randf_range(0.18, 0.36), Color(1.0, 0.68, 0.28), fuego.CHISPA)
+				if abierto and (bool(p.get("impacto_directo", false)) or not (p.get("en", {}) as Dictionary).is_empty()):
+					hogueras.prender(p.p, 20.0, 14.0)
+				var cerca_h: float = clampf(1.0 - (p.p as Vector2).distance_to(tanque.position) / 1600.0, 0.0, 1.0)
+				sonido("estalla_cerca" if cerca_h > 0.4 else "estalla_lejos", lerpf(-10.0, -1.0, cerca_h), randf_range(1.10, 1.24))
+				unidades.danar_area(p.p, float(suyo.radio) * 0.50, float(suyo.dano) * 0.45, str(p.get("bando", "aliado")))
+			elif tipo_mun == "HE" or arma_p == "mlrs" or arma_p == "atgm" or arma_p == "ingeniero":
+				# BUG-03: Explosión grande reservada para HE pesado, cohetes/MLRS, ATGM e ingenieros.
 				var r_mult: float = float(perf_m.radio) if arma_p == "canon" else (1.35 if arma_p == "mlrs" else 1.0)
 				if aviacion != null:
 					if bool(suyo.get("termobarico", false)):
 						aviacion.soltar_atlas_termobarica(p.p)
 						if abierto:
-							hogueras.prender(p.p, 58.0)
+							hogueras.prender(p.p, 38.0, 38.0)
 					elif arma_p == "mlrs" or arma_p == "ingeniero":
 						aviacion.soltar_atlas_artilleria(p.p)
 				if abierto:

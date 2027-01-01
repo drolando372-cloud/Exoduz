@@ -22,7 +22,7 @@ const DESPUES := {
 	"China": {"Ligero": "PGZ-09", "Medio": "ZTQ-15", "Pesado": "ZTZ-99B", "Cazacarros": "ZBD-04B", "Artillería": "PLZ-05"},
 	"Latinoamérica": {"Ligero": "M113 C-UAS", "Medio": "VBC Cav 8×8", "Pesado": "EE-T1 Osório", "Cazacarros": "SK-105 Patagón", "Artillería": "M109 Regional"}}
 const ROMANOS := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
-const NOTAS := ["Wilk la probó contra un barril. Ya no hay barril.", "Suena peor y corre más. Wilk dice que es buena señal.", "Acosta le dio tres golpes con la llave. Se dañó la llave.", "Mori ya ve quién saluda desde la torre de agua."]
+const NOTAS := ["Calibración balística completada en polígono de tiro.", "Planta motriz ajustada: mayor par y respuesta en terreno difícil.", "Placas reactivas y faldones soldados al chasis.", "Óptica térmica y designador láser calibrados."]
 var principal: Node
 var hoja := ""
 # Vehículo abierto, pieza señalada [sistema, nivel], país del árbol y misión de la ficha.
@@ -514,7 +514,7 @@ func _pie(v: Dictionary, niveles: Array, mio: bool) -> void:
 		boton = ["A LA MISIÓN", _ir.bind("misiones"), LLENO]
 		if niveles.min() == 2:
 			titulo = "Al máximo"
-			texto = "Nora dice que ya parece un tanque de museo: del museo del futuro."
+			texto = "Todas las mejoras de combate y blindaje están instaladas al nivel máximo."
 		elif visto == estrenado:
 			titulo = "Es suyo"
 			texto = str(v.texto)

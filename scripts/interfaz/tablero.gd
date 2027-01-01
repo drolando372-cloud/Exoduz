@@ -60,14 +60,14 @@ func _ready() -> void:
 	_pista.size_flags_vertical = Control.SIZE_SHRINK_END
 	fila.add_child(_pista)
 
-# Quién habla. Los que llegan por radio se ven más grandes: son una cara al otro lado de la niebla.
+# Quién habla: indicativos militares neutrales (sin personajes ni retratos del prototipo anterior).
 const VOCES := {
-	"wilk": "WILK · CONDUCTOR", "acosta": "ACOSTA · ARTILLERO", "mori": "MORI · RADIO", "comandante": "COMANDANTE", "nora": "NORA", "kern": "DOCTORA KERN · GOLDSTONE",
-	"control": "CORONEL VOSS · CONTROL", "operador": "OPERADOR", "operadora": "OPERADORA", "conductor": "CONDUCTOR", "piloto": "PILOTO · HALCÓN UNO", "halcon": "HALCÓN UNO", "tina": "TINA, 9 AÑOS", "tina_puerta": "TINA, 9 AÑOS", "andres": "ANDRÉS", "marisol": "MARISOL · AUTOBÚS", "ruiz": "SARGENTO RUIZ",
-	"ibarra": "DOCTOR IBARRA", "vega": "SARGENTO VEGA", "radio": "RADIO", "sargento": "SARGENTO DEL CAMPO", "blindado": "BLINDADO DOS", "soldado": "SOLDADO", "pena": "SOLDADO PEÑA", "chofer": "CHOFER", "hombre": "UN HOMBRE"}
+	"wilk": "CONDUCTOR", "acosta": "ARTILLERO", "mori": "COMUNICACIONES", "comandante": "COMANDANTE", "nora": "LOGÍSTICA", "kern": "ENLACE TÉCNICO",
+	"control": "MANDO TÁCTICO", "operador": "OPERADOR", "operadora": "OPERADORA", "conductor": "CONDUCTOR", "piloto": "PILOTO · APOYO AÉREO", "halcon": "APOYO AÉREO", "tina": "CIVIL", "tina_puerta": "CIVIL", "andres": "CIVIL", "marisol": "TRANSPORTE", "ruiz": "JEFE DE PELOTÓN",
+	"ibarra": "SANIDAD", "vega": "ESCOLTA", "radio": "RADIO", "sargento": "SARGENTO", "blindado": "BLINDADO DOS", "soldado": "SOLDADO", "pena": "INFANTERÍA", "chofer": "CHOFER", "hombre": "TESTIGO"}
 const LEJOS := ["pena", "conductor", "piloto", "kern", "control", "tina", "tina_puerta", "marisol", "ruiz", "ibarra", "andres"]
-# Desde la primera batalla la tripulación ya no tiene la misma cara.
 const MARCADOS := ["wilk", "acosta", "mori"]
+const SIN_RETRATO_VIEJO := ["wilk", "acosta", "mori", "control", "voss", "nora", "kern"]
 var marcados := false
 var _quien: Label
 # Señal cortada: la cara se queda quieta y nadie dice qué pasó.
@@ -95,8 +95,9 @@ func _interferir() -> void:
 
 func _poner_cara(quien: String) -> void:
 	_al_aire = quien
+	var bloqueado: bool = quien in SIN_RETRATO_VIEJO
 	var cara := quien + "_despues" if marcados and quien in MARCADOS else quien
-	_retrato.visible = ResourceLoader.exists("res://arte/retrato_%s.png" % cara)
+	_retrato.visible = (not bloqueado) and ResourceLoader.exists("res://arte/retrato_%s.png" % cara)
 	if _retrato.visible:
 		_retrato.texture = Datos.arte("retrato_" + cara)
 	var lejos := quien in LEJOS
@@ -108,7 +109,7 @@ func _poner_cara(quien: String) -> void:
 # Los mensajes hacen cola: cada uno se queda lo que se tarda en leerlo.
 var _cola: Array[Array] = []
 
-func radio(mensaje: String, quien: String = "mori", del_guion: bool = false) -> void:
+func radio(mensaje: String, quien: String = "control", del_guion: bool = false) -> void:
 	_cola.append([mensaje, quien, del_guion])
 
 # La misión pasó a otra cosa: lo que el guion aún no dijo ya no viene al caso, y lo que está

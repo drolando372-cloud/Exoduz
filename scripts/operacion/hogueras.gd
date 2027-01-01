@@ -89,28 +89,28 @@ func avanzar(delta: float) -> void:
 	for f in lista:
 		# Prende en un momento, arde casi todo el tiempo y el último minuto se consume.
 		f.k = minf(f.k + delta / 1.3, 1.0)
-		var vivo: float = f.k * clampf(f.t / minf(60.0, f.dura * 0.5), 0.0, 1.0)
-		f.foco.base = 0.62 * vivo
+		var vivo: float = f.k * clampf(f.t / minf(45.0, f.dura * 0.45), 0.0, 1.0)
+		f.foco.base = 0.34 * vivo
 		if toca:
-			op.marea.golpear(f.p, f.p, f.r * 0.8, 9.0 * vivo, 16)
+			op.marea.golpear(f.p, f.p, f.r * 0.75, 7.0 * vivo, 16)
 		cerca = minf(cerca, op.tanque.position.distance_to(f.p))
 		if not op.vista.grow(900.0).has_point(f.p):
 			continue
-		var ancho: float = f.r * 2.7 * (0.35 + 0.65 * vivo)
-		var alto: float = f.r * 3.2 * (0.35 + 0.65 * vivo)
-		# Varias lenguas repartidas por el casco: una sola se leía como una vela.
+		var ancho: float = f.r * 1.90 * (0.35 + 0.65 * vivo)
+		var alto: float = f.r * 2.15 * (0.35 + 0.65 * vivo)
+		# Varias lenguas repartidas por el casco, moderadas según la clase del vehículo.
 		for l in LENGUAS:
 			var talla: float = l.z * (0.92 + 0.08 * sin(op.tiempo * 1.7 + l.x * 9.0 + f.s * 20.0))
-			_llamas.multimesh.set_instance_transform_2d(m, Transform2D(Vector2(ancho * talla, 0), Vector2(0, alto * talla), f.p + Vector2(l.x, l.y) * f.r))
-			_llamas.multimesh.set_instance_custom_data(m, Color(fposmod(f.s + l.x * 0.37 + l.y, 1.0), vivo, 0, 0))
+			_llamas.multimesh.set_instance_transform_2d(m, Transform2D(Vector2(ancho * talla, 0), Vector2(0, alto * talla), f.p + Vector2(l.x, l.y) * f.r * 0.85))
+			_llamas.multimesh.set_instance_custom_data(m, Color(fposmod(f.s + l.x * 0.37 + l.y, 1.0), vivo * 0.78, 0, 0))
 			m += 1
-		for q in op.tantas(delta * 5.0 * vivo):
-			op.fuego.soltar(f.p + Vector2(randf_range(-0.5, 0.5) * f.r, -f.r), Vector2(randf_range(-30, 130), -randf_range(90, 280)), randf_range(2.0, 4.0), -0.8, randf_range(1.0, 2.4), Color(1.0, 0.6, 0.25), op.fuego.BRILLO)
-		if f.r < 30.0 or n >= columnas:
+		for q in op.tantas(delta * 2.6 * vivo):
+			op.fuego.soltar(f.p + Vector2(randf_range(-0.45, 0.45) * f.r, -f.r * 0.8), Vector2(randf_range(-24, 96), -randf_range(70, 210)), randf_range(1.6, 3.2), -0.8, randf_range(0.9, 1.9), Color(1.0, 0.56, 0.22), op.fuego.BRILLO)
+		if f.r < 22.0 or n >= columnas:
 			continue
-		_humos.multimesh.set_instance_transform_2d(n, Transform2D(Vector2(f.r * 7.0, 0), Vector2(0, f.r * 13.5), f.p + Vector2(0, -f.r * 0.5)))
+		_humos.multimesh.set_instance_transform_2d(n, Transform2D(Vector2(f.r * 5.2, 0), Vector2(0, f.r * 9.5), f.p + Vector2(0, -f.r * 0.45)))
 		# Con poca llama el humo sigue: se consume después que el fuego.
-		_humos.multimesh.set_instance_custom_data(n, Color(fposmod(f.s * 7.0, 1.0), minf(1.0, f.k * f.t / 25.0), 0, 0))
+		_humos.multimesh.set_instance_custom_data(n, Color(fposmod(f.s * 7.0, 1.0), minf(0.85, f.k * f.t / 25.0), 0, 0))
 		n += 1
 	_llamas.multimesh.visible_instance_count = m
 	_humos.multimesh.visible_instance_count = n

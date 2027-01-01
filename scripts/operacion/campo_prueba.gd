@@ -373,9 +373,9 @@ func _guion() -> void:
 	destino = m(frente_pt.x, frente_pt.y)
 	op.amplia = 0.88
 	await espera(0.8)
-	dice("Sector %s despejado para maniobras. Pruebe movilidad urbana, taller, Geran-3, 155 mm y A-10." % nombre_sec, "wilk")
+	dice("Sector %s activo para maniobras. Fuerzas combinadas, taller, Geran-3, 155 mm, A-10 y Nuclear Táctica listos." % nombre_sec, "control")
 	if int(Misiones.ajuste("remolque")) == 1:
-		dice("Tiene un aliado averiado al lado: engánchelo con el cable y llévelo al taller para repararlo.", "wilk")
+		dice("Unidad aliada averiada en sector: enganche el cable de remolque y llévela al taller móvil.", "control")
 
 func avanzar(delta: float) -> void:
 	_medir()
@@ -505,7 +505,7 @@ func invocar_cerco() -> void:
 	orden = "ROMPA LOS DEDOS DE EL CERCO"
 	destino = boca.p
 	op.tablero.anunciar("EL CERCO HA APARECIDO")
-	dice("¡Es El Cerco! ¡El centro está tapado, rompa los dedos primero!", "wilk")
+	dice("Objetivo pesado detectado en sector. Concentren fuego de saturación.", "control")
 	_salen_dedos(7)
 
 func _salen_dedos(cuantos: int) -> void:
