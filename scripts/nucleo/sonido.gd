@@ -32,6 +32,11 @@ var _voces: Array[AudioStreamPlayer] = []
 var _ultimo := {}
 var _turno := 0
 var _motor: AudioStreamPlayer
+var _orugas: AudioStreamPlayer
+var _torreta_sfx: AudioStreamPlayer
+var _lpf_veh: AudioEffectLowPassFilter
+var _lpf_ap: AudioEffectLowPassFilter
+var _duck_musica: float = 0.0
 var _ambiente: AudioStreamPlayer
 var _murmullo: AudioStreamPlayer
 var _pistas := {}
@@ -64,8 +69,23 @@ func _ready() -> void:
 		AudioServer.set_bus_send(idx_ap, "Master")
 		var comp := AudioEffectCompressor.new()
 		comp.threshold = -6.0
-		comp.ratio = 3.0
+		comp.ratio = 3.2
 		AudioServer.add_bus_effect(idx_ap, comp)
+		_lpf_ap = AudioEffectLowPassFilter.new()
+		_lpf_ap.cutoff_hz = 18000.0
+		AudioServer.add_bus_effect(idx_ap, _lpf_ap)
+	if AudioServer.get_bus_index("SFX_Vehiculos") < 0:
+		AudioServer.add_bus()
+		var idx_vh := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx_vh, "SFX_Vehiculos")
+		AudioServer.set_bus_send(idx_vh, "Master")
+		var comp_v := AudioEffectCompressor.new()
+		comp_v.threshold = -8.0
+		comp_v.ratio = 2.8
+		AudioServer.add_bus_effect(idx_vh, comp_v)
+		_lpf_veh = AudioEffectLowPassFilter.new()
+		_lpf_veh.cutoff_hz = 16000.0
+		AudioServer.add_bus_effect(idx_vh, _lpf_veh)
 	for canal: String in DE:
 		for nombre: String in DE[canal]:
 			_canal[nombre] = canal
@@ -73,8 +93,16 @@ func _ready() -> void:
 		_voces.append(_voz())
 	for i in 12:
 		_mayores.append(_voz())
-	_motor = _voz("motores")
+	_motor = _voz("SFX_Vehiculos")
 	_motor.finished.connect(_motor.play)
+	_orugas = _voz("SFX_Vehiculos")
+	_orugas.finished.connect(_orugas.play)
+	if ResourceLoader.exists("res://audio/vehiculos/orugas.wav"):
+		_orugas.stream = load("res://audio/vehiculos/orugas.wav")
+	_torreta_sfx = _voz("SFX_Vehiculos")
+	_torreta_sfx.finished.connect(_torreta_sfx.play)
+	if ResourceLoader.exists("res://audio/vehiculos/giro_torreta.wav"):
+		_torreta_sfx.stream = load("res://audio/vehiculos/giro_torreta.wav")
 	_ambiente = _voz("ambiente")
 	_ambiente.stream = _bucle("ambiente")
 	_ambiente.volume_db = -11.0
@@ -109,6 +137,11 @@ func _voz(canal: String = "armas") -> AudioStreamPlayer:
 func _process(delta: float) -> void:
 	_calar(delta)
 	_peligro = move_toward(_peligro, _meta, delta * (0.45 if _meta > _peligro else 0.12))
+	_duck_musica = move_toward(_duck_musica, 0.0, delta * 3.8)
+	if _lpf_ap != null:
+		_lpf_ap.cutoff_hz = lerpf(_lpf_ap.cutoff_hz, 18000.0, minf(1.0, delta * 2.5))
+	if _lpf_veh != null:
+		_lpf_veh.cutoff_hz = lerpf(_lpf_veh.cutoff_hz, 16000.0, minf(1.0, delta * 3.0))
 	_repartir(delta)
 
 func _elegir_pista() -> String:
@@ -154,7 +187,7 @@ func _repartir(delta: float = 0.016) -> void:
 		var voz: AudioStreamPlayer = _pistas[clave]
 		if voz == null or voz.stream == null:
 			continue
-		var objetivo_db := meta_db if clave == _pista_activa else -60.0
+		var objetivo_db := (meta_db - _duck_musica) if clave == _pista_activa else -60.0
 		var vol := move_toward(float(_pista_vol[clave]), objetivo_db, delta * (26.0 if clave == _pista_activa else 18.0))
 		_pista_vol[clave] = vol
 		voz.volume_db = vol
@@ -296,6 +329,10 @@ func motor(esfuerzo: float) -> void:
 	_cae = 0.0
 	if esfuerzo < 0.0 or _motor.stream == null:
 		_motor.stop()
+		if _orugas != null:
+			_orugas.stop()
+		if _torreta_sfx != null:
+			_torreta_sfx.stop()
 		return
 	if not _motor.playing:
 		_motor.play()
@@ -305,23 +342,94 @@ func motor(esfuerzo: float) -> void:
 	_motor.volume_db = lerpf(-14.0, -5.0, vueltas)
 
 var _apoyos_sfx := {}
+var _vehiculos_sfx := {}
+
+func duckear_musica(db: float = 4.5) -> void:
+	_duck_musica = maxf(_duck_musica, clampf(db, 0.0, 12.0))
+
+func mecanica_vehiculo(vel_norm: float, giro_torreta: float) -> void:
+	if not activo:
+		if _orugas.playing:
+			_orugas.stop()
+		if _torreta_sfx.playing:
+			_torreta_sfx.stop()
+		return
+	if _orugas.stream != null:
+		if vel_norm > 0.06:
+			if not _orugas.playing:
+				_orugas.play()
+			_orugas.volume_db = lerpf(-26.0, -10.0, clampf(vel_norm, 0.0, 1.0))
+			_orugas.pitch_scale = lerpf(0.72, 1.28, clampf(vel_norm, 0.0, 1.0))
+		elif _orugas.playing:
+			_orugas.stop()
+	if _torreta_sfx.stream != null:
+		if giro_torreta > 0.12:
+			if not _torreta_sfx.playing:
+				_torreta_sfx.play()
+			_torreta_sfx.volume_db = lerpf(-28.0, -15.0, clampf(giro_torreta * 0.5, 0.0, 1.0))
+			_torreta_sfx.pitch_scale = lerpf(0.88, 1.16, clampf(giro_torreta * 0.45, 0.0, 1.0))
+		elif _torreta_sfx.playing:
+			_torreta_sfx.stop()
+
+func _cargar_apoyo(nombre: String) -> AudioStream:
+	var st: AudioStream = _apoyos_sfx.get(nombre)
+	if st != null:
+		return st
+	for ruta: String in ["res://audio/apoyos/%s.wav" % nombre, "res://audio/apoyos/%s.ogg" % nombre, "res://sonido/apoyos/%s.ogg" % nombre]:
+		if ResourceLoader.exists(ruta):
+			st = load(ruta)
+			_apoyos_sfx[nombre] = st
+			return st
+	return null
 
 func sonar_apoyo(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> void:
 	if not activo or _voces.is_empty():
 		return
-	var st: AudioStream = _apoyos_sfx.get(nombre)
+	var st: AudioStream = _cargar_apoyo(nombre)
 	if st == null:
-		var ruta := "res://sonido/apoyos/%s.ogg" % nombre
-		if not ResourceLoader.exists(ruta):
-			return
-		st = load(ruta)
-		_apoyos_sfx[nombre] = st
+		return
+	duckear_musica(4.5 if volumen >= 0.0 else 2.5)
 	var voz := _voces[_turno]
 	_turno = (_turno + 1) % _voces.size()
 	voz.bus = "SFX_Apoyos" if AudioServer.get_bus_index("SFX_Apoyos") >= 0 else "Master"
 	voz.stream = st
 	voz.volume_db = volumen
-	voz.pitch_scale = tono
+	voz.pitch_scale = clampf(tono, 0.4, 2.2)
+	voz.play()
+
+# Audio posicional realista con atenuación, filtro paso-bajo por distancia y Doppler vía pitch_scale.
+func sonar_apoyo_pos(nombre: String, origen: Vector2, oyente: Vector2, volumen: float = 0.0, tono: float = 1.0, doppler: float = 0.0) -> void:
+	var dist_m: float = origen.distance_to(oyente) / 25.6
+	var aten_db: float = clampf(dist_m / 22.0, 0.0, 18.0)
+	if _lpf_ap != null:
+		var corte: float = lerpf(18000.0, 1500.0, clampf(dist_m / 140.0, 0.0, 1.0))
+		_lpf_ap.cutoff_hz = minf(_lpf_ap.cutoff_hz, corte)
+	var pitch_d: float = clampf(tono * (1.0 + clampf(doppler, -0.25, 0.25)), 0.45, 2.1)
+	sonar_apoyo(nombre, volumen - aten_db, pitch_d)
+
+func sonar_vehiculo(nombre: String, origen: Vector2, oyente: Vector2, volumen: float = 0.0, tono: float = 1.0) -> void:
+	if not activo or _voces.is_empty():
+		return
+	var st: AudioStream = _vehiculos_sfx.get(nombre)
+	if st == null:
+		for ruta: String in ["res://audio/vehiculos/%s.wav" % nombre, "res://audio/vehiculos/%s.ogg" % nombre]:
+			if ResourceLoader.exists(ruta):
+				st = load(ruta)
+				_vehiculos_sfx[nombre] = st
+				break
+	if st == null:
+		return
+	var dist_m: float = origen.distance_to(oyente) / 25.6
+	var aten_db: float = clampf(dist_m / 18.0, 0.0, 20.0)
+	if _lpf_veh != null:
+		var corte_v: float = lerpf(16000.0, 1800.0, clampf(dist_m / 110.0, 0.0, 1.0))
+		_lpf_veh.cutoff_hz = minf(_lpf_veh.cutoff_hz, corte_v)
+	var voz := _voces[_turno]
+	_turno = (_turno + 1) % _voces.size()
+	voz.bus = "SFX_Vehiculos" if AudioServer.get_bus_index("SFX_Vehiculos") >= 0 else "Master"
+	voz.stream = st
+	voz.volume_db = volumen - aten_db
+	voz.pitch_scale = clampf(tono, 0.5, 2.0)
 	voz.play()
 
 var _enemigos_sfx := {}

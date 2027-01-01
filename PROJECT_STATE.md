@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** Hotfix Campo de Maniobras + Fase 2 Guerra Mundial Moderna (Antigravity) — Corregido tipado `Variant` en `campo_prueba.gd`, añadido `--check-only` para todos los `.gd` en CI, e implementada la **IA Táctica Unificada por Rama** (aliados y enemigos), **Balística Real** (`balistica.gd`: blindaje direccional, rebotes metálicos, módulos críticos) y selector de municiones en combate (`APFSDS / HE / HEAT / HUMO` + `FMJ / AP-I`).
+- **Último parche integrado:** Audio Realista CC0, Detonación Nuclear Táctica Física y VFX Híbrido (Antigravity) — 17 samples reales en `audio/vehiculos/` y `audio/apoyos/`, buses `SFX_Vehiculos`/`SFX_Apoyos` con compresor, LPF por distancia, Doppler y ducking musical; detonación nuclear táctica física (`aviacion.gd`); `VfxHibrido` (`Line2D`/`GPUParticles2D`), decals multi-bioma (`impactos_reales.gd`) y assets de Drive (`geran_3.png` + atlas `4×4` nuclear/termobárico/artillería).
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 

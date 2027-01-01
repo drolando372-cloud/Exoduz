@@ -4,9 +4,15 @@
 extends "res://scripts/operacion/impactos.gd"
 
 enum { H0, H1, H2, H3, F0, F1, F2, F3, ARENA_0, ARENA_1, BLANCO, LENGUA, CHISPAS, ROSCA, SANGRE, VIDRIO }
-# Fila de cada suelo en la hoja de hoyos. Columnas: 0 y 1 cañón, 2 artillería, 3 balas.
-const FILA := {"tierra": 0, "asfalto": 1, "hormigon": 2}
-const POLVOS := {"tierra": Color(0.80, 0.67, 0.49), "asfalto": Color(0.46, 0.44, 0.42), "hormigon": Color(0.78, 0.76, 0.72)}
+# Fila de cada suelo en la hoja de hoyos (multi-bioma: tierra/barro/arena, asfalto, hormigon/nieve).
+const FILA := {"tierra": 0, "barro": 0, "arena": 0, "asfalto": 1, "hormigon": 2, "nieve": 2}
+const POLVOS := {
+	"tierra": Color(0.54, 0.44, 0.34),
+	"barro": Color(0.42, 0.35, 0.27),
+	"arena": Color(0.80, 0.67, 0.49),
+	"asfalto": Color(0.46, 0.44, 0.42),
+	"hormigon": Color(0.78, 0.76, 0.72),
+	"nieve": Color(0.86, 0.90, 0.94)}
 
 func _init() -> void:
 	hoja = "fx_real"

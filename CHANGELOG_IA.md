@@ -4,6 +4,26 @@
 
 ---
 
+## Audio Realista CC0, Detonación Nuclear Táctica Física y VFX Híbrido (Specs v1.2 / v1.7 / v1.0) — 2027-01-01 · Antigravity
+
+**Estado:** Subido a `main` y verificado con `godot --headless --check-only` en todos los `.gd` vía GitHub Actions (`android_apk.yml`).
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, posiciones guardadas `puestos` en `scripts/interfaz/mandos.gd`.
+
+### Cambios realizados
+
+- **Audio Realista CC0 y Procesado Dinámico (`res://audio/vehiculos/`, `res://audio/apoyos/`, `scripts/nucleo/sonido.gd`, `operacion.gd`):**
+  - Integrados 17 samples reales basados en grabaciones CC0 (cero síntesis arcade): `motor_diesel`, `motor_turbina`, `orugas`, `giro_torreta`, `canon_120`, `autocanon_ifv`, `geran_turbina`, `geran_impacto`, `a10_impactos`, `a10_brrrt`, `su25_rafaga`, `artilleria_155_disparo`, `artilleria_155_silbido`, `mlrs_salva`, `nuke_sirena`, `nuke_rugido`, `nuke_radiacion`.
+  - Buses dedicados `SFX_Vehiculos` y `SFX_Apoyos` con compresor, filtro paso-bajo dinámico por distancia, efecto Doppler vía `pitch_scale` (`sonar_apoyo_pos`, `sonar_vehiculo`), ducking automático de la banda sonora y bucles mecánicos de orugas/torreta (`mecanica_vehiculo`).
+- **Detonación Nuclear Táctica Realista (`scripts/operacion/aviacion.gd`, `operacion.gd`):**
+  - Secuencia física completa sin efectos arcade ni verde neón: sirena regional `4 s` → destello blanco térmico instantáneo (`ciega = 1.0`) previo al sonido → onda de choque supersónica visible barriendo el sector → colapso progresivo de estructuras → rugido grave con retardo acústico real por distancia (`dist / 343 m/s`) y *camera shake* con caída cuadrática → atlas `4×4` nuclear + hongo de humo/ceniza y zona contaminada persistente de `45 s`.
+  - Botón **«Prueba: Nuclear Táctica (0.5 kt)»** añadido al menú de pausa de Campo de Maniobras.
+- **VFX Híbrido, Decals Multi-Bioma y Assets de Drive (`scripts/operacion/vfx_hibrido.gd`, `impactos_reales.gd`, `arte/apoyos/*`):**
+  - Creado `VfxHibrido` para estelas de cohetes/MLRS y ráfagas IFV por `Line2D` + `Tween`, humo continuo por `GPUParticles2D` y animación mecánica de palas/brazos de ingenieros (`Kodiak`, `EBG`, `Trojan AVRE`).
+  - Integrados desde Drive el sprite cenital aprobado `arte/apoyos/geran_3.png` (`512×512`, `+X`) y los atlas aditivos `4×4` (`vfx_nuclear_4x4.jpg`, `vfx_termobarica_4x4.jpg`, `vfx_artilleria_4x4.jpg`).
+  - Añadido soporte multi-bioma por código en `impactos_reales.gd` (`asfalto`, `hormigon`, `tierra`, `barro`, `arena`, `nieve`).
+
+---
+
 ## Hotfix Campo de Maniobras + Fase 2 (IA Unificada por Rama, Balística Real y Municiones) — 2026-12-31 · Antigravity
 
 **Estado:** Subido a `main` y verificado con chequeo completo de todos los `.gd` (`godot --headless --check-only`) en GitHub Actions (`android_apk.yml`).

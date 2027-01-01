@@ -1359,6 +1359,7 @@ func _mover(t: Node2D, delta: float, mando: Vector2) -> void:
 	var esfuerzo: float = absf(t.marcha) / float(t.v.velocidad)
 	if not motor_parado and mio:
 		principal.sonido.motor(t.revoluciones())
+		principal.sonido.mecanica_vehiculo(absf(t.marcha) / maxf(1.0, float(t.v.velocidad)), absf(t.giro_torre))
 	# El motor marca un mínimo; lo que suena por encima se va apagando.
 	var fondo: float = 0.0 if motor_parado else (8.0 + 26.0 * clampf(esfuerzo, 0.0, 1.0)) * float(t.v.get("ruido", 1.0))
 	t.ruido = clampf(t.ruido + (fondo - t.ruido) * (0.22 if t.ruido > fondo else 0.9) * delta, 0.0, 100.0)
@@ -1821,9 +1822,12 @@ func _armas(delta: float) -> void:
 	for i in range(obuses.size() - 1, -1, -1):
 		obuses[i].t -= delta
 		if obuses[i].t <= 0.0:
+			var imp_ob: Vector2 = obuses[i].p as Vector2
 			if abierto:
 				sacudida = maxf(sacudida, 6.0)
-			explotar(obuses[i].p, 175.0, 260.0, true, {}, Vector2.INF, 3, true, 0.0, true)
+				if aviacion != null:
+					aviacion.soltar_atlas_artilleria(imp_ob)
+			explotar(imp_ob, 175.0, 260.0, true, {}, Vector2.INF, 3, true, 0.0, true)
 			obuses.remove_at(i)
 
 # Va unida al cañón: dispara sola a lo que tenga delante la torreta.
@@ -2635,6 +2639,10 @@ func _menu_pausa() -> void:
 			["Desplegar columna enemiga", func() -> void:
 				if mision.has_method("invocar_columna_enemiga"):
 					mision.invocar_columna_enemiga()
+				_cerrar_panel(), false],
+			["Prueba: Nuclear Táctica (0.5 kt)", func() -> void:
+				if aviacion != null:
+					aviacion.ataque_nuclear_tactico(tanque.position + tanque.mira() * 760.0)
 				_cerrar_panel(), false],
 			["Cambiar sector / batalla", _menu_laboratorio, false],
 			["Despejar campo", func() -> void:
