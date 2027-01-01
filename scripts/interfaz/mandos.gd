@@ -216,30 +216,6 @@ func _tocar(dedo: int, donde: Vector2) -> void:
 	if donde.distance_to(_centro_pausa()) < 56.0:
 		pausa.emit()
 		return
-	if bool(permite.get("artilleria", true)) and _toca("salva", donde):
-		if carga >= 1.0:
-			_dedo_marca = dedo
-			marcando = true
-			marca = Vector2.ZERO
-		return
-	if bool(permite.get("a10", false)) and _toca("a10", donde):
-		if carga_a10 >= 1.0:
-			_dedo_a10 = dedo
-			marcando_a10 = true
-			marca_a10 = Vector2.ZERO
-		return
-	if bool(permite.get("geran3", false)) and _toca("geran3", donde):
-		if carga_geran >= 1.0:
-			_dedo_geran = dedo
-			marcando_geran = true
-			marca_geran = Vector2.ZERO
-		return
-	if bool(permite.get("nuke", false)) and _toca("nuke", donde):
-		if carga_nuke >= 1.0:
-			_dedo_nuke = dedo
-			marcando_nuke = true
-			marca_nuke = Vector2.ZERO
-		return
 	if bool(permite.get("canon", true)) and not al_soltar and _toca("fuego", donde):
 		_dedo_fuego = dedo
 		_origen_fuego = donde
@@ -478,14 +454,7 @@ func _draw() -> void:
 		Trazo.arco(self, _origen[1], RADIO_MIRA, 0.0, TAU, Color(1, 1, 1, 0.18), 1.4)
 		Trazo.disco(self, _punto[1], 24.0, Color(1, 1, 1, 0.16))
 		Trazo.arco(self, _punto[1], 24.0, 0.0, TAU, Color(1, 1, 1, 0.36), 1.2)
-	if bool(permite.get("artilleria", true)):
-		_boton("salva", carga, marcando)
-	if bool(permite.get("a10", false)):
-		_boton("a10", carga_a10, marcando_a10)
-	if bool(permite.get("geran3", false)):
-		_boton("geran3", carga_geran, marcando_geran)
-	if bool(permite.get("nuke", false)):
-		_boton("nuke", carga_nuke, marcando_nuke)
+	# BUG-12: Todos los killstreaks se gestionan exclusivamente desde el Minimapa Táctico.
 	if hay_remolque or remolcando or elegido != "":
 		_boton("cable", 1.0, remolcando)
 	if bool(permite.get("canon", true)) and not al_soltar:

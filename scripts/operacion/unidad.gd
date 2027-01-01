@@ -213,6 +213,8 @@ func herida(dano: float) -> void:
 			_cae_uno()
 		if vivos() == 0:
 			caido = true
+			if bando == "enemigo" and op != null and op.unidades != null:
+				op.unidades.bajas_enemigas += 1
 	elif vida <= 0.0:
 		agoniza = randf_range(1.8, 3.4)
 		parar()

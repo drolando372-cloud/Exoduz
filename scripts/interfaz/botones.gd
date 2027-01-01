@@ -30,13 +30,13 @@ func _ready() -> void:
 	add_child(fondo)
 	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_mandos = Mandos.new()
-	_mandos.permite = {"canon": true, "artilleria": true, "a10": true, "geran3": true, "nuke": true}
+	_mandos.permite = {"canon": true, "artilleria": false, "a10": false, "geran3": false, "nuke": false}
 	_mandos.hay_remolque = true
 	_mandos.puestos = (principal.datos.botones as Dictionary).duplicate(true)
 	_mandos.elegido = "fuego"
-	for id: String in ["m26", "t34_85m"]:
+	for id: String in ["abrams_sepv3", "bradley_m2a4"]:
 		var v := Datos.vehiculo(id)
-		_mandos.aliados.append({"nombre": str(v.nombre).get_slice(" ", 0), "plano": v.plano, "vida": 1.0, "caido": false, "auxilio": 0.0})
+		_mandos.aliados.append({"nombre": str(v.nombre).get_slice(" ", 0), "plano": v.casco, "vida": 1.0, "caido": false, "auxilio": 0.0})
 	add_child(_mandos)
 	_hoja = PanelContainer.new()
 	var caja := Estilo.caja(Color(0.05, 0.06, 0.06, 0.94), Color(Estilo.GRIS, 0.4), 1)
@@ -47,7 +47,7 @@ func _ready() -> void:
 	columna.custom_minimum_size.x = 560
 	columna.add_theme_constant_override("separation", 8)
 	_hoja.add_child(columna)
-	columna.add_child(Estilo.texto("Toque un botón y arrástrelo", 19, Estilo.GRIS))
+	columna.add_child(Estilo.texto("Toque un botón y arrástrelo (Killstreaks van en el Minimapa)", 18, Estilo.GRIS))
 	_nombre = Estilo.texto("", 25, Estilo.SODIO)
 	columna.add_child(_nombre)
 	_tamano = Ajustes.deslizador(columna, "Tamaño", 60, 170)
@@ -90,6 +90,8 @@ func _input(evento: InputEvent) -> void:
 		if _hoja.get_global_rect().has_point(evento.position):
 			return
 		for cual: String in _mandos.NOMBRES:
+			if cual in ["salva", "a10", "geran3", "nuke"]:
+				continue
 			if evento.position.distance_to(_mandos.centro(cual)) < _mandos.radio(cual) + 8.0:
 				_elegir(cual)
 				_dedo = evento.index

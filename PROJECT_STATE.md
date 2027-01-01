@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** 28 Vehículos Modernos (7 Naciones), Nuclear Táctica Escala 1:1 con Hongo 3 Capas y Menú Maniobras Optimizado (Antigravity) — 28 vehículos modernos recortados (`arte/vehiculos/`) con JSON técnicos (`data/vehiculos/`), audio real en `sonido.gd` y árbol completo de 7 naciones en `hangar.gd`; Nuclear Táctica 0.5 kT reescalada 1:1 (`~95 m` núcleo / `~210 m` onda de choque / zoom out / hongo 3 capas en `aviacion.gd`); menú de Campo de Maniobras (`laboratorio.gd` / `misiones.gd` / `campo_prueba.gd`) con selector de nación aliada/enemiga y despliegue real de los 28 vehículos.
+- **Último parche integrado:** Sprint Consolidado 1B+1C (Antigravity) — Peso cinético cañón `120/125 mm` (`BUG-03B`), música aleatoria solo en menú (`BUG-07`), 7 WAVs de impacto por superficie/calibre (`BUG-08`), eliminación de slider «La Horda» y botón roto de pausa (`BUG-13`), Minimapa Táctico como centro de Killstreaks con zoom, sprites y anillos de rango (`BUG-12`), separación de banners HUD (`BUG-10`), IA Central Única `ANTI` literal en 3 fases (`IA-01`), y balance/visual de `Geran-3` y `A-10 GAU-8` (`BUG-09`, `BUG-11`).
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 

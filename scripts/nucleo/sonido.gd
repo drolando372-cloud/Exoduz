@@ -144,24 +144,30 @@ func _process(delta: float) -> void:
 		_lpf_veh.cutoff_hz = lerpf(_lpf_veh.cutoff_hz, 16000.0, minf(1.0, delta * 3.0))
 	_repartir(delta)
 
+var _pista_menu_actual := ""
+
+func _pistas_disponibles() -> Array[String]:
+	var disp: Array[String] = []
+	for clave: String in PISTAS:
+		if _tiene_pista(clave):
+			disp.append(clave)
+	return disp
+
+func _elegir_pista_menu_azar() -> String:
+	var disp := _pistas_disponibles()
+	if disp.is_empty():
+		return ""
+	if disp.size() > 1 and disp.has(_pista_menu_actual):
+		disp.erase(_pista_menu_actual)
+	return disp.pick_random()
+
 func _elegir_pista() -> String:
-	match _estado:
-		"silencio":
-			return ""
-		"menu":
-			return "menu"
-		"jefe":
-			if _tiene_pista("jefe"):
-				return "jefe"
-			return "combate" if _tiene_pista("combate") else "menu"
-		"combate", "grieta", "horda", "evacuacion":
-			if _tiene_pista("combate"):
-				return "combate"
-			return "exploracion" if _tiene_pista("exploracion") else ""
-		_:
-			if _tiene_pista("exploracion"):
-				return "exploracion"
-			return ""
+	# BUG-07: Música desactivada durante combate y Campo de Pruebas; solo al azar en menú principal.
+	if _estado != "menu":
+		return ""
+	if _pista_menu_actual == "" or not _tiene_pista(_pista_menu_actual):
+		_pista_menu_actual = _elegir_pista_menu_azar()
+	return _pista_menu_actual
 
 func _tiene_pista(clave: String) -> bool:
 	if not _pistas.has(clave):
@@ -171,39 +177,39 @@ func _tiene_pista(clave: String) -> bool:
 
 func _repartir(delta: float = 0.016) -> void:
 	_pista_activa = _elegir_pista()
-	var meta_db := -5.0
-	match _estado:
-		"menu":
-			meta_db = -4.5
-		"jefe":
-			meta_db = -3.0
-		"evacuacion", "horda":
-			meta_db = -3.5
-		"combate", "grieta":
-			meta_db = -4.5
-		_:
-			meta_db = -7.0
+	var meta_db := -4.5
 	for clave: String in _pistas:
 		var voz: AudioStreamPlayer = _pistas[clave]
 		if voz == null or voz.stream == null:
 			continue
 		var objetivo_db := (meta_db - _duck_musica) if clave == _pista_activa else -60.0
-		var vol := move_toward(float(_pista_vol[clave]), objetivo_db, delta * (26.0 if clave == _pista_activa else 18.0))
+		var vol := move_toward(float(_pista_vol[clave]), objetivo_db, delta * (26.0 if clave == _pista_activa else 24.0))
 		_pista_vol[clave] = vol
 		voz.volume_db = vol
 		if vol > -58.0:
 			if not voz.playing:
+				if clave == _pista_activa and voz.stream is AudioStreamOggVorbis:
+					(voz.stream as AudioStreamOggVorbis).loop = false
+					if not voz.finished.is_connected(_al_terminar_pista_menu):
+						voz.finished.connect(_al_terminar_pista_menu)
 				voz.play()
 		elif voz.playing:
 			voz.stop()
+
+func _al_terminar_pista_menu() -> void:
+	if _estado == "menu":
+		_pista_menu_actual = _elegir_pista_menu_azar()
 
 # De 0, calma, a 1, combate.
 func musica(peligro: float) -> void:
 	_meta = peligro
 
-# Estados musicales dinámicos: menu, calma, exploracion, combate, grieta, horda, evacuacion, jefe.
+# Estados musicales dinámicos: solo "menu" reproduce pistas al azar; combate/simulador queda en silencio musical.
 func musica_estado(estado: String) -> void:
+	var antes := _estado
 	_estado = estado
+	if estado == "menu" and antes != "menu":
+		_pista_menu_actual = _elegir_pista_menu_azar()
 	match estado:
 		"menu":
 			_meta = 0.0
@@ -224,14 +230,15 @@ func acecho(cuanto: float, delta: float) -> void:
 	_murmullo.volume_db = lerpf(-44.0, -3.0, sqrt(_cerca)) if _cerca > 0.01 else -80.0
 	_murmullo.pitch_scale = lerpf(0.86, 1.08, _cerca)
 
-# De 0 a 100 cada uno. En los canales, 75 es la mezcla pensada: se puede subir o bajar.
+# De 0 a 100 cada uno. En los canales, 75 es la mezcla pensada; criaturas usa el bus unificado de armas.
 func activar(datos: Dictionary) -> void:
 	activo = int(datos.vol_general) > 0
 	AudioServer.set_bus_mute(0, not activo)
 	AudioServer.set_bus_volume_db(0, linear_to_db(pow(maxf(0.01, int(datos.vol_general) / 100.0), 1.6)))
 	for canal: String in CANALES:
 		var i := AudioServer.get_bus_index(canal)
-		var nivel := int(datos["vol_" + canal])
+		var clave_vol := "vol_armas" if canal == "criaturas" else ("vol_" + canal)
+		var nivel := int(datos.get(clave_vol, 75))
 		AudioServer.set_bus_mute(i, nivel == 0)
 		AudioServer.set_bus_volume_db(i, linear_to_db(pow(maxf(0.01, nivel / 75.0), 1.6)))
 
@@ -486,4 +493,35 @@ func sonar_enemigo(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> v
 	voz.stream = st
 	voz.volume_db = volumen
 	voz.pitch_scale = tono
+	voz.play()
+
+var _impactos_sfx := {}
+
+func sonar_impacto(calibre: String, superficie: String, origen: Vector2, oyente: Vector2, volumen: float = 0.0) -> void:
+	if not activo or _voces.is_empty():
+		return
+	var clave := "imp_artilleria" if calibre == "artilleria" else ("imp_%s_%s" % [calibre, superficie])
+	var ahora := Time.get_ticks_msec()
+	if ahora - int(_ultimo.get(clave, -9999)) < (45 if calibre == "mg" else 70):
+		return
+	_ultimo[clave] = ahora
+	var st: AudioStream = _impactos_sfx.get(clave)
+	if st == null:
+		var ruta := "res://audio/impactos/%s.wav" % clave
+		if ResourceLoader.exists(ruta):
+			st = load(ruta)
+			_impactos_sfx[clave] = st
+	if st == null:
+		return
+	var dist_m: float = origen.distance_to(oyente) / 25.6
+	var aten_db: float = clampf(dist_m / 20.0, 0.0, 18.0)
+	if _lpf_veh != null:
+		var corte_i: float = lerpf(16000.0, 1600.0, clampf(dist_m / 115.0, 0.0, 1.0))
+		_lpf_veh.cutoff_hz = minf(_lpf_veh.cutoff_hz, corte_i)
+	var voz := _voces[_turno]
+	_turno = (_turno + 1) % _voces.size()
+	voz.bus = "SFX_Vehiculos" if AudioServer.get_bus_index("SFX_Vehiculos") >= 0 else "armas"
+	voz.stream = st
+	voz.volume_db = volumen - aten_db
+	voz.pitch_scale = randf_range(0.92, 1.08)
 	voz.play()

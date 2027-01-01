@@ -6,7 +6,6 @@ const VOLUMENES := [
 	["General", "vol_general", ""],
 	["Explosiones y disparos", "vol_armas", "estalla_cerca"],
 	["Motores y hélices", "vol_motores", "arranque"],
-	["La Horda", "vol_criaturas", "rugido"],
 	["Radio y voces", "vol_voces", "radio"],
 	["Ambiente", "vol_ambiente", "arbol"],
 	["Música", "vol_musica", ""]]

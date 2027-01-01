@@ -95,13 +95,16 @@ func empezar(_desde_puesto: bool) -> void:
 		op.recarga_artilleria = 5.0
 		op.recarga_a10 = 5.0
 		op.recarga_geran3 = 5.0
+		op.recarga_nuke = 15.0
 	else:
 		op.recarga_artilleria = op.RECARGA_ARTILLERIA
 		op.recarga_a10 = op.RECARGA_A10
 		op.recarga_geran3 = op.RECARGA_GERAN3
+		op.recarga_nuke = op.RECARGA_NUKE
 	op.artilleria = op.recarga_artilleria
 	op.a10 = op.recarga_a10
 	op.geran3 = op.recarga_geran3
+	op.nuke_cd = op.recarga_nuke
 	hora = op.atmosfera.noche
 	var sec_idx: int = clampi(int(Misiones.ajuste("sector")), 0, SECTORES.size() - 1)
 	_sector = SECTORES[sec_idx]
@@ -373,9 +376,7 @@ func _guion() -> void:
 	destino = m(frente_pt.x, frente_pt.y)
 	op.amplia = 0.88
 	await espera(0.8)
-	dice("Sector %s activo para maniobras. Fuerzas combinadas, taller, Geran-3, 155 mm, A-10 y Nuclear Táctica listos." % nombre_sec, "control")
-	if int(Misiones.ajuste("remolque")) == 1:
-		dice("Unidad aliada averiada en sector: enganche el cable de remolque y llévela al taller móvil.", "control")
+	op.tablero.anti("ANTI: Enlace táctico activo. Sector operativo.", 3)
 
 func avanzar(delta: float) -> void:
 	_medir()

@@ -4,6 +4,30 @@
 
 ---
 
+## Sprint Consolidado 1B+1C: Combate/Audio, Minimapa Táctico Killstreaks, IA Central Única ANTI, Geran-3 & A-10 — 2027-01-01 · Antigravity
+
+**Estado:** Subido a `main` y verificado con `godot --headless --check-only` + `--prueba --guardado` vía GitHub Actions (`android_apk.yml`).
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, posiciones guardadas `puestos` en `scripts/interfaz/mandos.gd`.
+
+### Cambios realizados
+
+- **Combate y Audio (`BUG-03B`, `BUG-07`, `BUG-08`, `BUG-13`):**
+  - **Cañón 120/125 mm (`operacion.gd`):** devuelto peso visual al impacto cinético sin explosión MLRS (destello breve, columna de 7 nubes de polvo/tierra, chispas en blindaje y kick corto de cámara); MG intacta.
+  - **Música solo en menú (`sonido.gd`):** silenciada en combate y Campo de Pruebas; reproduce al azar todas las pistas de `PISTAS` únicamente en el menú principal.
+  - **Audio de impactos diferenciado (`audio/impactos/*.wav`, `sonido.gd`, `operacion.gd`):** 7 WAVs realistas en capas por superficie (`tierra`, `metal`, `asfalto`) y calibre (`mg`, `canon`, `artilleria`), sin pitidos arcade.
+  - **Ajustes (`ajustes.gd`, `sonido.gd`):** eliminado el slider separado «La Horda» (`vol_criaturas`); los sonidos de la horda usan los buses generales.
+- **Minimapa Táctico como Centro de Killstreaks y Limpieza del HUD (`BUG-10`, `BUG-12`, `BUG-13`, Sección 2.1/2.2):**
+  - **Minimapa ampliado (`mapa.gd`):** zoom táctil/botones (`+`/`−`/rueda), unidades aliadas y enemigas, barra lateral fija derecha con botones estilizados reutilizando el sprite real de cada apoyo (`geran3`, `artilleria`, `a10`, `nuke`), anillo de rango efectivo centrado en el jugador (`320 m`, `420 m` o borde global), selección de punto exacto (+ ángulo orientable para A-10) y `CONFIRMAR` / `CANCELAR`.
+  - **Limpieza HUD y pausa (`mandos.gd`, `botones.gd`, `tablero.gd`, `operacion.gd`):** eliminados los botones de killstreaks del HUD principal y del configurador `botones.gd` (conservando `puestos` intacto), eliminado el botón roto «Prueba: Nuclear Táctica» del menú de pausa, ocultado el panel redundante superior junto al minimapa y separados verticalmente el título superior (`y = 20`) y el banner de alertas (`y = 62`, `42 px` libres).
+- **IA Central Única «ANTI» (`IA-01` — literal, Sección 1):**
+  - Purgadas las líneas de tripulación vieja y cualquier referencia a las 7 IAs anteriores; implementada la cola de prioridades `[ANTI]` (`#d99b38` ámbar + `#ece6d4` crema) en `tablero.gd` y el protocolo militar de 3 fases (Despliegue + ETA → Cuenta regresiva `3, 2, 1` → Confirmación de blanco y conteo real de bajas `1.2 s` tras el último impacto) en `operacion.gd` + `unidades.gd` + `unidad.gd`, usando textualmente los mensajes de la Sección 1.3.
+- **Balance y Visual de Geran-3 y A-10 (`BUG-09`, `BUG-11`, Sección 2.2):**
+  - **`arte/apoyos/geran_3.png` + `aviacion.gd`:** recortada la pieza suelta lateral, orientado el fuselaje a `+X` (`256×256`) y anclada la estela de microturbina a `Marker2D` (`Tobera` en `(-44, 0)`). Calibrado a 3 drones, ETA `4.0 s`, radio `11 m / 20 m`, `720 HP` y cooldown `70 s`.
+  - **A-10 `GAU-8` 30 mm (`aviacion.gd`):** franja orientable `~11 m × 50 m`, lluvia densa de 32 impactos de 30 mm en `~0.9 s` (trazadoras, chispas, polvo, micro-HEI), daño calibrado `900–1200 HP` en pasada completa, impactos primero (`4.0 s`) y `BRRRT` diferido `+0.35 s` (`4.35 s`), cooldown `50 s`.
+  - **Artillería 155 mm y Nuclear 0.5 kT:** rangos (`420 m` / global), ETAs (`4.0 s` / `7.0 s` con sirena de `4 s`) y cooldowns (`95 s` / `180 s`) calibrados según Sección 2.2.
+
+---
+
 ## Sprint 1A: Humo Suave (BUG-01), Fuego Escalado por Clase (BUG-02), Impactos Secos/Incendiarios/Explosivos (BUG-03) y Limpieza de Personajes Viejos — 2027-01-01 · Antigravity
 
 **Estado:** Subido a `main` y verificado con `godot --headless --check-only` en todos los `.gd` vía GitHub Actions (`android_apk.yml`).

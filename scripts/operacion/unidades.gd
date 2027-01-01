@@ -10,6 +10,7 @@ const METRO := 25.6
 
 var op: Node
 var lista: Array[Node2D] = []
+var bajas_enemigas: int = 0
 # Las que la horda persigue, para los demás sistemas.
 var blancos: Array[Node2D] = []
 # Cortinas de humo táctico que bloquean línea de visión de IA y ATGM: {p, r, t}.
@@ -278,6 +279,8 @@ const FUEGO_CLASE := {
 }
 
 func reventar(u: Node2D) -> void:
+	if u.bando == "enemigo":
+		bajas_enemigas += 1
 	var clase: String = str(u.ficha.get("clase", "medio"))
 	var perfil_f: Array = FUEGO_CLASE.get(clase, FUEGO_CLASE.medio)
 	var rad_f: float = float(perfil_f[0])

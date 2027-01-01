@@ -135,50 +135,53 @@ func bombardeo(centro: Vector2, este: bool) -> void:
 func marcar_humo_tactico(centro: Vector2, dura: float = 4.2) -> void:
 	_humos_tacticos.append({"p": centro, "t": dura})
 
-# Salva de 3 drones rusos pesados «Geran-3» a reacción (ojiva 90 kg HE/termobárica).
+# Salva de 3 drones rusos pesados «Geran-3» (Sección 2.2: ETA 4.0 s, letal 10–12 m, onda 18–22 m, 650–800 HP).
 func salva_geran3(centro: Vector2) -> void:
 	var blancos: Array[Vector2] = []
-	for c: Dictionary in op.colosos.lista:
-		if (c.p as Vector2).distance_to(centro) < 520.0:
-			blancos.append(c.p)
-	for g: Dictionary in op.especiales:
-		if g.tipo == "grieta" and g.vivo and (g.p as Vector2).distance_to(centro) < 560.0:
-			blancos.append(g.p)
+	for u_e: Node2D in op.unidades.lista:
+		if is_instance_valid(u_e) and not u_e.caido and u_e.agoniza < 0.0 and u_e.bando == "enemigo":
+			if u_e.position.distance_to(centro) < 480.0:
+				blancos.append(u_e.position)
 	for i in 3:
-		var destino: Vector2 = blancos[i] if i < blancos.size() else (centro + Vector2.from_angle(i * TAU / 3.0 + randf_range(-0.35, 0.35)) * randf_range(55.0, 155.0))
+		var destino: Vector2 = blancos[i] if i < blancos.size() else (centro + Vector2.from_angle(i * TAU / 3.0 + randf_range(-0.3, 0.3)) * randf_range(55.0, 145.0))
 		var ang := randf_range(-0.35, 0.35)
 		var dir := Vector2.from_angle(ang)
-		var desde := destino - dir * 3200.0
+		var desde := destino - dir * 4400.0
+		# BUG-09: Nodo + Marker2D de tobera trasera exactamente en el eje -X del fuselaje (+X adelante).
+		var piv := Node2D.new()
+		piv.position = desde
+		piv.rotation = dir.angle()
+		var tobera := Marker2D.new()
+		tobera.name = "Tobera"
+		tobera.position = Vector2(-44.0, 0.0)
+		piv.add_child(tobera)
+		add_child(piv)
 		_geranes.append({
 			"de": desde, "a": destino, "p": desde, "d": dir,
-			"t": -0.38 * i, "dura": 2.35, "sonado": false
+			"t": -0.35 * i, "dura": 4.0, "nodo": piv, "tobera": tobera
 		})
-	_sonidos_prog.append({"nombre": "geran_turbina", "t": 0.05, "vol": -1.5, "tono": 1.16, "p": centro, "doppler": 0.16})
-	_sonidos_prog.append({"nombre": "geran_turbina", "t": 0.85, "vol": 0.5, "tono": 0.86, "p": centro, "doppler": -0.14})
+	_sonidos_prog.append({"nombre": "geran_turbina", "t": 1.2, "vol": -1.0, "tono": 1.14, "p": centro, "doppler": 0.14})
+	_sonidos_prog.append({"nombre": "geran_turbina", "t": 2.6, "vol": 1.0, "tono": 0.88, "p": centro, "doppler": -0.12})
 
-# Pasada normal del A-10 sobre el objetivo marcado por el jugador: ráfaga de cañón GAU-8 30 mm
-# con desfase acústico supersónico obligatorio (impactos primero en 0.0 s, BRRRRRRT 0.45 s después).
-func pasada_a10(centro: Vector2, este: bool = true) -> void:
-	var d := Vector2(1.0 if este else -1.0, randf_range(-0.06, 0.06)).normalized()
-	aviones.append({"p": centro - d * 8600.0, "d": d, "t": 0.0})
-	var n := 18
+# Pasada orientable del A-10 (Sección 2.2 + BUG-11):
+# ETA 4.0 s · Franja ~11 m × 50 m (280 × 1280 px) · 32 impactos 30 mm (900–1200 HP) · BRRRT +0.35 s después.
+func pasada_a10(centro: Vector2, dir_pasada: Vector2 = Vector2.RIGHT) -> void:
+	var d: Vector2 = dir_pasada.normalized() if dir_pasada.length() > 0.01 else Vector2.RIGHT
+	aviones.append({"p": centro - d * 14800.0, "d": d, "t": 0.0})
+	var n := 32
+	var largo_franja := 1280.0
+	var ancho_franja := 280.0
 	for i in n:
-		var avance := (i - (n - 1) * 0.5) * 72.0
-		var p := centro + d * avance + d.orthogonal() * randf_range(-24.0, 24.0)
-		_rafaga_a10.append({"p": p, "d": d, "t": 2.15 + i * 0.038, "n": i})
-	_sonidos_prog.append({"nombre": "a10_impactos", "t": 2.15, "vol": 1.5, "tono": 1.0, "p": centro, "doppler": 0.0})
-	_sonidos_prog.append({"nombre": "a10_brrrt", "t": 2.60, "vol": 2.5, "tono": 1.0, "p": centro, "doppler": -0.06})
+		var u_f: float = (float(i) / float(n - 1)) - 0.5
+		var p := centro + d * (u_f * largo_franja) + d.orthogonal() * randf_range(-ancho_franja * 0.45, ancho_franja * 0.45)
+		_rafaga_a10.append({"p": p, "d": d, "t": 4.0 + i * 0.028, "n": i})
+	_sonidos_prog.append({"nombre": "a10_impactos", "t": 4.0, "vol": 2.0, "tono": 1.0, "p": centro, "doppler": 0.0})
+	_sonidos_prog.append({"nombre": "a10_brrrt", "t": 4.35, "vol": 3.0, "tono": 1.0, "p": centro, "doppler": -0.05})
 
-# Detonación Nuclear Táctica realista (0.3–0.5 kt): sirena regional 4 s -> destello blanco térmico
-# instantáneo previo al sonido -> onda de choque supersónica visible -> colapso progresivo de estructuras
-# + hongo de humo/ceniza + rugido grave con retardo acústico real por distancia + 45 s zona contaminada.
+# Detonación Nuclear Táctica (Sección 2.2): ETA 7.0 s (sirena regional de 4.0 s arrancando a T=3.0 s).
 func ataque_nuclear_tactico(centro: Vector2) -> void:
-	_nukes_prog.append({"p": centro, "t": 4.0})
-	op.principal.sonido.duckear_musica(8.5)
-	op.principal.sonido.sonar_apoyo("nuke_sirena", 1.5, 1.0)
-	if op.tablero != null:
-		op.tablero.anunciar("¡ALERTA NUCLEAR TÁCTICA! IMPACTO EN 4 SEGUNDOS")
-		op.tablero.radio("Vector balístico táctico confirmado. Sirena regional activa, busquen cobertura blindada.", "control")
+	_nukes_prog.append({"p": centro, "t": 7.0})
+	_sonidos_prog.append({"nombre": "nuke_sirena", "t": 3.0, "vol": 1.5, "tono": 1.0, "p": centro, "doppler": 0.0})
 
 func soltar_atlas_artilleria(donde: Vector2) -> void:
 	_soltar_atlas(_tex_artilleria, donde, 1.25, 0.72)
@@ -215,7 +218,7 @@ func avanzar(delta: float) -> void:
 		var a := aviones[i]
 		a.t += delta
 		a.p += a.d * 3700.0 * delta
-		if a.t > 5.0:
+		if a.t > 7.5:
 			aviones.remove_at(i)
 	for i in range(_bombas.size() - 1, -1, -1):
 		_bombas[i].t -= delta
@@ -226,7 +229,7 @@ func avanzar(delta: float) -> void:
 			if _bombas.size() % 3 == 0:
 				op.estallido.soltar_onda(p, 1300.0, 0.0)
 			if randf() < 0.55:
-				op.hogueras.prender(p + Vector2(randf_range(-60, 60), randf_range(-60, 60)), randf_range(24.0, 66.0), randf_range(12.0, 40.0))
+				op.hogueras.prender(p + Vector2(randf_range(-60, 60), randf_range(-60, 60)), randf_range(24.0, 46.0), randf_range(12.0, 32.0))
 	for i in range(_rafaga_a10.size() - 1, -1, -1):
 		_rafaga_a10[i].t -= delta
 		if _rafaga_a10[i].t <= 0.0:
@@ -234,34 +237,52 @@ func avanzar(delta: float) -> void:
 			_rafaga_a10.remove_at(i)
 			var p: Vector2 = r.p
 			var d: Vector2 = r.d
-			var origen: Vector2 = p - d * 680.0 - ALTURA * 1.4
-			op.fuego.trazo(origen, p, 8.0, 0.06, Color(1.0, 0.80, 0.42, 0.92))
-			op.impactos.bala(p, d, 2.2)
-			op.explotar(p, 148.0, 310.0, true, {}, origen, 4, false, 205.0, true)
-			if int(r.n) % 6 == 0:
-				op.estallido.soltar_onda(p, 980.0, 0.0)
-			op.humo.soltar(p, d * 80.0 + Vector2(0, -45.0), 28.0, 96.0, randf_range(1.6, 2.8), Color(0.42, 0.36, 0.30, 0.42))
+			var origen: Vector2 = p - d * 720.0 - ALTURA * 1.4
+			# BUG-11: Lluvia densa de 30 mm (trazadoras, chispas, polvo y micro-detonaciones HEI).
+			op.fuego.trazo(origen, p, 7.5, 0.055, Color(1.0, 0.84, 0.44, 0.95))
+			op.impactos.bala(p, d, 2.0)
+			op.impactos.chispa(p, 26.0)
+			op.fuego.soltar(p, Vector2.ZERO, 24.0, 52.0, 0.11, Color(1.0, 0.70, 0.26, 0.92))
+			op.humo.soltar(p, d * 55.0 + Vector2(0, -36.0), 18.0, 58.0, randf_range(0.9, 1.8), Color(0.46, 0.42, 0.36, 0.42))
+			# Daño calibrado top-attack 30 mm: ~1050 HP en pasada completa (letal vs IFV/infantería, crítico/letal vs MBT).
+			op.unidades.danar_area(p, 130.0, 72.0, "aliado")
+			op.marea.golpear(p, p, 140.0, 120.0, 12, true)
+			if int(r.n) % 4 == 0:
+				op.sacudida = maxf(op.sacudida, 6.0)
+				op.principal.sonido.sonar_impacto("canon", "metal", p, op.tanque.position, -3.0)
 	for i in range(_geranes.size() - 1, -1, -1):
 		var g: Dictionary = _geranes[i]
 		g.t = float(g.t) + delta
 		if float(g.t) < 0.0:
 			continue
 		var k: float = clampf(float(g.t) / float(g.dura), 0.0, 1.0)
-		var curva: float = pow(k, 1.22)
+		var curva: float = pow(k, 1.18)
 		g.p = (g.de as Vector2).lerp(g.a as Vector2, curva)
-		if randf() < delta * 28.0:
+		var piv_n: Node2D = g.get("nodo", null)
+		var tob_n: Marker2D = g.get("tobera", null)
+		var pos_escape: Vector2 = (g.p as Vector2) - (g.d as Vector2) * 44.0
+		if is_instance_valid(piv_n):
+			piv_n.position = g.p
+			piv_n.rotation = (g.d as Vector2).angle()
+			if is_instance_valid(tob_n):
+				pos_escape = tob_n.global_position
+		if randf() < delta * 34.0:
 			var dir_g: Vector2 = g.d
-			op.humo.soltar(g.p - dir_g * 44.0, -dir_g * 90.0 + Vector2(0, -14.0), 10.0, 26.0, 0.45, Color(0.28, 0.27, 0.26, 0.36))
+			op.humo.soltar(pos_escape, -dir_g * 95.0 + Vector2(0, -10.0), 9.0, 24.0, 0.48, Color(0.32, 0.30, 0.28, 0.40))
+			op.fuego.soltar(pos_escape, -dir_g * 40.0, 8.0, 2.0, 0.06, Color(1.0, 0.65, 0.22, 0.85))
 		if k >= 1.0:
 			var imp: Vector2 = g.a
+			if is_instance_valid(piv_n):
+				piv_n.queue_free()
 			_geranes.remove_at(i)
-			# Ojiva pesada rusa de 90 kg HE/termobárica (~1.2x largo IS-2).
-			op.explotar(imp, 210.0, 620.0, true, {}, imp - (g.d as Vector2) * 200.0, 5, false, 280.0, true)
-			op.estallido.soltar_onda(imp, 1450.0, 0.0)
+			# Sección 2.2: Geran-3 90 kg HE/Termobárica — letal 10–12 m (282 px), onda 18–22 m (512 px), 720 HP.
+			op.explotar(imp, 282.0, 720.0, true, {}, imp - (g.d as Vector2) * 200.0, 6, false, 512.0, true)
+			op.unidades.danar_area(imp, 512.0, 280.0, "aliado")
+			op.estallido.soltar_onda(imp, 1280.0, 0.0)
 			op.principal.sonido.sonar_apoyo_pos("geran_impacto", imp, op.tanque.position, 2.5, randf_range(0.95, 1.05), 0.0)
-			op.sacudida = maxf(op.sacudida, 26.0)
+			op.sacudida = maxf(op.sacudida, 22.0)
 			_soltar_atlas(_tex_termo, imp, 1.45, 0.82)
-			VfxHibrido.emisor_humo_continuo(self, imp, Color(0.16, 0.15, 0.14, 0.52), 8.0, 1.1)
+			VfxHibrido.emisor_humo_continuo(self, imp, Color(0.20, 0.19, 0.18, 0.48), 7.5, 1.0)
 	for i in range(_humos_tacticos.size() - 1, -1, -1):
 		var h: Dictionary = _humos_tacticos[i]
 		h.t = float(h.t) - delta
@@ -385,8 +406,6 @@ func _detonar_nuclear(centro: Vector2) -> void:
 		op.restos.soltar(centro, Vector2.from_angle(ang_h) * randf_range(380.0, 1400.0), randf_range(6.0, 15.0), 0.0, randf_range(14.0, 38.0), Color(0.14, 0.12, 0.10), op.restos.TERRON)
 	# Zona Contaminada Persistente por 45 segundos (~60 m radio cero).
 	_zonas_rad.append({"p": centro, "r": 1650.0, "t": 45.0, "pulso": 1.6})
-	if op.tablero != null:
-		op.tablero.anunciar("DETONACIÓN NUCLEAR TÁCTICA (0.5 kT) · ZONA CONTAMINADA")
 
 func _soltar_atlas(tex: Texture2D, donde: Vector2, escala: float, dura: float, tinte: Color = Color.WHITE) -> void:
 	if tex == null:

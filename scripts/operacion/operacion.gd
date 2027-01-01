@@ -42,9 +42,10 @@ const MIRA_MINIMA := 170.0
 # Casi blancas: tiñen el haz de los faros en cada disparo, y más rojas lo volvían rojo.
 const LUZ_FUEGO := Color(1.0, 0.82, 0.58, 0.85)
 const LUZ_BOCA := Color(1.0, 0.90, 0.72)
-const RECARGA_ARTILLERIA := 38.0
-const RECARGA_A10 := 48.0
-const RECARGA_GERAN3 := 48.0
+const RECARGA_ARTILLERIA := 70.0
+const RECARGA_A10 := 95.0
+const RECARGA_GERAN3 := 50.0
+const RECARGA_NUKE := 180.0
 const ALCANCE_CABLE := 240.0
 const LARGO_CABLE := 148.0
 const FUEGO := Color(1.0, 0.6, 0.25, 0.9)
@@ -207,9 +208,13 @@ var explosion := Vector3.ZERO
 var artilleria := RECARGA_ARTILLERIA
 var a10 := RECARGA_A10
 var geran3 := RECARGA_GERAN3
+var nuke_cd := RECARGA_NUKE
 var recarga_artilleria := RECARGA_ARTILLERIA
 var recarga_a10 := RECARGA_A10
 var recarga_geran3 := RECARGA_GERAN3
+var recarga_nuke := RECARGA_NUKE
+var _eventos_anti: Array[Dictionary] = []
+var _ks_listo := {"artilleria": true, "a10": true, "geran3": true, "nuke": true}
 var _remolcado: Node2D = null
 var _aviso_remolque := 0.0
 var _abandonada := false
@@ -1854,18 +1859,35 @@ func _armas(delta: float) -> void:
 				unidades.soltar_humo(p.p, 220.0, 14.0)
 				sonido("explosion", -8.0, 1.35)
 			elif (arma_p == "canon" and tipo_mun == "APFSDS") or arma_p == "autocanon":
-				# BUG-03: Impacto seco (cinético/asfalto/muro) — solo polvo, chispas metálicas, humo mínimo y golpe seco.
+				# BUG-03B & BUG-08: Impacto cinético seco con peso visual real en 120/125 mm (sin explosión de MLRS).
 				var en_obj: Dictionary = p.get("en", {})
-				var sobre_metal: bool = bool(p.get("impacto_directo", false)) or not en_obj.is_empty()
-				impactos.chispa(p.p, 22.0 if arma_p == "canon" else 14.0)
-				impactos.bala(p.p, p.d as Vector2, 2.2 if arma_p == "canon" else 1.4)
-				for ch_i in (6 if arma_p == "canon" else 3):
-					fuego.soltar(p.p, -(p.d as Vector2).rotated(randf_range(-1.1, 1.1)) * randf_range(140.0, 420.0), randf_range(2.5, 4.5), 0.0, randf_range(0.14, 0.30), Color(1.0, 0.84, 0.52), fuego.CHISPA)
-				for pol_i in (3 if arma_p == "canon" else 2):
-					humo.soltar(p.p + Vector2(randf_range(-12, 12), randf_range(-12, 12)), -(p.d as Vector2) * randf_range(20.0, 75.0), 12.0, 32.0, randf_range(0.45, 0.85), Color(0.58, 0.56, 0.52, 0.32))
-				var cerca_s: float = clampf(1.0 - (p.p as Vector2).distance_to(tanque.position) / 1500.0, 0.0, 1.0)
-				sonido("bala_metal" if sobre_metal else "bala_arena", lerpf(-14.0, -2.0, cerca_s), randf_range(0.84, 1.04))
-				if arma_p == "autocanon":
+				var sobre_metal: bool = bool(p.get("impacto_directo", false))
+				var sobre_asfalto: bool = (not sobre_metal) and (not en_obj.is_empty())
+				var sup_sfx: String = "metal" if sobre_metal else ("asfalto" if sobre_asfalto else "tierra")
+				var es_canon: bool = arma_p == "canon"
+				var cerca_s: float = clampf(1.0 - (p.p as Vector2).distance_to(tanque.position) / 1600.0, 0.0, 1.0)
+				if es_canon:
+					# Destello cinético breve + columna densa de polvo/tierra + chispas metálicas + kick corto de cámara.
+					fuego.soltar(p.p, Vector2.ZERO, 28.0, 56.0, 0.08, Color(1.0, 0.90, 0.65, 0.85))
+					atmosfera.destello(p.p, 380.0, Color(1.0, 0.88, 0.62, 0.55), 0.09, 0.45)
+					impactos.chispa(p.p, 36.0 if sobre_metal else 24.0)
+					impactos.bala(p.p, p.d as Vector2, 3.2)
+					for ch_i in (11 if sobre_metal else 6):
+						fuego.soltar(p.p, -(p.d as Vector2).rotated(randf_range(-1.3, 1.3)) * randf_range(180.0, 520.0), randf_range(2.8, 5.2), 0.0, randf_range(0.16, 0.34), Color(1.0, 0.86, 0.54), fuego.CHISPA)
+					for pol_i in 7:
+						var vel_pol: Vector2 = -(p.d as Vector2).rotated(randf_range(-0.9, 0.9)) * randf_range(35.0, 145.0) + Vector2(0.0, -randf_range(25.0, 85.0))
+						humo.soltar(p.p + Vector2(randf_range(-16, 16), randf_range(-16, 16)), vel_pol, 20.0, 58.0, randf_range(0.65, 1.25), Color(0.56, 0.52, 0.46, 0.46))
+					if es_mio or cerca_s > 0.35:
+						sacudida = maxf(sacudida, 6.5 * maxf(0.45, cerca_s))
+					principal.sonido.sonar_impacto("canon", sup_sfx, p.p as Vector2, tanque.position, 2.0)
+				else:
+					impactos.chispa(p.p, 14.0)
+					impactos.bala(p.p, p.d as Vector2, 1.4)
+					for ch_a in 3:
+						fuego.soltar(p.p, -(p.d as Vector2).rotated(randf_range(-1.1, 1.1)) * randf_range(140.0, 400.0), randf_range(2.4, 4.2), 0.0, randf_range(0.12, 0.26), Color(1.0, 0.84, 0.52), fuego.CHISPA)
+					for pol_a in 2:
+						humo.soltar(p.p + Vector2(randf_range(-10, 10), randf_range(-10, 10)), -(p.d as Vector2) * randf_range(20.0, 70.0), 11.0, 28.0, randf_range(0.40, 0.75), Color(0.58, 0.56, 0.52, 0.30))
+					principal.sonido.sonar_impacto("mg", sup_sfx, p.p as Vector2, tanque.position, -2.5)
 					unidades.danar_area(p.p, float(suyo.radio) * 0.45, float(suyo.dano) * 0.35, str(p.get("bando", "aliado")))
 			elif arma_p == "canon" and tipo_mun == "HEAT":
 				# BUG-03: Impacto térmico/carga hueca localizado (fuego pequeño proporcional, no explosión de artillería).
@@ -1901,15 +1923,21 @@ func _armas(delta: float) -> void:
 	mandos.carga_a10 = a10 / maxf(recarga_a10, 0.1)
 	geran3 = minf(recarga_geran3, geran3 + delta)
 	mandos.carga_geran = geran3 / maxf(recarga_geran3, 0.1)
+	nuke_cd = minf(recarga_nuke, nuke_cd + delta)
+	mandos.carga_nuke = nuke_cd / maxf(recarga_nuke, 0.1)
+	_revisar_apoyos_listos()
+	_procesar_eventos_anti(delta)
 	for i in range(obuses.size() - 1, -1, -1):
 		obuses[i].t -= delta
 		if obuses[i].t <= 0.0:
 			var imp_ob: Vector2 = obuses[i].p as Vector2
 			if abierto:
-				sacudida = maxf(sacudida, 6.0)
+				sacudida = maxf(sacudida, 8.0)
 				if aviacion != null:
 					aviacion.soltar_atlas_artilleria(imp_ob)
-			explotar(imp_ob, 175.0, 260.0, true, {}, Vector2.INF, 3, true, 0.0, true)
+			principal.sonido.sonar_impacto("artilleria", "tierra", imp_ob, tanque.position, 2.5)
+			explotar(imp_ob, 210.0, 450.0, true, {}, Vector2.INF, 4, true, 260.0, true)
+			unidades.danar_area(imp_ob, 240.0, 450.0, "aliado")
 			obuses.remove_at(i)
 
 # Va unida al cañón: dispara sola a lo que tenga delante la torreta.
@@ -2270,50 +2298,110 @@ func arrollar(donde: Vector2, radio: float) -> bool:
 	return false
 
 func _pedir_artilleria(desvio: Vector2) -> void:
-	if artilleria < recarga_artilleria or panel.visible or terminado or escena or not permite.artilleria:
-		return
-	var centro: Vector2 = tanque.position + desvio
-	if leccion.activa and not leccion.acepta(centro):
-		return
-	artilleria = 0.0
-	aviacion.marcar_humo_tactico(centro, 4.0)
-	principal.sonido.sonar_apoyo("artilleria_disparo_lejano", 0.5, randf_range(0.95, 1.05))
-	aviacion._sonidos_prog.append({"nombre": "artilleria_silbido", "t": 1.6, "vol": 0.0, "tono": 1.0})
-	for i in 7:
-		var donde := centro + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * 270.0
-		obuses.append({"p": donde, "t": 3.0 + i * 0.32})
-	ruido = minf(100.0, ruido + 20.0)
-	tablero.anunciar("SALVA 155 MM EN CAMINO")
-	if not tablero.hablando():
-		tablero.radio("Batería disparando. Siete proyectiles en el aire, cúbranse.", "control")
+	lanzar_killstreak_mapa("artilleria", tanque.position + desvio, tanque.mira())
 
 func _pedir_a10(desvio: Vector2) -> void:
-	if a10 < recarga_a10 or panel.visible or terminado or escena or not bool(permite.get("a10", false)):
-		return
-	var centro: Vector2 = tanque.position + desvio
-	a10 = 0.0
-	aviacion.pasada_a10(centro, true)
-	ruido = minf(100.0, ruido + 28.0)
-	tablero.anunciar("PASADA A-10 EN CAMINO")
-	if not tablero.hablando():
-		tablero.radio("A-10 en aproximación visual por el vector marcado. Despejen la línea de fuego.", "control")
+	lanzar_killstreak_mapa("a10", tanque.position + desvio, desvio.normalized() if desvio.length() > 10.0 else Vector2.RIGHT)
 
 func _pedir_geran3(desvio: Vector2) -> void:
-	if geran3 < recarga_geran3 or panel.visible or terminado or escena or not bool(permite.get("geran3", false)):
-		return
-	var centro: Vector2 = tanque.position + desvio
-	geran3 = 0.0
-	aviacion.salva_geran3(centro)
-	ruido = minf(100.0, ruido + 24.0)
-	tablero.anunciar("SALVA GERAN-3 EN RUTA")
-	if not tablero.hablando():
-		tablero.radio("Copiado. Tres Geran-3 de carga pesada en ruta inercial. Tres segundos a impacto, mantengan distancia.", "control")
+	lanzar_killstreak_mapa("geran3", tanque.position + desvio, tanque.mira())
 
 func _pedir_nuke(desvio: Vector2) -> void:
-	if panel.visible or terminado or escena or not bool(permite.get("nuke", false)):
+	lanzar_killstreak_mapa("nuke", tanque.position + desvio, tanque.mira())
+
+func _revisar_apoyos_listos() -> void:
+	var estados := [
+		["geran3", "Salva Geran-3", geran3 >= recarga_geran3],
+		["artilleria", "Artillería 155 mm", artilleria >= recarga_artilleria],
+		["a10", "CAS A-10", a10 >= recarga_a10],
+		["nuke", "Nuclear Táctica", nuke_cd >= recarga_nuke]
+	]
+	for e: Array in estados:
+		var id_e: String = str(e[0])
+		var listo_ahora: bool = bool(e[2])
+		var listo_antes: bool = bool(_ks_listo.get(id_e, true))
+		_ks_listo[id_e] = listo_ahora
+		if listo_ahora and not listo_antes and bool(permite.get(id_e, false)) and tablero != null:
+			tablero.anti("ANTI: %s disponible en minimapa." % str(e[1]), 3)
+
+func _programar_anti_3_fases(nombre_apoyo: String, eta: float, dur_impactos: float, es_cas: bool, es_nuke: bool) -> void:
+	var bajas_ini: int = unidades.bajas_enemigas
+	# Fase 1: Despliegue y ETA (literal Sección 1.3).
+	if es_nuke:
+		tablero.anti("ANTI: Autorización nuclear confirmada. Vector balístico en ruta. Impacto en %d segundos." % roundi(eta), 1, 3.5)
+	else:
+		tablero.anti("ANTI: %s desplegado. Tiempo al objetivo: %d segundos." % [nombre_apoyo, roundi(eta)], 2)
+	# Fase 2: Cuenta regresiva (T - 3, T - 2, T - 1 s, Prioridad 1).
+	if es_cas:
+		_eventos_anti.append({"t": maxf(0.1, eta - 3.0), "msg": "ANTI: Aeronave en pasada final. Fuego en 3...", "prio": 1, "fase3": false})
+		_eventos_anti.append({"t": maxf(0.2, eta - 2.0), "msg": "ANTI: Fuego en 2...", "prio": 1, "fase3": false})
+		_eventos_anti.append({"t": maxf(0.3, eta - 1.0), "msg": "ANTI: Fuego en 1...", "prio": 1, "fase3": false})
+	else:
+		_eventos_anti.append({"t": maxf(0.1, eta - 3.0), "msg": "ANTI: Impactando en 3...", "prio": 1, "fase3": false})
+		_eventos_anti.append({"t": maxf(0.2, eta - 2.0), "msg": "ANTI: Impactando en 2...", "prio": 1, "fase3": false})
+		_eventos_anti.append({"t": maxf(0.3, eta - 1.0), "msg": "ANTI: Impactando en 1...", "prio": 1, "fase3": false})
+	# Fase 3: Confirmación de blanco y bajas reales (1.2 s después del último impacto).
+	_eventos_anti.append({"t": eta + dur_impactos + 1.2, "prio": 2, "fase3": true, "bajas_ini": bajas_ini})
+
+func _procesar_eventos_anti(delta: float) -> void:
+	for i in range(_eventos_anti.size() - 1, -1, -1):
+		var ev: Dictionary = _eventos_anti[i]
+		ev.t = float(ev.t) - delta
+		if float(ev.t) <= 0.0:
+			_eventos_anti.remove_at(i)
+			if tablero == null:
+				continue
+			if bool(ev.get("fase3", false)):
+				var bajas_n: int = maxi(0, unidades.bajas_enemigas - int(ev.get("bajas_ini", 0)))
+				if bajas_n >= 1:
+					tablero.anti("ANTI: Blanco confirmado. Bajas confirmadas: %d." % bajas_n, 2)
+				else:
+					tablero.anti("ANTI: Impacto confirmado. Sin bajas confirmadas.", 2)
+			else:
+				tablero.anti(str(ev.msg), int(ev.prio))
+
+func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Vector2.RIGHT) -> void:
+	if panel.visible or terminado or escena or not bool(permite.get(id_ks, false)):
 		return
-	var centro: Vector2 = tanque.position + desvio
-	aviacion.lanzar_nuclear(centro)
+	match id_ks:
+		"artilleria":
+			if artilleria < recarga_artilleria:
+				return
+			artilleria = 0.0
+			_ks_listo["artilleria"] = false
+			if aviacion != null:
+				aviacion.marcar_humo_tactico(centro, 5.0)
+			principal.sonido.sonar_apoyo_pos("artilleria_155_disparo", centro, tanque.position, 1.5, 1.0, 0.0)
+			# Sección 2.2: 6 proyectiles 155 mm en elipse 38 m (972 px), ETA 5.0 s, cadencia 0.8 s, 450 HP.
+			for i in 6:
+				var donde := centro + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * 486.0
+				obuses.append({"p": donde, "t": 5.0 + i * 0.8})
+			ruido = minf(100.0, ruido + 20.0)
+			_programar_anti_3_fases("Artillería 155 mm", 5.0, 5.0 * 0.8, false, false)
+		"geran3":
+			if geran3 < recarga_geran3:
+				return
+			geran3 = 0.0
+			_ks_listo["geran3"] = false
+			aviacion.salva_geran3(centro)
+			ruido = minf(100.0, ruido + 24.0)
+			_programar_anti_3_fases("Salva Geran-3", 4.0, 0.70, false, false)
+		"a10":
+			if a10 < recarga_a10:
+				return
+			a10 = 0.0
+			_ks_listo["a10"] = false
+			aviacion.pasada_a10(centro, dir_ks)
+			ruido = minf(100.0, ruido + 28.0)
+			_programar_anti_3_fases("CAS A-10", 4.0, 0.90, true, false)
+		"nuke":
+			if nuke_cd < recarga_nuke:
+				return
+			nuke_cd = 0.0
+			_ks_listo["nuke"] = false
+			aviacion.ataque_nuclear_tactico(centro)
+			ruido = 100.0
+			_programar_anti_3_fases("Nuclear Táctica", 7.0, 1.5, false, true)
 
 # --- Ambiente ---
 
@@ -2810,10 +2898,6 @@ func _menu_pausa() -> void:
 			["Desplegar columna enemiga", func() -> void:
 				if mision.has_method("invocar_columna_enemiga"):
 					mision.invocar_columna_enemiga()
-				_cerrar_panel(), false],
-			["Prueba: Nuclear Táctica (0.5 kt)", func() -> void:
-				if aviacion != null:
-					aviacion.ataque_nuclear_tactico(tanque.position + tanque.mira() * 760.0)
 				_cerrar_panel(), false],
 			["Cambiar sector / batalla", _menu_laboratorio, false],
 			["Despejar campo", func() -> void:
