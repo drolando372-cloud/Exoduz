@@ -35,7 +35,7 @@ func _draw() -> void:
 		var p: Vector2 = o.p
 		if not op.vista.grow(420.0).has_point(p):
 			continue
-		if o.tipo == "estacion":
+		if o.tipo == "estacion" and not o.has("campana"):
 			_circulo(p, float(o.reserva) / RESERVA, energia(o.reserva, t), t)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if op.mundo.puesto != Vector2.INF:

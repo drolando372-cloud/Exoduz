@@ -33,10 +33,10 @@ const CAMPANA := [
 # Escenas sueltas para juzgar cómo se ve y se siente algo. No cuentan para la campaña: ni
 # premio ni avance.
 const PRUEBAS := [
-	{"id": "prueba_tarde", "prueba": true, "abierto": true, "hora": 0.0, "rotulo": "MANIOBRAS", "nombre": "Campo de Maniobras (Día)", "mapa": "irwin", "guion": "campo_prueba", "empieza": "abrams",
-		"texto": "Mapa completo de maniobras de armas combinadas: zona urbana, base militar, línea norte y taller."},
-	{"id": "prueba_noche", "prueba": true, "abierto": true, "hora": 1.0, "rotulo": "MANIOBRAS", "nombre": "Campo de Maniobras (Noche)", "mapa": "irwin", "guion": "campo_prueba", "empieza": "abrams",
-		"texto": "Mapa completo de maniobras nocturnas de armas combinadas: zona urbana, base militar, línea norte y taller."}]
+	{"id": "prueba_tarde", "prueba": true, "abierto": true, "hora": 0.0, "rotulo": "MANIOBRAS", "nombre": "Campo de Maniobras (Día)", "mapa": "campo_pruebas", "guion": "campo_prueba", "empieza": "abrams",
+		"texto": "Campo propio de 480 × 360 m: avenida urbana destructible, flancos fortificados, zona de reparación y despliegue enemigo al este."},
+	{"id": "prueba_noche", "prueba": true, "abierto": true, "hora": 1.0, "rotulo": "MANIOBRAS", "nombre": "Campo de Maniobras (Noche)", "mapa": "campo_pruebas", "guion": "campo_prueba", "empieza": "abrams",
+		"texto": "Campo propio de 480 × 360 m, de noche: avenida urbana destructible, flancos fortificados, zona de reparación y despliegue enemigo al este."}]
 # Repetir una misión superada rinde menos: el dinero grande está en avanzar.
 const RINDE_REPETIDA := 0.35
 
@@ -71,7 +71,6 @@ const LAB := [
 	["tanque", "Su vehículo", Datos.VEHICULOS, 0],
 	["nacion", "Nación aliada", Datos.NACIONES, 0],
 	["escuadra", "Escolta jugador", [0, 1, 2], 1],
-	["sector", "Sector táctico", ["Ciudad Urbana", "Base Militar", "Línea Norte", "Polígono Abierto"], 0],
 	["tanques", "MBT aliados", [0, 1, 2, 3, 4, 6], 2],
 	["blindados", "IFV aliados", [0, 1, 2, 3, 4, 6], 2],
 	["remolque", "Aliado averiado", ["No", "Sí"], 1],

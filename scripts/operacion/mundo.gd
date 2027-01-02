@@ -4,6 +4,7 @@ extends Node2D
 
 const Rutas := preload("res://scripts/operacion/rutas.gd")
 const Irwin := preload("res://scripts/operacion/piezas_irwin.gd")
+const Campo := preload("res://scripts/operacion/piezas_campo.gd")
 const MURO := 300.0
 const GRUESO := 40.0
 # Una textura de suelo cubre 640 unidades: 25 metros, como pide la hoja de estilo.
@@ -88,7 +89,7 @@ const BASE := {
 	"grieta_chica": {"w": 230.0, "v": 90.0, "h": 0.0},
 	"clavado": {"w": 270.0, "v": 0.0, "s": true, "para": true, "h": 60.0, "c": 0.90, "rueda": true},
 	"estacion": {"w": 250.0, "v": 0.0, "s": true, "h": 0.0, "c": 0.62}}
-static var CLASES: Dictionary = BASE.merged(Irwin.CLASES)
+static var CLASES: Dictionary = BASE.merged(Irwin.CLASES).merged(Campo.CLASES)
 # Uno partido por la altura de la cámara: unos cien metros.
 const INCLINA := 0.0004
 var datos: Dictionary
@@ -280,6 +281,8 @@ func _leer() -> void:
 			_bulto(p, float(c[3]), _v(c[4]))
 		else:
 			_poner(tipo, p, float(c[3]), float(c[4]) if c.size() > 4 else 0.0)
+	if datos.has("escena"):
+		_leer_escena(str(datos.escena))
 	for muro: Array in datos.muros:
 		_murar(_v(muro), Vector2(muro[2], muro[3]))
 	if not datos.estacion.is_empty():
@@ -313,6 +316,18 @@ func _leer() -> void:
 			_techos.append({"arte": "puente", "cercha": "", "p": Vector2(p[0], y - tramo * 0.5 * (1.0 - parte)), "g": 0.0, "t": Vector2(p[3], tramo * parte), "k": 205.0 * INCLINA, "alfa": 1.0, "parte": parte})
 			y += tramo
 	_sembrar(azar)
+
+# Las piezas colocadas en una escena del editor: cada cuerpo con `pieza` en sus metadatos pasa a la
+# lista de objetos, que es con lo que trabajan disparos, rutas y derrumbes. La escena no queda en el
+# árbol: cien cuerpos físicos dormidos solo costarían tiempo en el teléfono.
+func _leer_escena(ruta: String) -> void:
+	var raiz: Node = (load(ruta) as PackedScene).instantiate()
+	for grupo: Node in raiz.get_children():
+		for n: Node in grupo.get_children():
+			if n is Node2D and n.has_meta("pieza"):
+				var pieza := n as Node2D
+				_poner(str(pieza.get_meta("pieza")), pieza.position, pieza.rotation)
+	raiz.free()
 
 # Calle con sus curvas: [material, ancho, puntos]. Se arma una vez, en piezas cortas, y
 # sus orillas se funden con el campo.
@@ -716,7 +731,7 @@ func _dibujar_rodadas(r: Rect2) -> void:
 
 func _poner(tipo: String, donde: Vector2, giro: float = 0.0, ancho: float = 0.0) -> Dictionary:
 	var clase: Dictionary = CLASES[tipo]
-	var arte := tipo
+	var arte: String = str(clase.get("arte", tipo))
 	if tipo == "pilar":
 		arte = "pilar_redondo"
 	if tipo == "clavado":
@@ -815,6 +830,70 @@ func derribar(o: Dictionary) -> void:
 		rutas_anchas.pintar(self, o, -1)
 	o.vivo = false
 	o.solido = false
+	if es(o, "ruina") and not o.has("arrasado"):
+		ruinas.append(o)
+
+# Edificios caídos: parapeto bajo que frena el fuego ligero y a los vehículos.
+var ruinas: Array[Dictionary] = []
+
+func en_ruina(p: Vector2) -> bool:
+	for o in ruinas:
+		if toca(o, p, 1.0):
+			return true
+	return false
+
+# A cuánto de `a` (0 a 1) entra la línea en la caja de `o`; -1 si no la cruza.
+func _cruza(o: Dictionary, a: Vector2, b: Vector2) -> float:
+	var p: Vector2 = (a - o.p).rotated(-o.g)
+	var d: Vector2 = (b - a).rotated(-o.g)
+	var medio: Vector2 = o.m
+	var entra := 0.0
+	var sale := 1.0
+	for eje in 2:
+		if absf(d[eje]) < 0.001:
+			if absf(p[eje]) > medio[eje]:
+				return -1.0
+		else:
+			var u := (-medio[eje] - p[eje]) / d[eje]
+			var w := (medio[eje] - p[eje]) / d[eje]
+			entra = maxf(entra, minf(u, w))
+			sale = minf(sale, maxf(u, w))
+	return entra if entra <= sale else -1.0
+
+# Ruinas y cobertura baja contra ametralladora y cañón automático. Quien está pegado a ella tira
+# por encima; los grandes calibres ni la notan.
+func choque_bajo(a: Vector2, b: Vector2, tirador: Vector2) -> Array:
+	var mejor := []
+	for o: Dictionary in ruinas:
+		var k := _cruza(o, a, b)
+		if k >= 0.0 and not toca(o, tirador, 170.0) and (mejor.is_empty() or k < mejor[0]):
+			mejor = [k, o]
+	for o: Dictionary in cercanos((a + b) * 0.5, a.distance_to(b) * 0.5 + 120.0):
+		if o.vivo and es(o, "bajo") and not es(o, "a"):
+			var k := _cruza(o, a, b)
+			if k >= 0.0 and not toca(o, tirador, 170.0) and (mejor.is_empty() or k < mejor[0]):
+				mejor = [k, o]
+	return mejor
+
+# Lo bajo que hay justo donde cae un disparo apuntado al suelo.
+func bajo_en(p: Vector2) -> Dictionary:
+	for o: Dictionary in cercanos(p, 220.0):
+		if o.vivo and es(o, "bajo") and toca(o, p, 12.0):
+			return o
+	return {}
+
+# El parapeto que tapa el casco de quien está en `p` contra algo que viene de `desde`.
+func parapeto(p: Vector2, desde: Vector2) -> Dictionary:
+	if desde == Vector2.INF:
+		return {}
+	for o: Dictionary in cercanos(p, 300.0):
+		if o.vivo and es(o, "parapeto") and toca(o, p, 165.0) and _cruza(o, p, desde) >= 0.0:
+			return o
+	return {}
+
+# `pesado`: un MBT o un ingeniero, que pasa por encima de muros y barreras de hormigón.
+func aplasta(o: Dictionary, pesado: bool) -> bool:
+	return es(o, "a") or pesado and es(o, "pesa")
 
 func inclinado(p: Vector2, k: float) -> Vector2:
 	return ojo + (p - ojo) * (1.0 + k)
@@ -1106,7 +1185,7 @@ func mojar(luz: Texture2D) -> void:
 			tierra.set_shader_parameter("tamano", Vector2(largo, alto))
 			suelo.material = tierra
 		return
-	if Calidad.v("agua") < 1.0:
+	if Calidad.v("agua") < 1.0 or bool(datos.get("seco", false)):
 		suelo.material = null
 		pisos.material = null
 		return
@@ -1246,7 +1325,8 @@ func _plantar(o: Dictionary) -> void:
 			draw_texture_rect(Datos.arte("fi_tanque_torreta"), Rect2(-230.0 * 0.318, -98.0 * 0.55, 230, 98), false, Color(0, 0, 0, 0.5) if sombra else o.tinte)
 		return
 	var tinte_dib: Color = o.tinte as Color
-	var fase_dano: int = int(o.get("fase", 0))
+	# Con dibujo propio del daño no hace falta ensuciar el sano.
+	var fase_dano: int = 0 if clase.has("danado") else int(o.get("fase", 0))
 	if fase_dano == 1:
 		tinte_dib = tinte_dib.darkened(0.20)
 	elif fase_dano >= 2:
@@ -1385,6 +1465,11 @@ func _pilar(o: Dictionary) -> void:
 # Un auto pisado o calcinado: el dibujo es de un sedán plateado y toma la pintura del que era.
 func _chafado(o: Dictionary) -> void:
 	var t: Vector2 = o.t
+	if str(o.tipo).begins_with("kit_"):
+		var chatarra := Datos.arte("edificios/kit_camion_quemado" if str(o.tipo).begins_with("kit_camion") else "edificios/kit_sedan_quemado")
+		_imagen(Datos.arte("luz"), o.p, o.g, t * Vector2(1.3, 1.7), Color(0, 0, 0, 0.5))
+		_imagen(chatarra, o.p, o.g, t * Vector2(1.05, 0.84), Color(0.78, 0.76, 0.74))
+		return
 	var arde: bool = o.has("quemado")
 	var dibujo := Datos.arte("sedan_quemado" if arde else "sedan_aplastado")
 	var mide := Vector2(1.0, float(dibujo.get_height()) / dibujo.get_width()) * t.x * (1.0 if arde else 1.06)
@@ -1424,6 +1509,13 @@ func _resto(o: Dictionary) -> void:
 		_chafado(o)
 		return
 	if es(o, "planta"):
+		if o.has("arrasado") and CLASES[o.tipo].has("danado"):
+			# Nivel 4: no queda parapeto ni cascote que cubra, solo el cráter calcinado.
+			var lado_cr: float = minf(t.x, t.y)
+			_imagen(Datos.arte("luz"), o.p, o.g, t * 1.12, Color(0.05, 0.045, 0.04, 0.80))
+			_imagen(Datos.arte("crater"), o.p, o.g + 0.6, Vector2.ONE * lado_cr * 1.25, Color(0.50, 0.46, 0.43))
+			_imagen(Datos.arte("crater"), o.p + Vector2(0, t.y * 0.27).rotated(o.g), o.g + 2.1, Vector2.ONE * lado_cr * 0.62, Color(0.42, 0.39, 0.36))
+			return
 		if o.has("arrasado"):
 			draw_set_transform(o.p, o.g, Vector2.ONE)
 			var r_cr: float = minf(t.x, t.y) * 0.48
@@ -1436,7 +1528,7 @@ func _resto(o: Dictionary) -> void:
 			_imagen(Datos.arte(o.arte), o.p, o.g, t * Vector2(1.03, 0.92), Color(0.52, 0.47, 0.40, 0.9) if o.tipo.begins_with("fi_josue") else Color(0.24, 0.22, 0.20))
 		else:
 			var dibujo := Datos.arte(queda)
-			_imagen(dibujo, o.p, o.g, Vector2(1.0, float(dibujo.get_height()) / dibujo.get_width()) * t.x, (o.tinte as Color).darkened(0.18))
+			_imagen(dibujo, o.p, o.g, Vector2(1.0, float(dibujo.get_height()) / dibujo.get_width()) * t.x, (o.tinte as Color).darkened(0.05 if CLASES[o.tipo].has("arte") else 0.18))
 		return
 	match o.tipo:
 		"cabina":
@@ -1513,6 +1605,9 @@ func _dibujar_entrada(p: Vector2, g: float, ancho: float) -> void:
 
 # Zona de Reparación de Campaña al aire libre: parqueadero táctico señalizado con cruz de reparación.
 func _dibujar_plataforma_reparacion(o: Dictionary) -> void:
+	if o.has("campana"):
+		_imagen(Datos.arte("edificios/zona_reparacion"), o.p, o.g, o.t)
+		return
 	var activa: bool = float(o.get("reserva", 1.0)) > 0.01
 	draw_set_transform(o.p, o.g, Vector2.ONE)
 	var rw := 284.0

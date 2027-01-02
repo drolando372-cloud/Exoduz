@@ -16,7 +16,11 @@ var _rafaga_a10: Array[Dictionary] = []
 var _geranes: Array[Dictionary] = []
 var _uavs_activos: Array[Dictionary] = []
 var _jammers_activos: Array[Dictionary] = []
-var _fpvs: Array[Dictionary] = []
+var _mq9s: Array[Dictionary] = []
+var _hellfires: Array[Dictionary] = []
+var _racimos: Array[Dictionary] = []
+var _submuniciones: Array[Dictionary] = []
+var _fab3000s: Array[Dictionary] = []
 var _antibunkers: Array[Dictionary] = []
 var _hipersonicos: Array[Dictionary] = []
 var _humos_tacticos: Array[Dictionary] = []
@@ -29,7 +33,9 @@ var _sombras: Node2D
 var _tex_geran: Texture2D
 var _tex_uav: Texture2D
 var _tex_jammer: Texture2D
-var _tex_fpv: Texture2D
+var _tex_mq9: Texture2D
+var _tex_cbu: Texture2D
+var _tex_fab3000: Texture2D
 var _tex_fab500: Texture2D
 var _tex_hipersonico: Texture2D
 var _tex_termo: Texture2D
@@ -76,8 +82,12 @@ func preparar(sombras: Node2D) -> void:
 		_tex_uav = load("res://arte/apoyos/uav_recon.png")
 	if ResourceLoader.exists("res://arte/apoyos/jammer_zona.png"):
 		_tex_jammer = load("res://arte/apoyos/jammer_zona.png")
-	if ResourceLoader.exists("res://arte/apoyos/dron_fpv.png"):
-		_tex_fpv = load("res://arte/apoyos/dron_fpv.png")
+	if ResourceLoader.exists("res://arte/apoyos/ucav_mq9_reaper.png"):
+		_tex_mq9 = load("res://arte/apoyos/ucav_mq9_reaper.png")
+	if ResourceLoader.exists("res://arte/apoyos/cbu_105_racimo.png"):
+		_tex_cbu = load("res://arte/apoyos/cbu_105_racimo.png")
+	if ResourceLoader.exists("res://arte/apoyos/fab_3000.png"):
+		_tex_fab3000 = load("res://arte/apoyos/fab_3000.png")
 	if ResourceLoader.exists("res://arte/apoyos/fab_500.png"):
 		_tex_fab500 = load("res://arte/apoyos/fab_500.png")
 	if ResourceLoader.exists("res://arte/apoyos/misil_hipersonico.png"):
@@ -204,25 +214,262 @@ func desplegar_jammer(centro: Vector2) -> void:
 		"eta": 2.0, "t": 0.0, "dura": 20.0, "radio": 768.0, "activo": false, "pulso": 0.0
 	})
 
-# Enjambre FPV de Fibra Óptica x3 (Sección 2.2: Rango 180 m, ETA 3.0 s, 450 HP HEAT puntual por dron).
-func enjambre_fpv(centro: Vector2) -> void:
-	var blancos: Array[Node2D] = []
-	for u_e: Node2D in op.unidades.lista:
-		if is_instance_valid(u_e) and not u_e.caido and u_e.agoniza < 0.0 and u_e.bando == "enemigo":
-			if u_e.position.distance_to(centro) < 520.0:
-				blancos.append(u_e)
-	var base_dir: Vector2 = (centro - op.tanque.position).normalized() if centro.distance_to(op.tanque.position) > 20.0 else Vector2.RIGHT
-	for i in 3:
-		var abanico: float = (i - 1) * 0.28
-		var dir_i: Vector2 = base_dir.rotated(abanico)
-		var obj_u: Node2D = blancos[i % blancos.size()] if not blancos.is_empty() else null
-		var dest: Vector2 = obj_u.position if obj_u != null else (centro + Vector2.from_angle(i * TAU / 3.0) * 65.0)
-		var salida: Vector2 = op.tanque.position - base_dir * 220.0 + base_dir.orthogonal() * ((i - 1) * 95.0)
-		_fpvs.append({
-			"de": salida, "a": dest, "p": salida, "g": dir_i.angle(),
-			"blanco_u": obj_u, "t": -0.18 * i, "dura": 3.0
-		})
-	_sonidos_prog.append({"nombre": "fpv_enjambre", "t": 0.85, "vol": 1.0, "tono": 1.0, "p": centro, "doppler": 0.12})
+# Por dónde entra lo que viene del borde del mapa, del lado de `hacia`.
+func _borde(centro: Vector2, hacia: Vector2, tope: float) -> Vector2:
+	var d: Vector2 = hacia.normalized() if hacia.length() > 0.01 else Vector2.LEFT
+	var mapa := Rect2(0.0, 0.0, op.mundo.largo, op.mundo.alto)
+	var paso: float = 1200.0
+	while paso < tope and mapa.has_point(centro + d * paso):
+		paso += 200.0
+	return centro + d * paso
+
+func _vehiculos_enemigos(centro: Vector2, radio: float) -> Array[Node2D]:
+	var lista: Array[Node2D] = []
+	for u: Node2D in op.unidades.lista:
+		if is_instance_valid(u) and not u.caido and u.agoniza < 0.0 and u.bando == "enemigo" and not u.ficha.has("gente"):
+			if u.position.distance_to(centro) <= radio:
+				lista.append(u)
+	return lista
+
+# UCAV MQ-9 Reaper (Sección 3.3): rango 340 m, ETA 3.5 s, órbita de 45 m durante 24 s,
+# caza a 95 m y hasta 4 AGM-114 de 680 HP HEAT, uno cada 3.5 s.
+const MQ9_ETA := 3.5
+const MQ9_DURA := 24.0
+const MQ9_ORBITA := 45.0 * 25.6
+const MQ9_CAZA := 95.0 * 25.6
+const HELLFIRE_DANO := 680.0
+const HELLFIRE_CADENCIA := 3.5
+const HELLFIRE_TOPE := 4
+func desplegar_mq9(centro: Vector2) -> void:
+	var desde: Vector2 = _borde(centro, op.tanque.position - centro, 6500.0)
+	# Se incorpora a la órbita por la tangente, girando a la izquierda.
+	var ang: float = (desde - centro).angle() + 1.15
+	_mq9s.append({
+		"centro": centro, "de": desde, "p": desde, "g": (centro - desde).angle(), "fase": 0, "ang": ang,
+		"t": 0.0, "lado": 0.0, "tiro": 0.8, "disparos": 0, "sale": Vector2.ZERO
+	})
+
+func _lanzar_hellfire(m: Dictionary, u: Node2D) -> void:
+	var lado: float = -1.0 if int(m.disparos) % 2 == 0 else 1.0
+	m.disparos = int(m.disparos) + 1
+	var boca: Vector2 = (m.p as Vector2) + Vector2.from_angle(float(m.g)).orthogonal() * lado * 62.0
+	_hellfires.append({"de": boca, "p": boca, "u": u, "a": u.position, "g": float(m.g), "t": 0.0, "dura": clampf(boca.distance_to(u.position) / 1700.0, 0.55, 1.5)})
+	op.fuego.soltar(boca, Vector2.ZERO, 10.0, 24.0, 0.10, Color(1.0, 0.86, 0.62, 0.9))
+	op.principal.sonido.sonar_apoyo_pos("hellfire_lanzamiento", boca, op.tanque.position, 1.0, randf_range(0.97, 1.04), 0.0)
+
+func _avanzar_mq9(delta: float) -> void:
+	var oye: float = 0.0
+	var doppler: float = 1.0
+	for i in range(_mq9s.size() - 1, -1, -1):
+		var m: Dictionary = _mq9s[i]
+		m.t = float(m.t) + delta
+		var c: Vector2 = m.centro as Vector2
+		var antes: Vector2 = m.p as Vector2
+		match int(m.fase):
+			0:
+				var k: float = clampf(float(m.t) / MQ9_ETA, 0.0, 1.0)
+				m.p = (m.de as Vector2).lerp(c + Vector2.from_angle(float(m.ang)) * MQ9_ORBITA, k)
+				if k >= 1.0:
+					m.fase = 1
+					m.t = 0.0
+			1:
+				m.ang = float(m.ang) + delta * 0.56
+				m.p = c + Vector2.from_angle(float(m.ang)) * MQ9_ORBITA
+				m.tiro = float(m.tiro) - delta
+				if float(m.tiro) <= 0.0 and int(m.disparos) < HELLFIRE_TOPE:
+					var blanco: Node2D = null
+					var mejor: float = INF
+					for u: Node2D in _vehiculos_enemigos(c, MQ9_CAZA):
+						var ya: bool = _hellfires.any(func(h: Dictionary) -> bool: return is_same(h.u, u))
+						var d: float = u.position.distance_to(m.p) + (4000.0 if ya else 0.0)
+						if d < mejor:
+							mejor = d
+							blanco = u
+					if blanco != null:
+						m.tiro = HELLFIRE_CADENCIA
+						_lanzar_hellfire(m, blanco)
+				if float(m.t) >= MQ9_DURA:
+					m.fase = 2
+					m.t = 0.0
+					m.sale = Vector2.from_angle(float(m.g)) * 900.0
+			_:
+				m.p = (m.p as Vector2) + (m.sale as Vector2) * delta * (1.0 + float(m.t) * 0.6)
+				if float(m.t) > 7.0:
+					_mq9s.remove_at(i)
+					continue
+		var va: Vector2 = (m.p as Vector2) - antes
+		if va.length() > 0.05:
+			m.g = lerp_angle(float(m.g), va.angle(), 1.0 - exp(-5.0 * delta))
+		# En la órbita se recuesta hacia dentro; recto, nivela las alas.
+		m.lado = move_toward(float(m.lado), 1.0 if int(m.fase) == 1 else 0.0, delta * 1.4)
+		var dist: float = (m.p as Vector2).distance_to(op.tanque.position)
+		var suena: float = clampf(1.0 - dist / 5200.0, 0.0, 1.0) * 0.75
+		if suena > oye:
+			oye = suena
+			doppler = 1.0 - clampf((dist - antes.distance_to(op.tanque.position)) / maxf(delta, 0.001) / 340.0 / 25.6, -0.07, 0.07)
+	op.principal.sonido.lazo("b_mq9", oye, delta, doppler)
+	for i in range(_hellfires.size() - 1, -1, -1):
+		var h: Dictionary = _hellfires[i]
+		h.t = float(h.t) + delta
+		if is_instance_valid(h.u) and not (h.u as Node2D).caido:
+			h.a = (h.u as Node2D).position
+		var k: float = clampf(float(h.t) / float(h.dura), 0.0, 1.0)
+		var antes: Vector2 = h.p as Vector2
+		h.p = (h.de as Vector2).lerp(h.a as Vector2, pow(k, 1.5))
+		if (h.p as Vector2).distance_to(antes) > 0.5:
+			h.g = ((h.p as Vector2) - antes).angle()
+			# Estela fina blanca-grisácea: la línea da el hilo y las partículas lo difuminan.
+			VfxHibrido.estela_cohete(self, antes, h.p, Color(0.86, 0.86, 0.84, 0.55), 5.0, 0.8)
+			if randf() < delta * 38.0:
+				op.humo.soltar(h.p, Vector2(randf_range(-12, 12), randf_range(-12, 12)), 5.0, 17.0, randf_range(0.6, 1.0), Color(0.80, 0.80, 0.78, 0.30))
+		if k >= 1.0:
+			_hellfires.remove_at(i)
+			_detonar_hellfire(h)
+
+func _detonar_hellfire(h: Dictionary) -> void:
+	var p: Vector2 = h.a as Vector2
+	# Ataque cenital: entra por el techo, no cuenta el blindaje frontal.
+	if is_instance_valid(h.u) and not (h.u as Node2D).caido:
+		(h.u as Node2D).herida(HELLFIRE_DANO)
+	_chispazo_heat(p, 1.0, float(h.g))
+	op.principal.sonido.sonar_apoyo_pos("hellfire_impacto", p, op.tanque.position, 3.0, randf_range(0.96, 1.04), 0.0)
+	op.sacudida = maxf(op.sacudida, 11.0 * clampf(1.0 - p.distance_to(op.tanque.position) / 2600.0, 0.15, 1.0))
+
+# Destello HEAT seco con chispas de metal: sin bola de fuego.
+func _chispazo_heat(p: Vector2, fuerza: float, giro: float) -> void:
+	op.impactos.chispa(p, 30.0 * fuerza)
+	op.impactos.bala(p, Vector2.from_angle(giro), 2.4 * fuerza)
+	op.fuego.soltar(p, Vector2.ZERO, 30.0 * fuerza, 74.0 * fuerza, 0.09, Color(1.0, 0.94, 0.80, 0.96))
+	op.atmosfera.destello(p, 420.0 * fuerza, Color(1.0, 0.93, 0.80, 0.8), 0.10)
+	for n in op.tantas(11.0 * fuerza):
+		op.fuego.soltar(p, Vector2.from_angle(randf() * TAU) * randf_range(200.0, 560.0), randf_range(2.4, 4.4), 0.0, randf_range(0.14, 0.34), Color(1.0, 0.84, 0.50), op.fuego.CHISPA)
+	for n in op.tantas(3.0 * fuerza):
+		op.humo.soltar(p, Vector2(randf_range(-40, 40), -randf_range(20, 70)), 16.0, 46.0 * fuerza, randf_range(0.7, 1.3), Color(0.30, 0.28, 0.26, 0.42))
+
+# CBU-105 de racimo antiblindaje (Sección 3.4): global, ETA 4.5 s, dispersión 35–40 m, 10 submuniciones de 480–550 HP.
+const CBU_ETA := 4.5
+const CBU_BAJA := 0.6
+const CBU_RADIO := 38.0 * 25.6 * 0.5
+const CBU_CANTIDAD := 10
+func racimo_cbu105(centro: Vector2, dir_entrada: Vector2 = Vector2.RIGHT) -> void:
+	var d: Vector2 = dir_entrada.normalized() if dir_entrada.length() > 0.01 else Vector2(0.8, 0.6)
+	var desde: Vector2 = _borde(centro, -d, 5600.0)
+	_racimos.append({"de": desde, "a": centro, "p": desde, "d": d, "t": 0.0, "dura": CBU_ETA - CBU_BAJA})
+	_sonidos_prog.append({"nombre": "cbu105_caida", "t": CBU_ETA - CBU_BAJA - 2.2, "vol": 1.0, "tono": 1.0, "p": centro, "doppler": -0.04})
+
+func _abrir_racimo(r: Dictionary) -> void:
+	var c: Vector2 = r.a as Vector2
+	op.principal.sonido.sonar_apoyo_pos("cbu105_apertura", c, op.tanque.position, 2.0, 1.0, 0.0)
+	op.fuego.soltar(c, Vector2.ZERO, 26.0, 58.0, 0.08, Color(1.0, 0.95, 0.84, 0.95))
+	for n in op.tantas(5.0):
+		op.humo.soltar(c, Vector2.from_angle(randf() * TAU) * randf_range(60.0, 190.0), 12.0, 34.0, 0.6, Color(0.74, 0.73, 0.70, 0.42))
+	var blancos: Array[Node2D] = _vehiculos_enemigos(c, CBU_RADIO + 110.0)
+	blancos.shuffle()
+	var giro: float = randf() * TAU
+	for n in CBU_CANTIDAD:
+		# Abanico parejo: la espiral reparte las diez sin amontonarlas.
+		var donde: Vector2 = c + Vector2.from_angle(giro + n * 2.39996) * CBU_RADIO * sqrt((n + 0.5) / CBU_CANTIDAD)
+		var u: Node2D = null
+		# Cada una busca el blindado más próximo a su caída; las que no ven ninguno van al suelo.
+		var mejor: float = 340.0
+		for b: Node2D in blancos:
+			if b.position.distance_to(donde) < mejor:
+				mejor = b.position.distance_to(donde)
+				u = b
+		_submuniciones.append({"de": c, "a": donde, "u": u, "t": 0.0, "dura": CBU_BAJA + 0.4 * n / (CBU_CANTIDAD - 1.0), "g": randf() * TAU, "n": n})
+
+func _avanzar_racimos(delta: float) -> void:
+	for i in range(_racimos.size() - 1, -1, -1):
+		var r: Dictionary = _racimos[i]
+		r.t = float(r.t) + delta
+		r.p = (r.de as Vector2).lerp(r.a as Vector2, pow(clampf(float(r.t) / float(r.dura), 0.0, 1.0), 1.15))
+		if float(r.t) >= float(r.dura):
+			_racimos.remove_at(i)
+			_abrir_racimo(r)
+	for i in range(_submuniciones.size() - 1, -1, -1):
+		var b: Dictionary = _submuniciones[i]
+		b.t = float(b.t) + delta
+		b.g = float(b.g) + delta * 21.0
+		if is_instance_valid(b.u) and not (b.u as Node2D).caido:
+			b.a = (b.u as Node2D).position
+		if float(b.t) < float(b.dura):
+			continue
+		_submuniciones.remove_at(i)
+		var p: Vector2 = b.a as Vector2
+		var dano: float = randf_range(480.0, 550.0)
+		if is_instance_valid(b.u) and not (b.u as Node2D).caido:
+			(b.u as Node2D).herida(dano)
+			_chispazo_heat(p, 0.7, -PI / 2.0)
+		else:
+			op.marea.golpear(p, p, 70.0, dano, 40, true)
+			for o: Dictionary in op.mundo.cercanos(p, 340.0):
+				if o.vivo and float(o.vida) < INF and op.mundo.toca(o, p, 16.0):
+					op.danar_estructura(o, dano, p)
+					break
+			op.impactos.hoyo(p, 62.0)
+		# Penetrador térmico vertical: un dardo de luz y una columna corta de polvo.
+		op.fuego.trazo(p + Vector2(-14.0, -150.0), p, 7.0, 0.10, Color(1.0, 0.90, 0.70, 0.95))
+		op.fuego.soltar(p, Vector2.ZERO, 18.0, 40.0, 0.08, Color(1.0, 0.92, 0.76, 0.95))
+		op.atmosfera.destello(p, 260.0, Color(1.0, 0.90, 0.72, 0.7), 0.09)
+		for n in op.tantas(3.0):
+			op.humo.soltar(p, Vector2(randf_range(-26, 26), -randf_range(70, 190)), 10.0, 34.0, randf_range(0.5, 0.95), Color(0.56, 0.50, 0.42, 0.46))
+			op.fuego.soltar(p, Vector2.from_angle(randf() * TAU) * randf_range(160.0, 400.0), randf_range(2.2, 3.8), 0.0, randf_range(0.12, 0.26), Color(1.0, 0.82, 0.48), op.fuego.CHISPA)
+		op.principal.sonido.sonar_apoyo_pos("cbu105_impacto", p, op.tanque.position, 0.5, randf_range(0.9, 1.15), 0.0)
+		op.sacudida = maxf(op.sacudida, 6.0)
+
+# FAB-3000 UMPK (Sección 3.5): global, ETA 5.5 s, letal 35–40 m, onda 55–60 m, 2600–3000 HP (puntos medios).
+const FAB3000_ETA := 5.5
+const FAB3000_RADIO := 37.5 * 25.6
+const FAB3000_ONDA := 57.5 * 25.6
+const FAB3000_DANO := 2800.0
+func bomba_fab3000(centro: Vector2, dir_entrada: Vector2 = Vector2.RIGHT) -> void:
+	var d: Vector2 = dir_entrada.normalized() if dir_entrada.length() > 0.01 else Vector2(0.9, 0.44)
+	var desde: Vector2 = _borde(centro, -d, 6800.0)
+	_fab3000s.append({"de": desde, "a": centro, "p": desde, "d": d, "t": 0.0, "roto": false, "humo": 0.0})
+	_sonidos_prog.append({"nombre": "fab3000_caida", "t": FAB3000_ETA - 3.0, "vol": 3.0, "tono": 1.0, "p": centro, "doppler": 0.0})
+	_sonidos_prog.append({"nombre": "fab3000_impacto", "t": FAB3000_ETA, "vol": 7.0, "tono": 1.0, "p": centro, "doppler": 0.0})
+
+func _avanzar_fab3000(delta: float) -> void:
+	for i in range(_fab3000s.size() - 1, -1, -1):
+		var b: Dictionary = _fab3000s[i]
+		b.t = float(b.t) + delta
+		b.p = (b.de as Vector2).lerp(b.a as Vector2, pow(clampf(float(b.t) / FAB3000_ETA, 0.0, 1.0), 1.2))
+		var p: Vector2 = b.a as Vector2
+		if float(b.t) >= FAB3000_ETA and not bool(b.roto):
+			b.roto = true
+			# Retardo térmico: 0.08 s de fogonazo blanco antes del golpe.
+			op.atmosfera.destello(p, 1900.0, Color(1.0, 0.95, 0.84, 1.0), 0.16, 0.2)
+			op.fuego.soltar(p, Vector2.ZERO, 300.0, 620.0, 0.12, Color(1.0, 0.90, 0.72, 0.9), op.fuego.BRILLO)
+		if float(b.t) >= FAB3000_ETA + 0.08:
+			_fab3000s.remove_at(i)
+			_detonar_fab3000(p, b.d as Vector2)
+
+func _detonar_fab3000(p: Vector2, d: Vector2) -> void:
+	_golpe_letal(p, FAB3000_RADIO, FAB3000_DANO)
+	# Arrasa todo lo construido en el radio letal: nivel 4.
+	for o: Dictionary in op.mundo.cercanos(p, FAB3000_RADIO + 420.0):
+		if o.vivo and float(o.vida) < INF and op.mundo.toca(o, p, FAB3000_RADIO):
+			op.danar_estructura(o, 9999.0, p, true)
+	op.solo_entorno = true
+	op.explotar(p, FAB3000_RADIO, FAB3000_DANO, true, {}, p - d * 400.0, 12, false, 620.0, true)
+	op.solo_entorno = false
+	op.estallido.soltar_onda(p, FAB3000_ONDA, 0.0)
+	_soltar_atlas(_tex_termo, p, 3.6, 1.35)
+	_soltar_atlas(_tex_artilleria, p, 3.1, 1.20)
+	op.impactos.hoyo(p, 1150.0, true)
+	# Onda de polvo a ras de suelo hasta los 57.5 m.
+	for n in op.tantas(46.0):
+		var a: Vector2 = Vector2.from_angle(randf() * TAU)
+		op.humo.soltar(p + a * randf_range(200.0, 420.0), a * randf_range(620.0, 1150.0), 60.0, 150.0, randf_range(1.1, 2.0), Color(0.58, 0.51, 0.42, 0.40))
+	VfxHibrido.emisor_humo_continuo(self, p, Color(0.11, 0.105, 0.10, 0.62), 22.0, 3.0)
+	VfxHibrido.emisor_humo_continuo(self, p + Vector2(130, -60), Color(0.17, 0.16, 0.15, 0.50), 17.0, 2.2)
+	op.sacudida = maxf(op.sacudida, 48.0)
+
+# Sin decaer con la distancia: en el radio letal todos reciben el mismo golpe.
+func _golpe_letal(p: Vector2, radio: float, dano: float) -> void:
+	for u: Node2D in op.unidades.lista.duplicate():
+		if is_instance_valid(u) and u.bando != "aliado" and u.position.distance_to(p) <= radio + float(u.radio):
+			u.herida(dano)
 
 # Bomba Planeadora Antibúnker FAB-500 / JDAM (Sección 2.2: Global, ETA 5.0 s, Radio 16 m = 410 px, 1400 HP + demolición instantánea).
 func bomba_antibunker(centro: Vector2, dir_entrada: Vector2 = Vector2.RIGHT) -> void:
@@ -234,6 +481,7 @@ func bomba_antibunker(centro: Vector2, dir_entrada: Vector2 = Vector2.RIGHT) -> 
 
 # Misil Hipersónico (BAL-01: Global, ETA 3.0 s, letal 20–24 m, 2200–2500 HP; se usa el punto medio).
 const HIPERSONICO_RADIO := 22.0 * 25.6
+const HIPERSONICO_ONDA := 35.0 * 25.6
 const HIPERSONICO_DANO := 2350.0
 func misil_hipersonico(centro: Vector2, dir_entrada: Vector2 = Vector2.RIGHT) -> void:
 	var d: Vector2 = dir_entrada.normalized() if dir_entrada.length() > 0.01 else Vector2(0.92, 0.38).normalized()
@@ -457,39 +705,10 @@ func _avanzar_apoyos_nuevos(delta: float) -> void:
 			j.pulso = float(j.pulso) + delta
 			if float(j.t) >= float(j.dura):
 				_jammers_activos.remove_at(i)
-	# 3. Enjambre FPV (x3): vuelo ágil guiado por fibra óptica (ETA 3.0 s) + 450 HP HEAT directo.
-	for i in range(_fpvs.size() - 1, -1, -1):
-		var fp: Dictionary = _fpvs[i]
-		fp.t = float(fp.t) + delta
-		if float(fp.t) < 0.0:
-			continue
-		var obj_u: Node2D = fp.get("blanco_u", null)
-		if is_instance_valid(obj_u) and not obj_u.caido:
-			fp.a = obj_u.position
-		var kf: float = clampf(float(fp.t) / float(fp.dura), 0.0, 1.0)
-		var ant_f: Vector2 = fp.p as Vector2
-		var curva_f: float = smoothstep(0.0, 1.0, kf) * 0.35 + pow(kf, 1.55) * 0.65
-		var pos_f: Vector2 = (fp.de as Vector2).lerp(fp.a as Vector2, curva_f) + Vector2(0.0, sin(kf * PI) * -75.0)
-		fp.p = pos_f
-		if pos_f.distance_to(ant_f) > 0.2:
-			fp.g = (pos_f - ant_f).angle()
-		if kf >= 1.0:
-			var imp_f: Vector2 = fp.a as Vector2
-			_fpvs.remove_at(i)
-			# Impacto puntual HEAT 450 HP top-attack.
-			if is_instance_valid(obj_u) and not obj_u.caido and obj_u.position.distance_to(imp_f) <= obj_u.radio + 70.0:
-				obj_u.herida(450.0)
-			else:
-				op.unidades.danar_area(imp_f, 115.0, 450.0, "aliado")
-			op.impactos.chispa(imp_f, 36.0)
-			op.impactos.bala(imp_f, Vector2.from_angle(float(fp.g)), 2.8)
-			op.fuego.soltar(imp_f, Vector2.ZERO, 42.0, 88.0, 0.16, Color(1.0, 0.72, 0.24, 0.96))
-			for ch_f in 9:
-				op.fuego.soltar(imp_f, Vector2.from_angle(randf() * TAU) * randf_range(160.0, 460.0), randf_range(3.0, 5.2), 0.0, randf_range(0.16, 0.34), Color(1.0, 0.80, 0.40), op.fuego.CHISPA)
-			for hm_f in 4:
-				op.humo.soltar(imp_f + Vector2(randf_range(-14, 14), randf_range(-14, 14)), Vector2(randf_range(-50, 50), -randf_range(30, 85)), 20.0, 58.0, randf_range(0.8, 1.5), Color(0.24, 0.22, 0.20, 0.48))
-			op.principal.sonido.sonar_impacto("canon", "metal", imp_f, op.tanque.position, 2.5)
-			op.sacudida = maxf(op.sacudida, 11.0)
+	# 3. MQ-9 Reaper, CBU-105 y FAB-3000 (BAL-01).
+	_avanzar_mq9(delta)
+	_avanzar_racimos(delta)
+	_avanzar_fab3000(delta)
 	# 4. Bomba Planeadora Antibúnker FAB-500 / JDAM (ETA 5.0 s, Radio 16 m = 410 px, 1400 HP + colapso instantáneo de edificios).
 	for i in range(_antibunkers.size() - 1, -1, -1):
 		var fb: Dictionary = _antibunkers[i]
@@ -534,13 +753,13 @@ func _avanzar_apoyos_nuevos(delta: float) -> void:
 			_hipersonicos.remove_at(i)
 			for o_h: Dictionary in op.mundo.cercanos(imp_h, HIPERSONICO_RADIO + 104.0):
 				if o_h.vivo and float(o_h.vida) < INF and op.mundo.toca(o_h, imp_h, HIPERSONICO_RADIO):
-					op.danar_estructura(o_h, 9999.0, imp_h, true)
+					op.danar_estructura(o_h, 9999.0, imp_h)
 			# Letal en todo su radio: aquí el daño no decae con la distancia.
-			for u_h: Node2D in op.unidades.lista.duplicate():
-				if is_instance_valid(u_h) and u_h.bando != "aliado" and u_h.position.distance_to(imp_h) <= HIPERSONICO_RADIO + float(u_h.radio):
-					u_h.herida(HIPERSONICO_DANO)
+			_golpe_letal(imp_h, HIPERSONICO_RADIO, HIPERSONICO_DANO)
+			op.solo_entorno = true
 			op.explotar(imp_h, HIPERSONICO_RADIO, HIPERSONICO_DANO, true, {}, imp_h - dir_h * 300.0, 10, false, HIPERSONICO_RADIO, true)
-			op.estallido.soltar_onda(imp_h, 2200.0, 0.0)
+			op.solo_entorno = false
+			op.estallido.soltar_onda(imp_h, HIPERSONICO_ONDA, 0.0)
 			op.atmosfera.destello(imp_h, 1600.0, Color(1.0, 0.94, 0.80, 0.95), 0.35, 0.8)
 			_soltar_atlas(_tex_termo, imp_h, 2.05, 0.90, Color(1.8, 1.5, 1.2, 1.0))
 			VfxHibrido.emisor_humo_continuo(self, imp_h, Color(0.18, 0.17, 0.16, 0.52), 8.5, 1.15)
@@ -573,6 +792,9 @@ func _avanzar_nucleares(delta: float) -> void:
 				if o.vivo and o.vida < INF:
 					var d_o: float = (o.p as Vector2).distance_to(cp)
 					if d_o >= r_prev - 60.0 and d_o <= r_act + 60.0 and d_o <= 2800.0:
+						# Nivel 4: la nuclear no deja ni ruina.
+						if o.tipo != "grieta":
+							o["arrasado"] = true
 						op.romper(o)
 			if r_act > 1600.0 and not bool(od.barrido_cero):
 				od.barrido_cero = true
@@ -690,6 +912,10 @@ func _ametrallar(n: Dictionary, delta: float) -> void:
 		if randf() < 0.18:
 			op.atmosfera.destello(morro, 420.0, Color(1.0, 0.80, 0.52, 0.4), 0.08, 0.0)
 
+static func _caja(tex: Texture2D, ancho: float) -> Rect2:
+	var t := Vector2(ancho, ancho * tex.get_height() / tex.get_width())
+	return Rect2(-t * 0.5, t)
+
 func _dibujar_sombras() -> void:
 	var casco := Datos.arte("fi_helicoptero_solo")
 	var t := Vector2(422.0, 422.0 * casco.get_height() / casco.get_width())
@@ -719,14 +945,23 @@ func _dibujar_sombras() -> void:
 		for uv: Dictionary in _uavs_activos:
 			_sombras.draw_set_transform((uv.p as Vector2) + ALTURA * 0.85, float(uv.g), Vector2.ONE * 0.95)
 			_sombras.draw_texture_rect(_tex_uav, Rect2(-76, -76, 152, 152), false, Color(0, 0, 0, 0.32))
-	if _tex_fpv != null:
-		for fp: Dictionary in _fpvs:
-			if float(fp.t) < 0.0:
+	# Arte con la nariz al norte: se compensa con un cuarto de vuelta.
+	if _tex_mq9 != null:
+		for m: Dictionary in _mq9s:
+			_sombras.draw_set_transform((m.p as Vector2) + ALTURA * 1.5, float(m.g) + PI / 2.0, Vector2(1.0 - 0.12 * float(m.lado), 1.0) * 0.72)
+			_sombras.draw_texture_rect(_tex_mq9, _caja(_tex_mq9, 400.0), false, Color(0, 0, 0, 0.42))
+	if _tex_cbu != null:
+		for r: Dictionary in _racimos:
+			var kr: float = clampf(float(r.t) / float(r.dura), 0.0, 1.0)
+			_sombras.draw_set_transform((r.p as Vector2) + ALTURA * 1.4 * (1.0 - kr), (r.d as Vector2).angle() + PI / 2.0, Vector2.ONE * lerpf(0.5, 0.7, kr))
+			_sombras.draw_texture_rect(_tex_cbu, _caja(_tex_cbu, 36.0), false, Color(0, 0, 0, lerpf(0.22, 0.45, kr)))
+	if _tex_fab3000 != null:
+		for b: Dictionary in _fab3000s:
+			if bool(b.roto):
 				continue
-			var kf: float = clampf(float(fp.t) / float(fp.dura), 0.0, 1.0)
-			var alto_f: float = 1.0 - smoothstep(0.6, 1.0, kf)
-			_sombras.draw_set_transform((fp.p as Vector2) + ALTURA * 0.32 * alto_f, float(fp.g), Vector2.ONE)
-			_sombras.draw_texture_rect(_tex_fpv, Rect2(-22, -22, 44, 44), false, Color(0, 0, 0, 0.30))
+			var k3: float = clampf(float(b.t) / FAB3000_ETA, 0.0, 1.0)
+			_sombras.draw_set_transform((b.p as Vector2) + ALTURA * 2.2 * (1.0 - k3), (b.d as Vector2).angle() + PI / 2.0, Vector2.ONE * lerpf(1.7, 0.6, k3))
+			_sombras.draw_texture_rect(_tex_fab3000, _caja(_tex_fab3000, 140.0), false, Color(0, 0, 0, lerpf(0.24, 0.55, k3)))
 	if _tex_fab500 != null:
 		for fb: Dictionary in _antibunkers:
 			var kb: float = clampf(float(fb.t) / float(fb.dura), 0.0, 1.0)
@@ -795,17 +1030,32 @@ func _dibujar() -> void:
 				var onda_rf: float = fposmod(float(jm.pulso) * 0.65, 1.0)
 				Trazo.arco(self, Vector2.ZERO, r_j, 0.0, TAU, Color(0.52, 0.78, 0.86, 0.24), 2.2)
 				Trazo.arco(self, Vector2.ZERO, r_j * onda_rf, 0.0, TAU, Color(0.68, 0.88, 0.94, 0.26 * (1.0 - onda_rf)), 1.8)
-	# Enjambre FPV con hilo de fibra óptica brillante.
-	if _tex_fpv != null:
-		for fp: Dictionary in _fpvs:
-			if float(fp.t) < 0.0:
-				continue
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			var p_fp: Vector2 = fp.p as Vector2
-			var de_fp: Vector2 = fp.de as Vector2
-			draw_line(de_fp.lerp(p_fp, 0.45), p_fp, Color(0.88, 0.92, 0.96, 0.30), 1.2)
-			draw_set_transform(p_fp, float(fp.g), Vector2.ONE)
-			draw_texture_rect(_tex_fpv, Rect2(-24, -24, 48, 48), false)
+	if _tex_mq9 != null:
+		for m: Dictionary in _mq9s:
+			# Recostado hacia el centro: el ala se acorta y el fuselaje se descuelga un poco.
+			var lado: float = float(m.lado)
+			var dentro: Vector2 = ((m.centro as Vector2) - (m.p as Vector2)).normalized() * 9.0 * lado
+			draw_set_transform_matrix(Transform2D(float(m.g) + PI / 2.0, Vector2(1.0 - 0.14 * lado, 1.0), 0.07 * lado, (m.p as Vector2) + dentro))
+			draw_texture_rect(_tex_mq9, _caja(_tex_mq9, 400.0), false)
+	for h: Dictionary in _hellfires:
+		draw_set_transform(h.p as Vector2, float(h.g), Vector2.ONE)
+		draw_line(Vector2(-16, 0), Vector2(14, 0), Color(0.24, 0.25, 0.23), 5.0)
+		draw_line(Vector2(-13, -6), Vector2(-13, 6), Color(0.19, 0.20, 0.18), 3.0)
+		draw_line(Vector2(-26, 0), Vector2(-16, 0), Color(1.0, 0.88, 0.62, 0.95), 4.0)
+	if _tex_cbu != null:
+		for r: Dictionary in _racimos:
+			draw_set_transform(r.p as Vector2, (r.d as Vector2).angle() + PI / 2.0, Vector2.ONE * lerpf(1.6, 0.7, clampf(float(r.t) / float(r.dura), 0.0, 1.0)))
+			draw_texture_rect(_tex_cbu, _caja(_tex_cbu, 36.0), false)
+	for b: Dictionary in _submuniciones:
+		var ks: float = clampf(float(b.t) / CBU_BAJA, 0.0, 1.0)
+		draw_set_transform((b.de as Vector2).lerp(b.a as Vector2, ease(ks, 0.55)) + Vector2(0.0, -60.0 * (1.0 - ks)), float(b.g), Vector2.ONE * lerpf(1.25, 0.85, ks))
+		draw_line(Vector2(-7, 0), Vector2(7, 0), Color(0.22, 0.23, 0.20), 8.0)
+		draw_line(Vector2(0, -13), Vector2(0, 13), Color(0.46, 0.47, 0.42), 2.2)
+	if _tex_fab3000 != null:
+		for b: Dictionary in _fab3000s:
+			if not bool(b.roto):
+				draw_set_transform(b.p as Vector2, (b.d as Vector2).angle() + PI / 2.0, Vector2.ONE * lerpf(1.8, 0.6, clampf(float(b.t) / FAB3000_ETA, 0.0, 1.0)))
+				draw_texture_rect(_tex_fab3000, _caja(_tex_fab3000, 140.0), false)
 	# Bomba Planeadora Antibúnker FAB-500 / JDAM.
 	if _tex_fab500 != null:
 		for fb: Dictionary in _antibunkers:

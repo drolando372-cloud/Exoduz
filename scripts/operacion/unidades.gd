@@ -210,7 +210,7 @@ func impactar_proyectil(pr: Dictionary, donde: Vector2) -> bool:
 				if es_jugador and op.tablero != null:
 					op.tablero.anunciar(str(res.etiqueta))
 				return true
-			u.herida(float(res.dano))
+			u.herida(float(res.dano) * op.tras_parapeto(u.position, pr.sale as Vector2))
 			var mod: String = str(res.modulo)
 			if mod == "ORUGA":
 				u.inmovil = 4.2
@@ -281,7 +281,7 @@ const FUEGO_CLASE := {
 }
 
 func reventar(u: Node2D) -> void:
-	if u.bando == "enemigo":
+	if u.bando == "enemigo" and not u.has_meta("contada"):
 		bajas_enemigas += 1
 	var clase: String = str(u.ficha.get("clase", "medio"))
 	var perfil_f: Array = FUEGO_CLASE.get(clase, FUEGO_CLASE.medio)

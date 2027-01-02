@@ -9,3 +9,5 @@ media-cut-workbench-sounds-sfx, mezcladas y cambiadas de velocidad.
 Parche de Neblina (Misión 1 / Prólogo):
 - desgarro.wav: diseño acústico procedural propio inspirado en grabaciones abisales de fosa oceánica y resonancia electromagnética VLF.
 - rugido.wav, chillido.wav, aullido.wav: síntesis orgánica procedural propia inspirada en vocalizaciones de hiena moteada (whoop ascendente, gruñido gutural, chasquido mandibular y risita staccato).
+
+Sprint 4A: b_mq9 y audio/apoyos (hellfire_*, cbu105_*, fab3000_*, taller_campana, municion_obus, valla_aplasta, hormigon_quiebra): síntesis propia mezclada con capas CC0 ya incluidas en el juego.

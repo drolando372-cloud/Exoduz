@@ -31,7 +31,7 @@ func suelo(p: Vector2) -> String:
 	for losa: Rect2 in op.mundo.accesos:
 		if losa.has_point(p):
 			return "asfalto"
-	return "tierra"
+	return "asfalto" if op.mundo.en_asfalto(p) else "tierra"
 
 # El hoyo se queda; `ancho` es el del dibujo entero, con lo que saltó fuera.
 func hoyo(donde: Vector2, ancho: float, grande: bool = false) -> void:

@@ -84,7 +84,7 @@ Definida en `scripts/nucleo/misiones.gd`:
    - `nochevieja` (*Misión 4: "Nochevieja"*): Las Vegas a oscuras.
    - `mision_2` (*Misión del Peaje: "El peaje"*): Guion ya escrito en `scripts/operacion/mision_2.gd` (3 rutas: autopista, pueblo con linternas o granja; rescate de Vega y la artillería **M7 Priest**; sales con 2 vehículos y vuelves con 3). Premio: `900 chatarra`, `24 aleación`, entrega `m7`.
 4. **Laboratorio de Pruebas (`prueba_tarde` / `prueba_noche`):**
-   - Configurable desde `Laboratorio` (`Misiones.LAB`): cualquiera de los 25 vehículos (catálogo con miniatura, nombre y clase), nación y escolta aliadas, sector, MBT/IFV aliados, aliado averiado para probar **remolque**, nación enemiga y cuatro contadores libres (MBT, IFV, Recon/ATGM, Artillería/MLRS) que suman de **1 a 100**, recarga de apoyos `NORMAL`/`RÁPIDA 5 s`, hora e invulnerabilidad. No da premios ni altera la campaña.
+   - Configurable desde `Laboratorio` (`Misiones.LAB`): cualquiera de los 25 vehículos (catálogo con miniatura, nombre y clase), nación y escolta aliadas, MBT/IFV aliados, aliado averiado para probar **remolque**, nación enemiga y cuatro contadores libres (MBT, IFV, Recon/ATGM, Artillería/MLRS) que suman de **1 a 100**, recarga de apoyos `NORMAL`/`RÁPIDA 5 s`, hora e invulnerabilidad. No da premios ni altera la campaña. Se juega en el Campo de Pruebas propio (480 × 360 m): zona de reparación al oeste, avenida destructible, flancos fortificados y enemigo al este. Munición principal limitada; se repone, con +65 HP/s, detenido en la zona de reparación.
 
 ---
 
@@ -179,10 +179,12 @@ Exoduz/
 │   ├── android_apk.yml    # Build único y automático del APK al empujar a main
 │   └── vistazo.yml        # Capturas automáticas en headless (rama taller)
 ├── data/
-│   ├── irwin.json         # Mapa completo de Fort Irwin (Prólogo, Misión 1, Laboratorio)
+│   ├── irwin.json         # Mapa completo de Fort Irwin (Prólogo, Misión 1)
+│   ├── campo_pruebas.json # Terreno del Campo de Pruebas (Laboratorio)
 │   ├── mision_2.json      # Mapa de El Peaje
 │   └── vehiculos/*.json   # 15 fichas de vehículos
 ├── scenes/principal.tscn  # Escena raíz
+├── scenes/campo_pruebas_exterminio.tscn # Piezas del Campo de Pruebas
 ├── scripts/
 │   ├── nucleo/            # principal, datos, guardado, misiones, piezas, camuflajes, calidad, rendimiento, sonido, libreta, prueba
 │   ├── operacion/         # operacion (bucle), mision, irwin_prologo, irwin, mision_2, campo_prueba, tanque, escolta, marea, manadas, colosos, trepadores, aviacion, mundo, alturas, atmosfera, pantalla, impactos, estallido, particulas, grietas_negras, voces, *.gdshader

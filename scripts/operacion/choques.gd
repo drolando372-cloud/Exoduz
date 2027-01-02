@@ -12,7 +12,7 @@ func _ready() -> void:
 	draw.connect(_dibujar)
 
 static func es_auto(o: Dictionary) -> bool:
-	return str(o.tipo).begins_with("coche_") or o.tipo in ["auto", "auto_quemado", "fi_furgoneta", "fi_auto_quemado", "fi_camioneta_quemada", "fi_patrulla", "fi_patrulla_abierta", "tractor"]
+	return str(o.tipo).begins_with("coche_") or o.tipo in ["auto", "auto_quemado", "fi_furgoneta", "fi_auto_quemado", "fi_camioneta_quemada", "fi_patrulla", "fi_patrulla_abierta", "tractor", "kit_sedan", "kit_camion", "kit_sedan_quemado", "kit_camion_quemado"]
 
 static func es_arbol(o: Dictionary) -> bool:
 	return str(o.tipo).begins_with("fi_josue_") and o.tipo != "fi_josue_caido" or str(o.tipo).begins_with("copa_")
@@ -96,6 +96,10 @@ func reventar(o: Dictionary, desde: Vector2) -> bool:
 		_caen.append({"arte": o.arte, "p": o.p, "g": o.g, "d": d, "t": 0.0, "largo": maxf(150.0, float(o.t.x) * 1.12), "ancho": o.t})
 		op.sonido("arbol", -4.0)
 		return true
+	var clase: Dictionary = op.mundo.CLASES[o.tipo]
+	if clase.has("quemado"):
+		_arder_civil(o, str(clase.quemado))
+		return true
 	if es_auto(o):
 		o.vivo = false
 		o.solido = false
@@ -107,6 +111,36 @@ func reventar(o: Dictionary, desde: Vector2) -> bool:
 		op.sonido("aplasta", 0.0, 0.9)
 		return true
 	return false
+
+# Auto o camión civil del kit: explosión ligera de 6 m y 120 HP para todos, y el casco quemado se
+# queda de cobertura baja.
+const CIVIL_RADIO := 6.0 * 25.6
+const CIVIL_DANO := 120.0
+func _arder_civil(o: Dictionary, quemado: String) -> void:
+	var p: Vector2 = o.p
+	var clase: Dictionary = op.mundo.CLASES[quemado]
+	o.tipo = quemado
+	o.arte = str(clase.arte)
+	o.vida = INF
+	o["total"] = INF
+	o["fase"] = 0
+	op.mundo.queue_redraw()
+	op.impactos.vidrio(p, 90.0)
+	# Un instante después: si hay otros al lado, la cadena se ve y no revienta todo en el mismo cuadro.
+	await op.get_tree().create_timer(randf_range(0.06, 0.16)).timeout
+	if not is_instance_valid(op) or op.terminado:
+		return
+	for u: Node2D in op.unidades.lista.duplicate():
+		if is_instance_valid(u) and u.position.distance_to(p) <= CIVIL_RADIO + float(u.radio):
+			u.herida(CIVIL_DANO)
+	for t: Node2D in op.en_pie.duplicate():
+		if t.position.distance_to(p) <= CIVIL_RADIO + float(t.radio):
+			op.herir(CIVIL_DANO, p, false, t)
+	op.solo_entorno = true
+	op.explotar(p, CIVIL_RADIO, CIVIL_DANO, true, {}, Vector2.INF, 2, false, 120.0)
+	op.solo_entorno = false
+	op.hogueras.prender(p, 26.0, 45.0)
+	op.sonido("aplasta", -2.0, 0.9)
 
 func avanzar(delta: float) -> void:
 	for i in range(_rueda.size() - 1, -1, -1):

@@ -8,14 +8,14 @@
  "casco": "vehiculos/cascavel_mod_casco",
  "torreta": "vehiculos/cascavel_mod_torreta",
  "anillo": [
-  11.4,
-  0.0
+  6.5,
+  2
  ],
  "pivote": [
-  -76.5,
-  0.0
+  -65.5,
+  0.5
  ],
- "boca": 238,
+ "boca": 204,
  "integridad": 720,
  "blindaje": 0.27,
  "velocidad": 298,
@@ -52,27 +52,27 @@
  "torre_escala": 1.0,
  "faros": [
   [
-   368,
-   38.3
+   365,
+   35
   ],
   [
-   368,
-   135.7
+   365,
+   147.5
   ]
  ],
  "pilotos": [
   [
-   10,
-   38.3
+   14,
+   30
   ],
   [
-   10,
-   135.7
+   14,
+   152
   ]
  ],
  "costados": [
-  -76.6,
-  76.6
+  -80,
+  80
  ],
  "arma_tipo": "canon",
  "salva": 1,

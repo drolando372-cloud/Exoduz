@@ -12,6 +12,9 @@ var marcha := 0.0
 var rumbo := 0.0
 var torre := 0.0
 var recarga := 0.0
+# OBS-04: disparos del arma principal que quedan; -1, sin límite.
+var municion := -1
+var municion_max := -1
 var culatazo := 0.0
 var giro_torre := 0.0
 var impulso := Vector2.ZERO

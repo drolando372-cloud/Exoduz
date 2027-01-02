@@ -217,6 +217,10 @@ func herida(dano: float) -> void:
 				op.unidades.bajas_enemigas += 1
 	elif vida <= 0.0:
 		agoniza = randf_range(1.8, 3.4)
+		# La baja cuenta al recibir el golpe mortal: ANTI da el parte antes de que el casco estalle.
+		if bando == "enemigo":
+			op.unidades.bajas_enemigas += 1
+			set_meta("contada", true)
 		parar()
 		op.sonido("golpe", -4.0, 0.6)
 
@@ -330,6 +334,9 @@ func _rodar(deseo: Vector2, tope: float, delta: float) -> void:
 			rumbo += clampf(gira, -1.35 * delta, 1.35 * delta)
 			empuja = maxf(0.0, cos(gira)) * tope * (-0.62 if va_atras else _frena)
 	marcha = move_toward(marcha, empuja, 190.0 * delta)
+	if absf(marcha) > 40.0 and op.mundo.en_ruina(position):
+		var lento: float = tope * op.freno_ruina(str(ficha.get("clase", "")))
+		marcha = clampf(marcha, -lento, lento)
 	impulso = frente() * marcha
 	if absf(marcha) <= 1.0 and (deseo == Vector2.ZERO or manera == "gira"):
 		_parada = 0.0
@@ -339,7 +346,7 @@ func _rodar(deseo: Vector2, tope: float, delta: float) -> void:
 	# Lo que se aplasta no lo detiene.
 	if randf() < 0.3:
 		for o: Dictionary in op.mundo.cercanos(va, 240.0):
-			if o.vivo and o.solido and op.mundo.es(o, "a") and op.mundo.toca(o, va, radio):
+			if o.vivo and o.solido and op.mundo.aplasta(o, str(ficha.get("clase", "")) == "pesado") and op.mundo.toca(o, va, radio):
 				op.romper(o)
 	position = op.mundo.ajustar(va, radio * 0.8)
 	if absf(marcha) > 45.0:

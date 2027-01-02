@@ -5,7 +5,7 @@ extends Papel
 # Cómo se nombra cada rama en el laboratorio.
 const CLASE := {"Pesado": "MBT · Pesado", "Medio": "IFV · Medio", "Cazacarros": "Recon/ATGM · Cazacarros", "Artillería": "MLRS · Artillería", "Ligero": "Ligero"}
 const TITULO_ENEMIGO := {"enem_tanques": "MBT", "enem_ifv": "IFV", "enem_caza": "RECON / ATGM", "enem_apoyo": "ARTILLERÍA / MLRS"}
-const IZQUIERDA := ["nacion", "escuadra", "sector", "tanques", "blindados", "remolque"]
+const IZQUIERDA := ["nacion", "escuadra", "tanques", "blindados", "remolque"]
 const TARJETA := Rect2(28, 84, 552, 140)
 # Zona de la miniatura dentro de la tarjeta grande.
 const MINI := Rect2(84, 92, 214, 124)
@@ -123,7 +123,7 @@ func _draw() -> void:
 	var invul := int(Misiones.ajuste("dano")) == 1
 	_boton(Rect2(28, 490, 210, 54), "REINICIAR", _reiniciar, TRAZO, 18)
 	_boton(Rect2(252, 490, 328, 54), "DAÑO: INVULNERABLE" if invul else "DAÑO: REALISTA", _poner.bind("dano", 0 if invul else 1), TRAZO, 18)
-	_boton(Rect2(604, 490, 552, 54), "DESPLEGAR EN SECTOR", salir.bind(principal), LLENO, 22)
+	_boton(Rect2(604, 490, 552, 54), "DESPLEGAR", salir.bind(principal), LLENO, 22)
 
 func _renglon(p: Vector2, que: String, i: int) -> void:
 	if i % 2 == 1:

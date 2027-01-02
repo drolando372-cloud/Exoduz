@@ -8,14 +8,14 @@
  "casco": "vehiculos/guarani_casco",
  "torreta": "vehiculos/guarani_torreta",
  "anillo": [
-  11.4,
-  0.0
+  -32.5,
+  0.5
  ],
  "pivote": [
-  -40.0,
-  0.0
+  -45.5,
+  -11.5
  ],
- "boca": 134,
+ "boca": 139,
  "integridad": 810,
  "blindaje": 0.32,
  "velocidad": 286,
@@ -52,27 +52,27 @@
  "torre_escala": 1.0,
  "faros": [
   [
-   368,
-   37.2
+   336,
+   23.5
   ],
   [
-   368,
-   131.8
+   336,
+   142
   ]
  ],
  "pilotos": [
   [
    10,
-   37.2
+   25
   ],
   [
    10,
-   131.8
+   142
   ]
  ],
  "costados": [
-  -74.4,
-  74.4
+  -72,
+  72
  ],
  "arma_tipo": "autocanon",
  "salva": 3,

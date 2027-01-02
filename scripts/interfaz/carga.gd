@@ -69,6 +69,9 @@ func _ready() -> void:
 	for clave: String in ["objetos", "adornos"]:
 		for dato: Array in mapa.get(clave, []):
 			nombres[str(dato[0])] = true
+	if mapa.has("escena"):
+		for nombre: String in preload("res://scripts/operacion/piezas_campo.gd").dibujos():
+			nombres[nombre] = true
 	if mapa.has("personas"):
 		for i in 8:
 			nombres["persona_%d_%d" % [i / 2, i % 2]] = true

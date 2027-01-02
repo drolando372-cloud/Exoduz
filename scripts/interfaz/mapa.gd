@@ -20,12 +20,14 @@ const CREMA := Color("ece6d4")
 const APOYOS_MAPA := [
 	{"id": "uav", "nombre": "UAV Recon", "rango_m": 260.0, "radio_m": 90.0, "eta": 2, "orientable": false, "arte": "res://arte/apoyos/uav_recon.png", "atlas": false},
 	{"id": "jammer", "nombre": "Domo EW", "rango_m": 140.0, "radio_m": 30.0, "eta": 2, "orientable": false, "arte": "res://arte/apoyos/jammer_zona.png", "atlas": false},
-	{"id": "fpv", "nombre": "Enjambre FPV", "rango_m": 180.0, "radio_m": 14.0, "eta": 3, "orientable": false, "arte": "res://arte/apoyos/dron_fpv.png", "atlas": false},
+	{"id": "mq9", "nombre": "MQ-9 Reaper", "rango_m": 340.0, "radio_m": 95.0, "eta": 4, "orientable": false, "arte": "res://arte/apoyos/ucav_mq9_reaper.png", "atlas": false},
 	{"id": "geran3", "nombre": "Salva Geran-3", "rango_m": 320.0, "radio_m": 20.0, "eta": 4, "orientable": false, "arte": "res://arte/apoyos/geran_3.png", "atlas": false},
 	{"id": "artilleria", "nombre": "Artillería 155", "rango_m": 420.0, "radio_m": 38.0, "eta": 5, "orientable": false, "arte": "res://arte/apoyos/vfx_artilleria_4x4.jpg", "atlas": true},
 	{"id": "a10", "nombre": "CAS A-10", "rango_m": 0.0, "radio_m": 25.0, "eta": 4, "orientable": true, "arte": "res://arte/alto_avion.png", "atlas": false},
+	{"id": "cbu105", "nombre": "CBU-105", "rango_m": 0.0, "radio_m": 19.0, "eta": 5, "orientable": false, "arte": "res://arte/apoyos/cbu_105_racimo.png", "atlas": false},
 	{"id": "fab500", "nombre": "FAB-500 JDAM", "rango_m": 0.0, "radio_m": 16.0, "eta": 5, "orientable": false, "arte": "res://arte/apoyos/fab_500.png", "atlas": false},
 	{"id": "hipersonico", "nombre": "Hipersónico", "rango_m": 0.0, "radio_m": 22.0, "eta": 3, "orientable": false, "arte": "res://arte/apoyos/misil_hipersonico.png", "atlas": false},
+	{"id": "fab3000", "nombre": "FAB-3000", "rango_m": 0.0, "radio_m": 37.5, "eta": 6, "orientable": false, "arte": "res://arte/apoyos/fab_3000.png", "atlas": false},
 	{"id": "nuke", "nombre": "Nuclear 0.5 kT", "rango_m": 0.0, "radio_m": 95.0, "eta": 7, "orientable": false, "arte": "res://arte/apoyos/vfx_nuclear_4x4.jpg", "atlas": true}
 ]
 
@@ -126,7 +128,7 @@ func centrar() -> void:
 func _ajustar_vista(nuevo_zoom: float, nuevo_centro: Vector2) -> void:
 	_zoom_mapa = clampf(nuevo_zoom, 1.0, _zoom_de(ANCHO_CERCA))
 	# Entero, el mapa no se mueve; de cerca se puede centrar hasta el borde mismo.
-	var medio := 0.5 / _zoom_mapa * clampf(2.0 - _zoom_mapa, 0.0, 1.0)
+	var medio := 0.5 / _zoom_mapa * clampf((1.4 - _zoom_mapa) * 2.5, 0.0, 1.0)
 	_centro_mapa = Vector2(clampf(nuevo_centro.x, medio, 1.0 - medio), clampf(nuevo_centro.y, medio, 1.0 - medio))
 
 func _a_mundo(pos_pantalla: Vector2, r: Rect2) -> Vector2:
@@ -373,7 +375,10 @@ func _dibujar_sidebar_ks(fuente: Font, r: Rect2) -> void:
 				var fh: float = tex.get_height() * 0.25
 				draw_texture_rect_region(tex, ir.grow(-3.0), Rect2(fw, fh, fw, fh), tinte_i)
 			else:
-				draw_texture_rect(tex, ir.grow(-2.0), false, tinte_i)
+				# Entero y con su proporción: la CBU-105 es mucho más larga que ancha.
+				var mide := Vector2(tex.get_size())
+				mide *= 44.0 / maxf(mide.x, mide.y)
+				draw_texture_rect(tex, Rect2(ir.get_center() - mide * 0.5, mide), false, tinte_i)
 		draw_string(fuente, br.position + Vector2(57.0, 23.0), str(ap.nombre), HORIZONTAL_ALIGNMENT_LEFT, br.size.x - 61.0, 13, CREMA if listo else Color(CREMA, 0.55))
 		var rango_txt := "GLOBAL" if float(ap.rango_m) <= 0.0 else ("%d m" % int(ap.rango_m))
 		var est_txt := ("LISTO·%s" % rango_txt) if listo else ("REC %ds" % _resta_ks(id_k))

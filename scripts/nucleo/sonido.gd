@@ -11,7 +11,7 @@ const PAUSA := {"taller": 900, "ametralladora": 60, "muerte": 70, "golpe": 160, 
 const CANALES := ["armas", "motores", "criaturas", "voces", "ambiente", "musica"]
 const DE := {
 	"criaturas": ["aullido", "chasquidos", "muerte", "rugido", "chillido", "latido", "desgarro", "garras", "topetazo", "golpe", "b_garganta", "b_estampida"],
-	"motores": ["arranque", "apagado", "b_helice", "avion"],
+	"motores": ["arranque", "apagado", "b_helice", "b_mq9", "avion"],
 	"voces": ["radio", "telefono", "multitud", "pitido", "aturde"],
 	"ambiente": ["b_fuego_vivo", "arbol", "reja", "taller", "toque", "elegir", "montar"]}
 # Los que mandan: tienen voces propias para que una ráfaga no los corte a medias.

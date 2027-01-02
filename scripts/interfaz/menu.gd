@@ -1,7 +1,7 @@
 # Portada y menú principal táctico moderno de Exterminio (Godot 4.7, GL Compatibility).
 extends Papel
 
-const PORTADA := preload("res://arte/menu/portada.jpg")
+const PORTADA := preload("res://arte/menu/fondo_exterminio.jpg")
 
 # Paleta táctica blindada (acento ámbar propio de Exterminio; sin verde veneno).
 const PANEL := Color(0.075, 0.088, 0.084, 0.90)
@@ -63,7 +63,7 @@ func _draw() -> void:
 	_caja(r_camp, INSET, 3.0, ACERO_FINO, 1)
 	draw_rect(Rect2(r_camp.position, Vector2(4, r_camp.size.y)), AMBAR)
 	_texto(r_camp.position + Vector2(16, 9), 340, "CAMPO DE MANIOBRAS · ACTIVO", 17, AMBAR_CLARO, _letra)
-	_texto(r_camp.position + Vector2(16, 35), 340, "Ciudad Urbana, Base Militar y Línea Norte", 14, GRIS_T, _letra)
+	_texto(r_camp.position + Vector2(16, 35), 340, "Campo propio de 480 × 360 m", 14, GRIS_T, _letra)
 	# Indicadores de 7 naciones / bloques activos.
 	var tags := ["OTAN", "ESTE", "LAT"]
 	for i in 3:
@@ -92,7 +92,7 @@ func _draw() -> void:
 
 func _dibujar_fondo() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
-	# Movimiento sutil continuo de cámara sobre portada.jpg sin mostrar bordes.
+	# Movimiento sutil continuo de cámara sobre la portada sin mostrar bordes.
 	var zoom := 1.05 + 0.025 * sin(_t * 0.16)
 	var margen := size * (zoom - 1.0)
 	var off := Vector2(sin(_t * 0.13) * 0.5 + 0.5, cos(_t * 0.10) * 0.5 + 0.5) * margen

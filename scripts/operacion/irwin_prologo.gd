@@ -2,6 +2,10 @@
 # mapa; la cámara va y viene sin que cambie el dibujo. Sigue el guion aprobado escena por escena.
 extends "res://scripts/operacion/campo_prueba.gd"
 
+# Árboles por debajo de los que se pasa: tipo, lugar, giro, ancho de la copa y altura.
+const ARBOLES := [["fi_josue_alto", 2062, 431, 1.0, 270, 175], ["fi_josue_alto", 2074, 427, 0.4, 285, 190], ["fi_josue_joven", 2061, 420, 2.0, 190, 135], ["fi_josue_alto", 2079, 414, 2.4, 260, 170], ["fi_josue_seco", 2020, 430, 0.8, 210, 150], ["fi_josue_alto", 2008, 440, 1.7, 270, 180], ["fi_josue_alto", 1970, 444, 1.6, 275, 180], ["fi_josue_joven", 1957, 449, 0.2, 200, 140], ["fi_josue_alto", 2093, 418, 2.9, 260, 170], ["fi_josue_joven", 2150, 446, 2.7, 190, 135], ["fi_josue_alto", 2140, 421, 0.9, 270, 180]]
+const COPAS := {"fi_josue_alto": "alto_copa_mezquite", "fi_josue_joven": "alto_copa_josue", "fi_josue_seco": "alto_copa_seca"}
+
 # Los siete de la línea, de oeste a este; el hueco de 2080 es el suyo.
 const TANQUES := [[7, 1880], [6, 1930], [5, 1980], [4, 2030], [3, 2130], [2, 2180]]
 const PUESTO := Vector2(2080, 402)
@@ -1111,3 +1115,38 @@ func _latir(delta: float) -> void:
 		op.sacudida = maxf(op.sacudida, 7.0)
 	if k > 0.5 and k < 2.3 and op.marea.cantidad < 260 and randf() < delta * 9.0:
 		brotar(_boca, 3, 1.3)
+
+# Lo que se cruza por encima del camino a la línea.
+func _levantar() -> void:
+	var alto: Node2D = op.alturas
+	for o: Dictionary in op.mundo.cercanos(m(2045, 436), 120.0):
+		if o.tipo == "fi_torre":
+			op.mundo.rutas.pintar(op.mundo, o, -1)
+			o.solido = false
+			o["dentro"] = true
+	for x: int in [1956, 1975, 2010, 2029, 2048, 2084, 2106]:
+		alto.farola(m(x, 459.8), NORTE)
+	alto.farola(m(2075.5, 437), PI)
+	alto.farola(m(2058.5, 424), 0.0)
+	var linea := []
+	for p: Array in [[1938, 447, 1.57], [1972, 447, 1.57], [2012, 446, 1.2], [2036, 464, 1.2], [2072, 464, 1.57], [2110, 464, 1.57]]:
+		linea.append(alto.poste(m(p[0], p[1]), p[2]))
+	for i in linea.size() - 1:
+		alto.cable(linea[i], linea[i + 1])
+	alto.viaducto(1992.5 * 25.6, 420.0 * 25.6, 490.0 * 25.6, 235.0, 25.0 * 25.6, 165.0)
+	alto.red(m(2068, 445), 330.0, 0.0)
+	alto.red(m(2087, 434), 310.0, 1.57)
+	op.mundo._archivar(op.mundo._poner("fi_patrulla", m(2089, 432), NORTE))
+	alto.caja("edi_taller", m(2046, 440), 33.3 * 25.6, Rect2(20, 0, 764, 262), 125.0, "edi_taller_techo", Rect2(24, 262, 756, 36), true)
+	alto._solido(m(2042.5, 445.6), 0.0, Vector2(105, 185))
+	alto._solido(m(2035.0, 445.2), 0.0, Vector2(80, 95))
+	alto.caja("edi_almacen", m(2122, 441), 30.0 * 25.6, Rect2(0, 20, 434, 252), 110.0, "", Rect2(), false)
+	alto.porton(m(1966, 455), 390.0, PI / 2.0)
+	alto.torre_agua(m(2162, 442), 235.0)
+
+func _en_linea(tipo: String, x: float, y: float, cuantos: int = 0) -> Node2D:
+	var u := aliado(tipo, x, y, NORTE, [], cuantos)
+	u.vigila = u.position + Vector2(0, -900)
+	u.vida *= 2.2 if cuantos > 0 else 1.6
+	u.maxima = u.vida
+	return u

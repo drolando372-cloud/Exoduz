@@ -28,13 +28,6 @@ const TIERS := {
 	"grande": {"ancho": 960.0, "vida": 5600.0, "factor": 2.2, "caudillos": 4, "etiqueta": "GRANDE"}}
 const REAPERTURAS := [-1.0, 12.0, 25.0, 45.0]
 const INTERVALOS := [3.0, 6.0, 12.0, 20.0]
-# Autos cruzados en el camino a la línea y árboles sueltos alrededor.
-const AUTOS := [["coche_0", 2081, 437, 0.3], ["coche_3", 2074, 419, 1.4], ["coche_5", 2088, 425, -0.5], ["coche_2", 2006, 453.4, 0.2], ["coche_7", 2098, 446, 0.9], ["coche_4", 2020, 456.6, 3.0], ["coche_1", 2104, 428, 1.8], ["coche_6", 2016, 438, -0.8], ["coche_0", 2146, 436, 2.8], ["coche_2", 1975, 436, 0.6], ["coche_4", 2172, 437, 1.2]]
-# Árboles por debajo de los que se pasa: tipo, lugar, giro, ancho de la copa y altura.
-const ARBOLES := [["fi_josue_alto", 2062, 431, 1.0, 270, 175], ["fi_josue_alto", 2074, 427, 0.4, 285, 190], ["fi_josue_joven", 2061, 420, 2.0, 190, 135], ["fi_josue_alto", 2079, 414, 2.4, 260, 170], ["fi_josue_seco", 2020, 430, 0.8, 210, 150], ["fi_josue_alto", 2008, 440, 1.7, 270, 180], ["fi_josue_alto", 1970, 444, 1.6, 275, 180], ["fi_josue_joven", 1957, 449, 0.2, 200, 140], ["fi_josue_alto", 2093, 418, 2.9, 260, 170], ["fi_josue_joven", 2150, 446, 2.7, 190, 135], ["fi_josue_alto", 2140, 421, 0.9, 270, 180]]
-const COPAS := {"fi_josue_alto": "alto_copa_mezquite", "fi_josue_joven": "alto_copa_josue", "fi_josue_seco": "alto_copa_seca"}
-# Por dónde suben los refuerzos sin meterse en un edificio.
-const CARRILES := [1935, 1968, 2016, 2069, 2100, 2147, 2190]
 const LARGO_DEDO := 400.0
 
 var hora := 0.0
@@ -61,15 +54,9 @@ var _dedos: Array[Dictionary] = []
 const HordaOtan := preload("res://scripts/operacion/horda_otan.gd")
 
 var _lona: Node2D
-var _taller_aviso: Node2D
-# 4 sectores jugables del mapa completo (Ciudad Urbana, Base Militar, Línea Norte, Goldstone).
-const SECTORES := [
-	{"nombre": "CIUDAD URBANA", "spawn": Vector2(722, 868), "taller": Vector2(722, 912), "frente": Vector2(722, 790), "rumbo": NORTE},
-	{"nombre": "BASE MILITAR", "spawn": Vector2(1984, 1325), "taller": Vector2(1955, 1325), "frente": Vector2(1790, 1300), "rumbo": PI},
-	{"nombre": "LÍNEA NORTE", "spawn": Vector2(1948, 455), "taller": Vector2(2040, 449), "frente": Vector2(2064, 395), "rumbo": 0.0},
-	{"nombre": "GOLDSTONE", "spawn": Vector2(250, 360), "taller": Vector2(280, 360), "frente": Vector2(250, 290), "rumbo": NORTE}]
-
-var _sector: Dictionary = SECTORES[0]
+# Un solo sector en el campo propio de 480 × 360 m: se entra por el oeste y el enemigo espera al este.
+# En metros; los lugares salen del mapa (data/campo_pruebas.json).
+var _sector := {"nombre": "CAMPO DE PRUEBAS", "spawn": Vector2(68, 180), "frente": Vector2(335, 180), "rumbo": 0.0}
 var _otan: Node2D
 # Medición en tiempo real.
 var _cuadros := 0
@@ -78,6 +65,7 @@ var _fps := 60.0
 var _aguanto := 0
 var _bien := 0.0
 var _rotulo: Label
+var _quedan := -1
 var _reloj_real := 0
 
 func empezar(_desde_puesto: bool) -> void:
@@ -89,17 +77,11 @@ func empezar(_desde_puesto: bool) -> void:
 	op.avisos_dados["apagado"] = true
 	op.activar_todos_apoyos(int(Misiones.ajuste("apoyo")) == 1)
 	hora = op.atmosfera.noche
-	var sec_idx: int = clampi(int(Misiones.ajuste("sector")), 0, SECTORES.size() - 1)
-	_sector = SECTORES[sec_idx]
-	if sec_idx == 2:
-		var i := 0
-		for a: Array in AUTOS + ARBOLES:
-			var o: Dictionary = op.mundo._poner(a[0], m(a[1], a[2]), a[3], float(a[4]) if a.size() > 4 else 0.0)
-			op.mundo._archivar(o)
-			if a.size() > 4:
-				op.alturas.copa(o, COPAS[a[0]] if i % 3 > 0 or a[0] != "fi_josue_alto" else "alto_copa_josue", a[4], a[5])
-				i += 1
-		_levantar()
+	var d: Dictionary = op.mundo.datos
+	_sector.spawn = Vector2(float(d.inicio[0]), float(d.inicio[1])) / 25.6
+	_sector.frente = Vector2(float(d.despliegue[0]), float(d.despliegue[1])) / 25.6
+	_alumbrado(d)
+	op.municion_limitada = true
 	op.alturas.levantar_mapa()
 	_lona = Node2D.new()
 	_lona.z_index = 40
@@ -108,10 +90,9 @@ func empezar(_desde_puesto: bool) -> void:
 	var p_spawn: Vector2 = op.mundo.ajustar(m((_sector.spawn as Vector2).x, (_sector.spawn as Vector2).y), 75.0)
 	colocar(p_spawn, float(_sector.rumbo))
 	_preparar_taller()
-	_desplegar_poligono_modular()
 	if int(Misiones.ajuste("remolque")) == 1:
 		_preparar_remolque()
-	_desplegar_aliados_sector(sec_idx)
+	_desplegar_aliados_sector()
 	_desplegar_enemigos_sector()
 	op.invulnerable = op.invulnerable or int(Misiones.ajuste("dano")) == 1
 	_rotulo = Estilo.texto("", 17, Estilo.HUESO)
@@ -126,14 +107,17 @@ func invocar_columna_enemiga() -> void:
 	op.tablero.anunciar("COLUMNA BLINDADA ENEMIGA EN SECTOR")
 
 # Por tipo: clave del laboratorio, separación lateral, fondo de la primera fila y radio libre.
-const FORMACION := [["enem_tanques", 260.0, 0.0, 80.0], ["enem_ifv", 240.0, -140.0, 72.0], ["enem_caza", 320.0, 260.0, 76.0], ["enem_apoyo", 340.0, 420.0, 82.0]]
+const FORMACION := [["enem_tanques", 260.0, 0.0, 80.0], ["enem_ifv", 240.0, -320.0, 72.0], ["enem_caza", 320.0, 290.0, 76.0], ["enem_apoyo", 340.0, 560.0, 82.0]]
 const POR_FILA := 10
+# Con muchos vehículos las filas se ensanchan: cien tienen que caber en la zona este.
+const FILAS_MAX := 8
 
 func _desplegar_enemigos_sector() -> void:
 	var frente_pt: Vector2 = _sector.frente as Vector2
 	var dir_en: Vector2 = Vector2.from_angle(float(_sector.rumbo))
 	var rumbo_en: float = wrapf(float(_sector.rumbo) + PI, -PI, PI)
-	var centro_en: Vector2 = m(frente_pt.x, frente_pt.y) + dir_en * 680.0
+	var centro_en: Vector2 = m(frente_pt.x, frente_pt.y)
+	var por_fila: int = maxi(POR_FILA, ceili(Misiones.total_enemigos() / float(FILAS_MAX)))
 	var lat: Vector2 = dir_en.orthogonal()
 	# Las primeras diez de cada tipo van en su línea; el resto, en filas detrás de toda la formación.
 	var filas_detras := 0
@@ -143,22 +127,22 @@ func _desplegar_enemigos_sector() -> void:
 		var modelos: Array = Misiones.modelos_enemigos(clave)
 		var puestos_f := 0
 		while puestos_f < cuantos:
-			var en_fila: int = mini(POR_FILA, cuantos - puestos_f)
+			var en_fila: int = mini(por_fila if puestos_f > 0 else POR_FILA, cuantos - puestos_f)
 			var fondo: float = float(f[2])
 			if puestos_f > 0:
-				fondo = 680.0 + filas_detras * 260.0
+				fondo = 830.0 + filas_detras * 260.0
 				filas_detras += 1
 			for i in en_fila:
 				var k: int = puestos_f + i
 				var crudo: Vector2 = centro_en + lat * ((i - (en_fila - 1) * 0.5) * float(f[1])) + dir_en * fondo
 				if clave == "enem_tanques" and puestos_f == 0:
-					crudo += dir_en * randf_range(-80.0, 120.0)
+					crudo += dir_en * randf_range(-50.0, 40.0)
 				var pos: Vector2 = op.mundo.ajustar(crudo, float(f[3]))
 				var u: Node2D = op.unidades.crear_vehiculo(str(modelos[k % modelos.size()]), pos, rumbo_en, "enemigo")
 				u.vigila = op.tanque.position
 			puestos_f += en_fila
 
-func _desplegar_aliados_sector(sec_idx: int) -> void:
+func _desplegar_aliados_sector() -> void:
 	var nac_idx: int = clampi(int(Misiones.ajuste("nacion")), 0, Datos.NACIONES.size() - 1)
 	var flota: Array = Datos.de_nacion(Datos.NACIONES[nac_idx])
 	var id_mbt: String = str(flota[0])
@@ -166,80 +150,47 @@ func _desplegar_aliados_sector(sec_idx: int) -> void:
 	var base_p: Vector2 = _sector.spawn as Vector2
 	var mira_p: Vector2 = m((_sector.frente as Vector2).x, (_sector.frente as Vector2).y)
 	var rumbo_s: float = float(_sector.rumbo)
+	var dir_s := Vector2.from_angle(rumbo_s)
 	var n_t: int = int(Misiones.ajuste("tanques"))
 	var n_b: int = int(Misiones.ajuste("blindados"))
 	for k in n_t:
-		var off := Vector2((k - (n_t - 1) * 0.5) * 14.0, -14.0) if sec_idx != 2 else Vector2(20.0 + k * 14.0, -28.0)
+		var off: Vector2 = dir_s * 16.0 + dir_s.orthogonal() * _hueco(k)
 		var pos: Vector2 = op.mundo.ajustar(m(base_p.x + off.x, base_p.y + off.y), 78.0)
 		var u: Node2D = op.unidades.crear_vehiculo(id_mbt, pos, rumbo_s, "aliado")
 		u.vigila = mira_p
 		_tanques.append(u)
 	for k in n_b:
-		var off := Vector2((k - (n_b - 1) * 0.5) * 14.0, -24.0) if sec_idx != 2 else Vector2(26.0 + k * 14.0, -16.0)
+		var off: Vector2 = dir_s * 4.0 + dir_s.orthogonal() * (_hueco(k) * 1.4)
 		var pos: Vector2 = op.mundo.ajustar(m(base_p.x + off.x, base_p.y + off.y), 72.0)
 		var u: Node2D = op.unidades.crear_vehiculo(id_ifv, pos, rumbo_s, "aliado")
 		u.vigila = mira_p
 		_blindados.append(u)
 
-# Zona de Reparación de Campaña al aire libre: plataforma abierta junto al despliegue del jugador.
+# Lugares a los lados del jugador, sin taparle el frente: 9 m a un lado, 9 al otro, 18…
+static func _hueco(k: int) -> float:
+	return (1.0 if k % 2 == 0 else -1.0) * (9.0 + 9.0 * floorf(k / 2.0))
+
+# Zona de Reparación de Campaña al aire libre (16 × 16 m), en la entrada oeste.
 func _preparar_taller() -> void:
-	for e_old: Dictionary in op.especiales:
-		if e_old.tipo == "estacion":
-			e_old["reserva"] = 0.0
-			e_old["oculto"] = true
-	var dir_f: Vector2 = Vector2.from_angle(float(_sector.rumbo))
-	var pos: Vector2 = op.mundo.ajustar(op.tanque.position - dir_f * 260.0 - dir_f.orthogonal() * 310.0, 145.0)
-	var taller: Dictionary = op.mundo._poner("estacion", pos, float(_sector.rumbo))
+	var t: Array = op.mundo.datos.taller
+	var taller: Dictionary = op.mundo._poner("estacion", Vector2(float(t[0]), float(t[1])), 0.0)
+	taller["campana"] = true
+	taller.t = Vector2.ONE * op.CAMPANA_LADO
+	taller.m = taller.t * 0.5
 	taller.solido = false
-	taller["reserva"] = 99.0
+	taller["reserva"] = 1.0
+	op.mundo._archivar(taller)
 	op.especiales.append(taller)
-	_taller_aviso = Node2D.new()
-	_taller_aviso.z_index = 18
-	_taller_aviso.draw.connect(_dibujar_marca_taller.bind(taller.p))
-	op.tanque.get_parent().add_child(_taller_aviso)
 
-var _etiquetas_poligono: Array[Dictionary] = []
-
-# BUG-05: Polígono modular limpio para probar las 4 categorías de edificios (1p, 2p, 3p, Industrial), trincheras y búnkeres.
-func _desplegar_poligono_modular() -> void:
-	_etiquetas_poligono.clear()
-	var dir_f: Vector2 = Vector2.from_angle(float(_sector.rumbo))
-	var lat: Vector2 = dir_f.orthogonal()
-	var origen: Vector2 = op.tanque.position + dir_f * 520.0 + lat * 540.0
-	var piezas: Array = [
-		{"tipo": "fi_casa_1", "off": Vector2(-360.0, 0.0), "lbl": "CASA 1P (1100 HP)"},
-		{"tipo": "fi_casa_patio", "off": Vector2(0.0, 0.0), "lbl": "RESIDENCIAL 2P (1850 HP)"},
-		{"tipo": "fi_edificio_esquina", "off": Vector2(400.0, 0.0), "lbl": "APARTAMENTOS 3P (2700 HP)"},
-		{"tipo": "fi_taller_autos", "off": Vector2(780.0, 0.0), "lbl": "INDUSTRIAL (2100 HP)"},
-		{"tipo": "fi_trinchera", "off": Vector2(-240.0, -290.0), "lbl": "TRINCHERA"},
-		{"tipo": "fi_puesto_sacos", "off": Vector2(60.0, -290.0), "lbl": "PUESTO SACOS"},
-		{"tipo": "fi_bunker_tierra", "off": Vector2(420.0, -320.0), "lbl": "BÚNKER"}
-	]
-	for item: Dictionary in piezas:
-		var off_v: Vector2 = item.off as Vector2
-		var pos: Vector2 = origen + lat * off_v.x + dir_f * (-off_v.y)
-		if pos.x < op.mundo.zona.position.x + 350.0 or pos.x > op.mundo.zona.end.x - 350.0 or pos.y < op.mundo.zona.position.y + 350.0 or pos.y > op.mundo.zona.end.y - 350.0:
-			continue
-		var o: Dictionary = op.mundo._poner(str(item.tipo), pos, 0.0)
-		op.mundo._archivar(o)
-		_etiquetas_poligono.append({"p": pos, "lbl": str(item.lbl), "o": o})
-
-func _dibujar_marca_taller(p: Vector2) -> void:
-	var fuente := ThemeDB.fallback_font
-	var pulso := 0.55 + 0.35 * sin(op.tiempo * 2.8)
-	Trazo.arco(_taller_aviso, p, 162.0, 0.0, TAU, Color("d99b38", pulso * 0.55), 3.5)
-	_taller_aviso.draw_string(fuente, p + Vector2(-130.0, -174.0), "PARQUEADERO · DETÉNGASE PARA REPARAR", HORIZONTAL_ALIGNMENT_CENTER, 260.0, 15, Estilo.HUESO)
-	for et: Dictionary in _etiquetas_poligono:
-		var o_ref: Dictionary = et.o as Dictionary
-		var pos_e: Vector2 = et.p as Vector2
-		var suf: String = ""
-		if not bool(o_ref.get("vivo", true)):
-			suf = " [ARRASADO]" if o_ref.has("arrasado") else " [RUINA]"
-		elif int(o_ref.get("fase", 0)) == 2:
-			suf = " [CRÍTICO]"
-		elif int(o_ref.get("fase", 0)) == 1:
-			suf = " [DAÑADO]"
-		_taller_aviso.draw_string(fuente, pos_e + Vector2(-120.0, -155.0), str(et.lbl) + suf, HORIZONTAL_ALIGNMENT_CENTER, 240.0, 14, Color(0.92, 0.90, 0.82, 0.85))
+# Faroles, postes de concreto y cables sobre la avenida: lo único alto que no es un edificio.
+func _alumbrado(d: Dictionary) -> void:
+	for f: Array in d.farolas:
+		op.alturas.farola(Vector2(float(f[0]), float(f[1])), float(f[2]))
+	var linea: Array[int] = []
+	for q: Array in d.postes:
+		linea.append(op.alturas.poste(Vector2(float(q[0]), float(q[1])), float(q[2])))
+	for k: Array in d.cables:
+		op.alturas.cable(linea[int(k[0])], linea[int(k[1])])
 
 # Prepara un vehículo aliado averiado junto al jugador para probar el cable de remolque obligatorio.
 func _preparar_remolque() -> void:
@@ -326,41 +277,6 @@ func _abrir_ranura(r: Dictionary) -> void:
 	await op.abrir_grieta(o, 2.0)
 	r.abriendo = false
 
-# Lo que se cruza por encima del camino a la línea.
-func _levantar() -> void:
-	var alto: Node2D = op.alturas
-	for o: Dictionary in op.mundo.cercanos(m(2045, 436), 120.0):
-		if o.tipo == "fi_torre":
-			op.mundo.rutas.pintar(op.mundo, o, -1)
-			o.solido = false
-			o["dentro"] = true
-	for x: int in [1956, 1975, 2010, 2029, 2048, 2084, 2106]:
-		alto.farola(m(x, 459.8), NORTE)
-	alto.farola(m(2075.5, 437), PI)
-	alto.farola(m(2058.5, 424), 0.0)
-	var linea := []
-	for p: Array in [[1938, 447, 1.57], [1972, 447, 1.57], [2012, 446, 1.2], [2036, 464, 1.2], [2072, 464, 1.57], [2110, 464, 1.57]]:
-		linea.append(alto.poste(m(p[0], p[1]), p[2]))
-	for i in linea.size() - 1:
-		alto.cable(linea[i], linea[i + 1])
-	alto.viaducto(1992.5 * 25.6, 420.0 * 25.6, 490.0 * 25.6, 235.0, 25.0 * 25.6, 165.0)
-	alto.red(m(2068, 445), 330.0, 0.0)
-	alto.red(m(2087, 434), 310.0, 1.57)
-	op.mundo._archivar(op.mundo._poner("fi_patrulla", m(2089, 432), NORTE))
-	alto.caja("edi_taller", m(2046, 440), 33.3 * 25.6, Rect2(20, 0, 764, 262), 125.0, "edi_taller_techo", Rect2(24, 262, 756, 36), true)
-	alto._solido(m(2042.5, 445.6), 0.0, Vector2(105, 185))
-	alto._solido(m(2035.0, 445.2), 0.0, Vector2(80, 95))
-	alto.caja("edi_almacen", m(2122, 441), 30.0 * 25.6, Rect2(0, 20, 434, 252), 110.0, "", Rect2(), false)
-	alto.porton(m(1966, 455), 390.0, PI / 2.0)
-	alto.torre_agua(m(2162, 442), 235.0)
-
-func _en_linea(tipo: String, x: float, y: float, cuantos: int = 0) -> Node2D:
-	var u := aliado(tipo, x, y, NORTE, [], cuantos)
-	u.vigila = u.position + Vector2(0, -900)
-	u.vida *= 2.2 if cuantos > 0 else 1.6
-	u.maxima = u.vida
-	return u
-
 func _guion() -> void:
 	var nombre_sec: String = str(_sector.nombre)
 	op.tablero.anunciar("CAMPO DE MANIOBRAS · %s" % nombre_sec)
@@ -368,18 +284,12 @@ func _guion() -> void:
 	var frente_pt: Vector2 = _sector.frente as Vector2
 	destino = m(frente_pt.x, frente_pt.y)
 	op.amplia = 0.88
-	await espera(0.8)
-	op.tablero.anti("ANTI: Enlace táctico activo. Sector operativo.", 3)
 
 func avanzar(delta: float) -> void:
 	_medir()
 	op.marea.ascuas.visible = false
 	op.alturas.avanzar(delta)
 	_apoyar(delta)
-	if int(Misiones.ajuste("sector")) == 2:
-		_reforzar(delta)
-	if _taller_aviso != null:
-		_taller_aviso.queue_redraw()
 	if _lona != null:
 		_lona.queue_redraw()
 
@@ -715,7 +625,7 @@ func _donde_mas() -> Vector2:
 	for r: Dictionary in _ranuras:
 		if r.o.vivo:
 			return r.o.p
-	return m(2064, 366)
+	return m((_sector.frente as Vector2).x, (_sector.frente as Vector2).y)
 
 func _apoyar(delta: float) -> void:
 	for i in range(_obuses.size() - 1, -1, -1):
@@ -731,7 +641,7 @@ func _apoyar(delta: float) -> void:
 		_luz -= delta
 		if _luz <= 0.0:
 			_luz = 8.0
-			op.bengala(m(clampf(op.tanque.position.x / 25.6 + randf_range(-34, 34), 1880, 2220), randf_range(362, 378)), 16.0, 1350.0)
+			op.bengala((op.tanque.position + Vector2(randf_range(700, 1500), randf_range(-700, 700))).clamp(Vector2(600, 600), Vector2(op.mundo.largo, op.mundo.alto) - Vector2(600, 600)), 16.0, 1350.0)
 	if int(Misiones.ajuste("ia_apoyo")) != 1:
 		return
 	_salva -= delta
@@ -751,27 +661,6 @@ func _apoyar(delta: float) -> void:
 		dice("Avión entrando sobre la zona.", "control")
 		op.aviacion.bombardeo(_donde_mas() + Vector2(0, -100), randf() < 0.5)
 
-# Por cada aliado caído de la línea llega otro desde atrás (rápido 2s para estrés continuo).
-func _reforzar(delta: float) -> void:
-	_refuerzo -= delta
-	if _refuerzo > 0.0:
-		return
-	_refuerzo = 2.0 if int(Misiones.ajuste("refuerzos")) == 1 else 10.0
-	for grupo: Array in [[_tanques, _centrales(PUESTOS_LAB, "tanques"), "tanque", 402.0, 0], [_blindados, _centrales(BLINDADOS_LAB, "blindados"), "blindado", 416.0, 0]]:
-		for i in grupo[0].size():
-			var u: Variant = grupo[0][i]
-			if is_instance_valid(u) and not u.caido:
-				continue
-			var x: float = grupo[1][i] + (8.5 if randf() < 0.5 else -8.5)
-			var carril: float = CARRILES[0]
-			for c: int in CARRILES:
-				if absf(c - x) < absf(carril - x):
-					carril = c
-			var nuevo := _en_linea(grupo[2], carril, 474.0, grupo[4])
-			nuevo.ir(camino([[carril, 440.0], [carril, 420.0], [x, grupo[3] + 5.0]]), 1.1)
-			grupo[0][i] = nuevo
-			return
-
 func cambiar_hora() -> void:
 	hora = 0.0 if hora >= 0.5 else 1.0
 	op.atmosfera.pasar_a(hora, 14.0, hora < 0.5)
@@ -790,8 +679,14 @@ func _actualizar_rotulo() -> void:
 		return
 	var aliados_vivos: int = op.unidades.blancos.size() + op.en_pie.size()
 	var enemigos_vivos: int = op.unidades.contar_bando("enemigo")
-	_rotulo.text = "SECTOR %s · ALIADOS %d · ENEMIGOS %d · FPS %d" % [str(_sector.nombre), aliados_vivos, enemigos_vivos, roundi(_fps)]
+	_rotulo.text = "MUNICIÓN %s · ALIADOS %d · ENEMIGOS %d · FPS %d" % [_municion(), aliados_vivos, enemigos_vivos, roundi(_fps)]
 	_rotulo.position = Vector2(maxf(20.0, op.get_viewport_rect().size.x - _rotulo.size.x - 110.0), 34.0)
+
+func _municion() -> String:
+	var t: Node2D = op.tanque
+	if t.municion < 0:
+		op.dotar(t)
+	return "%d/%d" % [t.municion, t.municion_max]
 
 func _medir() -> void:
 	var ahora := Time.get_ticks_usec()
@@ -801,6 +696,9 @@ func _medir() -> void:
 		return
 	_cuadros += 1
 	_suma += paso
+	if _quedan != op.tanque.municion:
+		_quedan = op.tanque.municion
+		_actualizar_rotulo()
 	if _suma < 1.0:
 		return
 	_fps = _cuadros / _suma

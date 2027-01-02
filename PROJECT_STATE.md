@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche:** Sprint 4A parcial (Claude) — menús sin campaña (`LIM-02B`), laboratorio 1–100 y recarga real (`UX-04`), minimapa centrado (`UX-05`), hipersónico (`BAL-01`). Falta lo que depende de Drive (ver `CHANGELOG_IA.md`). Anterior: Sprint 3 (Antigravity) — apoyos en minimapa, BUG-14/15/16/17, LIM-02. Anterior: Sprint 2 (Antigravity) — Destrucción progresiva de edificios en 4 categorías (`Casa 1p`, `Residencial 2p`, `Apartamentos 3p`, `Industrial`) con estados `Sano → Brechas → En llamas → Ruina / Arrasado` (`BUG-04`), Polígono Modular de estructuras y defensas en Campo de Pruebas (`BUG-05`) e IA Táctica por rol con *standoff* de Artillería/ATGM y búsqueda de cobertura para infantería (`BUG-06`).
+- **Último parche:** Sprint 4A (Claude) — menús sin campaña, laboratorio 1–100, minimapa centrado, MQ-9/CBU-105/FAB-3000, Campo de Pruebas propio de 480 × 360 m, zona de reparación y munición limitada (ver `CHANGELOG_IA.md`). Anterior: Sprint 3 (Antigravity) — apoyos en minimapa, BUG-14/15/16/17, LIM-02. Anterior: Sprint 2 (Antigravity) — Destrucción progresiva de edificios en 4 categorías (`Casa 1p`, `Residencial 2p`, `Apartamentos 3p`, `Industrial`) con estados `Sano → Brechas → En llamas → Ruina / Arrasado` (`BUG-04`), Polígono Modular de estructuras y defensas en Campo de Pruebas (`BUG-05`) e IA Táctica por rol con *standoff* de Artillería/ATGM y búsqueda de cobertura para infantería (`BUG-06`).
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 
@@ -34,6 +34,7 @@
 | `scripts/operacion/mision.gd` | `poder_escuadra()` y `presion_balance()` (`1.0..4.0`) |
 | `scripts/operacion/operacion.gd` | Loop principal, `horda_en_escena`, protección de fade en `cine(false)`, estados musicales |
 | `scripts/operacion/alturas.gd` | Ventanas laterales y portón blindado |
+| `scripts/operacion/piezas_campo.gd`, `scenes/campo_pruebas_exterminio.tscn`, `data/campo_pruebas.json` | Campo de Pruebas: clases y HP, colocación de piezas, terreno |
 | `scripts/operacion/mundo.gd` | Llave mecánica del taller, franjas amarillas/`P`, fade/sombra del techo del museo |
 | `scripts/operacion/atmosfera.gd` / `hogueras.gd` / `cielo.gdshader` | Balance de iluminación 65-75% y faros apagados de día |
 | `scripts/operacion/grieta.gdshader` / `grietas_negras.gd` | Núcleo negro opaco sin fogonazo blanco |

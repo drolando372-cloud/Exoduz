@@ -4,6 +4,21 @@
 
 ---
 
+## Sprint 4A (cierre): Campo de Pruebas propio, MQ-9 / CBU-105 / FAB-3000, Zona de Reparación y arte aprobado — 2027-01-02 · Claude
+
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, `mandos.gd` (`puestos`).
+
+- **Arte:** icono y fondo de portada nuevos, 12 sprites de edificios (`arte/edificios/`, tres estados con la misma huella), kit urbano, zona de reparación y los dos LATAM corregidos.
+- **BAL-01:** `UCAV MQ-9 Reaper` sustituye al enjambre FPV (borrado, con su arte y audio); nuevos `CBU-105` y `FAB-3000 UMPK`. Hipersónico: 22 m, 2350 HP, onda de 35 m; deja ruina, ya no arrasa. Solo FAB-500, FAB-3000 y nuclear arrasan (nivel 4).
+- **Campo de pruebas:** `scenes/campo_pruebas_exterminio.tscn` (12288 × 9216 px = 480 × 360 m) es la fuente de la colocación: cada cuerpo lleva `metadata/pieza`, y `mundo.gd::_leer_escena` lo pasa a la lista de objetos. Suelo, calles y alumbrado en `data/campo_pruebas.json`; clases y HP en `piezas_campo.gd`. Para mover una pieza basta editar la escena. El selector de sector desaparece. Fort Irwin se conserva para la campaña guardada.
+- **Coberturas:** edificio dañado por debajo del 50 %, ruina transitable que frena al vehículo y detiene fuego ligero; muros que abren brecha con cañón/HE, Jersey, rejas, autos que explotan (6 m, 120 HP), parapetos (−55 % al casco), búnkeres y dientes de dragón.
+- **Zona de reparación (16 × 16 m):** +65 HP/s y munición cada 1,5 s con el vehículo detenido. **OBS-04:** munición limitada del jugador en el laboratorio, visible en el rótulo.
+- **Errores corregidos:** ANTI daba «Sin bajas confirmadas» porque la baja se contaba al estallar el casco; cualquier explosión de radio ≥ 360 arrasaba edificios; los IFV nacían encima de los MBT; el minimapa no centraba cerca del borde.
+
+**Pendiente:** unidades de La Horda y defensas fijas activas (sin arte ni código; no pedidas en 4A); prueba en un teléfono real.
+
+---
+
 ## Sprint 4A (parcial): Purga de menús (LIM-02B), Laboratorio 1–100 (UX-04), Minimapa (UX-05) e Hipersónico (BAL-01) — 2027-01-02 · Claude
 
 **No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, `mandos.gd` (`puestos`).
