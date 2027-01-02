@@ -51,6 +51,8 @@ var _cerco_fase := 3
 var _cerco_aguanta := 0.0
 var _cerco_ola := 4.0
 var _dedos: Array[Dictionary] = []
+const Mecanicos := preload("res://scripts/operacion/mecanicos.gd")
+const Despliegue := preload("res://scripts/operacion/horda/despliegue.gd")
 const HordaOtan := preload("res://scripts/operacion/horda_otan.gd")
 
 var _lona: Node2D
@@ -58,6 +60,9 @@ var _lona: Node2D
 # En metros; los lugares salen del mapa (data/campo_pruebas.json).
 var _sector := {"nombre": "CAMPO DE PRUEBAS", "spawn": Vector2(68, 180), "frente": Vector2(335, 180), "rumbo": 0.0}
 var _otan: Node2D
+var _mecanicos: Node2D
+# Tropas de La Horda puestas desde el inicio y oleadas por ARCA.
+var despliegue: RefCounted
 # Medición en tiempo real.
 var _cuadros := 0
 var _suma := 0.0
@@ -78,6 +83,7 @@ func empezar(_desde_puesto: bool) -> void:
 	op.activar_todos_apoyos(int(Misiones.ajuste("apoyo")) == 1)
 	hora = op.atmosfera.noche
 	var d: Dictionary = op.mundo.datos
+	_sector.nombre = str(d.nombre).to_upper()
 	_sector.spawn = Vector2(float(d.inicio[0]), float(d.inicio[1])) / 25.6
 	_sector.frente = Vector2(float(d.despliegue[0]), float(d.despliegue[1])) / 25.6
 	_alumbrado(d)
@@ -92,8 +98,14 @@ func empezar(_desde_puesto: bool) -> void:
 	_preparar_taller()
 	if int(Misiones.ajuste("remolque")) == 1:
 		_preparar_remolque()
+	op.navega.preparar(op)
 	_desplegar_aliados_sector()
-	_desplegar_enemigos_sector()
+	_desplegar_defensas(d)
+	if int(Misiones.ajuste("fuerza")) != 0:
+		_desplegar_enemigos_sector()
+	if int(Misiones.ajuste("fuerza")) != 1:
+		despliegue = Despliegue.new()
+		despliegue.empezar(op, d)
 	op.invulnerable = op.invulnerable or int(Misiones.ajuste("dano")) == 1
 	_rotulo = Estilo.texto("", 17, Estilo.HUESO)
 	_rotulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -103,6 +115,9 @@ func empezar(_desde_puesto: bool) -> void:
 	_guion()
 
 func invocar_columna_enemiga() -> void:
+	if despliegue != null:
+		despliegue.forzar()
+		return
 	_desplegar_enemigos_sector()
 	op.tablero.anunciar("COLUMNA BLINDADA ENEMIGA EN SECTOR")
 
@@ -170,6 +185,11 @@ func _desplegar_aliados_sector() -> void:
 static func _hueco(k: int) -> float:
 	return (1.0 if k % 2 == 0 else -1.0) * (9.0 + 9.0 * floorf(k / 2.0))
 
+# Obuses y torretas del sector: aliados desde el primer segundo.
+func _desplegar_defensas(d: Dictionary) -> void:
+	for q: Array in d.get("defensas", []):
+		op.unidades.crear_defensa(str(q[0]), Vector2(float(q[1]), float(q[2])), float(q[3]))
+
 # Zona de Reparación de Campaña al aire libre (16 × 16 m), en la entrada oeste.
 func _preparar_taller() -> void:
 	var t: Array = op.mundo.datos.taller
@@ -181,6 +201,10 @@ func _preparar_taller() -> void:
 	taller["reserva"] = 1.0
 	op.mundo._archivar(taller)
 	op.especiales.append(taller)
+	_mecanicos = Mecanicos.new()
+	_mecanicos.op = op
+	_mecanicos.preparar(taller)
+	op.tanque.add_sibling(_mecanicos)
 
 # Faroles, postes de concreto y cables sobre la avenida: lo único alto que no es un edificio.
 func _alumbrado(d: Dictionary) -> void:
@@ -289,6 +313,10 @@ func avanzar(delta: float) -> void:
 	_medir()
 	op.marea.ascuas.visible = false
 	op.alturas.avanzar(delta)
+	if _mecanicos != null:
+		_mecanicos.avanzar(delta)
+	if despliegue != null:
+		despliegue.avanzar(delta)
 	_apoyar(delta)
 	if _lona != null:
 		_lona.queue_redraw()

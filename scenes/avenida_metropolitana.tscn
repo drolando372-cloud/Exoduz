@@ -1,0 +1,2557 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://arte/edificios/apartamentos_sano.png" id="1"]
+[ext_resource type="Texture2D" path="res://arte/edificios/residencial_sano.png" id="2"]
+[ext_resource type="Texture2D" path="res://arte/edificios/industrial_sano.png" id="3"]
+[ext_resource type="Texture2D" path="res://arte/edificios/supermercado_sano.png" id="4"]
+[ext_resource type="Texture2D" path="res://arte/edificios/gasolinera_sano.png" id="5"]
+[ext_resource type="Texture2D" path="res://arte/edificios/kit_sedan.png" id="6"]
+[ext_resource type="Texture2D" path="res://arte/edificios/kit_camion.png" id="7"]
+[ext_resource type="Texture2D" path="res://arte/edificios/kit_sedan_quemado.png" id="8"]
+[ext_resource type="Texture2D" path="res://arte/edificios/kit_muro.png" id="9"]
+[ext_resource type="Texture2D" path="res://arte/edificios/kit_valla.png" id="10"]
+[ext_resource type="Texture2D" path="res://arte/edificios/kit_camion_quemado.png" id="11"]
+[ext_resource type="Texture2D" path="res://arte/edificios/kit_jersey.png" id="12"]
+[ext_resource type="Texture2D" path="res://arte/edificios/def_bunker.png" id="13"]
+[ext_resource type="Texture2D" path="res://arte/edificios/kit_parapeto.png" id="14"]
+[ext_resource type="Texture2D" path="res://arte/edificios/def_dientes.png" id="15"]
+[ext_resource type="Texture2D" path="res://arte/edificios/zona_reparacion.png" id="16"]
+
+[sub_resource type="RectangleShape2D" id="zona"]
+size = Vector2(410, 410)
+
+[node name="AvenidaMetropolitana" type="Node2D"]
+
+[node name="Edificios" type="Node2D" parent="."]
+
+[node name="Kit" type="Node2D" parent="."]
+
+[node name="Defensas" type="Node2D" parent="."]
+
+[node name="ed_apartamentos_1" type="StaticBody2D" parent="Edificios"]
+position = Vector2(4745, 4610.164)
+metadata/pieza = "ed_apartamentos"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_apartamentos_1"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("1")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_apartamentos_1"]
+polygon = PackedVector2Array(-230.05, -319.836, 230.05, -319.836, 230.05, 319.836, -230.05, 319.836)
+
+[node name="ed_residencial_1" type="StaticBody2D" parent="Edificios"]
+position = Vector2(5415, 4683.482)
+metadata/pieza = "ed_residencial"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_residencial_1"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("2")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_residencial_1"]
+polygon = PackedVector2Array(-186.8, -246.518, 186.8, -246.518, 186.8, 246.518, -186.8, 246.518)
+
+[node name="ed_industrial_1" type="StaticBody2D" parent="Edificios"]
+position = Vector2(6215, 4538.77)
+metadata/pieza = "ed_industrial"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_industrial_1"]
+scale = Vector2(0.7995, 0.7995)
+texture = ExtResource("3")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_industrial_1"]
+polygon = PackedVector2Array(-235.79, -391.23, 235.79, -391.23, 235.79, 391.23, -235.79, 391.23)
+
+[node name="ed_supermercado_1" type="StaticBody2D" parent="Edificios"]
+position = Vector2(4815, 5657.348)
+rotation = 3.1416
+metadata/pieza = "ed_supermercado"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_supermercado_1"]
+scale = Vector2(0.8004, 0.8004)
+texture = ExtResource("4")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_supermercado_1"]
+polygon = PackedVector2Array(-320.105, -227.348, 320.105, -227.348, 320.105, 227.348, -320.105, 227.348)
+
+[node name="ed_apartamentos_2" type="StaticBody2D" parent="Edificios"]
+position = Vector2(6355, 5749.836)
+rotation = 3.1416
+metadata/pieza = "ed_apartamentos"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_apartamentos_2"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("1")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_apartamentos_2"]
+polygon = PackedVector2Array(-230.05, -319.836, 230.05, -319.836, 230.05, 319.836, -230.05, 319.836)
+
+[node name="ed_residencial_2" type="StaticBody2D" parent="Edificios"]
+position = Vector2(4715, 7373.482)
+metadata/pieza = "ed_residencial"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_residencial_2"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("2")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_residencial_2"]
+polygon = PackedVector2Array(-186.8, -246.518, 186.8, -246.518, 186.8, 246.518, -186.8, 246.518)
+
+[node name="ed_residencial_3" type="StaticBody2D" parent="Edificios"]
+position = Vector2(5785, 7373.482)
+metadata/pieza = "ed_residencial"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_residencial_3"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("2")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_residencial_3"]
+polygon = PackedVector2Array(-186.8, -246.518, 186.8, -246.518, 186.8, 246.518, -186.8, 246.518)
+
+[node name="ed_apartamentos_3" type="StaticBody2D" parent="Edificios"]
+position = Vector2(4745, 9610.164)
+metadata/pieza = "ed_apartamentos"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_apartamentos_3"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("1")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_apartamentos_3"]
+polygon = PackedVector2Array(-230.05, -319.836, 230.05, -319.836, 230.05, 319.836, -230.05, 319.836)
+
+[node name="ed_industrial_2" type="StaticBody2D" parent="Edificios"]
+position = Vector2(5595, 9538.77)
+metadata/pieza = "ed_industrial"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_industrial_2"]
+scale = Vector2(0.7995, 0.7995)
+texture = ExtResource("3")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_industrial_2"]
+polygon = PackedVector2Array(-235.79, -391.23, 235.79, -391.23, 235.79, 391.23, -235.79, 391.23)
+
+[node name="ed_residencial_4" type="StaticBody2D" parent="Edificios"]
+position = Vector2(6385, 9683.482)
+metadata/pieza = "ed_residencial"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_residencial_4"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("2")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_residencial_4"]
+polygon = PackedVector2Array(-186.8, -246.518, 186.8, -246.518, 186.8, 246.518, -186.8, 246.518)
+
+[node name="ed_residencial_5" type="StaticBody2D" parent="Edificios"]
+position = Vector2(5315, 7986.518)
+rotation = 3.1416
+metadata/pieza = "ed_residencial"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_residencial_5"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("2")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_residencial_5"]
+polygon = PackedVector2Array(-186.8, -246.518, 186.8, -246.518, 186.8, 246.518, -186.8, 246.518)
+
+[node name="ed_residencial_6" type="StaticBody2D" parent="Edificios"]
+position = Vector2(4715, 10676.518)
+rotation = 3.1416
+metadata/pieza = "ed_residencial"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_residencial_6"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("2")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_residencial_6"]
+polygon = PackedVector2Array(-186.8, -246.518, 186.8, -246.518, 186.8, 246.518, -186.8, 246.518)
+
+[node name="ed_apartamentos_4" type="StaticBody2D" parent="Edificios"]
+position = Vector2(5715, 10749.836)
+rotation = 3.1416
+metadata/pieza = "ed_apartamentos"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_apartamentos_4"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("1")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_apartamentos_4"]
+polygon = PackedVector2Array(-230.05, -319.836, 230.05, -319.836, 230.05, 319.836, -230.05, 319.836)
+
+[node name="ed_apartamentos_5" type="StaticBody2D" parent="Edificios"]
+position = Vector2(7475, 4610.164)
+metadata/pieza = "ed_apartamentos"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_apartamentos_5"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("1")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_apartamentos_5"]
+polygon = PackedVector2Array(-230.05, -319.836, 230.05, -319.836, 230.05, 319.836, -230.05, 319.836)
+
+[node name="ed_apartamentos_6" type="StaticBody2D" parent="Edificios"]
+position = Vector2(8945, 4610.164)
+metadata/pieza = "ed_apartamentos"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_apartamentos_6"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("1")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_apartamentos_6"]
+polygon = PackedVector2Array(-230.05, -319.836, 230.05, -319.836, 230.05, 319.836, -230.05, 319.836)
+
+[node name="ed_industrial_3" type="StaticBody2D" parent="Edificios"]
+position = Vector2(7455, 5821.23)
+rotation = 3.1416
+metadata/pieza = "ed_industrial"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_industrial_3"]
+scale = Vector2(0.7995, 0.7995)
+texture = ExtResource("3")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_industrial_3"]
+polygon = PackedVector2Array(-235.79, -391.23, 235.79, -391.23, 235.79, 391.23, -235.79, 391.23)
+
+[node name="ed_residencial_7" type="StaticBody2D" parent="Edificios"]
+position = Vector2(8365, 5676.518)
+rotation = 3.1416
+metadata/pieza = "ed_residencial"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_residencial_7"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("2")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_residencial_7"]
+polygon = PackedVector2Array(-186.8, -246.518, 186.8, -246.518, 186.8, 246.518, -186.8, 246.518)
+
+[node name="ed_gasolinera_1" type="StaticBody2D" parent="Edificios"]
+position = Vector2(9045, 7388.29)
+metadata/pieza = "ed_gasolinera"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_gasolinera_1"]
+scale = Vector2(0.8000, 0.8000)
+texture = ExtResource("5")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_gasolinera_1"]
+polygon = PackedVector2Array(-199.956, -171.71, 199.956, -171.71, 199.956, 171.71, -199.956, 171.71)
+
+[node name="ed_apartamentos_7" type="StaticBody2D" parent="Edificios"]
+position = Vector2(8115, 7300.164)
+metadata/pieza = "ed_apartamentos"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_apartamentos_7"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("1")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_apartamentos_7"]
+polygon = PackedVector2Array(-230.05, -319.836, 230.05, -319.836, 230.05, 319.836, -230.05, 319.836)
+
+[node name="ed_apartamentos_8" type="StaticBody2D" parent="Edificios"]
+position = Vector2(7475, 8059.836)
+rotation = 3.1416
+metadata/pieza = "ed_apartamentos"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_apartamentos_8"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("1")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_apartamentos_8"]
+polygon = PackedVector2Array(-230.05, -319.836, 230.05, -319.836, 230.05, 319.836, -230.05, 319.836)
+
+[node name="ed_industrial_4" type="StaticBody2D" parent="Edificios"]
+position = Vector2(8945, 8131.23)
+rotation = 3.1416
+metadata/pieza = "ed_industrial"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_industrial_4"]
+scale = Vector2(0.7995, 0.7995)
+texture = ExtResource("3")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_industrial_4"]
+polygon = PackedVector2Array(-235.79, -391.23, 235.79, -391.23, 235.79, 391.23, -235.79, 391.23)
+
+[node name="ed_residencial_8" type="StaticBody2D" parent="Edificios"]
+position = Vector2(7445, 9683.482)
+metadata/pieza = "ed_residencial"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_residencial_8"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("2")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_residencial_8"]
+polygon = PackedVector2Array(-186.8, -246.518, 186.8, -246.518, 186.8, 246.518, -186.8, 246.518)
+
+[node name="ed_apartamentos_9" type="StaticBody2D" parent="Edificios"]
+position = Vector2(8965, 9610.164)
+metadata/pieza = "ed_apartamentos"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_apartamentos_9"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("1")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_apartamentos_9"]
+polygon = PackedVector2Array(-230.05, -319.836, 230.05, -319.836, 230.05, 319.836, -230.05, 319.836)
+
+[node name="ed_apartamentos_10" type="StaticBody2D" parent="Edificios"]
+position = Vector2(7535, 10749.836)
+rotation = 3.1416
+metadata/pieza = "ed_apartamentos"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_apartamentos_10"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("1")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_apartamentos_10"]
+polygon = PackedVector2Array(-230.05, -319.836, 230.05, -319.836, 230.05, 319.836, -230.05, 319.836)
+
+[node name="ed_residencial_9" type="StaticBody2D" parent="Edificios"]
+position = Vector2(8845, 10676.518)
+rotation = 3.1416
+metadata/pieza = "ed_residencial"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_residencial_9"]
+scale = Vector2(0.7997, 0.7997)
+texture = ExtResource("2")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_residencial_9"]
+polygon = PackedVector2Array(-186.8, -246.518, 186.8, -246.518, 186.8, 246.518, -186.8, 246.518)
+
+[node name="kit_sedan_1" type="StaticBody2D" parent="Kit"]
+position = Vector2(5315, 5600)
+rotation = 1.6008
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_1"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_1"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_sedan_2" type="StaticBody2D" parent="Kit"]
+position = Vector2(5485, 5600)
+rotation = 1.5408
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_2"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_2"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_sedan_3" type="StaticBody2D" parent="Kit"]
+position = Vector2(5655, 5600)
+rotation = 1.6008
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_3"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_3"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_sedan_4" type="StaticBody2D" parent="Kit"]
+position = Vector2(5825, 5600)
+rotation = 1.5408
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_4"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_4"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_camion_1" type="StaticBody2D" parent="Kit"]
+position = Vector2(5375, 5980)
+rotation = -1.5708
+metadata/pieza = "kit_camion"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_camion_1"]
+scale = Vector2(0.8120, 0.8120)
+texture = ExtResource("7")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_camion_1"]
+polygon = PackedVector2Array(-91.2, -33.518, 91.2, -33.518, 91.2, 33.518, -91.2, 33.518)
+
+[node name="kit_sedan_5" type="StaticBody2D" parent="Kit"]
+position = Vector2(5595, 5970)
+rotation = -1.5708
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_5"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_5"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_sedan_quemado_1" type="StaticBody2D" parent="Kit"]
+position = Vector2(5775, 5980)
+rotation = -1.5708
+metadata/pieza = "kit_sedan_quemado"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_quemado_1"]
+scale = Vector2(0.7241, 0.7241)
+texture = ExtResource("8")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_quemado_1"]
+polygon = PackedVector2Array(-57.96, -21.29, 57.96, -21.29, 57.96, 21.29, -57.96, 21.29)
+
+[node name="kit_muro_1" type="StaticBody2D" parent="Kit"]
+position = Vector2(5052, 6630)
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_1"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_1"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_2" type="StaticBody2D" parent="Kit"]
+position = Vector2(5360, 6630)
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_2"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_2"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_3" type="StaticBody2D" parent="Kit"]
+position = Vector2(5514, 6630)
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_3"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_3"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_4" type="StaticBody2D" parent="Kit"]
+position = Vector2(5052, 7092)
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_4"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_4"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_5" type="StaticBody2D" parent="Kit"]
+position = Vector2(5206, 7092)
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_5"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_5"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_6" type="StaticBody2D" parent="Kit"]
+position = Vector2(5514, 7092)
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_6"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_6"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_7" type="StaticBody2D" parent="Kit"]
+position = Vector2(4975, 6707)
+rotation = 1.5708
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_7"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_7"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_8" type="StaticBody2D" parent="Kit"]
+position = Vector2(4975, 6861)
+rotation = 1.5708
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_8"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_8"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_9" type="StaticBody2D" parent="Kit"]
+position = Vector2(4975, 7015)
+rotation = 1.5708
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_9"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_9"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_10" type="StaticBody2D" parent="Kit"]
+position = Vector2(5591, 6707)
+rotation = 1.5708
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_10"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_10"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_11" type="StaticBody2D" parent="Kit"]
+position = Vector2(5591, 7015)
+rotation = 1.5708
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_11"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_11"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_valla_1" type="StaticBody2D" parent="Kit"]
+position = Vector2(6002, 8140)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_1"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_1"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_2" type="StaticBody2D" parent="Kit"]
+position = Vector2(6156, 8140)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_2"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_2"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_3" type="StaticBody2D" parent="Kit"]
+position = Vector2(6464, 8140)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_3"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_3"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_4" type="StaticBody2D" parent="Kit"]
+position = Vector2(6002, 8756)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_4"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_4"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_5" type="StaticBody2D" parent="Kit"]
+position = Vector2(6310, 8756)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_5"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_5"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_6" type="StaticBody2D" parent="Kit"]
+position = Vector2(6464, 8756)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_6"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_6"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_7" type="StaticBody2D" parent="Kit"]
+position = Vector2(5925, 8217)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_7"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_7"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_8" type="StaticBody2D" parent="Kit"]
+position = Vector2(5925, 8525)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_8"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_8"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_9" type="StaticBody2D" parent="Kit"]
+position = Vector2(5925, 8679)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_9"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_9"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_10" type="StaticBody2D" parent="Kit"]
+position = Vector2(6541, 8217)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_10"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_10"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_11" type="StaticBody2D" parent="Kit"]
+position = Vector2(6541, 8371)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_11"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_11"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_12" type="StaticBody2D" parent="Kit"]
+position = Vector2(6541, 8525)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_12"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_12"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_13" type="StaticBody2D" parent="Kit"]
+position = Vector2(6541, 8679)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_13"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_13"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_14" type="StaticBody2D" parent="Kit"]
+position = Vector2(8192, 6080)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_14"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_14"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_15" type="StaticBody2D" parent="Kit"]
+position = Vector2(8346, 6080)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_15"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_15"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_16" type="StaticBody2D" parent="Kit"]
+position = Vector2(8500, 6080)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_16"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_16"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_17" type="StaticBody2D" parent="Kit"]
+position = Vector2(8654, 6080)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_17"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_17"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_18" type="StaticBody2D" parent="Kit"]
+position = Vector2(8808, 6080)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_18"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_18"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_19" type="StaticBody2D" parent="Kit"]
+position = Vector2(8192, 6542)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_19"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_19"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_20" type="StaticBody2D" parent="Kit"]
+position = Vector2(8346, 6542)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_20"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_20"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_21" type="StaticBody2D" parent="Kit"]
+position = Vector2(8654, 6542)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_21"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_21"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_22" type="StaticBody2D" parent="Kit"]
+position = Vector2(8808, 6542)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_22"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_22"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_23" type="StaticBody2D" parent="Kit"]
+position = Vector2(8115, 6157)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_23"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_23"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_24" type="StaticBody2D" parent="Kit"]
+position = Vector2(8115, 6465)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_24"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_24"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_25" type="StaticBody2D" parent="Kit"]
+position = Vector2(8885, 6157)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_25"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_25"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_26" type="StaticBody2D" parent="Kit"]
+position = Vector2(8885, 6465)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_26"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_26"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_muro_12" type="StaticBody2D" parent="Kit"]
+position = Vector2(7992, 8500)
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_12"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_12"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_13" type="StaticBody2D" parent="Kit"]
+position = Vector2(8146, 8500)
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_13"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_13"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_14" type="StaticBody2D" parent="Kit"]
+position = Vector2(8454, 8500)
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_14"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_14"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_15" type="StaticBody2D" parent="Kit"]
+position = Vector2(7992, 8962)
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_15"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_15"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_16" type="StaticBody2D" parent="Kit"]
+position = Vector2(8146, 8962)
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_16"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_16"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_17" type="StaticBody2D" parent="Kit"]
+position = Vector2(8300, 8962)
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_17"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_17"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_18" type="StaticBody2D" parent="Kit"]
+position = Vector2(8454, 8962)
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_18"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_18"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_19" type="StaticBody2D" parent="Kit"]
+position = Vector2(7915, 8577)
+rotation = 1.5708
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_19"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_19"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_20" type="StaticBody2D" parent="Kit"]
+position = Vector2(7915, 8885)
+rotation = 1.5708
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_20"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_20"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_21" type="StaticBody2D" parent="Kit"]
+position = Vector2(8531, 8577)
+rotation = 1.5708
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_21"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_21"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_muro_22" type="StaticBody2D" parent="Kit"]
+position = Vector2(8531, 8885)
+rotation = 1.5708
+metadata/pieza = "kit_muro"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_muro_22"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("9")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_muro_22"]
+polygon = PackedVector2Array(-77, -7.623, 77, -7.623, 77, 7.623, -77, 7.623)
+
+[node name="kit_valla_27" type="StaticBody2D" parent="Kit"]
+position = Vector2(6282, 10600)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_27"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_27"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_28" type="StaticBody2D" parent="Kit"]
+position = Vector2(6590, 10600)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_28"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_28"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_29" type="StaticBody2D" parent="Kit"]
+position = Vector2(6282, 11216)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_29"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_29"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_30" type="StaticBody2D" parent="Kit"]
+position = Vector2(6436, 11216)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_30"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_30"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_31" type="StaticBody2D" parent="Kit"]
+position = Vector2(6590, 11216)
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_31"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_31"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_32" type="StaticBody2D" parent="Kit"]
+position = Vector2(6205, 10677)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_32"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_32"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_33" type="StaticBody2D" parent="Kit"]
+position = Vector2(6205, 10985)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_33"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_33"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_34" type="StaticBody2D" parent="Kit"]
+position = Vector2(6205, 11139)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_34"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_34"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_35" type="StaticBody2D" parent="Kit"]
+position = Vector2(6667, 10677)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_35"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_35"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_36" type="StaticBody2D" parent="Kit"]
+position = Vector2(6667, 10831)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_36"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_36"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_37" type="StaticBody2D" parent="Kit"]
+position = Vector2(6667, 10985)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_37"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_37"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_valla_38" type="StaticBody2D" parent="Kit"]
+position = Vector2(6667, 11139)
+rotation = 1.5708
+metadata/pieza = "kit_valla"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_valla_38"]
+scale = Vector2(0.7700, 0.7700)
+texture = ExtResource("10")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_valla_38"]
+polygon = PackedVector2Array(-77, -4.62, 77, -4.62, 77, 4.62, -77, 4.62)
+
+[node name="kit_sedan_quemado_2" type="StaticBody2D" parent="Kit"]
+position = Vector2(4765.834, 5298)
+rotation = 3.1435
+metadata/pieza = "kit_sedan_quemado"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_quemado_2"]
+scale = Vector2(0.7241, 0.7241)
+texture = ExtResource("8")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_quemado_2"]
+polygon = PackedVector2Array(-57.96, -21.29, 57.96, -21.29, 57.96, 21.29, -57.96, 21.29)
+
+[node name="kit_camion_quemado_1" type="StaticBody2D" parent="Kit"]
+position = Vector2(5284.182, 5298)
+rotation = -0.0974
+metadata/pieza = "kit_camion_quemado"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_camion_quemado_1"]
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("11")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_camion_quemado_1"]
+polygon = PackedVector2Array(-91.18, -32.728, 91.18, -32.728, 91.18, 32.728, -91.18, 32.728)
+
+[node name="kit_camion_2" type="StaticBody2D" parent="Kit"]
+position = Vector2(5915.523, 5062)
+rotation = 3.2531
+metadata/pieza = "kit_camion"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_camion_2"]
+scale = Vector2(0.8120, 0.8120)
+texture = ExtResource("7")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_camion_2"]
+polygon = PackedVector2Array(-91.2, -33.518, 91.2, -33.518, 91.2, 33.518, -91.2, 33.518)
+
+[node name="kit_camion_quemado_2" type="StaticBody2D" parent="Kit"]
+position = Vector2(7287.013, 5062)
+rotation = -0.1057
+metadata/pieza = "kit_camion_quemado"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_camion_quemado_2"]
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("11")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_camion_quemado_2"]
+polygon = PackedVector2Array(-91.18, -32.728, 91.18, -32.728, 91.18, 32.728, -91.18, 32.728)
+
+[node name="kit_sedan_6" type="StaticBody2D" parent="Kit"]
+position = Vector2(7968.322, 5062)
+rotation = 3.0999
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_6"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_6"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_camion_quemado_3" type="StaticBody2D" parent="Kit"]
+position = Vector2(8601.637, 5062)
+rotation = 3.1415
+metadata/pieza = "kit_camion_quemado"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_camion_quemado_3"]
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("11")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_camion_quemado_3"]
+polygon = PackedVector2Array(-91.18, -32.728, 91.18, -32.728, 91.18, 32.728, -91.18, 32.728)
+
+[node name="kit_sedan_7" type="StaticBody2D" parent="Kit"]
+position = Vector2(9172.319, 5298)
+rotation = 3.2610
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_7"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_7"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_sedan_8" type="StaticBody2D" parent="Kit"]
+position = Vector2(10497.406, 5298)
+rotation = 0.0031
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_8"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_8"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_sedan_9" type="StaticBody2D" parent="Kit"]
+position = Vector2(11022.64, 5062)
+rotation = 3.0475
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_9"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_9"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_camion_3" type="StaticBody2D" parent="Kit"]
+position = Vector2(11719.572, 5062)
+rotation = -0.0688
+metadata/pieza = "kit_camion"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_camion_3"]
+scale = Vector2(0.8120, 0.8120)
+texture = ExtResource("7")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_camion_3"]
+polygon = PackedVector2Array(-91.2, -33.518, 91.2, -33.518, 91.2, 33.518, -91.2, 33.518)
+
+[node name="kit_sedan_10" type="StaticBody2D" parent="Kit"]
+position = Vector2(4694.598, 10298)
+rotation = 3.0391
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_10"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_10"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_sedan_11" type="StaticBody2D" parent="Kit"]
+position = Vector2(5390.132, 10298)
+rotation = 3.0425
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_11"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_11"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_camion_4" type="StaticBody2D" parent="Kit"]
+position = Vector2(5892.727, 10298)
+rotation = -0.0877
+metadata/pieza = "kit_camion"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_camion_4"]
+scale = Vector2(0.8120, 0.8120)
+texture = ExtResource("7")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_camion_4"]
+polygon = PackedVector2Array(-91.2, -33.518, 91.2, -33.518, 91.2, 33.518, -91.2, 33.518)
+
+[node name="kit_sedan_12" type="StaticBody2D" parent="Kit"]
+position = Vector2(7171.972, 10298)
+rotation = 3.0642
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_12"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_12"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_camion_quemado_4" type="StaticBody2D" parent="Kit"]
+position = Vector2(7843.909, 10062)
+rotation = -0.0194
+metadata/pieza = "kit_camion_quemado"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_camion_quemado_4"]
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("11")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_camion_quemado_4"]
+polygon = PackedVector2Array(-91.18, -32.728, 91.18, -32.728, 91.18, 32.728, -91.18, 32.728)
+
+[node name="kit_sedan_quemado_3" type="StaticBody2D" parent="Kit"]
+position = Vector2(8470.971, 10298)
+rotation = -0.1199
+metadata/pieza = "kit_sedan_quemado"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_quemado_3"]
+scale = Vector2(0.7241, 0.7241)
+texture = ExtResource("8")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_quemado_3"]
+polygon = PackedVector2Array(-57.96, -21.29, 57.96, -21.29, 57.96, 21.29, -57.96, 21.29)
+
+[node name="kit_camion_quemado_5" type="StaticBody2D" parent="Kit"]
+position = Vector2(9144.746, 10062)
+rotation = -0.0750
+metadata/pieza = "kit_camion_quemado"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_camion_quemado_5"]
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("11")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_camion_quemado_5"]
+polygon = PackedVector2Array(-91.18, -32.728, 91.18, -32.728, 91.18, 32.728, -91.18, 32.728)
+
+[node name="kit_camion_quemado_6" type="StaticBody2D" parent="Kit"]
+position = Vector2(10485.53, 10062)
+rotation = 0.1174
+metadata/pieza = "kit_camion_quemado"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_camion_quemado_6"]
+scale = Vector2(0.8117, 0.8117)
+texture = ExtResource("11")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_camion_quemado_6"]
+polygon = PackedVector2Array(-91.18, -32.728, 91.18, -32.728, 91.18, 32.728, -91.18, 32.728)
+
+[node name="kit_sedan_13" type="StaticBody2D" parent="Kit"]
+position = Vector2(11089.478, 10062)
+rotation = 3.2209
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_13"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_13"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_sedan_quemado_4" type="StaticBody2D" parent="Kit"]
+position = Vector2(11663.212, 10062)
+rotation = 0.0199
+metadata/pieza = "kit_sedan_quemado"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_quemado_4"]
+scale = Vector2(0.7241, 0.7241)
+texture = ExtResource("8")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_quemado_4"]
+polygon = PackedVector2Array(-57.96, -21.29, 57.96, -21.29, 57.96, 21.29, -57.96, 21.29)
+
+[node name="kit_sedan_14" type="StaticBody2D" parent="Kit"]
+position = Vector2(10372.792, 7798)
+rotation = 3.1709
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_14"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_14"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_sedan_15" type="StaticBody2D" parent="Kit"]
+position = Vector2(11182.644, 7798)
+rotation = 0.0880
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_15"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_15"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_sedan_16" type="StaticBody2D" parent="Kit"]
+position = Vector2(4100, 3854.595)
+rotation = 1.4893
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_16"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_16"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_sedan_quemado_5" type="StaticBody2D" parent="Kit"]
+position = Vector2(4100, 6354.094)
+rotation = 1.4683
+metadata/pieza = "kit_sedan_quemado"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_quemado_5"]
+scale = Vector2(0.7241, 0.7241)
+texture = ExtResource("8")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_quemado_5"]
+polygon = PackedVector2Array(-57.96, -21.29, 57.96, -21.29, 57.96, 21.29, -57.96, 21.29)
+
+[node name="kit_sedan_quemado_6" type="StaticBody2D" parent="Kit"]
+position = Vector2(4100, 9044.874)
+rotation = 1.5373
+metadata/pieza = "kit_sedan_quemado"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_quemado_6"]
+scale = Vector2(0.7241, 0.7241)
+texture = ExtResource("8")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_quemado_6"]
+polygon = PackedVector2Array(-57.96, -21.29, 57.96, -21.29, 57.96, 21.29, -57.96, 21.29)
+
+[node name="kit_camion_5" type="StaticBody2D" parent="Kit"]
+position = Vector2(4100, 11181.15)
+rotation = 1.4519
+metadata/pieza = "kit_camion"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_camion_5"]
+scale = Vector2(0.8120, 0.8120)
+texture = ExtResource("7")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_camion_5"]
+polygon = PackedVector2Array(-91.2, -33.518, 91.2, -33.518, 91.2, 33.518, -91.2, 33.518)
+
+[node name="kit_sedan_17" type="StaticBody2D" parent="Kit"]
+position = Vector2(7000, 3837.218)
+rotation = 1.6322
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_17"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_17"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_camion_6" type="StaticBody2D" parent="Kit"]
+position = Vector2(7000, 6377.692)
+rotation = 1.5997
+metadata/pieza = "kit_camion"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_camion_6"]
+scale = Vector2(0.8120, 0.8120)
+texture = ExtResource("7")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_camion_6"]
+polygon = PackedVector2Array(-91.2, -33.518, 91.2, -33.518, 91.2, 33.518, -91.2, 33.518)
+
+[node name="kit_camion_7" type="StaticBody2D" parent="Kit"]
+position = Vector2(6800, 9103.017)
+rotation = 1.7139
+metadata/pieza = "kit_camion"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_camion_7"]
+scale = Vector2(0.8120, 0.8120)
+texture = ExtResource("7")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_camion_7"]
+polygon = PackedVector2Array(-91.2, -33.518, 91.2, -33.518, 91.2, 33.518, -91.2, 33.518)
+
+[node name="kit_sedan_18" type="StaticBody2D" parent="Kit"]
+position = Vector2(6800, 11195.032)
+rotation = 1.6168
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_18"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_18"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_sedan_quemado_7" type="StaticBody2D" parent="Kit"]
+position = Vector2(9460, 3847.253)
+rotation = 1.6960
+metadata/pieza = "kit_sedan_quemado"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_quemado_7"]
+scale = Vector2(0.7241, 0.7241)
+texture = ExtResource("8")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_quemado_7"]
+polygon = PackedVector2Array(-57.96, -21.29, 57.96, -21.29, 57.96, 21.29, -57.96, 21.29)
+
+[node name="kit_sedan_19" type="StaticBody2D" parent="Kit"]
+position = Vector2(9460, 6196.597)
+rotation = 1.5442
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_19"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_19"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_sedan_20" type="StaticBody2D" parent="Kit"]
+position = Vector2(9460, 8891.184)
+rotation = 1.5054
+metadata/pieza = "kit_sedan"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_20"]
+scale = Vector2(0.7692, 0.7692)
+texture = ExtResource("6")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_20"]
+polygon = PackedVector2Array(-57.6, -23.154, 57.6, -23.154, 57.6, 23.154, -57.6, 23.154)
+
+[node name="kit_sedan_quemado_8" type="StaticBody2D" parent="Kit"]
+position = Vector2(9460, 11102.126)
+rotation = 1.4623
+metadata/pieza = "kit_sedan_quemado"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_sedan_quemado_8"]
+scale = Vector2(0.7241, 0.7241)
+texture = ExtResource("8")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_sedan_quemado_8"]
+polygon = PackedVector2Array(-57.96, -21.29, 57.96, -21.29, 57.96, 21.29, -57.96, 21.29)
+
+[node name="kit_jersey_1" type="StaticBody2D" parent="Kit"]
+position = Vector2(5300, 5060)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_1"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_1"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_2" type="StaticBody2D" parent="Kit"]
+position = Vector2(5384, 5060)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_2"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_2"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_3" type="StaticBody2D" parent="Kit"]
+position = Vector2(5468, 5060)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_3"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_3"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_4" type="StaticBody2D" parent="Kit"]
+position = Vector2(5552, 5060)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_4"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_4"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_5" type="StaticBody2D" parent="Kit"]
+position = Vector2(8100, 5300)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_5"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_5"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_6" type="StaticBody2D" parent="Kit"]
+position = Vector2(8184, 5300)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_6"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_6"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_7" type="StaticBody2D" parent="Kit"]
+position = Vector2(8268, 5300)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_7"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_7"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_8" type="StaticBody2D" parent="Kit"]
+position = Vector2(8352, 5300)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_8"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_8"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_9" type="StaticBody2D" parent="Kit"]
+position = Vector2(5900, 10300)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_9"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_9"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_10" type="StaticBody2D" parent="Kit"]
+position = Vector2(5984, 10300)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_10"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_10"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_11" type="StaticBody2D" parent="Kit"]
+position = Vector2(6068, 10300)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_11"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_11"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_12" type="StaticBody2D" parent="Kit"]
+position = Vector2(6152, 10300)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_12"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_12"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_13" type="StaticBody2D" parent="Kit"]
+position = Vector2(8300, 10060)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_13"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_13"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_14" type="StaticBody2D" parent="Kit"]
+position = Vector2(8384, 10060)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_14"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_14"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_15" type="StaticBody2D" parent="Kit"]
+position = Vector2(8468, 10060)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_15"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_15"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_16" type="StaticBody2D" parent="Kit"]
+position = Vector2(8552, 10060)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_16"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_16"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_17" type="StaticBody2D" parent="Kit"]
+position = Vector2(10700, 5060)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_17"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_17"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_18" type="StaticBody2D" parent="Kit"]
+position = Vector2(10784, 5060)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_18"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_18"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_19" type="StaticBody2D" parent="Kit"]
+position = Vector2(10868, 5060)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_19"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_19"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_20" type="StaticBody2D" parent="Kit"]
+position = Vector2(10952, 5060)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_20"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_20"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_21" type="StaticBody2D" parent="Kit"]
+position = Vector2(10700, 10300)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_21"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_21"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_22" type="StaticBody2D" parent="Kit"]
+position = Vector2(10784, 10300)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_22"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_22"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_23" type="StaticBody2D" parent="Kit"]
+position = Vector2(10868, 10300)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_23"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_23"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_24" type="StaticBody2D" parent="Kit"]
+position = Vector2(10952, 10300)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_24"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_24"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_25" type="StaticBody2D" parent="Kit"]
+position = Vector2(12630, 7680)
+rotation = 1.5708
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_25"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_25"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_26" type="StaticBody2D" parent="Kit"]
+position = Vector2(12585.788, 7845)
+rotation = 2.0944
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_26"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_26"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_27" type="StaticBody2D" parent="Kit"]
+position = Vector2(12465, 7965.788)
+rotation = 2.6180
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_27"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_27"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_28" type="StaticBody2D" parent="Kit"]
+position = Vector2(12300, 8010)
+rotation = 3.1416
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_28"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_28"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_29" type="StaticBody2D" parent="Kit"]
+position = Vector2(12135, 7965.788)
+rotation = 3.6652
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_29"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_29"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_30" type="StaticBody2D" parent="Kit"]
+position = Vector2(12014.212, 7845)
+rotation = 4.1888
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_30"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_30"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_31" type="StaticBody2D" parent="Kit"]
+position = Vector2(11970, 7680)
+rotation = 4.7124
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_31"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_31"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_32" type="StaticBody2D" parent="Kit"]
+position = Vector2(12014.212, 7515)
+rotation = 5.2360
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_32"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_32"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_33" type="StaticBody2D" parent="Kit"]
+position = Vector2(12135, 7394.212)
+rotation = 5.7596
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_33"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_33"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_34" type="StaticBody2D" parent="Kit"]
+position = Vector2(12300, 7350)
+rotation = 6.2832
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_34"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_34"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_35" type="StaticBody2D" parent="Kit"]
+position = Vector2(12465, 7394.212)
+rotation = 6.8068
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_35"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_35"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_36" type="StaticBody2D" parent="Kit"]
+position = Vector2(12585.788, 7515)
+rotation = 7.3304
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_36"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_36"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="def_bunker_1" type="StaticBody2D" parent="Defensas"]
+position = Vector2(3350, 6430)
+metadata/pieza = "def_bunker"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_1"]
+scale = Vector2(0.8214, 0.8214)
+texture = ExtResource("13")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_1"]
+polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
+
+[node name="def_bunker_2" type="StaticBody2D" parent="Defensas"]
+position = Vector2(900, 5480)
+metadata/pieza = "def_bunker"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_2"]
+scale = Vector2(0.8214, 0.8214)
+texture = ExtResource("13")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_2"]
+polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
+
+[node name="kit_parapeto_1" type="StaticBody2D" parent="Defensas"]
+position = Vector2(3400, 7300)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_1"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_1"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_parapeto_2" type="StaticBody2D" parent="Defensas"]
+position = Vector2(3400, 7090)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_2"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_2"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_parapeto_3" type="StaticBody2D" parent="Defensas"]
+position = Vector2(3400, 6880)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_3"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_3"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_parapeto_4" type="StaticBody2D" parent="Defensas"]
+position = Vector2(3400, 6670)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_4"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_4"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_jersey_37" type="StaticBody2D" parent="Defensas"]
+position = Vector2(2350, 7390)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_37"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_37"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_38" type="StaticBody2D" parent="Defensas"]
+position = Vector2(2434, 7390)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_38"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_38"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_39" type="StaticBody2D" parent="Defensas"]
+position = Vector2(2518, 7390)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_39"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_39"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_40" type="StaticBody2D" parent="Defensas"]
+position = Vector2(2602, 7390)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_40"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_40"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_41" type="StaticBody2D" parent="Defensas"]
+position = Vector2(2686, 7390)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_41"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_41"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_42" type="StaticBody2D" parent="Defensas"]
+position = Vector2(2770, 7390)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_42"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_42"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_43" type="StaticBody2D" parent="Defensas"]
+position = Vector2(2854, 7390)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_43"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_43"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="def_bunker_3" type="StaticBody2D" parent="Defensas"]
+position = Vector2(13350, 6530)
+metadata/pieza = "def_bunker"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_3"]
+scale = Vector2(0.8214, 0.8214)
+texture = ExtResource("13")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_3"]
+polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
+
+[node name="def_bunker_4" type="StaticBody2D" parent="Defensas"]
+position = Vector2(11300, 6330)
+metadata/pieza = "def_bunker"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_4"]
+scale = Vector2(0.8214, 0.8214)
+texture = ExtResource("13")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_4"]
+polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
+
+[node name="kit_parapeto_5" type="StaticBody2D" parent="Defensas"]
+position = Vector2(13700, 7260)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_5"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_5"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_parapeto_6" type="StaticBody2D" parent="Defensas"]
+position = Vector2(13700, 7040)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_6"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_6"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_parapeto_7" type="StaticBody2D" parent="Defensas"]
+position = Vector2(13700, 6820)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_7"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_7"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="def_dientes_1" type="StaticBody2D" parent="Defensas"]
+position = Vector2(14350, 7060)
+rotation = 1.5708
+metadata/pieza = "def_dientes"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_1"]
+scale = Vector2(0.8079, 0.8079)
+texture = ExtResource("15")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_1"]
+polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
+
+[node name="def_dientes_2" type="StaticBody2D" parent="Defensas"]
+position = Vector2(14350, 6420)
+rotation = 1.5708
+metadata/pieza = "def_dientes"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_2"]
+scale = Vector2(0.8079, 0.8079)
+texture = ExtResource("15")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_2"]
+polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
+
+[node name="def_dientes_3" type="StaticBody2D" parent="Defensas"]
+position = Vector2(14350, 5780)
+rotation = 1.5708
+metadata/pieza = "def_dientes"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_3"]
+scale = Vector2(0.8079, 0.8079)
+texture = ExtResource("15")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_3"]
+polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
+
+[node name="kit_parapeto_8" type="StaticBody2D" parent="Defensas"]
+position = Vector2(10900, 4380)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_8"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_8"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_parapeto_9" type="StaticBody2D" parent="Defensas"]
+position = Vector2(11600, 4380)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_9"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_9"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_parapeto_10" type="StaticBody2D" parent="Defensas"]
+position = Vector2(12300, 4380)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_10"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_10"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="def_bunker_5" type="StaticBody2D" parent="Defensas"]
+position = Vector2(9000, 2080)
+metadata/pieza = "def_bunker"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_5"]
+scale = Vector2(0.8214, 0.8214)
+texture = ExtResource("13")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_5"]
+polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
+
+[node name="def_dientes_4" type="StaticBody2D" parent="Defensas"]
+position = Vector2(11700, 3380)
+rotation = 1.5708
+metadata/pieza = "def_dientes"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_4"]
+scale = Vector2(0.8079, 0.8079)
+texture = ExtResource("15")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_4"]
+polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
+
+[node name="def_dientes_5" type="StaticBody2D" parent="Defensas"]
+position = Vector2(11700, 2780)
+rotation = 1.5708
+metadata/pieza = "def_dientes"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_5"]
+scale = Vector2(0.8079, 0.8079)
+texture = ExtResource("15")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_5"]
+polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
+
+[node name="def_bunker_6" type="StaticBody2D" parent="Defensas"]
+position = Vector2(3350, 8930)
+metadata/pieza = "def_bunker"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_6"]
+scale = Vector2(0.8214, 0.8214)
+texture = ExtResource("13")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_6"]
+polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
+
+[node name="def_bunker_7" type="StaticBody2D" parent="Defensas"]
+position = Vector2(900, 9880)
+metadata/pieza = "def_bunker"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_7"]
+scale = Vector2(0.8214, 0.8214)
+texture = ExtResource("13")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_7"]
+polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
+
+[node name="kit_parapeto_11" type="StaticBody2D" parent="Defensas"]
+position = Vector2(3400, 8060)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_11"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_11"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_parapeto_12" type="StaticBody2D" parent="Defensas"]
+position = Vector2(3400, 8270)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_12"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_12"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_parapeto_13" type="StaticBody2D" parent="Defensas"]
+position = Vector2(3400, 8480)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_13"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_13"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_parapeto_14" type="StaticBody2D" parent="Defensas"]
+position = Vector2(3400, 8690)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_14"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_14"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_jersey_44" type="StaticBody2D" parent="Defensas"]
+position = Vector2(2350, 7970)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_44"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_44"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_45" type="StaticBody2D" parent="Defensas"]
+position = Vector2(2434, 7970)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_45"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_45"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_46" type="StaticBody2D" parent="Defensas"]
+position = Vector2(2518, 7970)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_46"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_46"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_47" type="StaticBody2D" parent="Defensas"]
+position = Vector2(2602, 7970)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_47"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_47"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_48" type="StaticBody2D" parent="Defensas"]
+position = Vector2(2686, 7970)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_48"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_48"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_49" type="StaticBody2D" parent="Defensas"]
+position = Vector2(2770, 7970)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_49"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_49"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="kit_jersey_50" type="StaticBody2D" parent="Defensas"]
+position = Vector2(2854, 7970)
+metadata/pieza = "kit_jersey"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_50"]
+scale = Vector2(0.7455, 0.7455)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_50"]
+polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
+
+[node name="def_bunker_8" type="StaticBody2D" parent="Defensas"]
+position = Vector2(13350, 8830)
+metadata/pieza = "def_bunker"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_8"]
+scale = Vector2(0.8214, 0.8214)
+texture = ExtResource("13")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_8"]
+polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
+
+[node name="def_bunker_9" type="StaticBody2D" parent="Defensas"]
+position = Vector2(11300, 9030)
+metadata/pieza = "def_bunker"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_9"]
+scale = Vector2(0.8214, 0.8214)
+texture = ExtResource("13")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_9"]
+polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
+
+[node name="kit_parapeto_15" type="StaticBody2D" parent="Defensas"]
+position = Vector2(13700, 8100)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_15"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_15"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_parapeto_16" type="StaticBody2D" parent="Defensas"]
+position = Vector2(13700, 8320)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_16"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_16"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_parapeto_17" type="StaticBody2D" parent="Defensas"]
+position = Vector2(13700, 8540)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_17"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_17"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="def_dientes_6" type="StaticBody2D" parent="Defensas"]
+position = Vector2(14350, 8300)
+rotation = 1.5708
+metadata/pieza = "def_dientes"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_6"]
+scale = Vector2(0.8079, 0.8079)
+texture = ExtResource("15")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_6"]
+polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
+
+[node name="def_dientes_7" type="StaticBody2D" parent="Defensas"]
+position = Vector2(14350, 8940)
+rotation = 1.5708
+metadata/pieza = "def_dientes"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_7"]
+scale = Vector2(0.8079, 0.8079)
+texture = ExtResource("15")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_7"]
+polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
+
+[node name="def_dientes_8" type="StaticBody2D" parent="Defensas"]
+position = Vector2(14350, 9580)
+rotation = 1.5708
+metadata/pieza = "def_dientes"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_8"]
+scale = Vector2(0.8079, 0.8079)
+texture = ExtResource("15")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_8"]
+polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
+
+[node name="kit_parapeto_18" type="StaticBody2D" parent="Defensas"]
+position = Vector2(10900, 10980)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_18"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_18"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_parapeto_19" type="StaticBody2D" parent="Defensas"]
+position = Vector2(11600, 10980)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_19"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_19"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="kit_parapeto_20" type="StaticBody2D" parent="Defensas"]
+position = Vector2(12300, 10980)
+rotation = 1.5708
+metadata/pieza = "kit_parapeto"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_20"]
+scale = Vector2(0.8333, 0.8333)
+texture = ExtResource("14")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_20"]
+polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
+
+[node name="def_bunker_10" type="StaticBody2D" parent="Defensas"]
+position = Vector2(9000, 13280)
+metadata/pieza = "def_bunker"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_10"]
+scale = Vector2(0.8214, 0.8214)
+texture = ExtResource("13")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_10"]
+polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
+
+[node name="def_dientes_9" type="StaticBody2D" parent="Defensas"]
+position = Vector2(11700, 11980)
+rotation = 1.5708
+metadata/pieza = "def_dientes"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_9"]
+scale = Vector2(0.8079, 0.8079)
+texture = ExtResource("15")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_9"]
+polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
+
+[node name="def_dientes_10" type="StaticBody2D" parent="Defensas"]
+position = Vector2(11700, 12580)
+rotation = 1.5708
+metadata/pieza = "def_dientes"
+
+[node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_10"]
+scale = Vector2(0.8079, 0.8079)
+texture = ExtResource("15")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_10"]
+polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
+
+[node name="ZonaReparacion" type="Area2D" parent="."]
+position = Vector2(1450, 7680)
+
+[node name="Dibujo" type="Sprite2D" parent="ZonaReparacion"]
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("16")
+
+[node name="Forma" type="CollisionShape2D" parent="ZonaReparacion"]
+shape = SubResource("zona")
+
+[node name="Jugador" type="Marker2D" parent="."]
+position = Vector2(2300, 7680)
+
+[node name="Enemigos" type="Marker2D" parent="."]
+position = Vector2(16600, 7680)
+
+[node name="Arca_1" type="Marker2D" parent="."]
+position = Vector2(17200, 7680)
+
+[node name="Arca_2" type="Marker2D" parent="."]
+position = Vector2(17200, 5080)
+
+[node name="Arca_3" type="Marker2D" parent="."]
+position = Vector2(17200, 10280)
+
+[node name="Arca_4" type="Marker2D" parent="."]
+position = Vector2(18600, 6480)
+
+[node name="Arca_5" type="Marker2D" parent="."]
+position = Vector2(18600, 8880)

@@ -363,4 +363,5 @@ func estallar(p: Vector2, clase: String, quien: Node2D = null, segundo: bool = f
 	if c[4] and not segundo:
 		await get_tree().create_timer(0.45).timeout
 		if not op.terminado:
-			estallar(p + Vector2(40, -20), clase, quien, true)
+			# Para entonces el casco ya no existe: no se le pasa.
+			estallar(p + Vector2(40, -20), clase, null, true)

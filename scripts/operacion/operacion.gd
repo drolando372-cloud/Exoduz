@@ -451,7 +451,6 @@ func _abrir_cielo(lienzo: Node) -> void:
 	horda.op = self
 	lienzo.add_child(horda)
 	horda.preparar(lienzo)
-	navega.preparar(self)
 	var motas := preload("res://scripts/operacion/aire.gd").new()
 	motas.op = self
 	lienzo.add_child(motas)
@@ -1612,8 +1611,8 @@ func _estaciones(delta: float) -> void:
 # Zona de Reparación de Campaña: plataforma de 16 × 16 m. Con un vehículo aliado detenido encima,
 # +65 HP/s y munición cada 1.5 s (OBS-04).
 const CAMPANA_LADO := 16.0 * 25.6
-const CAMPANA_HP := 65.0
-const CAMPANA_TANDA := 1.5
+const CAMPANA_HP := 35.0
+const CAMPANA_TANDA := 2.2
 const CAMPANA_QUIETO := 0.1 * 25.6
 
 func en_campana(o: Dictionary, p: Vector2) -> bool:
@@ -1682,9 +1681,10 @@ func dotar(t: Node2D) -> void:
 		t.municion_max = 35
 	t.municion = t.municion_max
 
-# Cada tanda repone lo mismo en proporción: lleno en unos 18 s, salvo las salvas, que van de una en una.
+# Un proyectil (o misil, o salva) por tanda. Del cañón automático se repone una caja de seis ráfagas:
+# de una en una, sus 210 tardarían casi ocho minutos.
 func _tanda_municion(t: Node2D) -> int:
-	return maxi(1, ceili(float(t.municion_max) / 12.0))
+	return 6 if str(t.v.get("arma_tipo", "canon")) == "autocanon" else 1
 
 var municion_limitada := false
 var _aviso_municion := 0.0

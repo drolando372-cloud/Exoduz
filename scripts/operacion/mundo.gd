@@ -1120,7 +1120,7 @@ func altura_balistica(o: Dictionary) -> float:
 	var clase: Dictionary = CLASES.get(tipo_o, {})
 	var cat: String = str(clase.get("cat", ""))
 	var h_raw: float = float(clase.get("h", 0.0))
-	if cat == "apartamentos" or h_raw >= 198.0:
+	if cat == "apartamentos" or cat == "supermercado" or h_raw >= 198.0:
 		return 340.0
 	if cat == "residencial" or h_raw >= 175.0:
 		return 245.0

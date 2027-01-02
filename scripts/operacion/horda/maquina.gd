@@ -30,6 +30,11 @@ var modelo := ""
 # El GOLIATH que manda la célula y el sitio de cada STALKER en el abanico.
 var guia_celula: Node2D
 var puesto_celula := 0
+# Hasta dónde ve; las emboscadas esperan con la vista corta y se despiertan si les pegan.
+var vista_max := 2300.0
+# Patrulla: ida y vuelta entre estos puntos mientras no haya blanco.
+var ronda := PackedVector2Array()
+var _va_ronda := 0
 var _vel := Vector2.ZERO
 var _reloj := randf() * 10.0
 var _paso := randf()
@@ -63,6 +68,8 @@ func preparar_horda(cual: String, donde: Vector2, giro: float) -> void:
 	blindaje = float(ficha.blind)
 	rama_ia = str(ficha.clase)
 	recarga = randf_range(1.0, 3.0)
+	if cual == "obelisk":
+		vista_max = 6400.0
 	v = {"nombre": nombre, "vision": 1200.0, "clase": rama_ia}
 	libre.resize(180)
 	libre.fill(600.0)
@@ -87,6 +94,12 @@ func avanzar(delta: float) -> void:
 	if _objetivo != null and (not is_instance_valid(_objetivo) or _objetivo.caido):
 		_objetivo = null
 	_blanco = _objetivo.position if _objetivo != null else Vector2.INF
+	if _objetivo != null and vista_max < 2300.0:
+		vista_max = 2300.0
+	if _objetivo == null and not ronda.is_empty():
+		vigila = ronda[_va_ronda]
+		if position.distance_to(vigila) < 330.0:
+			_va_ronda = (_va_ronda + 1) % ronda.size()
 	match modelo:
 		"stalker": _cazar(delta)
 		"wraith": _volar(delta)
@@ -119,6 +132,8 @@ func _elegir() -> Node2D:
 		return guia_celula._objetivo
 	for c: Node2D in _rivales():
 		var d: float = position.distance_to(c.position)
+		if d > vista_max and modelo != "wraith":
+			continue
 		if modelo == "wraith":
 			var clase: String = str(c.v.get("clase", ""))
 			if clase == "artilleria" or str(c.v.get("arma_tipo", "")) == "mlrs":
@@ -416,6 +431,7 @@ func _volar(delta: float) -> void:
 # --- Muerte ---
 
 func herida(dano: float) -> void:
+	vista_max = maxf(vista_max, 3200.0)
 	super(dano)
 	if agoniza > 0.9:
 		agoniza = randf_range(0.35, 0.9)

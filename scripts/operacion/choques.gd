@@ -97,6 +97,9 @@ func reventar(o: Dictionary, desde: Vector2) -> bool:
 		op.sonido("arbol", -4.0)
 		return true
 	var clase: Dictionary = op.mundo.CLASES[o.tipo]
+	if clase.has("cadena"):
+		_gasolinera(o)
+		return true
 	if clase.has("quemado"):
 		_arder_civil(o, str(clase.quemado))
 		return true
@@ -179,3 +182,27 @@ func _dibujar() -> void:
 		draw_set_transform(c.p + c.d * k * c.largo * 0.62, c.g, Vector2.ONE * (1.0 + 0.12 * k))
 		draw_texture_rect(copa, Rect2(-c.ancho * 0.5, c.ancho), false, Color(1, 1, 1, 1.0 - k))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+# Gasolinera: a 0 HP arde y a los 0.25 s detonan los tanques. Radio letal de 16 m, 750 HP para todos,
+# y 10 s de fuego entre las ruinas. Los autos de al lado siguen la cadena.
+const GASOLINA_RADIO := 16.0 * 25.6
+const GASOLINA_DANO := 750.0
+func _gasolinera(o: Dictionary) -> void:
+	if o.has("detona"):
+		return
+	o["detona"] = true
+	var p: Vector2 = o.p
+	op.hogueras.prender(p, 40.0, 10.0)
+	await op.get_tree().create_timer(0.25).timeout
+	if not is_instance_valid(op) or op.terminado:
+		return
+	op.romper(o)
+	op.horda.danar(p, GASOLINA_RADIO, GASOLINA_DANO)
+	op.solo_entorno = true
+	op.explotar(p, GASOLINA_RADIO, GASOLINA_DANO, true, {}, Vector2.INF, 3, false, 300.0)
+	op.solo_entorno = false
+	op.unidades.danar_area(p, GASOLINA_RADIO, GASOLINA_DANO, "aliado")
+	op.sacudida = maxf(op.sacudida, 22.0 * clampf(1.0 - p.distance_to(op.tanque.position) / 2200.0, 0.0, 1.0))
+	op.principal.sonido.sonar_apoyo_pos("fab500_impacto", p, op.tanque.position, 2.0, 1.12)
+	for i in 5:
+		op.hogueras.prender(p + Vector2.from_angle(i * TAU / 5.0) * randf_range(70.0, 150.0), randf_range(26.0, 40.0), 10.0)

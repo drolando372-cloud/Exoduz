@@ -34,9 +34,9 @@ const CAMPANA := [
 # premio ni avance.
 const PRUEBAS := [
 	{"id": "prueba_tarde", "prueba": true, "abierto": true, "hora": 0.0, "rotulo": "MANIOBRAS", "nombre": "Campo de Maniobras (Día)", "mapa": "campo_pruebas", "guion": "campo_prueba", "empieza": "abrams",
-		"texto": "Campo propio de 480 × 360 m: avenida urbana destructible, flancos fortificados, zona de reparación y despliegue enemigo al este."},
+		"texto": "Sector 1 (480 × 360 m, urbano-industrial) o Sector 2 (840 × 600 m, avenida con rotonda): edificios destructibles, defensas fijas, bahía con mecánicos y desembarcos de La Horda."},
 	{"id": "prueba_noche", "prueba": true, "abierto": true, "hora": 1.0, "rotulo": "MANIOBRAS", "nombre": "Campo de Maniobras (Noche)", "mapa": "campo_pruebas", "guion": "campo_prueba", "empieza": "abrams",
-		"texto": "Campo propio de 480 × 360 m, de noche: avenida urbana destructible, flancos fortificados, zona de reparación y despliegue enemigo al este."}]
+		"texto": "De noche: Sector 1 (480 × 360 m, urbano-industrial) o Sector 2 (840 × 600 m, avenida con rotonda), con defensas fijas, bahía con mecánicos y desembarcos de La Horda."}]
 # Repetir una misión superada rinde menos: el dinero grande está en avanzar.
 const RINDE_REPETIDA := 0.35
 
@@ -55,6 +55,8 @@ static func ficha(id: String) -> Dictionary:
 
 # Varias misiones pueden compartir lugar, cada una con su guion.
 static func mapa(id: String) -> String:
+	if ficha(id).has("prueba"):
+		return str(SECTORES[clampi(int(lab.get("sector", 0)), 0, SECTORES.size() - 1)][0])
 	return ficha(id).get("mapa", id)
 
 static func guion(id: String) -> String:
@@ -67,8 +69,14 @@ static func superada(datos: Dictionary, id: String) -> bool:
 
 # Campo de Maniobras 100 % mecanizado: 7 controles a la izquierda y 7 a la derecha (cero infantería).
 # "tanque" permanece en índice 0 para compatibilidad con scripts/nucleo/prueba.gd (--tanque=).
+# Terrenos del laboratorio: [mapa, nombre corto, ficha].
+const SECTORES := [
+	["campo_pruebas", "SECTOR 1", "480 × 360 m · Urbano-industrial denso"],
+	["avenida_metropolitana", "SECTOR 2", "840 × 600 m · Avenida Metropolitana"]]
 const LAB := [
 	["tanque", "Su vehículo", Datos.VEHICULOS, 0],
+	["sector", "Sector", ["Sector 1", "Sector 2"], 0],
+	["fuerza", "Fuerza enemiga", ["La Horda", "Nación", "Ambas"], 0],
 	["nacion", "Nación aliada", Datos.NACIONES, 0],
 	["escuadra", "Escolta jugador", [0, 1, 2], 1],
 	["tanques", "MBT aliados", [0, 1, 2, 3, 4, 6], 2],
