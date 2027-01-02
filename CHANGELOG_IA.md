@@ -4,6 +4,23 @@
 
 ---
 
+## Sprint 4E-1: peso audiovisual, balance BAL-02, GEM-1 literal y apoyos — 2027-01-02 · Claude
+
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, `mandos.gd`.
+
+- **Reproductor:** avance automático corregido. `_repartir_banda` volvía a tocar la canción antes de que llegara `finished`; ahora `_banda_termino` pasa a la siguiente EN LISTA y, tras la última, a la primera. Las pistas se cargan sin bucle.
+- **GEM-1:** `sonido.GEM1_GUION` guarda el texto de cada clip y `tablero.gem1_dice()` subtitula el que suena, durante lo que dura. Fuera las plantillas con ETA. «Impacto confirmado · Bajas» baja a `PARTE_Y` (146 px), bajo el panel; el convoy también cede el sitio.
+- **Balance:** STALKER-6 360 HP, 18 m/s, +18 % de tamaño; GOLIATH 1365 HP, 10,5 m/s (el hipersónico lo destruye); WRAITH 28,5 m/s y 0,34 s entre ráfagas; J-10C 1925 px/s (−23 %). TITAN conserva su velocidad y estrena `titan_carga.wav`.
+- **Explosiones:** `impactos_reales.estallar` escala con el radio: hasta +15 % de tamaño y +75 % de duración; destello, onda de polvo y columna de humo escalonados. Muertes de La Horda con polvo y humo. La sacudida depende de la masa y del calibre, y se asienta más despacio.
+- **Disparos:** cañones de 76 a 125 mm y autocañones rehechos sobre la grabación original: golpe seco, sub-grave y eco corto. Los cañones usan voces que las ráfagas no cortan.
+- **Geran-3:** tres hoyos de unos 6 m, a 10 m o más uno de otro.
+- **A-10:** formación de tres (0,34 s y 7,5 m entre aviones), 78 impactos, más polvo y chispas, y orificios de 30 mm en un cupo circular propio de 110 (`mundo.orificios`).
+- **Hellfire:** estela más ancha y duradera, llama en la tobera y misil algo mayor. Sonidos rehechos y con voz reservada (`sonido.FIRMES`), sin perderse por distancia ni por otras armas.
+
+**Pendiente:** FPS en el teléfono; 7 clips de GEM-1 sin grabación en Drive (se subtitulan con el guion oficial); revisar de oído la transcripción de los 13 que hay.
+
+---
+
 ## Banda sonora del menú y vídeo de Nueva York — 2027-01-02 · Claude
 
 - **Mini reproductor** en la portada (`menu.gd` `_dibujar_reproductor`): anterior, pausa, siguiente, barra de avance y LISTA para quitar o volver a poner cada canción. Lo quitado y la última que sonaba se guardan en `user://banda.cfg` (fuera de la partida guardada).

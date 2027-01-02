@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche:** Sprint 4D (Claude) — balance v2.5, CAP J-10C y UGV, puente/peaje/canal, cráteres 3×2, convoyes, contador de bajas continuo y audio de impactos. Detalle en `CHANGELOG_IA.md`.
+- **Último parche:** Sprint 4E-1 (Claude) — peso de explosiones y disparos, balance BAL-02, GEM-1 literal, Geran-3, A-10 en formación y Hellfire. Detalle en `CHANGELOG_IA.md`.
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 

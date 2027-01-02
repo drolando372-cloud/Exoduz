@@ -169,14 +169,32 @@ func marcar_humo_tactico(centro: Vector2, dura: float = 4.2) -> void:
 
 # Salva de 3 drones rusos pesados «Geran-3» (Sección 2.2: ETA 6.2 s, letal 10–12 m, onda 18–22 m, 650–800 HP).
 const GERAN_ETA := 6.2
-func salva_geran3(centro: Vector2) -> void:
-	var blancos: Array[Vector2] = []
+# Cada dron abre su propio hoyo, de 6 m, y nunca caen a menos de 10 m uno de otro: antes los tres se
+# encimaban y parecían un solo cráter.
+const GERAN_HOYO := 6.0 * 25.6
+const GERAN_APARTE := 10.0 * 25.6
+
+func _puntos_geran(centro: Vector2) -> Array[Vector2]:
+	var puntos: Array[Vector2] = []
+	var vale := func(p: Vector2) -> bool: return puntos.all(func(q: Vector2) -> bool: return q.distance_to(p) >= GERAN_APARTE)
 	for u_e: Node2D in op.unidades.lista:
-		if is_instance_valid(u_e) and not u_e.caido and u_e.agoniza < 0.0 and u_e.bando == "enemigo":
-			if u_e.position.distance_to(centro) < 480.0:
-				blancos.append(u_e.position)
+		if puntos.size() < 3 and is_instance_valid(u_e) and not u_e.caido and u_e.agoniza < 0.0 and u_e.bando == "enemigo":
+			if u_e.position.distance_to(centro) < 480.0 and vale.call(u_e.position):
+				puntos.append(u_e.position)
+	# Los que no tienen blanco cubren el punto marcado en triángulo.
+	var giro := randf() * TAU
+	var k := 0
+	while puntos.size() < 3:
+		var p: Vector2 = centro + Vector2.from_angle(giro + k * TAU / 3.0) * (GERAN_APARTE * (0.62 + 0.22 * floorf(k / 3.0)))
+		k += 1
+		if vale.call(p) or k > 30:
+			puntos.append(p)
+	return puntos
+
+func salva_geran3(centro: Vector2) -> void:
+	var puntos := _puntos_geran(centro)
 	for i in 3:
-		var destino: Vector2 = blancos[i] if i < blancos.size() else (centro + Vector2.from_angle(i * TAU / 3.0 + randf_range(-0.3, 0.3)) * randf_range(55.0, 145.0))
+		var destino: Vector2 = puntos[i]
 		var ang := randf_range(-0.35, 0.35)
 		var dir := Vector2.from_angle(ang)
 		var desde := destino - dir * 4400.0
@@ -254,7 +272,7 @@ func _lanzar_hellfire(m: Dictionary, u: Node2D) -> void:
 	_hellfires.append({
 		"de": boca, "p": boca, "u": u, "a": u.position, "g": float(m.g), "t": 0.0, "va": va, "lado": lado, "enciende": false,
 		"dura": 0.28 + clampf(boca.distance_to(u.position) / 1500.0, 0.75, 1.7),
-		"estela": VfxHibrido.estela(self, Color(0.88, 0.88, 0.86, 0.62), 9.0, 1.5)})
+		"estela": VfxHibrido.estela(self, Color(0.95, 0.95, 0.93, 0.88), 17.0, 2.4)})
 
 func _avanzar_mq9(delta: float) -> void:
 	var oye: float = 0.0
@@ -323,7 +341,7 @@ func _avanzar_mq9(delta: float) -> void:
 			op.fuego.soltar(h.p, -va_h * 60.0, 12.0, 30.0, 0.12, Color(1.0, 0.88, 0.66, 0.95))
 			for q in 5:
 				op.humo.soltar(h.p, -va_h * randf_range(60.0, 190.0) + Vector2(randf_range(-30, 30), randf_range(-30, 30)), 9.0, 34.0, randf_range(0.5, 1.0), Color(0.84, 0.84, 0.82, 0.42))
-			op.principal.sonido.sonar_apoyo_pos("hellfire_lanzamiento", h.p, op.tanque.position, 1.0, randf_range(0.97, 1.04), 0.0)
+			op.principal.sonido.sonar_apoyo_pos("hellfire_lanzamiento", h.p, op.tanque.position, 4.0, randf_range(0.97, 1.04), 0.0)
 		var k: float = clampf((float(h.t) - 0.28) / maxf(0.1, float(h.dura) - 0.28), 0.0, 1.0)
 		var fin: Vector2 = h.a as Vector2
 		var lejos: float = suelta.distance_to(fin)
@@ -332,8 +350,10 @@ func _avanzar_mq9(delta: float) -> void:
 			h.g = ((h.p as Vector2) - antes).angle()
 			var cola: Vector2 = (h.p as Vector2) - Vector2.from_angle(float(h.g)) * 24.0
 			(h.estela as VfxHibrido.Estela).alargar(cola)
-			if randf() < delta * 30.0:
-				op.humo.soltar(cola, Vector2(randf_range(-12, 12), randf_range(-12, 12)), 5.0, 19.0, randf_range(0.8, 1.4), Color(0.82, 0.82, 0.80, 0.26))
+			# Propelente a la vista: llama corta en la tobera y humo denso que se queda flotando.
+			op.fuego.soltar(cola, -Vector2.from_angle(float(h.g)) * 120.0, 15.0, 3.0, 0.09, Color(1.0, 0.80, 0.44, 0.95))
+			if randf() < delta * 55.0:
+				op.humo.soltar(cola, Vector2(randf_range(-14, 14), randf_range(-14, 14)), 11.0, 34.0, randf_range(1.3, 2.3), Color(0.90, 0.90, 0.88, 0.44))
 		if k >= 1.0:
 			(h.estela as VfxHibrido.Estela).suelta = true
 			_hellfires.remove_at(i)
@@ -346,7 +366,7 @@ func _detonar_hellfire(h: Dictionary) -> void:
 		(h.u as Node2D).herida(HELLFIRE_DANO)
 	op.parte_apoyo()
 	_chispazo_heat(p, 1.0, float(h.g))
-	op.principal.sonido.sonar_apoyo_pos("hellfire_impacto", p, op.tanque.position, 3.0, randf_range(0.96, 1.04), 0.0)
+	op.principal.sonido.sonar_apoyo_pos("hellfire_impacto", p, op.tanque.position, 5.0, randf_range(0.96, 1.04), 0.0)
 	op.sacudida = maxf(op.sacudida, 11.0 * clampf(1.0 - p.distance_to(op.tanque.position) / 2600.0, 0.15, 1.0))
 
 # Destello HEAT seco con chispas de metal: sin bola de fuego.
@@ -520,18 +540,26 @@ func en_zona_uav(punto: Vector2) -> bool:
 # Pasada orientable del A-10 (Sección 2.2 + BUG-11 + BUG-17):
 # ETA 6.2 s · Franja ~11 m × 50 m (280 × 1280 px) · 32 impactos 30 mm (900–1200 HP) · BRRRT +0.35 s después.
 const A10_ETA := 6.2
+const A10_NAVES := 3
+const A10_ESCALON := 0.34
+const A10_COSTADO := 7.5 * 25.6
 func pasada_a10(centro: Vector2, dir_pasada: Vector2 = Vector2.RIGHT) -> void:
 	var d: Vector2 = dir_pasada.normalized() if dir_pasada.length() > 0.01 else Vector2.RIGHT
-	aviones.append({"p": centro - d * 3700.0 * A10_ETA, "d": d, "t": 0.0})
-	var n := 32
+	var n := 26
 	var largo_franja := 1280.0
-	var ancho_franja := 280.0
-	for i in n:
-		var u_f: float = (float(i) / float(n - 1)) - 0.5
-		var p := centro + d * (u_f * largo_franja) + d.orthogonal() * randf_range(-ancho_franja * 0.45, ancho_franja * 0.45)
-		_rafaga_a10.append({"p": p, "d": d, "t": A10_ETA + i * 0.028, "n": i})
-	_sonidos_prog.append({"nombre": "a10_impactos", "t": A10_ETA, "vol": 2.5, "tono": 1.0, "p": centro, "doppler": 0.0})
-	_sonidos_prog.append({"nombre": "a10_brrrt", "t": A10_ETA + 0.35, "vol": 3.5, "tono": 1.0, "p": centro, "doppler": -0.05})
+	var ancho_franja := 250.0
+	# Formación de tres (4E-1): el guía por el centro y un punto a cada costado, escalonados. Cada uno
+	# barre su franja y entre los tres cubren unos 24 m de ancho.
+	for a in A10_NAVES:
+		var aparta: Vector2 = d.orthogonal() * A10_COSTADO * float([0.0, -1.0, 1.0][a])
+		var tarda: float = A10_ESCALON * a
+		aviones.append({"p": centro + aparta - d * 3700.0 * (A10_ETA + tarda), "d": d, "t": -tarda})
+		for i in n:
+			var u_f: float = (float(i) / float(n - 1)) - 0.5
+			var p: Vector2 = centro + aparta + d * (u_f * largo_franja) + d.orthogonal() * randf_range(-ancho_franja * 0.45, ancho_franja * 0.45)
+			_rafaga_a10.append({"p": p, "d": d, "t": A10_ETA + tarda + i * 0.034, "n": i})
+		_sonidos_prog.append({"nombre": "a10_impactos", "t": A10_ETA + tarda, "vol": 2.5, "tono": [1.0, 0.95, 1.05][a], "p": centro + aparta, "doppler": 0.0})
+		_sonidos_prog.append({"nombre": "a10_brrrt", "t": A10_ETA + 0.35 + tarda, "vol": 3.5 - a, "tono": [1.0, 0.94, 1.05][a], "p": centro + aparta, "doppler": -0.05})
 
 # Detonación Nuclear Táctica (Sección 2.2): ETA 8.6 s (sirena regional de 4.0 s).
 const NUKE_ETA := 8.6
@@ -602,9 +630,15 @@ func avanzar(delta: float) -> void:
 			op.fuego.soltar(p, Vector2.ZERO, 22.0, 46.0, 0.08, Color(1.0, 0.96, 0.80, 0.95))
 			for ch_i in 5:
 				var v_ch: Vector2 = (-d).rotated(randf_range(-1.45, 1.45)) * randf_range(190.0, 560.0)
-				op.fuego.soltar(p, v_ch, randf_range(3.2, 5.8), 0.0, randf_range(0.16, 0.32), Color(1.0, 0.85, 0.48), op.fuego.CHISPA)
-			op.humo.soltar(p, d * 70.0 + Vector2(0, -48.0), 28.0, 78.0, randf_range(0.95, 1.75), Color(0.28, 0.26, 0.24, 0.52))
-			op.humo.soltar(p + Vector2(randf_range(-14, 14), randf_range(-14, 14)), -d * 42.0 + Vector2(0, -34.0), 34.0, 96.0, randf_range(1.2, 2.2), Color(0.54, 0.49, 0.42, 0.48))
+				op.fuego.soltar(p, v_ch, randf_range(4.0, 7.2), 0.0, randf_range(0.20, 0.44), Color(1.0, 0.85, 0.48), op.fuego.CHISPA)
+			# Polvo denso del color del suelo: la franja entera desaparece un momento.
+			var tierra: Color = op.impactos.POLVOS[op.impactos.suelo(p)]
+			op.humo.soltar(p, d * 70.0 + Vector2(0, -52.0), 30.0, 88.0, randf_range(1.1, 2.0), Color(tierra.darkened(0.45), 0.60))
+			for po_i in op.tantas(2.0):
+				op.humo.soltar(p + Vector2(randf_range(-18, 18), randf_range(-18, 18)), Vector2(randf_range(-60, 60), randf_range(-60, -15)), 36.0, 116.0, randf_range(1.7, 3.1), Color(tierra.lightened(0.05), 0.50))
+			if int(r.n) % 3 == 0:
+				op.impactos.lamina(op.impactos.ROSCA, p, 26.0, 120.0, 0.9, Color(tierra.lightened(0.15), 0.75))
+			op.impactos.orificio(p)
 			if int(r.n) % 2 == 0:
 				op.atmosfera.destello(p, 360.0, Color(1.0, 0.80, 0.44, 0.62), 0.09, 0.4)
 				var a_t: Vector2 = Vector2.from_angle(randf() * TAU)
@@ -613,7 +647,7 @@ func avanzar(delta: float) -> void:
 			op.unidades.danar_area(p, 130.0, 72.0, "aliado")
 			op.marea.golpear(p, p, 140.0, 120.0, 12, true)
 			if int(r.n) % 3 == 0:
-				op.sacudida = maxf(op.sacudida, 8.5)
+				op.sacudida = maxf(op.sacudida, 9.5 * clampf(1.15 - p.distance_to(op.tanque.position) / 2200.0, 0.1, 1.0))
 				op.principal.sonido.sonar_impacto("canon", "metal", p, op.tanque.position, -1.5)
 	for i in range(_geranes.size() - 1, -1, -1):
 		var g: Dictionary = _geranes[i]
@@ -641,11 +675,12 @@ func avanzar(delta: float) -> void:
 				piv_n.queue_free()
 			_geranes.remove_at(i)
 			# Sección 2.2: Geran-3 90 kg HE/Termobárica — letal 10–12 m (282 px), onda 18–22 m (512 px), 720 HP.
+			op.impactos.set("ancho_hoyo", GERAN_HOYO)
 			op.explotar(imp, 282.0, 720.0, true, {}, imp - (g.d as Vector2) * 200.0, 6, false, 512.0, true)
 			op.unidades.danar_area(imp, 512.0, 280.0, "aliado")
 			op.estallido.soltar_onda(imp, 1280.0, 0.0)
 			op.principal.sonido.sonar_apoyo_pos("geran_impacto", imp, op.tanque.position, 2.5, randf_range(0.95, 1.05), 0.0)
-			op.sacudida = maxf(op.sacudida, 22.0)
+			op.sacudida = maxf(op.sacudida, 24.0 * clampf(1.15 - imp.distance_to(op.tanque.position) / 2400.0, 0.15, 1.0))
 			_soltar_atlas(_tex_termo, imp, 1.45, 0.82)
 			VfxHibrido.emisor_humo_continuo(self, imp, Color(0.20, 0.19, 0.18, 0.48), 7.5, 1.0)
 	_avanzar_apoyos_nuevos(delta)
@@ -1030,9 +1065,10 @@ func _dibujar() -> void:
 	for h: Dictionary in _hellfires:
 		# Nace a la altura del avión y baja: se dibuja algo mayor al soltarse.
 		draw_set_transform(h.p as Vector2, float(h.g), Vector2.ONE * lerpf(1.25, 0.95, clampf(float(h.t) / float(h.dura), 0.0, 1.0)))
-		draw_texture_rect(HELLFIRE, Rect2(-28, -8.75, 56, 17.5), false)
+		draw_texture_rect(HELLFIRE, Rect2(-36, -11.25, 72, 22.5), false)
 		if bool(h.enciende):
-			Trazo.halo(self, Vector2(-28, 0), 9.0, Color(1.0, 0.86, 0.58, 0.9))
+			Trazo.halo(self, Vector2(-38, 0), 20.0, Color(1.0, 0.78, 0.42, 0.85))
+			Trazo.halo(self, Vector2(-37, 0), 10.0, Color(1.0, 0.95, 0.82, 1.0))
 	if _tex_cbu != null:
 		for r: Dictionary in _racimos:
 			draw_set_transform(r.p as Vector2, (r.d as Vector2).angle() + PI / 2.0, Vector2.ONE * lerpf(1.6, 0.7, clampf(float(r.t) / float(r.dura), 0.0, 1.0)))

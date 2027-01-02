@@ -138,7 +138,7 @@ func estallido(p: Vector2, r: float) -> void:
 	plasma(p, clampf(r / 118.0, 0.8, 2.5))
 	for i in 3:
 		var a := Vector2.from_angle(randf() * TAU) * r * randf_range(0.22, 0.48)
-		_plasmas.append({"p": p + a, "k": clampf(r / 250.0, 0.35, 1.2), "g": randf() * TAU, "t": -0.07 * (i + 1)})
+		_plasmas.append({"p": p + a, "k": clampf(r / 250.0, 0.35, 1.2), "g": randf() * TAU, "t": -0.11 * (i + 1)})
 	_anillos.append({"p": p, "r": r, "t": 0.0})
 	op.atmosfera.destello(p, minf(r * 5.0, 1200.0), Color(1.0, 0.90, 0.70), 0.30)
 	op.atmosfera.apartar(p, r * 1.7)
@@ -151,6 +151,11 @@ func estallido(p: Vector2, r: float) -> void:
 	for i in op.tantas(5):
 		var a := Vector2.from_angle(randf() * TAU)
 		op.humo.soltar(p + a * r * 0.25, a * randf_range(30.0, 110.0), r * 0.26, r * 0.30, randf_range(0.7, 1.4), Color(0.66, 0.62, 0.56, 0.20))
+	# 4E-1: onda de polvo y columna densa que tarda en irse; lo que pesa no desaparece de golpe.
+	var tierra: Color = op.impactos.POLVOS[op.impactos.suelo(p)]
+	op.impactos.lamina(op.impactos.ROSCA, p, r * 0.30, r * 1.15, 1.9, Color(tierra.lightened(0.15), 0.80), 0.06)
+	for i in op.tantas(5):
+		op.impactos.lamina(randi() & 3, p + Vector2(randf_range(-0.25, 0.25), -0.1) * r, r * 0.26, r * 0.42, randf_range(2.8, 5.0), Color(tierra.lerp(Color(0.22, 0.21, 0.20), 0.65), 0.60), 0.35 + i * 0.18, INF, Vector2(randf_range(-0.15, 0.35), -0.45) * r)
 	op.impactos.desplomar(p, r * 0.5)
 
 # Daña a todo lo humano en el radio: tanques de la escuadra, aliados y defensas.
@@ -253,7 +258,7 @@ func avanzar(delta: float) -> void:
 			_llega_dardo(q)
 	for i in range(_anillos.size() - 1, -1, -1):
 		_anillos[i].t += delta
-		if _anillos[i].t > 0.45:
+		if _anillos[i].t > 0.62:
 			_anillos.remove_at(i)
 	for i in range(_rieles.size() - 1, -1, -1):
 		_rieles[i].t += delta
@@ -430,7 +435,7 @@ func _dibujar_brillos() -> void:
 		_brillos.draw_line(p - d * 36.0, p + d * 6.0, Color(1.0, 0.98, 0.92), 3.0)
 		Trazo.halo(_brillos, p, 24.0, Color(1.0, 0.86, 0.60, 0.9))
 	for f in _anillos:
-		var k: float = float(f.t) / 0.45
+		var k: float = float(f.t) / 0.62
 		_brillos.draw_arc(f.p, float(f.r) * lerpf(0.25, 1.25, ease(k, 0.45)), 0.0, TAU, 48, Color(f.get("c", Color(1.0, 0.86, 0.62)), 0.62 * (1.0 - k)), lerpf(16.0, 2.0, k), true)
 	for f in _plasmas:
 		if f.t < 0.0:

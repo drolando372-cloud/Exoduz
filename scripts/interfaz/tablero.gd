@@ -302,6 +302,9 @@ func _dibujar_convoy(fuente: Font) -> void:
 		return
 	# En campo abierto va bajo el rótulo del sector, a la derecha de GEM-1 y lejos del contador de bajas.
 	var base := Vector2(_x + 92.0, 56.0) if op.abierto else Vector2(_x + 4.0, 152.0)
+	if op.abierto and _panel_gem1.texto != "" and _panel_gem1.visible:
+		# Con subtítulo, la franja de GEM-1 ocupa ese sitio: el convoy baja un renglón.
+		base.y = PARTE_Y + 46.0
 	var paso := 96.0
 	for i in camiones.size():
 		var c: Dictionary = camiones[i]
@@ -435,6 +438,19 @@ func gem1(texto: String, prioridad: int = 2, dura_custom: float = -1.0) -> void:
 		_gem1_cola.append(item)
 		_gem1_cola.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.prio) < int(b.prio))
 
+# Habla y subtitula lo mismo: el texto sale del clip que suena, no de una plantilla aparte.
+func gem1_dice(familia: String, prioridad: int = 2, cabe: float = INF, manda: bool = false) -> void:
+	var son: Node = op.principal.sonido
+	var letra: String = son.gem1_voz(familia, cabe, manda)
+	if letra == "":
+		return
+	if son.gem1_resta() <= 0.0:
+		gem1(letra, prioridad)
+		return
+	# Con voz, el rótulo entra con ella y dura lo que dura la frase.
+	_gem1_actual = {}
+	gem1(letra, prioridad, son.gem1_resta() + 0.5)
+
 # --- Contador de bajas (BUG-38): silueta de la clase y ×N, acumulado y a la vista toda la partida ---
 const ICONOS := preload("res://arte/ui/iconos_hud.png")
 # En reposo queda discreto; al sumar, la fila se enciende un instante.
@@ -446,6 +462,9 @@ var _poca_municion := false
 var _parte_n := 0
 var _parte_t := 0.0
 
+# Bajo el panel de GEM-1 (60 + 74 px) con 12 de aire.
+const PARTE_Y := 146.0
+
 func parte_impacto(n: int) -> void:
 	_parte_n = n
 	_parte_t = 2.6
@@ -456,7 +475,8 @@ func _dibujar_parte_impacto(fuente: Font) -> void:
 	var alfa := clampf(_parte_t / 0.5, 0.0, 1.0) * clampf((2.6 - _parte_t) / 0.15, 0.0, 1.0)
 	var letra := "Impacto confirmado · Bajas: %d" % _parte_n
 	var ancho := fuente.get_string_size(letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	var r := Rect2((size.x - ancho) * 0.5 - 20.0, size.y * 0.155, ancho + 40.0, 38.0)
+	# Siempre por debajo de la franja de GEM-1, que llega hasta PARTE_Y.
+	var r := Rect2((size.x - ancho) * 0.5 - 20.0, PARTE_Y, ancho + 40.0, 38.0)
 	draw_rect(r, Color(0.055, 0.067, 0.078, 0.74 * alfa))
 	draw_rect(Rect2(r.position, Vector2(3, r.size.y)), Color(GEM1_AMBAR, alfa))
 	draw_string(fuente, r.position + Vector2(20.0, 27.0), letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(GEM1_CREMA, alfa))
@@ -491,8 +511,7 @@ func _actualizar_gem1(delta: float) -> void:
 		var carga := float(op.tanque.municion) / float(op.tanque.municion_max)
 		if carga < 0.2 and not _poca_municion:
 			_poca_municion = true
-			gem1("GEM-1: Reserva de munición crítica, piloto. Busca la línea de reabastecimiento.", 3)
-			op.principal.sonido.gem1_voz("municion_baja")
+			gem1_dice("municion_baja", 3)
 		elif carga > 0.5:
 			_poca_municion = false
 	for b in _bajas:
@@ -502,8 +521,7 @@ func _actualizar_gem1(delta: float) -> void:
 		var pct_hp: float = float(op.tanque.integridad) / maxf(1.0, float(op.tanque.maxima))
 		if pct_hp < 0.25 and not _alerta_critica_dada:
 			_alerta_critica_dada = true
-			gem1("GEM-1: Daño severo en chasis. Sal de la línea de fuego o no lo contamos.", 3)
-			op.principal.sonido.gem1_voz("dano_critico")
+			gem1_dice("dano_critico", 3)
 		elif pct_hp >= 0.40:
 			_alerta_critica_dada = false
 	if not _gem1_actual.is_empty():
@@ -550,7 +568,7 @@ func _dibujar_rotulo(fuente: Font) -> void:
 	var letras := int(_escrito * 26.0)
 	var alfa := clampf((4.0 - _escrito) * 1.4, 0.0, 1.0)
 	var ancho := fuente.get_string_size(_rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
-	var p := Vector2((size.x - ancho) * 0.5, size.y * 0.24)
+	var p := Vector2((size.x - ancho) * 0.5, maxf(size.y * 0.24, PARTE_Y + 38.0 + 36.0))
 	_escribir(fuente, p, _rotulo.left(letras) + ("_" if letras < _rotulo.length() or fposmod(_escrito, 0.5) < 0.25 else ""), 28, Color(Estilo.HUESO, alfa))
 
 # Durante una ilustración no hay instrumentos.

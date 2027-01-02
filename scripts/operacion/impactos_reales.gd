@@ -56,6 +56,8 @@ func hoyo(donde: Vector2, ancho: float, grande: bool = false) -> void:
 # De lo que abarca la explosión a lo que mide su hoyo: 3-5 m los de cañón, mortero, 155 mm y MLRS;
 # 7-12 m los de Geran-3, FAB-500 e Hipersónico.
 const HOYO_GRANDE := 320.0
+# Medida del próximo hoyo en px, cuando el arma la fija (los tres del Geran-3). Se gasta al usarla.
+var ancho_hoyo := 0.0
 func _hoyo_de(donde: Vector2, radio: float) -> void:
 	if radio >= HOYO_GRANDE:
 		hoyo(donde, lerpf(7.0, 12.0, clampf((radio - HOYO_GRANDE) / 300.0, 0.0, 1.0)) * 25.6, true)
@@ -69,33 +71,49 @@ func _marcar(donde: Vector2, ancho: float, columna: int) -> void:
 	var t: Color = BIOMA[cual]
 	op.mundo.marcar("impactos_suelo", donde, lado, false, INF, Rect2(columna * 256.0, fila * 256.0, 256.0, 256.0), Color(t * randf_range(0.9, 1.06), randf_range(0.82, 1.0)))
 
+# Orificios de 30 mm, de medio metro largo cada uno: se quedan hasta que el cupo los releva.
+func orificio(donde: Vector2) -> void:
+	var cual: String = suelo(donde)
+	var t: Color = BIOMA[cual]
+	op.mundo.orificio(donde, randf_range(165.0, 225.0), Rect2(768.0, int(FILA[cual]) * 256.0, 256.0, 256.0), Color(t * randf_range(0.70, 0.90), 1.0))
+
 func _humo(p: Vector2, lado: float, crece: float, dura: float, color: Color, espera: float = 0.0, va: Vector2 = Vector2.ZERO) -> void:
 	lamina(randi() & 3, p, lado, crece, dura, color, espera, INF, va)
 
 # `radio` es hasta donde llega la onda de polvo; el fuego se queda en la mitad.
 func estallar(donde: Vector2, radio: float, desde: Vector2 = Vector2.INF) -> void:
-	_hoyo_de(donde, radio)
+	if ancho_hoyo > 0.0:
+		hoyo(donde, ancho_hoyo, true)
+		ancho_hoyo = 0.0
+	else:
+		_hoyo_de(donde, radio)
 	if not op.vista.grow(radio * 2.5).has_point(donde):
 		return
 	var polvo: Color = POLVOS[suelo(donde)]
 	var va := (donde - desde).normalized() if desde != Vector2.INF else Vector2.ZERO
-	# Rasante: el golpe barre el suelo antes de que suba nada.
-	lamina(ROSCA, donde, radio * 0.30, radio * 1.20, 1.5, Color(polvo.lightened(0.22), 0.92))
-	lamina(ROSCA, donde + va * radio * 0.1, radio * 0.20, radio * 0.72, 1.9, Color(polvo.lightened(0.05), 0.85), 0.06)
+	# Peso (4E-1): de una granada (0) a 155 mm para arriba (1). Las pesadas son algo mayores y, sobre
+	# todo, más lentas: destello, onda con polvo y columna, cada cosa a su tiempo.
+	var peso := smoothstep(60.0, 240.0, radio)
+	var lento := 1.0 + 0.75 * peso
+	radio *= 1.0 + 0.15 * peso
+	# 1. Destello térmico breve.
+	lamina(BLANCO, donde, radio * 0.60, radio * 0.35, 0.09 + 0.05 * peso, Color.WHITE)
+	# 2. La onda barre el suelo antes de que suba nada.
+	lamina(ROSCA, donde, radio * 0.30, radio * 1.20, 1.5 * lento, Color(polvo.lightened(0.22), 0.92), 0.05 * peso)
+	lamina(ROSCA, donde + va * radio * 0.1, radio * 0.20, radio * 0.72, 1.9 * lento, Color(polvo.lightened(0.05), 0.85), 0.06 + 0.10 * peso)
 	# La tierra que sube: un hongo bajo y oscuro, sin puntas.
 	for i in 3:
-		_humo(donde + va * radio * 0.12 * i, radio * 0.16, radio * randf_range(0.36, 0.50), randf_range(0.9, 1.5), Color(polvo.darkened(0.42 - i * 0.08), 0.92), i * 0.02, (va + Vector2.from_angle(_girado()) * 0.7) * radio * 0.5)
+		_humo(donde + va * radio * 0.12 * i, radio * 0.16, radio * randf_range(0.36, 0.50), randf_range(0.9, 1.5) * lento, Color(polvo.darkened(0.42 - i * 0.08), 0.92), i * 0.02 + 0.06 * peso * i, (va + Vector2.from_angle(_girado()) * 0.7) * radio * 0.5 / lento)
 	for i in 2 + op.tantas(3.0):
 		var a := (va * 0.5 + Vector2.from_angle(_girado())).limit_length(1.0)
-		_humo(donde + a * radio * 0.25, radio * 0.22, radio * 0.44, randf_range(2.2, 4.0), Color(polvo.lerp(Color(0.24, 0.215, 0.19), randf_range(0.15, 0.55)), 0.62), 0.10 + i * 0.05, a * radio * randf_range(0.5, 1.2) + Vector2(0, -radio * 0.25))
-	lamina(F3, donde, radio * 0.24, radio * 0.30, 0.70, Color.WHITE, 0.13, INF, Vector2(0, -radio * 0.5))
-	lamina(F2, donde, radio * 0.22, radio * 0.30, 0.42, Color.WHITE, 0.07, INF, Vector2(0, -radio * 0.3))
-	lamina(F1, donde, radio * 0.20, radio * 0.28, 0.26, Color.WHITE, 0.02)
-	lamina(F0, donde, radio * 0.24, radio * 0.22, 0.14, Color.WHITE)
-	lamina(BLANCO, donde, radio * 0.60, radio * 0.35, 0.09, Color.WHITE)
-	# El humo oscuro sube el último y tapa lo que queda del fuego.
-	for i in 2:
-		_humo(donde + Vector2(randf_range(-0.2, 0.2), -0.1) * radio, radio * 0.26, radio * 0.42, randf_range(2.4, 3.8), Color(polvo.lerp(Color(0.17, 0.155, 0.145), 0.72), 0.72), 0.42 + i * 0.16, Vector2(randf_range(-0.2, 0.5), -0.7) * radio)
+		_humo(donde + a * radio * 0.25, radio * 0.22, radio * 0.44, randf_range(2.2, 4.0) * lento, Color(polvo.lerp(Color(0.24, 0.215, 0.19), randf_range(0.15, 0.55)), 0.62), (0.10 + i * 0.05) * lento, (a * radio * randf_range(0.5, 1.2) + Vector2(0, -radio * 0.25)) / lento)
+	lamina(F3, donde, radio * 0.24, radio * 0.30, 0.70 * lento, Color.WHITE, 0.13 * lento, INF, Vector2(0, -radio * 0.5 / lento))
+	lamina(F2, donde, radio * 0.22, radio * 0.30, 0.42 * lento, Color.WHITE, 0.07 * lento, INF, Vector2(0, -radio * 0.3 / lento))
+	lamina(F1, donde, radio * 0.20, radio * 0.28, 0.26 * lento, Color.WHITE, 0.02 * lento)
+	lamina(F0, donde, radio * 0.24, radio * 0.22, 0.14 * lento, Color.WHITE)
+	# 3. La columna: el humo oscuro sube el último, tapa el fuego y es lo que más tarda en irse.
+	for i in 2 + (op.tantas(3.0) if peso > 0.35 else 0):
+		_humo(donde + Vector2(randf_range(-0.2, 0.2), -0.1 - 0.05 * i) * radio, radio * 0.26, radio * (0.42 + 0.08 * peso), randf_range(2.4, 3.8) * (1.0 + 0.9 * peso), Color(polvo.lerp(Color(0.17, 0.155, 0.145), 0.72), 0.72), (0.42 + i * 0.20) * lento, Vector2(randf_range(-0.2, 0.5), -0.7) * radio / lento)
 
 func desplomar(donde: Vector2, radio: float) -> void:
 	if not op.vista.grow(radio * 2.0).has_point(donde):

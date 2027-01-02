@@ -401,7 +401,9 @@ func estallar(p: Vector2, clase: String, quien: Node2D = null, segundo: bool = f
 	op.marea.espantar(p, r, r * 2.2)
 	op.colosos.golpear(p, p, r, 320.0 * float(c[1]) / 0.18, 3, p)
 	op.estallido.soltar_onda(p, r * 3.4, 0.0)
-	op.sacudida = maxf(op.sacudida, float(c[2]) * cerca)
+	# La sacudida va con la masa: un STALKER-6 apenas se nota, un TITAN hace temblar todo.
+	var masa := clampf(float(quien.radio) / 80.0, 0.7, 1.45) if quien != null else 1.0
+	op.sacudida = maxf(op.sacudida, float(c[2]) * masa * cerca)
 	if cerca > 0.35:
 		Calidad.vibrar(int(c[3] * cerca))
 	if energia:

@@ -15,7 +15,7 @@ const DE := {
 	"voces": ["radio", "telefono", "multitud", "pitido", "aturde"],
 	"ambiente": ["b_fuego_vivo", "arbol", "reja", "taller", "toque", "elegir", "montar"]}
 # Los que mandan: tienen voces propias para que una ráfaga no los corte a medias.
-const GRANDES := ["aturde", "estalla_cerca", "estalla_lejos", "tiro_120", "tiro_105", "tiro_76", "muere_tanque", "explosion", "avion", "rugido"]
+const GRANDES := ["canon_m4", "canon_t34", "aturde", "estalla_cerca", "estalla_lejos", "tiro_120", "tiro_105", "tiro_76", "muere_tanque", "explosion", "avion", "rugido"]
 var _canal := {}
 var _mayores: Array[AudioStreamPlayer] = []
 var _turno_mayor := 0
@@ -130,6 +130,8 @@ func _ready() -> void:
 		_voces.append(_voz())
 	for i in 12:
 		_mayores.append(_voz())
+	for i in 8:
+		_firmes.append(_voz())
 	_motor = _voz("SFX_Vehiculos")
 	_motor.finished.connect(_motor.play)
 	_orugas = _voz("SFX_Vehiculos")
@@ -238,10 +240,23 @@ func _cargar_banda() -> void:
 			banda_sonando = banda.size() - 1
 	_banda_voz = _voz("musica")
 	_banda_voz.volume_db = -60.0
-	_banda_voz.finished.connect(banda_pasar.bind(1))
+	_banda_voz.finished.connect(_banda_termino)
 	if banda_sonando < 0 or not banda[banda_sonando].activa:
 		banda_sonando = -1
 		banda_pasar(1, false)
+
+# Sonó de verdad: así se distingue una canción que terminó de una que aún no empieza.
+var _banda_arranco := false
+
+func _banda_tocar() -> void:
+	_banda_voz.play()
+	_banda_arranco = true
+
+# Al acabar pasa a la siguiente que esté en la lista y, tras la última, vuelve a la primera.
+func _banda_termino() -> void:
+	_banda_arranco = false
+	if _estado == "menu" and not banda_pausa:
+		banda_pasar(1)
 
 func _guardar_banda() -> void:
 	var cfg := ConfigFile.new()
@@ -257,6 +272,7 @@ func banda_pasar(paso: int, tocar: bool = true) -> void:
 	if not banda_hay():
 		banda_sonando = -1
 		if _banda_voz != null:
+			_banda_arranco = false
 			_banda_voz.stop()
 		return
 	var i := banda_sonando
@@ -269,9 +285,14 @@ func banda_pasar(paso: int, tocar: bool = true) -> void:
 func banda_elegir(i: int, tocar: bool = true) -> void:
 	banda_sonando = i
 	banda[i].activa = true
-	_banda_voz.stream = load(BANDA + "/" + str(banda[i].archivo))
+	_banda_arranco = false
+	var cancion: AudioStream = load(BANDA + "/" + str(banda[i].archivo))
+	# En bucle no terminaría nunca.
+	if cancion is AudioStreamOggVorbis or cancion is AudioStreamMP3:
+		cancion.set("loop", false)
+	_banda_voz.stream = cancion
 	if tocar and _estado == "menu" and not banda_pausa:
-		_banda_voz.play()
+		_banda_tocar()
 	_guardar_banda()
 
 func banda_alternar(i: int) -> void:
@@ -286,7 +307,7 @@ func banda_pausar() -> void:
 	banda_pausa = not banda_pausa
 	_banda_voz.stream_paused = banda_pausa
 	if not banda_pausa and not _banda_voz.playing and _estado == "menu":
-		_banda_voz.play()
+		_banda_tocar()
 
 func banda_titulo() -> String:
 	return str(banda[banda_sonando].titulo) if banda_sonando >= 0 else "Sin canciones"
@@ -302,8 +323,14 @@ func _repartir_banda(delta: float) -> void:
 	_banda_vol = move_toward(_banda_vol, meta, delta * 26.0)
 	_banda_voz.volume_db = _banda_vol
 	if _estado == "menu" and not _banda_voz.playing and not banda_pausa and banda_sonando >= 0:
-		_banda_voz.play()
+		# Si ya venía sonando es que se acabó, y este cuadro se adelantó a `finished`: volver a tocarla
+		# aquí se comía la señal y repetía siempre la misma canción.
+		if _banda_arranco:
+			_banda_termino()
+		else:
+			_banda_tocar()
 	elif _estado != "menu" and _banda_vol <= -59.0 and _banda_voz.playing:
+		_banda_arranco = false
 		_banda_voz.stop()
 
 func _elegir_pista() -> String:
@@ -327,6 +354,7 @@ func _repartir(delta: float = 0.016) -> void:
 		_pista_activa = ""
 		_repartir_banda(delta)
 	elif _banda_voz != null and _banda_voz.playing:
+		_banda_arranco = false
 		_banda_voz.stop()
 	var meta_db := -4.5
 	for clave: String in _pistas:
@@ -577,6 +605,12 @@ func _cargar_apoyo(nombre: String) -> AudioStream:
 			return st
 	return null
 
+# Golpes que no pueden perderse: voz propia, que las ametralladoras no les quitan, y un tope a lo que
+# los apaga la distancia, en dB.
+const FIRMES := {"hellfire_lanzamiento": 5.0, "hellfire_impacto": 5.0, "titan_carga": 9.0, "a10_brrrt": 9.0, "geran_impacto": 9.0}
+var _firmes: Array[AudioStreamPlayer] = []
+var _turno_firme := 0
+
 func sonar_apoyo(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> void:
 	if not activo or _voces.is_empty():
 		return
@@ -584,8 +618,13 @@ func sonar_apoyo(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> voi
 	if st == null:
 		return
 	duckear_musica(4.5 if volumen >= 0.0 else 2.5)
-	var voz := _voces[_turno]
-	_turno = (_turno + 1) % _voces.size()
+	var voz: AudioStreamPlayer
+	if FIRMES.has(nombre):
+		voz = _firmes[_turno_firme]
+		_turno_firme = (_turno_firme + 1) % _firmes.size()
+	else:
+		voz = _voces[_turno]
+		_turno = (_turno + 1) % _voces.size()
 	voz.bus = "SFX_Apoyos" if AudioServer.get_bus_index("SFX_Apoyos") >= 0 else "Master"
 	voz.stream = st
 	voz.volume_db = volumen
@@ -595,7 +634,7 @@ func sonar_apoyo(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> voi
 # Audio posicional realista con atenuación, filtro paso-bajo por distancia y Doppler vía pitch_scale.
 func sonar_apoyo_pos(nombre: String, origen: Vector2, oyente: Vector2, volumen: float = 0.0, tono: float = 1.0, doppler: float = 0.0) -> void:
 	var dist_m: float = origen.distance_to(oyente) / 25.6
-	var aten_db: float = clampf(dist_m / 22.0, 0.0, 18.0)
+	var aten_db: float = clampf(dist_m / 22.0, 0.0, float(FIRMES.get(nombre, 18.0)))
 	if _lpf_ap != null:
 		var corte: float = lerpf(18000.0, 1500.0, clampf(dist_m / 140.0, 0.0, 1.0))
 		_lpf_ap.cutoff_hz = minf(_lpf_ap.cutoff_hz, corte)
@@ -619,8 +658,14 @@ func sonar_vehiculo(nombre: String, origen: Vector2, oyente: Vector2, volumen: f
 	if _lpf_veh != null:
 		var corte_v: float = lerpf(16000.0, 1800.0, clampf(dist_m / 110.0, 0.0, 1.0))
 		_lpf_veh.cutoff_hz = minf(_lpf_veh.cutoff_hz, corte_v)
-	var voz := _voces[_turno]
-	_turno = (_turno + 1) % _voces.size()
+	var voz: AudioStreamPlayer
+	if nombre == "canon_120":
+		# El cañón conserva su eco: las ráfagas no le cortan la cola.
+		voz = _mayores[_turno_mayor]
+		_turno_mayor = (_turno_mayor + 1) % _mayores.size()
+	else:
+		voz = _voces[_turno]
+		_turno = (_turno + 1) % _voces.size()
 	voz.bus = "SFX_Vehiculos" if AudioServer.get_bus_index("SFX_Vehiculos") >= 0 else "Master"
 	voz.stream = st
 	voz.volume_db = volumen - aten_db
@@ -722,6 +767,27 @@ const GEM1_TOMAS := {
 	"municion_baja": ["anti_municion_baja"], "dano_critico": ["anti_dano_critico"],
 	"servicio_listo": ["anti_servicio_listo"], "fuera_rango": ["anti_fuera_rango"],
 	"bajas_confirmadas": ["anti_bajas_confirmadas"]}
+# Lo que dice cada clip, al pie de la letra (transcrito de las tomas de IA_MILITAR). Los siete últimos
+# aún no están grabados: su texto es el del guion oficial (Killstreaks v2.5, 1.3).
+const GEM1_GUION := {
+	"anti_aereo_01": "Coordenadas enviadas. Apoyo aéreo entrando. Mantén la posición.",
+	"anti_aereo_02": "Te cubro. Pájaros en camino. Prepárate para el espectáculo.",
+	"anti_aereo_03": "Apoyo aéreo en ruta. Vamos a cobrarles cada metro que nos quitaron.",
+	"anti_pesado_01": "Fuego pesado confirmado. Aléjate de la marca. Esto va a doler.",
+	"anti_pesado_02": "Bombardeo en camino. Vamos a barrer ese sector.",
+	"anti_pesado_03": "Lluvia de acero en camino. Que La Horda pruebe lo que es artillería de verdad.",
+	"anti_hiper_01": "Hipersónico en vuelo. Parpadea y te lo pierdes.",
+	"anti_hiper_02": "Hipersónico lanzado. A ver si su escudo aguanta esto.",
+	"anti_nuke_01": "¡Autorización nuclear confirmada! ¡Sácanos de aquí, ya!",
+	"anti_nuke_02": "Nuclear en camino. Que paguen por todo lo que destruyeron. ¡Muévete!",
+	"anti_3": "Tres.", "anti_2": "Dos.", "anti_1": "Uno.",
+	"anti_tactico_uav": "UAV en estación, comandante. Transmitiendo telemetría y marcas en mapa.",
+	"anti_caza_superioridad": "Cazas en vector de ataque. Limpiando hostiles del espacio aéreo.",
+	"anti_municion_baja": "Reserva de munición crítica, piloto. Busca la línea de reabastecimiento.",
+	"anti_dano_critico": "Daño severo en chasis. Sal de la línea de fuego o no lo contamos.",
+	"anti_servicio_listo": "Apoyo táctico disponible, comandante. Marca coordenadas.",
+	"anti_fuera_rango": "Coordenadas inválidas. Fuera del alcance del vector.",
+	"anti_bajas_confirmadas": "Impacto confirmado. Bajas en sector."}
 # Lo que se aparta 6 dB mientras ella habla.
 const BAJAN: Array[String] = ["armas", "motores", "criaturas", "SFX_Vehiculos", "SFX_Apoyos"]
 const GEM1_DUCK := -6.0
@@ -744,32 +810,39 @@ func _gem1_chirrido(cual: String) -> void:
 func gem1_en_el_aire() -> bool:
 	return _gem1_abre > 0.0 or _gem1_voz.playing
 
+# Segundos que le quedan a la frase.
+func gem1_resta() -> float:
+	return maxf(0.0, _gem1_habla)
+
 func gem1_chasquea() -> bool:
 	return _gem1_fx.playing
 
 # `cabe`: segundos libres antes de la cuenta regresiva. Entre las tomas que caben elige al azar; si no
 # cabe ninguna, la más corta. Los números de la cuenta nunca pisan una frase: esperan o callan.
-func gem1_voz(familia: String, cabe: float = INF, manda: bool = false) -> void:
+# Devuelve el subtítulo de lo que suena; si el clip aún no existe, el del guion; "" si calla.
+func gem1_voz(familia: String, cabe: float = INF, manda: bool = false) -> String:
 	var cuenta := familia in ["3", "2", "1"]
 	if cuenta and not GEM1_CUENTA_HABLADA:
-		return
+		return "" if _gem1_habla > 0.0 else str(GEM1_GUION["anti_" + familia])
 	if cuenta and _gem1_habla > 0.4:
 		_gem1_chirrido("tic")
-		return
+		return ""
 	if not cuenta and _gem1_habla > 0.0 and not manda:
-		return
+		return ""
 	var tomas: Array[AudioStream] = []
+	var clips := {}
 	for nombre: String in GEM1_TOMAS.get(familia, []):
 		for ext: String in ["ogg", "wav"]:
 			var ruta := "res://audio/anti/%s.%s" % [nombre, ext]
 			if ResourceLoader.exists(ruta):
 				tomas.append(load(ruta))
+				clips[tomas[-1]] = nombre
 				break
 	if tomas.is_empty():
 		if familia == "bajas_confirmadas":
-			return
+			return ""
 		_gem1_chirrido("tic")
-		return
+		return str(GEM1_GUION.get(str((GEM1_TOMAS.get(familia, [""]) as Array)[0]), ""))
 	var caben := tomas.filter(func(s: AudioStream) -> bool: return s.get_length() <= cabe)
 	tomas.sort_custom(func(a: AudioStream, b: AudioStream) -> bool: return a.get_length() < b.get_length())
 	var toma: AudioStream = caben.pick_random() if not caben.is_empty() else tomas[0]
@@ -778,3 +851,4 @@ func gem1_voz(familia: String, cabe: float = INF, manda: bool = false) -> void:
 	_gem1_voz.stop()
 	_gem1_abre = GEM1_CHASQUIDO
 	_gem1_habla = GEM1_CHASQUIDO + toma.get_length()
+	return str(GEM1_GUION[clips[toma]])

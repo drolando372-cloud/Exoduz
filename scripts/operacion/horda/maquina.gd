@@ -4,20 +4,20 @@ extends "res://scripts/operacion/unidad.gd"
 
 const Defensa := preload("res://scripts/operacion/defensa.gd")
 const M := 25.6
-# Vida y recarga: balance oficial del Sprint 4D. Entre disparo y disparo pasa `tiro[2]`, carga incluida.
+# Vida y recarga: balance del Sprint 4D corregido en el 4E-1 (STALKER-6, GOLIATH y WRAITH). Entre disparo y disparo pasa `tiro[2]`, carga incluida.
 # vida, vel (px/s), giro (rad/s), radio y blindaje lateral/trasero vienen de la ficha. Daño y alcance del
 # cañón no están en ella: son valores de equilibrio elegidos aquí.
 const TIPOS := {
-	"goliath": {"nombre": "GOLIATH", "arte": "horda/goliath_casco", "largo": 278.2, "torreta": "horda/goliath_torreta", "largo_torreta": 243.4, "pivote": Vector2(0.305, 0.5), "aro": -10.75, "aro_r": 25.0, "tapon": 12.6, "vida": 4410.0, "vel": 13.5 * M, "radio": 92.0, "clase": "pesado", "tiro": [420.0, 60.0, 3.61, 1750.0], "luz": 0.0, "acel": 190.0, "gira": 0.75, "giro_acel": 1.1, "torre_v": 0.6632, "carga": 0.45, "flota": true, "plasma": 1.0, "blind": 0.52, "lat": 0.60, "tra": 0.35, "metros": 950.0},
-	"stalker": {"nombre": "STALKER-6", "arte": "horda/stalker_torax", "largo": 111.5, "vida": 189.0, "vel": 23.0 * M, "radio": 44.0, "clase": "ligero", "luz": 0.0, "acel": 1050.0, "gira": 2.9, "giro_acel": 9.0, "plasma": 0.0, "blind": 0.12, "lat": 0.60, "tra": 0.35, "metros": 0.0},
+	"goliath": {"nombre": "GOLIATH", "arte": "horda/goliath_casco", "largo": 278.2, "torreta": "horda/goliath_torreta", "largo_torreta": 243.4, "pivote": Vector2(0.305, 0.5), "aro": -10.75, "aro_r": 25.0, "tapon": 12.6, "vida": 1365.0, "vel": 10.5 * M, "radio": 92.0, "clase": "pesado", "tiro": [420.0, 60.0, 3.61, 1750.0], "luz": 0.0, "acel": 190.0, "gira": 0.75, "giro_acel": 1.1, "torre_v": 0.6632, "carga": 0.45, "flota": true, "plasma": 1.0, "blind": 0.52, "lat": 0.60, "tra": 0.35, "metros": 950.0},
+	"stalker": {"nombre": "STALKER-6", "arte": "horda/stalker_torax", "largo": 131.6, "vida": 360.0, "vel": 18.0 * M, "radio": 52.0, "clase": "ligero", "luz": 0.0, "acel": 1050.0, "gira": 2.9, "giro_acel": 9.0, "plasma": 0.0, "blind": 0.12, "lat": 0.60, "tra": 0.35, "metros": 0.0},
 	"obelisk": {"nombre": "OBELISK", "arte": "horda/obelisk_casco", "largo": 272.0, "torreta": "horda/obelisk_torreta", "largo_torreta": 172.7, "pivote": Vector2(0.295, 0.5), "aro": -54.6, "vida": 1680.0, "vel": 11.0 * M, "radio": 84.0, "clase": "artilleria", "tiro": [420.0, 22.0 * M, 3.32, 6400.0], "luz": 0.0, "acel": 130.0, "gira": 0.5, "giro_acel": 0.7, "torre_v": 0.55, "carga": 0.5, "flota": true, "plasma": 1.4, "blind": 0.22, "lat": 0.60, "tra": 0.35, "metros": 3000.0},
 	"titan": {"nombre": "TITAN", "arte": "horda/titan_casco", "largo": 299.0, "torreta": "horda/titan_torreta", "largo_torreta": 191.1, "pivote": Vector2(0.179, 0.5), "aro": -3.9, "vida": 8190.0, "vel": 8.5 * M, "radio": 112.0, "clase": "pesado", "tiro": [760.0, 150.0, 6.17, 2100.0], "luz": 0.0, "acel": 110.0, "gira": 0.42, "giro_acel": 0.55, "torre_v": 0.55, "carga": 0.76, "aro_r": 29.0, "plasma": 1.6, "blind": 0.66, "lat": 0.65, "tra": 0.35, "metros": 1100.0},
-	"wraith": {"nombre": "WRAITH", "arte": "horda/wraith", "largo": 217.7, "vida": 315.0, "vel": 24.0 * M, "radio": 74.0, "clase": "ligero", "luz": 0.0, "acel": 700.0, "gira": 1.5, "giro_acel": 3.2, "vuela": true, "plasma": 1.0, "blind": 0.05, "lat": 0.9, "tra": 0.9, "metros": 0.0}}
+	"wraith": {"nombre": "WRAITH", "arte": "horda/wraith", "largo": 217.7, "vida": 315.0, "vel": 28.5 * M, "radio": 74.0, "clase": "ligero", "luz": 0.0, "acel": 700.0, "gira": 1.5, "giro_acel": 3.2, "vuela": true, "plasma": 1.0, "blind": 0.05, "lat": 0.9, "tra": 0.9, "metros": 0.0}}
 # Dónde se articula cada pata y su pivote, desde el centro del dibujo.
 const PATAS_STALKER := [
-	["i1", Vector2(17.5, -22.2), Vector2(47.0, 43.2), Vector2(-17.7, 15.8), 0], ["d1", Vector2(17.5, 22.2), Vector2(47.0, 43.2), Vector2(-17.7, -16.0), 1],
-	["i2", Vector2(-4.1, -25.2), Vector2(22.8, 47.5), Vector2(-5.8, 18.0), 1], ["d2", Vector2(-4.1, 25.3), Vector2(22.8, 47.5), Vector2(-5.8, -18.2), 0],
-	["i3", Vector2(-25.1, -21.9), Vector2(43.6, 42.9), Vector2(16.5, 15.7), 0], ["d3", Vector2(-25.1, 21.9), Vector2(43.6, 42.9), Vector2(16.5, -15.8), 1]]
+	["i1", Vector2(20.6, -26.2), Vector2(55.5, 51.0), Vector2(-20.9, 18.6), 0], ["d1", Vector2(20.6, 26.2), Vector2(55.5, 51.0), Vector2(-20.9, -18.9), 1],
+	["i2", Vector2(-4.8, -29.7), Vector2(26.9, 56.0), Vector2(-6.8, 21.2), 1], ["d2", Vector2(-4.8, 29.9), Vector2(26.9, 56.0), Vector2(-6.8, -21.5), 0],
+	["i3", Vector2(-29.6, -25.8), Vector2(51.4, 50.6), Vector2(19.5, 18.5), 0], ["d3", Vector2(-29.6, 25.8), Vector2(51.4, 50.6), Vector2(19.5, -18.6), 1]]
 # BUG-28: medidas sobre el dibujo, del disco de la articulación en el casco al eje de la pata.
 const PATAS_TITAN := [
 	["di", Vector2(65.5, -77.0), Vector2(101.9, 97.5), Vector2(-34.0, 31.2), 0], ["dd", Vector2(65.5, 76.5), Vector2(101.9, 96.8), Vector2(-35.0, -29.0), 1],
@@ -31,7 +31,7 @@ const TAJO_PAUSA := 0.95
 # WRAITH: ráfaga corta de plasma y pausa, en vez del chorro continuo de una ametralladora.
 const DARDOS := 4
 const DARDO_CADA := 0.075
-const DARDO_PAUSA := 2.66
+const DARDO_PAUSA := 0.34
 const DARDO_DANO := 90.0
 
 var modelo := ""
@@ -304,7 +304,11 @@ func _combatir(delta: float) -> void:
 			_fuego()
 	elif ve and recarga <= 0.0 and absf(angle_difference(torre, hacia)) < 0.05:
 		_carga = 0.0
-		op.principal.sonido.sonar_apoyo_pos("goliath_carga", position, op.tanque.position, -2.0, 1.0 if modelo == "goliath" else 0.8)
+		if modelo == "titan":
+			op.principal.sonido.sonar_apoyo_pos("titan_carga", position, op.tanque.position, 5.0)
+			op.sacudida = maxf(op.sacudida, 5.0 * clampf(1.0 - position.distance_to(op.tanque.position) / 1600.0, 0.0, 1.0))
+		else:
+			op.principal.sonido.sonar_apoyo_pos("goliath_carga", position, op.tanque.position, -2.0)
 
 func _fuego() -> void:
 	recarga = float(ficha.tiro[2])
@@ -425,7 +429,7 @@ func _cazar(delta: float) -> void:
 		meta = vigila
 	_mover(meta, float(ficha.vel), delta, encara)
 	var antes := _paso
-	_paso = fposmod(_paso + (marcha + absf(_omega) * 46.0) * delta / 118.0, 1.0)
+	_paso = fposmod(_paso + (marcha + absf(_omega) * 54.0) * delta / 139.0, 1.0)
 	if marcha > 60.0 and floorf(antes * 2.0) != floorf(_paso * 2.0) and op.vista.has_point(position) and randf() < 0.35:
 		op.principal.sonido.sonar_apoyo_pos("stalker_paso", position, op.tanque.position, -13.0, randf_range(0.9, 1.15))
 	if randf() < delta * 5.0:
@@ -645,7 +649,7 @@ func _patas(cuales: Array, prefijo: String, amplitud: float, alza: float, capa: 
 			_pieza("horda/" + prefijo + str(q[0]), raiz, rumbo + giro, q[2], q[3], Color.WHITE, k)
 		if modelo == "stalker" and _fase_tajo in [0, 1] and str(q[0]).ends_with("1"):
 			draw_set_transform(raiz, rumbo + giro, Vector2.ONE)
-			var punta := Vector2(38.0, -32.0 if (q[1] as Vector2).y < 0.0 else 32.0)
+			var punta := Vector2(45.0, -38.0 if (q[1] as Vector2).y < 0.0 else 38.0)
 			draw_line(punta * 0.55, punta, Color(1.0, 0.90, 0.72, 0.75), 3.0)
 			Trazo.halo(self, punta * 0.8, 12.0, Color(1.0, 0.82, 0.54, 0.6))
 

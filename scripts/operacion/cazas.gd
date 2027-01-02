@@ -11,7 +11,8 @@ const LARGO := 16.0 * M
 const MISILES := 2
 const MISIL_DANO := 350.0
 # La ficha no da estos números: velocidad en pantalla, giro, alcance de caza y daño por proyectil de 30 mm.
-const VEL := 2500.0
+# 4E-1: 23 % más lentos, para que no dejen en ridículo a los WRAITH.
+const VEL := 1925.0
 const GIRO := 2.5
 const CAZA_A := 150.0 * M
 const MISIL_VEL := 5200.0

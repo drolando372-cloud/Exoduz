@@ -2214,7 +2214,8 @@ func _armas(delta: float) -> void:
 						var vel_pol: Vector2 = -(p.d as Vector2).rotated(randf_range(-0.9, 0.9)) * randf_range(35.0, 145.0) + Vector2(0.0, -randf_range(25.0, 85.0))
 						humo.soltar(p.p + Vector2(randf_range(-16, 16), randf_range(-16, 16)), vel_pol, 20.0, 58.0, randf_range(0.65, 1.25), Color(0.56, 0.52, 0.46, 0.46))
 					if es_mio or cerca_s > 0.35:
-						sacudida = maxf(sacudida, 6.5 * maxf(0.45, cerca_s))
+						# Cuanto más cañón, más sacude.
+						sacudida = maxf(sacudida, 6.5 * clampf(float(suyo.get("retroceso", 20.0)) / 20.0, 0.7, 1.35) * maxf(0.45, cerca_s))
 					principal.sonido.sonar_impacto("canon", sup_sfx, p.p as Vector2, tanque.position, 2.0)
 					if not en_obj.is_empty():
 						danar_estructura(en_obj, float(suyo.dano) * 0.45, p.p as Vector2, false)
@@ -2524,7 +2525,7 @@ func explotar(donde: Vector2, radio: float, dano: float, propia: bool, directo: 
 	impactos.estallar(donde, radio, desde)
 	atmosfera.destello(donde, minf(radio * 5.2, 1200.0), LUZ_FUEGO, 0.42)
 	# La bola de fuego sigue alumbrando un momento después del fogonazo.
-	atmosfera.destello(donde, radio * 2.6, Color(LUZ_FUEGO, 0.55), 0.95, 0.5)
+	atmosfera.destello(donde, radio * 2.6, Color(LUZ_FUEGO, 0.55), 1.35 if radio > 110.0 else 0.95, 0.5)
 	atmosfera.apartar(donde, radio * 1.9)
 	var cerca := clampf(1.0 - donde.distance_to(tanque.position) / 1400.0, 0.1, 1.0)
 	sacudida = maxf(sacudida, radio * 0.19 * cerca)
@@ -2856,30 +2857,20 @@ func _revisar_apoyos_listos() -> void:
 		var listo_antes: bool = bool(_ks_listo.get(id_e, true))
 		_ks_listo[id_e] = listo_ahora
 		if listo_ahora and not listo_antes and bool(permite.get(id_e, false)) and tablero != null:
-			tablero.gem1("GEM-1: Apoyo táctico disponible, comandante. Marca coordenadas.", 3)
-			principal.sonido.gem1_voz("servicio_listo")
+			tablero.gem1_dice("servicio_listo", 3)
 
 func _programar_gem1_fases(nombre_apoyo: String, eta: float, dur_impactos: float, es_cas: bool, es_nuke: bool) -> void:
 	# Fase 1: Despliegue y ETA (literal Sección 1.3).
 	var familia := "nuke" if es_nuke else ("aereo" if es_cas else ("hiper" if nombre_apoyo == "Misil Hipersónico" else "pesado"))
-	principal.sonido.gem1_voz(familia, eta - 3.3, es_nuke)
-	if es_nuke:
-		tablero.gem1("GEM-1: Autorización nuclear confirmada. Vector balístico en ruta. Impacto en %s segundos." % _segundos(eta), 1, 3.5)
-	else:
-		tablero.gem1("GEM-1: %s desplegado. Tiempo al objetivo: %s segundos." % [nombre_apoyo, _segundos(eta)], 2)
+	tablero.gem1_dice(familia, 1 if es_nuke else 2, eta - 3.3, es_nuke)
 	# Fase 2: Cuenta regresiva. Con ETA corto (<= 3.1 s) se reparte en 0.75/1.50/2.25 s para que Fase 1 se lea.
 	var corto: bool = eta <= 3.1
 	var t3: float = 0.75 if corto else maxf(0.1, eta - 3.0)
 	var t2: float = 1.50 if corto else maxf(0.2, eta - 2.0)
 	var t1: float = 2.25 if corto else maxf(0.3, eta - 1.0)
-	if es_cas:
-		_eventos_gem1.append({"t": t3, "msg": "GEM-1: Aeronave en pasada final. Fuego en 3...", "prio": 1, "voz": "3"})
-		_eventos_gem1.append({"t": t2, "msg": "GEM-1: Fuego en 2...", "prio": 1, "voz": "2"})
-		_eventos_gem1.append({"t": t1, "msg": "GEM-1: Fuego en 1...", "prio": 1, "voz": "1"})
-	else:
-		_eventos_gem1.append({"t": t3, "msg": "GEM-1: Impactando en 3...", "prio": 1, "voz": "3"})
-		_eventos_gem1.append({"t": t2, "msg": "GEM-1: Impactando en 2...", "prio": 1, "voz": "2"})
-		_eventos_gem1.append({"t": t1, "msg": "GEM-1: Impactando en 1...", "prio": 1, "voz": "1"})
+	_eventos_gem1.append({"t": t3, "voz": "3"})
+	_eventos_gem1.append({"t": t2, "voz": "2"})
+	_eventos_gem1.append({"t": t1, "voz": "1"})
 	# Fase 3: «Impacto confirmado · Bajas: N» cuando cae lo último de la salva.
 	_eventos_gem1.append({"t": eta + dur_impactos + 0.25, "parte": true})
 
@@ -2894,8 +2885,7 @@ func _procesar_eventos_gem1(delta: float) -> void:
 			if ev.has("parte"):
 				parte_apoyo(0.1)
 				continue
-			tablero.gem1(str(ev.msg), int(ev.prio))
-			principal.sonido.gem1_voz(str(ev.voz))
+			tablero.gem1_dice(str(ev.voz), 1)
 
 # Los avisos dicen el tiempo de la ficha, con su decimal.
 func _segundos(eta: float) -> String:
@@ -2931,8 +2921,7 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			uav_cd = 0.0
 			_ks_listo["uav"] = false
 			aviacion.desplegar_uav(centro)
-			tablero.gem1("GEM-1: UAV Reconocimiento activo en sector. Duración: 25 segundos.", 2)
-			principal.sonido.gem1_voz("tactico_uav")
+			tablero.gem1_dice("tactico_uav")
 		"caza":
 			if caza_cd < recarga_caza:
 				return
@@ -2940,8 +2929,7 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			_ks_listo["caza"] = false
 			aviacion.cazas.desplegar(centro)
 			ruido = minf(100.0, ruido + 18.0)
-			tablero.gem1("GEM-1: CAP J-10C desplegado. Tiempo al objetivo: %s segundos." % _segundos(Aviacion.Cazas.ETA), 2)
-			principal.sonido.gem1_voz("caza_superioridad")
+			tablero.gem1_dice("caza_superioridad")
 		"ugv":
 			if ugv_cd < recarga_ugv:
 				return
@@ -2956,8 +2944,7 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			_ks_listo["mq9"] = false
 			aviacion.desplegar_mq9(centro)
 			ruido = minf(100.0, ruido + 14.0)
-			tablero.gem1("GEM-1: UCAV MQ-9 Reaper activo en sector. Duración: %d segundos." % roundi(Aviacion.MQ9_DURA), 2)
-			principal.sonido.gem1_voz("tactico_uav")
+			tablero.gem1_dice("tactico_uav")
 		"cbu105":
 			if cbu105_cd < recarga_cbu105:
 				return
@@ -3019,7 +3006,7 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			_ks_listo["a10"] = false
 			aviacion.pasada_a10(centro, dir_ks)
 			ruido = minf(100.0, ruido + 28.0)
-			_programar_gem1_fases("CAS A-10", Aviacion.A10_ETA, 0.90, true, false)
+			_programar_gem1_fases("CAS A-10", Aviacion.A10_ETA, 0.90 + Aviacion.A10_ESCALON * (Aviacion.A10_NAVES - 1), true, false)
 		"nuke":
 			if nuke_cd < recarga_nuke:
 				return
@@ -3032,7 +3019,8 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 # --- Ambiente ---
 
 func _ambientar(delta: float) -> void:
-	sacudida = maxf(0.0, sacudida - 42.0 * delta)
+	# Los golpes grandes tardan más en asentarse.
+	sacudida = maxf(0.0, sacudida - lerpf(42.0, 27.0, clampf(sacudida / 40.0, 0.0, 1.0)) * delta)
 	golpe_camara = golpe_camara.lerp(Vector2.ZERO, minf(1.0, 11.0 * delta))
 	var baja: float = 0.40 * (0.6 + 0.4 * sin(tiempo * 5.0)) if tanque.integridad < tanque.maxima * 0.3 else 0.0
 	_golpe_visto = maxf(baja, _golpe_visto - delta * 0.7)

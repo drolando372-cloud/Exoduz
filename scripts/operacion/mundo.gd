@@ -1085,6 +1085,27 @@ func crater(tipo: String, donde: Vector2, ancho: float, trozo: Rect2, tinte: Col
 		if crateres[i].sale < 0.0:
 			crateres[i].sale = 1.0
 
+# Orificios de 30 mm (4E-1): su propio cupo circular, para que una pasada de A-10 no borre los hoyos
+# grandes. Salen de una sola hoja: todos van en el mismo dibujo.
+const ORIFICIOS := 110
+var orificios: Array[Dictionary] = []
+
+func orificio(donde: Vector2, ancho: float, trozo: Rect2, tinte: Color) -> void:
+	orificios.append({"p": donde, "a": ancho, "g": randf() * TAU, "trozo": trozo, "tinte": tinte, "sale": -1.0})
+	while orificios.size() > ORIFICIOS:
+		orificios.pop_front()
+	for i in maxi(0, orificios.size() - (ORIFICIOS - 12)):
+		if orificios[i].sale < 0.0:
+			orificios[i].sale = 1.0
+
+func _dibujar_orificios(r: Rect2) -> void:
+	var hoja := Datos.arte("impactos_suelo")
+	for c in orificios:
+		if r.has_point(c.p):
+			draw_set_transform(c.p, c.g, Vector2.ONE)
+			draw_texture_rect_region(hoja, Rect2(-c.a * 0.5, -c.a * 0.5, c.a, c.a), c.trozo, Color(c.tinte, c.tinte.a * (c.sale if c.sale >= 0.0 else 1.0)))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 func _dibujar_crateres(r: Rect2) -> void:
 	for c in crateres:
 		if r.has_point(c.p):
@@ -1347,11 +1368,12 @@ func _bloque(tipo: String, p: Vector2, giro: float, k: float) -> void:
 	draw_texture_rect_region(Datos.arte("muro_recto"), Rect2(-MURO * 0.5 - 1.0, -GRUESO * 0.5, MURO + 2.0, GRUESO), Rect2(fase, 0, 830, 146))
 
 func dibujar(tiempo: float) -> void:
-	for i in range(crateres.size() - 1, -1, -1):
-		if crateres[i].sale >= 0.0:
-			crateres[i].sale -= clampf(tiempo - _tiempo, 0.0, 0.1) / 3.0
-			if crateres[i].sale < 0.0:
-				crateres.remove_at(i)
+	for cupo: Array[Dictionary] in [crateres, orificios]:
+		for i in range(cupo.size() - 1, -1, -1):
+			if cupo[i].sale >= 0.0:
+				cupo[i].sale -= clampf(tiempo - _tiempo, 0.0, 0.1) / 3.0
+				if cupo[i].sale < 0.0:
+					cupo.remove_at(i)
 	_tiempo = tiempo
 	if suelo.material != null and pisos.material != null:
 		for piso: Node2D in [suelo, pisos]:
@@ -1379,6 +1401,7 @@ func _draw() -> void:
 		_adornos_cerca.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.tipo < b.tipo)
 	_dibujar_vias(r)
 	_dibujar_crateres(r)
+	_dibujar_orificios(r)
 	for grupo: Array[Dictionary] in [_adornos_cerca, marcas]:
 		for m in grupo:
 			if r.has_point(m.p):

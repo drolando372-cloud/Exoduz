@@ -193,8 +193,7 @@ func _manejar_toque_ui(pos: Vector2, r: Rect2) -> bool:
 		var ficha := _ficha_ks(_ks_sel)
 		var rango_m: float = float(ficha.get("rango_m", 0.0))
 		if rango_m > 0.0 and mundo_p.distance_to(op.tanque.position) > rango_m * METRO:
-			op.tablero.gem1("GEM-1: Coordenadas inválidas. Fuera del alcance del vector.", 3)
-			op.principal.sonido.gem1_voz("fuera_rango")
+			op.tablero.gem1_dice("fuera_rango", 3)
 			queue_redraw()
 			return true
 		if bool(ficha.get("orientable", false)) and _ks_blanco != Vector2.INF and _ks_blanco.distance_to(mundo_p) > 80.0:

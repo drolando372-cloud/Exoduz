@@ -11,6 +11,7 @@ var sonido: Node
 # {"texto", "alfa"} que pone el tablero; vacío, solo el núcleo.
 var texto := ""
 var _ancho := LADO
+var _tope := INF
 var _marco: Panel
 var _nucleo: Control
 var _letras: Control
@@ -34,6 +35,7 @@ func _ready() -> void:
 	_marco.size = Vector2(LADO, LADO)
 
 func avanzar(delta: float, tope: float) -> void:
+	_tope = tope
 	var activo: bool = texto != "" or sonido != null and sonido.gem1_en_el_aire()
 	modulate.a = move_toward(modulate.a, 1.0 if activo else 0.0, delta / (0.16 if activo else SE_VA))
 	visible = modulate.a > 0.0
@@ -57,4 +59,8 @@ func _escribir() -> void:
 	if hueco < 40.0:
 		return
 	_letras.draw_string(fuente, Vector2(LADO + 2.0, 29.0), "[GEM-1]", HORIZONTAL_ALIGNMENT_LEFT, hueco, 15, Color("d99b38"))
-	_letras.draw_string(fuente, Vector2(LADO + 2.0, 53.0), texto, HORIZONTAL_ALIGNMENT_LEFT, hueco, TAM, Color("ece6d4"))
+	# En pantallas estrechas la letra se achica: la frase nunca se corta.
+	var tam := TAM
+	while tam > 12 and fuente.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > _tope - LADO - 20.0:
+		tam -= 1
+	_letras.draw_string(fuente, Vector2(LADO + 2.0, 53.0), texto, HORIZONTAL_ALIGNMENT_LEFT, hueco, tam, Color("ece6d4"))
