@@ -144,13 +144,7 @@ func _montar_foto() -> void:
 	var nuevos := _probados()
 	var marco := Panel.new()
 	marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var papel := StyleBoxFlat.new()
-	papel.bg_color = FICHA
-	papel.border_color = LINEA
-	papel.set_border_width_all(2)
-	papel.shadow_color = Color(0, 0, 0, 0.4)
-	papel.shadow_size = 8
-	marco.add_theme_stylebox_override("panel", papel)
+	marco.add_theme_stylebox_override("panel", Estilo.kit("panel", true))
 	marco.size = Vector2(520, 266)
 	marco.position = HOJA + Vector2(28, 82)
 	marco.pivot_offset = marco.size * 0.5
@@ -321,8 +315,8 @@ func _pinturas(mio: bool) -> void:
 		texto = "Primero hace falta tener el vehículo."
 	elif muestra != puesta:
 		boton = ["PINTAR", _pintar.bind(0), LLENO]
-	_texto(Vector2(622, 474), 320, titulo, 28, ROJA, _gruesa)
-	_texto(Vector2(622, 502), 322, texto, 17)
+	_texto(Vector2(622, 469), 320, titulo, 26, ROJA, _gruesa)
+	_texto(Vector2(622, 498), 322, texto, 15)
 	if boton[0] != "":
 		_boton(Rect2(954, 484, 208, 58), boton[0], boton[1], boton[2], 22)
 
@@ -414,8 +408,8 @@ func _pie(v: Dictionary, niveles: Array, mio: bool) -> void:
 		else:
 			titulo = "Toque una pieza"
 			texto = "Se la probamos al tanque antes de pagarla."
-	_texto(Vector2(622, 474), 320 if boton[0] != "" else 530, titulo, 28, ROJA, _gruesa)
-	_texto(Vector2(622, 504), 322 if boton[0] != "" else 530, texto, 18)
+	_texto(Vector2(622, 469), 320 if boton[0] != "" else 530, titulo, 28, ROJA, _gruesa)
+	_texto(Vector2(622, 498), 322 if boton[0] != "" else 530, texto, 15 if boton[0] != "" else 17)
 	if boton[0] != "":
 		_boton(Rect2(954, 484, 208, 58), boton[0], boton[1], boton[2], 24)
 
@@ -537,5 +531,5 @@ func _del_arbol(r: Rect2, v: Dictionary) -> void:
 	var datos: Dictionary = principal.datos
 	var uso: bool = datos.vehiculo == v.id and Guardado.tiene(datos, v.id)
 	_carta(r, v, "", uso, _abrir.bind(v.id))
-	_centro(Rect2(r.position + Vector2(4, 124), Vector2(r.size.x - 8, 26)), _estado(v), 17, ROJA if uso else TINTA, _letra)
-	_centro(Rect2(r.position + Vector2(4, 151), Vector2(r.size.x - 8, 30)), "Poder %d" % Piezas.poder(v, Guardado.piezas(datos, v.id)), 24)
+	_centro(Rect2(r.position + Vector2(8, 120), Vector2(r.size.x - 16, 24)), _estado(v), 16, ROJA if uso else TINTA, _letra)
+	_centro(Rect2(r.position + Vector2(8, 143), Vector2(r.size.x - 16, 28)), "Poder %d" % Piezas.poder(v, Guardado.piezas(datos, v.id)), 21)

@@ -11,15 +11,16 @@
 [ext_resource type="Texture2D" path="res://arte/edificios/industrial_sano.png" id="9"]
 [ext_resource type="Texture2D" path="res://arte/edificios/kit_valla.png" id="10"]
 [ext_resource type="Texture2D" path="res://arte/edificios/gasolinera_sano.png" id="11"]
-[ext_resource type="Texture2D" path="res://arte/edificios/kit_jersey.png" id="12"]
-[ext_resource type="Texture2D" path="res://arte/edificios/kit_camion_quemado.png" id="13"]
-[ext_resource type="Texture2D" path="res://arte/edificios/def_bunker.png" id="14"]
-[ext_resource type="Texture2D" path="res://arte/edificios/kit_parapeto.png" id="15"]
-[ext_resource type="Texture2D" path="res://arte/edificios/def_dientes.png" id="16"]
-[ext_resource type="Texture2D" path="res://arte/edificios/zona_reparacion.png" id="17"]
+[ext_resource type="Texture2D" path="res://arte/edificios/parque_sano.png" id="12"]
+[ext_resource type="Texture2D" path="res://arte/edificios/kit_jersey.png" id="13"]
+[ext_resource type="Texture2D" path="res://arte/edificios/kit_camion_quemado.png" id="14"]
+[ext_resource type="Texture2D" path="res://arte/edificios/def_bunker.png" id="15"]
+[ext_resource type="Texture2D" path="res://arte/edificios/kit_parapeto.png" id="16"]
+[ext_resource type="Texture2D" path="res://arte/edificios/def_dientes.png" id="17"]
+[ext_resource type="Texture2D" path="res://arte/edificios/zona_reparacion.png" id="18"]
 
 [sub_resource type="RectangleShape2D" id="zona"]
-size = Vector2(410, 410)
+size = Vector2(474, 474)
 
 [node name="CampoPruebasExterminio" type="Node2D"]
 
@@ -756,6 +757,17 @@ texture = ExtResource("3")
 [node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_residencial_5"]
 polygon = PackedVector2Array(-186.8, -246.518, 186.8, -246.518, 186.8, 246.518, -186.8, 246.518)
 
+[node name="ed_parque_1" type="StaticBody2D" parent="Edificios"]
+position = Vector2(6060, 6200)
+metadata/pieza = "ed_parque"
+
+[node name="Dibujo" type="Sprite2D" parent="Edificios/ed_parque_1"]
+scale = Vector2(0.7995, 0.7995)
+texture = ExtResource("12")
+
+[node name="Forma" type="CollisionPolygon2D" parent="Edificios/ed_parque_1"]
+polygon = PackedVector2Array(-294.72, -295.104, 294.72, -295.104, 294.72, 295.104, -294.72, 295.104)
+
 [node name="kit_muro_12" type="StaticBody2D" parent="Kit"]
 position = Vector2(7407, 5800)
 metadata/pieza = "kit_muro"
@@ -909,7 +921,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_1"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_1"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -920,7 +932,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_2"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_2"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -931,7 +943,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_3"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_3"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -942,7 +954,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_4"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_4"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -953,7 +965,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_5"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_5"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -964,7 +976,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_6"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_6"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -975,7 +987,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_7"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_7"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -986,7 +998,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_8"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_8"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -997,7 +1009,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_9"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_9"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1008,7 +1020,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_10"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_10"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1019,7 +1031,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_11"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_11"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1030,7 +1042,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_12"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_12"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1042,7 +1054,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_13"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_13"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1054,7 +1066,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_14"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_14"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1066,7 +1078,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_15"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_15"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1078,7 +1090,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_jersey_16"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_jersey_16"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1138,7 +1150,7 @@ metadata/pieza = "kit_camion_quemado"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_camion_quemado_1"]
 scale = Vector2(0.8117, 0.8117)
-texture = ExtResource("13")
+texture = ExtResource("14")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_camion_quemado_1"]
 polygon = PackedVector2Array(-91.18, -32.728, 91.18, -32.728, 91.18, 32.728, -91.18, 32.728)
@@ -1210,7 +1222,7 @@ metadata/pieza = "kit_camion_quemado"
 
 [node name="Dibujo" type="Sprite2D" parent="Kit/kit_camion_quemado_2"]
 scale = Vector2(0.8117, 0.8117)
-texture = ExtResource("13")
+texture = ExtResource("14")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Kit/kit_camion_quemado_2"]
 polygon = PackedVector2Array(-91.18, -32.728, 91.18, -32.728, 91.18, 32.728, -91.18, 32.728)
@@ -1329,7 +1341,7 @@ metadata/pieza = "def_bunker"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_1"]
 scale = Vector2(0.8214, 0.8214)
-texture = ExtResource("14")
+texture = ExtResource("15")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_1"]
 polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
@@ -1340,7 +1352,7 @@ metadata/pieza = "def_bunker"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_2"]
 scale = Vector2(0.8214, 0.8214)
-texture = ExtResource("14")
+texture = ExtResource("15")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_2"]
 polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
@@ -1352,7 +1364,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_1"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_1"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1364,7 +1376,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_2"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_2"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1376,7 +1388,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_3"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_3"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1387,7 +1399,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_17"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_17"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1398,7 +1410,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_18"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_18"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1409,7 +1421,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_19"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_19"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1420,7 +1432,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_20"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_20"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1431,7 +1443,7 @@ metadata/pieza = "def_bunker"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_3"]
 scale = Vector2(0.8214, 0.8214)
-texture = ExtResource("14")
+texture = ExtResource("15")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_3"]
 polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
@@ -1442,7 +1454,7 @@ metadata/pieza = "def_bunker"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_4"]
 scale = Vector2(0.8214, 0.8214)
-texture = ExtResource("14")
+texture = ExtResource("15")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_4"]
 polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
@@ -1454,7 +1466,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_4"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_4"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1466,7 +1478,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_5"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_5"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1478,7 +1490,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_6"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_6"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1489,7 +1501,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_21"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_21"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1500,7 +1512,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_22"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_22"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1511,7 +1523,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_23"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_23"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1522,7 +1534,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_24"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_24"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1534,7 +1546,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_7"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_7"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1546,7 +1558,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_8"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_8"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1558,7 +1570,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_9"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_9"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1570,7 +1582,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_10"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_10"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1582,7 +1594,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_11"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_11"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1594,7 +1606,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_12"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_12"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1606,7 +1618,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_13"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_13"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1618,7 +1630,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_14"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_14"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1629,7 +1641,7 @@ metadata/pieza = "def_bunker"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_5"]
 scale = Vector2(0.8214, 0.8214)
-texture = ExtResource("14")
+texture = ExtResource("15")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_5"]
 polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
@@ -1640,7 +1652,7 @@ metadata/pieza = "def_bunker"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_6"]
 scale = Vector2(0.8214, 0.8214)
-texture = ExtResource("14")
+texture = ExtResource("15")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_6"]
 polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
@@ -1652,7 +1664,7 @@ metadata/pieza = "def_dientes"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_1"]
 scale = Vector2(0.8079, 0.8079)
-texture = ExtResource("16")
+texture = ExtResource("17")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_1"]
 polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
@@ -1664,7 +1676,7 @@ metadata/pieza = "def_dientes"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_2"]
 scale = Vector2(0.8079, 0.8079)
-texture = ExtResource("16")
+texture = ExtResource("17")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_2"]
 polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
@@ -1676,7 +1688,7 @@ metadata/pieza = "def_dientes"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_3"]
 scale = Vector2(0.8079, 0.8079)
-texture = ExtResource("16")
+texture = ExtResource("17")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_3"]
 polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
@@ -1688,7 +1700,7 @@ metadata/pieza = "def_dientes"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_4"]
 scale = Vector2(0.8079, 0.8079)
-texture = ExtResource("16")
+texture = ExtResource("17")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_4"]
 polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
@@ -1699,7 +1711,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_25"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_25"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1710,7 +1722,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_26"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_26"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1721,7 +1733,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_27"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_27"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1732,7 +1744,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_28"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_28"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1744,7 +1756,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_15"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_15"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1756,7 +1768,7 @@ metadata/pieza = "def_dientes"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_5"]
 scale = Vector2(0.8079, 0.8079)
-texture = ExtResource("16")
+texture = ExtResource("17")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_5"]
 polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
@@ -1768,7 +1780,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_16"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_16"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1780,7 +1792,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_17"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_17"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1792,7 +1804,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_18"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_18"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1804,7 +1816,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_19"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_19"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1816,7 +1828,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_20"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_20"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1828,7 +1840,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_21"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_21"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1840,7 +1852,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_22"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_22"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1852,7 +1864,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_23"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_23"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1863,7 +1875,7 @@ metadata/pieza = "def_bunker"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_7"]
 scale = Vector2(0.8214, 0.8214)
-texture = ExtResource("14")
+texture = ExtResource("15")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_7"]
 polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
@@ -1874,7 +1886,7 @@ metadata/pieza = "def_bunker"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_8"]
 scale = Vector2(0.8214, 0.8214)
-texture = ExtResource("14")
+texture = ExtResource("15")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_8"]
 polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
@@ -1886,7 +1898,7 @@ metadata/pieza = "def_dientes"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_6"]
 scale = Vector2(0.8079, 0.8079)
-texture = ExtResource("16")
+texture = ExtResource("17")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_6"]
 polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
@@ -1898,7 +1910,7 @@ metadata/pieza = "def_dientes"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_7"]
 scale = Vector2(0.8079, 0.8079)
-texture = ExtResource("16")
+texture = ExtResource("17")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_7"]
 polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
@@ -1910,7 +1922,7 @@ metadata/pieza = "def_dientes"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_8"]
 scale = Vector2(0.8079, 0.8079)
-texture = ExtResource("16")
+texture = ExtResource("17")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_8"]
 polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
@@ -1922,7 +1934,7 @@ metadata/pieza = "def_dientes"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_9"]
 scale = Vector2(0.8079, 0.8079)
-texture = ExtResource("16")
+texture = ExtResource("17")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_9"]
 polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
@@ -1933,7 +1945,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_29"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_29"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1944,7 +1956,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_30"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_30"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1955,7 +1967,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_31"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_31"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1966,7 +1978,7 @@ metadata/pieza = "kit_jersey"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_jersey_32"]
 scale = Vector2(0.7455, 0.7455)
-texture = ExtResource("12")
+texture = ExtResource("13")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_jersey_32"]
 polygon = PackedVector2Array(-41, -10.399, 41, -10.399, 41, 10.399, -41, 10.399)
@@ -1978,7 +1990,7 @@ metadata/pieza = "kit_parapeto"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/kit_parapeto_24"]
 scale = Vector2(0.8333, 0.8333)
-texture = ExtResource("15")
+texture = ExtResource("16")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/kit_parapeto_24"]
 polygon = PackedVector2Array(-90, -26.35, 90, -26.35, 90, 26.35, -90, 26.35)
@@ -1990,7 +2002,7 @@ metadata/pieza = "def_dientes"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_dientes_10"]
 scale = Vector2(0.8079, 0.8079)
-texture = ExtResource("16")
+texture = ExtResource("17")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_dientes_10"]
 polygon = PackedVector2Array(-150.43, -32.308, 150.43, -32.308, 150.43, 32.308, -150.43, 32.308)
@@ -2001,7 +2013,7 @@ metadata/pieza = "def_bunker"
 
 [node name="Dibujo" type="Sprite2D" parent="Defensas/def_bunker_9"]
 scale = Vector2(0.8214, 0.8214)
-texture = ExtResource("14")
+texture = ExtResource("15")
 
 [node name="Forma" type="CollisionPolygon2D" parent="Defensas/def_bunker_9"]
 polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, -108.1, 106.556)
@@ -2010,8 +2022,8 @@ polygon = PackedVector2Array(-108.1, -106.556, 108.1, -106.556, 108.1, 106.556, 
 position = Vector2(1150, 4608)
 
 [node name="Dibujo" type="Sprite2D" parent="ZonaReparacion"]
-scale = Vector2(0.8, 0.8)
-texture = ExtResource("17")
+scale = Vector2(0.74, 0.74)
+texture = ExtResource("18")
 
 [node name="Forma" type="CollisionShape2D" parent="ZonaReparacion"]
 shape = SubResource("zona")

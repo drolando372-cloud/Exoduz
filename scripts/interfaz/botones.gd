@@ -3,7 +3,7 @@
 class_name Botones
 extends CanvasLayer
 
-const Mandos := preload("res://scripts/interfaz/mandos.gd")
+const Mandos := preload("res://scripts/interfaz/mandos_kit.gd")
 const Mapa := preload("res://scripts/interfaz/mapa.gd")
 var principal: Node
 var al_cerrar: Callable
@@ -34,14 +34,12 @@ func _ready() -> void:
 	_mandos.hay_remolque = true
 	_mandos.puestos = (principal.datos.botones as Dictionary).duplicate(true)
 	_mandos.elegido = "fuego"
-	for id: String in ["abrams_sepv3", "bradley_m2a4"]:
+	for id: String in ["abrams_sepv3", "bradley_m2a4", "stryker_atgm"]:
 		var v := Datos.vehiculo(id)
-		_mandos.aliados.append({"nombre": str(v.nombre).get_slice(" ", 0), "plano": v.casco, "vida": 1.0, "caido": false, "auxilio": 0.0})
+		_mandos.aliados.append({"id": id, "nombre": str(v.nombre).get_slice(" ", 0), "plano": v.casco, "vida": 1.0, "caido": false, "auxilio": 0.0})
 	add_child(_mandos)
 	_hoja = PanelContainer.new()
-	var caja := Estilo.caja(Color(0.05, 0.06, 0.06, 0.94), Color(Estilo.GRIS, 0.4), 1)
-	caja.set_corner_radius_all(14)
-	_hoja.add_theme_stylebox_override("panel", caja)
+	_hoja.add_theme_stylebox_override("panel", Papel.hoja_suelta())
 	add_child(_hoja)
 	var columna := VBoxContainer.new()
 	columna.custom_minimum_size.x = 560
@@ -70,9 +68,9 @@ func _ready() -> void:
 
 func _elegir(cual: String) -> void:
 	_mandos.elegido = cual
-	_nombre.text = _mandos.NOMBRES[cual]
+	_nombre.text = _mandos.nombres()[cual]
 	_poniendo = true
-	_tamano.value = _mandos.radio(cual) / float(_mandos.RADIOS[cual]) * 100.0
+	_tamano.value = _mandos.radio(cual) / _mandos.radio_base(cual) * 100.0
 	_opaco.value = _mandos.opacidad(cual) * 100.0
 	_poniendo = false
 
@@ -89,7 +87,7 @@ func _input(evento: InputEvent) -> void:
 			return
 		if _hoja.get_global_rect().has_point(evento.position):
 			return
-		for cual: String in _mandos.NOMBRES:
+		for cual: String in _mandos.nombres():
 			if cual in ["salva", "a10", "geran3", "nuke"]:
 				continue
 			if evento.position.distance_to(_mandos.centro(cual)) < _mandos.radio(cual) + 8.0:

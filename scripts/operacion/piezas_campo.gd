@@ -2,6 +2,8 @@
 # danado: dibujo por debajo del 50 % de integridad · resto: el de la ruina · ruina: queda transitable
 # y frena el fuego ligero · bajo: cobertura baja, se tira por encima si está pegada al tirador
 # pesa: solo la aplasta un MBT o un ingeniero · abre: un impacto de cañón o HE abre la brecha
+# pem: además suelta un pulso electromagnético (subestación) · parque: no detiene a nadie, se va
+# aplastando al pasar por encima y tapa del fuego ligero
 # cadena: al caer detona 0.25 s después (gasolinera)
 # parapeto: reduce un 55 % el daño al casco de quien se cubre detrás · suena: audio al romperse
 const CLASES := {
@@ -11,6 +13,9 @@ const CLASES := {
 	"ed_industrial": {"planta": true, "arte": "edificios/industrial_sano", "danado": "edificios/industrial_danado", "resto": "edificios/industrial_ruina", "ruina": true, "w": 646.0, "v": 2100.0, "s": true, "tapa": true, "h": 150.0, "mx": 0.73, "my": 0.86, "llano": true, "cat": "industrial"},
 	"ed_gasolinera": {"planta": true, "arte": "edificios/gasolinera_sano", "danado": "edificios/gasolinera_danado", "resto": "edificios/gasolinera_ruina", "ruina": true, "w": 456.0, "v": 450.0, "s": true, "tapa": true, "h": 70.0, "mx": 0.877, "my": 0.862, "llano": true, "cadena": true, "cat": "gasolinera"},
 	"ed_supermercado": {"planta": true, "arte": "edificios/supermercado_sano", "danado": "edificios/supermercado_danado", "resto": "edificios/supermercado_ruina", "ruina": true, "w": 730.0, "v": 2400.0, "s": true, "tapa": true, "h": 200.0, "mx": 0.877, "my": 0.862, "llano": true, "cat": "supermercado"},
+	"ed_hospital": {"planta": true, "arte": "edificios/hospital_sano", "danado": "edificios/hospital_danado", "resto": "edificios/hospital_ruina", "ruina": true, "suena": "hormigon_quiebra", "w": 768.0, "v": 3400.0, "s": true, "tapa": true, "h": 260.0, "mx": 0.908, "my": 0.914, "llano": true, "cat": "hospital"},
+	"ed_subestacion": {"planta": true, "arte": "edificios/subestacion_sano", "danado": "edificios/subestacion_danado", "resto": "edificios/subestacion_ruina", "ruina": true, "w": 563.0, "v": 850.0, "s": true, "tapa": true, "h": 60.0, "mx": 0.96, "my": 0.945, "llano": true, "cadena": true, "pem": true, "cat": "subestacion"},
+	"ed_parque": {"planta": true, "arte": "edificios/parque_sano", "danado": "edificios/parque_danado", "resto": "edificios/parque_ruina", "ruina": true, "w": 614.0, "v": 450.0, "bajo": true, "parque": true, "h": 18.0, "mx": 0.96, "my": 0.96, "llano": true, "cat": "parque"},
 	"kit_muro": {"planta": true, "arte": "edificios/kit_muro", "resto": "edificios/kit_muro_roto", "suena": "hormigon_quiebra", "w": 154.0, "v": 260.0, "s": true, "para": true, "pesa": true, "abre": true, "h": 24.0, "mx": 1.0, "my": 0.9},
 	"kit_valla": {"planta": true, "arte": "edificios/kit_valla", "resto": "edificios/kit_valla_rota", "suena": "valla_aplasta", "w": 154.0, "v": 40.0, "s": true, "a": true, "bajo": true, "h": 10.0, "mx": 1.0, "my": 1.0},
 	"kit_jersey": {"planta": true, "arte": "edificios/kit_jersey", "resto": "edificios/kit_jersey_roto", "suena": "hormigon_quiebra", "w": 82.0, "v": 180.0, "s": true, "pesa": true, "bajo": true, "h": 12.0, "mx": 1.0, "my": 0.9},

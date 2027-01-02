@@ -188,7 +188,7 @@ Exoduz/
 ├── scripts/
 │   ├── nucleo/            # principal, datos, guardado, misiones, piezas, camuflajes, calidad, rendimiento, sonido, libreta, prueba
 │   ├── operacion/         # operacion (bucle), mision, irwin_prologo, irwin, mision_2, campo_prueba, tanque, escolta, marea, manadas, colosos, trepadores, aviacion, mundo, alturas, atmosfera, pantalla, impactos, estallido, particulas, grietas_negras, voces, *.gdshader
-│   └── interfaz/          # menu, hangar, laboratorio, mandos, tablero, mapa, cuaderno, ajustes, parte, carga, eleccion, leccion, botones, papel, estilo, trazo
+│   └── interfaz/          # menu, hangar, laboratorio, mandos, tablero, mapa, mandos_kit, nucleo_gem1, panel_gem1, miniatura, ajustes, parte, carga, eleccion, leccion, botones, papel, estilo, trazo
 ├── arte/                  # Sprites, retratos, tarjetas, camuflajes, fuente letra.ttf
 └── sonido/                # SFX WAV + ambiente.ogg + murmullo.ogg + musica_menu.ogg
 ```

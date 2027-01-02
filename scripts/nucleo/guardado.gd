@@ -6,6 +6,10 @@ const RESPALDO := "user://neblina.bak"
 const VERSION := 4
 # Hasta la versión 3 los vehículos se guardaban por su número en esta lista. No cambiar.
 const ANTES := ["t34_85m", "m4a3e8", "brdm1", "m26", "m7"]
+# BUG-32: los clásicos de la Segunda Guerra salen del taller. Quien los tenga recibe su relevo moderno
+# con las mismas piezas; la versión del guardado no cambia.
+const RELEVO := {"t34_85m": "t90m", "m4a3e8": "abrams_sepv3", "brdm1": "bmp3m", "m26": "abrams_sepv3", "m7": "himars", "m8": "bradley_m2a4", "kv2": "t90m",
+	"is2": "t90m", "isu122s": "kornet_d", "su100": "kornet_d", "m18": "stryker_atgm", "cascavel": "cascavel_mod"}
 # Lo que se cambia en el menú de opciones, con sus valores de fábrica.
 const OPCIONES := {"vol_general": 100, "vol_armas": 75, "vol_motores": 75, "vol_criaturas": 75, "vol_voces": 75, "vol_ambiente": 75, "vol_musica": 75,
 	"brillo": 50, "calidad": 3, "disparo": 0, "tutorial": 1, "vibracion": 1, "sacudida": 100, "letra": 0,
@@ -18,10 +22,10 @@ const OPCIONES := {"vol_general": 100, "vol_armas": 75, "vol_motores": 75, "vol_
 # botones: dónde y cómo puso el jugador cada botón: [x, y] en partes de pantalla, tamaño y opacidad.
 # pintas: el camuflaje que lleva cada vehículo. camuflajes: los comprados, que sirven para todos.
 # oidos: frases de radio ya escuchadas; esas se pueden saltar.
-# paginas: las que ya están en la libreta de Mori.
+# paginas: piezas de información ya encontradas.
 # estrena: vehículo recién recibido que el taller todavía no te presentó.
 static func nuevo() -> Dictionary:
-	var datos := {"version": VERSION, "chatarra": 0, "aleacion": 0, "xp": 0, "vehiculo": "t34_85m", "medida": -1, "operaciones": 0, "completadas": 0, "bajas": 0,
+	var datos := {"version": VERSION, "chatarra": 0, "aleacion": 0, "xp": 0, "vehiculo": "abrams_sepv3", "medida": -1, "operaciones": 0, "completadas": 0, "bajas": 0,
 		"empezada": 0, "ordenes": 0, "avance": 0, "estrena": "", "garaje": {}, "puestos": {}, "oidos": {}, "paginas": {}, "botones": {}, "pintas": {}, "camuflajes": []}
 	datos.merge(OPCIONES)
 	return datos
@@ -79,7 +83,28 @@ static func convertir(leido: Dictionary) -> Dictionary:
 		datos.botones = leido.get("botones", {}) if leido.get("botones", {}) is Dictionary else {}
 		datos.pintas = leido.get("pintas", {}) if leido.get("pintas", {}) is Dictionary else {}
 		datos.camuflajes = leido.get("camuflajes", []) if leido.get("camuflajes", []) is Array else []
+	_relevar(datos)
 	return datos
+
+static func _relevar(datos: Dictionary) -> void:
+	for viejo: String in datos.garaje.keys():
+		if viejo in Datos.VEHICULOS:
+			continue
+		var nuevo_id := str(RELEVO.get(viejo, "abrams_sepv3"))
+		var suyas: Array = datos.garaje[viejo]
+		var mias: Array = piezas(datos, nuevo_id)
+		for i in mini(mias.size(), suyas.size()):
+			mias[i] = maxi(int(mias[i]), int(suyas[i]))
+		datos.garaje[nuevo_id] = mias
+		datos.garaje.erase(viejo)
+		if datos.pintas.has(viejo):
+			if not datos.pintas.has(nuevo_id):
+				datos.pintas[nuevo_id] = datos.pintas[viejo]
+			datos.pintas.erase(viejo)
+	if not str(datos.vehiculo) in Datos.VEHICULOS:
+		datos.vehiculo = str(RELEVO.get(str(datos.vehiculo), "abrams_sepv3"))
+	if str(datos.estrena) != "" and not str(datos.estrena) in Datos.VEHICULOS:
+		datos.estrena = ""
 
 static func _de_numeros(datos: Dictionary, leido: Dictionary) -> void:
 	var tengo := int(leido.get("tengo", 0))

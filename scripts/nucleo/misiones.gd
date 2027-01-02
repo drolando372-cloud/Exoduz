@@ -78,7 +78,7 @@ const LAB := [
 	["sector", "Sector", ["Sector 1", "Sector 2"], 0],
 	["fuerza", "Fuerza enemiga", ["La Horda", "Nación", "Ambas"], 0],
 	["nacion", "Nación aliada", Datos.NACIONES, 0],
-	["escuadra", "Escolta jugador", [0, 1, 2], 1],
+	["escuadra", "Escolta jugador", [0, 1, 2, 3], 3],
 	["tanques", "MBT aliados", [0, 1, 2, 3, 4, 6], 2],
 	["blindados", "IFV aliados", [0, 1, 2, 3, 4, 6], 2],
 	["remolque", "Aliado averiado", ["No", "Sí"], 1],
@@ -146,10 +146,17 @@ static func escuadra(datos: Dictionary, id: String) -> Array[String]:
 		salen = [elegido]
 		var nac_idx: int = clampi(int(ajuste("nacion")), 0, Datos.NACIONES.size() - 1)
 		var flota: Array = Datos.de_nacion(Datos.NACIONES[nac_idx])
+		# El aliado averiado es el cuarto de la escuadra: se suma a los tres en cuanto lo remolcan.
+		var acompanan: int = mini(int(ajuste("escuadra")), 2 if int(ajuste("remolque")) == 1 else 3)
 		for otro_v: Variant in flota:
 			var otro: String = str(otro_v)
-			if salen.size() <= int(ajuste("escuadra")) and not salen.has(otro):
+			if salen.size() <= acompanan and not salen.has(otro):
 				salen.append(otro)
+		# Las naciones con tres vehículos completan la escuadra repitiendo los suyos.
+		var i := 0
+		while salen.size() <= acompanan and not flota.is_empty():
+			salen.append(str(flota[i % flota.size()]))
+			i += 1
 		return salen
 	if cual.has("empieza"):
 		return salen

@@ -23,6 +23,11 @@ var bajas := {}
 var _plasmas: Array[Dictionary] = []
 var _rieles: Array[Dictionary] = []
 var _morteros: Array[Dictionary] = []
+# Dardos de plasma del WRAITH, en px/s.
+const DARDO_V := 2600.0
+var _dardos: Array[Dictionary] = []
+# Onda de energía de lo que revienta: lugar, radio y reloj.
+var _anillos: Array[Dictionary] = []
 var _arcas: Array[Dictionary] = []
 var _gigantes: Array[Dictionary] = []
 var _brillos: Node2D
@@ -98,6 +103,56 @@ func plasma(donde: Vector2, escala: float) -> void:
 	if op.vista.grow(300.0).has_point(donde):
 		op.atmosfera.destello(donde, 420.0 * escala, Color(1.0, 0.88, 0.66, 0.75), 0.12, 0.0)
 
+# Un disparo corto de energía: viaja, se ve venir y quema al llegar.
+func dardo(desde: Vector2, hasta: Vector2, dano: float) -> void:
+	var largo := maxf(1.0, desde.distance_to(hasta))
+	_dardos.append({"a": desde, "b": hasta, "t": 0.0, "dura": largo / DARDO_V, "dano": dano})
+	if op.vista.grow(300.0).has_point(desde):
+		op.atmosfera.destello(desde, 170.0, Color(1.0, 0.90, 0.70, 0.55), 0.05, 0.0)
+	op.principal.sonido.sonar_apoyo_pos("goliath_disparo", desde, op.tanque.position, -11.0, randf_range(1.85, 2.1))
+
+func _llega_dardo(q: Dictionary) -> void:
+	var b: Vector2 = q.b
+	var d: Vector2 = ((q.a as Vector2).direction_to(b))
+	op.unidades.golpear_mg(b - d * 90.0, b + d * 50.0, float(q.dano), "enemigo", "FMJ")
+	plasma(b, 0.30)
+	if op.vista.grow(60.0).has_point(b):
+		for i in op.tantas(4):
+			op.fuego.soltar(b, -d.rotated(randf_range(-1.1, 1.1)) * randf_range(140.0, 360.0), randf_range(2.0, 3.6), 0.0, randf_range(0.10, 0.22), Color(1.0, 0.88, 0.62), op.fuego.CHISPA)
+	if randf() < 0.5:
+		op.principal.sonido.sonar_apoyo_pos("plasma_impacto", b, op.tanque.position, -9.0, randf_range(1.5, 1.8))
+
+# Pulso electromagnético: deja sin sensores ni escudo térmico a las máquinas cercanas.
+func pulso_em(p: Vector2, radio: float, dura: float) -> int:
+	var n := 0
+	for u: Node2D in op.unidades.lista:
+		if u is Maquina and not u.caido and u.agoniza < 0.0 and u.position.distance_to(p) < radio + u.radio:
+			u.ciega = maxf(u.ciega, dura)
+			n += 1
+	_anillos.append({"p": p, "r": radio, "t": 0.0, "c": Color(0.86, 0.93, 1.0)})
+	return n
+
+# Así muere una máquina (BUG-29): el núcleo se descarga en plasma blanco-ámbar. Ni bola de gasolina ni
+# humo negro. `r` es el radio de la onda en px.
+func estallido(p: Vector2, r: float) -> void:
+	plasma(p, clampf(r / 118.0, 0.8, 2.5))
+	for i in 3:
+		var a := Vector2.from_angle(randf() * TAU) * r * randf_range(0.22, 0.48)
+		_plasmas.append({"p": p + a, "k": clampf(r / 250.0, 0.35, 1.2), "g": randf() * TAU, "t": -0.07 * (i + 1)})
+	_anillos.append({"p": p, "r": r, "t": 0.0})
+	op.atmosfera.destello(p, minf(r * 5.0, 1200.0), Color(1.0, 0.90, 0.70), 0.30)
+	op.atmosfera.apartar(p, r * 1.7)
+	op.mundo.marcar("quemado_suelo", p, r * 1.5, false, randf() * TAU, Rect2(), Color(0.50, 0.49, 0.48, 0.8))
+	if not op.vista.grow(r * 2.0).has_point(p):
+		return
+	for i in op.tantas(22):
+		var a := Vector2.from_angle(randf() * TAU)
+		op.fuego.soltar(p, a * randf_range(260.0, 900.0), randf_range(2.6, 5.2), 0.0, randf_range(0.25, 0.6), Color(1.0, randf_range(0.80, 0.95), randf_range(0.52, 0.78)), op.fuego.CHISPA)
+	for i in op.tantas(5):
+		var a := Vector2.from_angle(randf() * TAU)
+		op.humo.soltar(p + a * r * 0.25, a * randf_range(30.0, 110.0), r * 0.26, r * 0.30, randf_range(0.7, 1.4), Color(0.66, 0.62, 0.56, 0.20))
+	op.impactos.desplomar(p, r * 0.5)
+
 # Daña a todo lo humano en el radio: tanques de la escuadra, aliados y defensas.
 func danar(donde: Vector2, radio: float, dano: float) -> void:
 	op.unidades.danar_area(donde, radio, dano, "enemigo")
@@ -123,13 +178,15 @@ func riel(u: Node2D, boca: Vector2, d: Vector2, pesado: bool) -> void:
 	var dano: float = float(u.ficha.tiro[0])
 	var pega: Node2D = null
 	var cerca := INF
+	var roza := Vector2.ZERO
 	for c: Node2D in u._rivales():
 		var q := Geometry2D.get_closest_point_to_segment(c.position, boca, fin)
 		if q.distance_to(c.position) < c.radio + 12.0 and boca.distance_to(q) < cerca:
 			cerca = boca.distance_to(q)
 			pega = c
+			roza = q
 	if pega != null:
-		fin = pega.position - d * pega.radio * 0.7
+		fin = roza - d * pega.radio * 0.7
 		objeto = {}
 		op.unidades.impactar_proyectil({"bando": "enemigo", "mun": "APFSDS", "d": d, "v": {"dano": dano, "penetracion": 9.0 if pesado else 6.5}, "sale": boca, "propio": false}, fin)
 	_rieles.append({"a": boca, "b": fin, "t": 0.0, "k": 1.35 if pesado else 1.0})
@@ -188,6 +245,16 @@ func avanzar(delta: float) -> void:
 		_plasmas[i].t += delta
 		if _plasmas[i].t >= 16.0 / 27.0:
 			_plasmas.remove_at(i)
+	for i in range(_dardos.size() - 1, -1, -1):
+		var q := _dardos[i]
+		q.t += delta
+		if q.t >= q.dura:
+			_dardos.remove_at(i)
+			_llega_dardo(q)
+	for i in range(_anillos.size() - 1, -1, -1):
+		_anillos[i].t += delta
+		if _anillos[i].t > 0.45:
+			_anillos.remove_at(i)
 	for i in range(_rieles.size() - 1, -1, -1):
 		_rieles[i].t += delta
 		if _rieles[i].t > 0.34:
@@ -355,7 +422,19 @@ func _dibujar_brillos() -> void:
 			Trazo.halo(_brillos, p, 34.0 + 22.0 * alto, Color(1.0, 0.84, 0.56, 0.95))
 		else:
 			_brillos.draw_line(p0, p, Color(0.9, 0.72, 0.5, 0.30), 4.0)
+	for q in _dardos:
+		var d: Vector2 = (q.a as Vector2).direction_to(q.b)
+		var p: Vector2 = (q.a as Vector2).lerp(q.b, clampf(q.t / q.dura, 0.0, 1.0))
+		_brillos.draw_line(p - d * 74.0, p, Color(1.0, 0.56, 0.20, 0.34), 15.0)
+		_brillos.draw_line(p - d * 56.0, p, Color(1.0, 0.82, 0.50, 0.80), 6.5)
+		_brillos.draw_line(p - d * 36.0, p + d * 6.0, Color(1.0, 0.98, 0.92), 3.0)
+		Trazo.halo(_brillos, p, 24.0, Color(1.0, 0.86, 0.60, 0.9))
+	for f in _anillos:
+		var k: float = float(f.t) / 0.45
+		_brillos.draw_arc(f.p, float(f.r) * lerpf(0.25, 1.25, ease(k, 0.45)), 0.0, TAU, 48, Color(f.get("c", Color(1.0, 0.86, 0.62)), 0.62 * (1.0 - k)), lerpf(16.0, 2.0, k), true)
 	for f in _plasmas:
+		if f.t < 0.0:
+			continue
 		var n := clampi(int(float(f.t) * 27.0), 0, 15)
 		var lado: float = 256.0 * float(f.k)
 		_brillos.draw_set_transform(f.p, f.g, Vector2.ONE)

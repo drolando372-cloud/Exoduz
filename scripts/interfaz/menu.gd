@@ -1,6 +1,7 @@
 # Portada y menú principal táctico moderno de Exterminio (Godot 4.7, GL Compatibility).
 extends Papel
 
+const Nucleo := preload("res://scripts/interfaz/nucleo_gem1.gd")
 const PORTADA := preload("res://arte/menu/fondo_exterminio.jpg")
 
 # Paleta táctica blindada (acento ámbar propio de Exterminio; sin verde veneno).
@@ -22,6 +23,10 @@ var _t := 0.0
 
 func _empieza() -> void:
 	set_process(true)
+	_nucleo = Nucleo.new()
+	_nucleo.sonido = principal.sonido
+	_nucleo.size = Vector2(150, 150)
+	_encima.add_child(_nucleo)
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -43,7 +48,6 @@ func _draw() -> void:
 	_dibujar_chasis(Rect2(Vector2.ZERO, Vector2(ancho, alto)))
 
 	# Cabecera táctica de mando global con LED de estado pulsante.
-	draw_rect(Rect2(2, 2, ancho - 4, 34), Color(0.04, 0.048, 0.045, 0.96))
 	draw_line(Vector2(2, 36), Vector2(ancho - 2, 36), ACERO_FINO, 1.5)
 	var pulso := 0.55 + 0.45 * sin(_t * 3.1)
 	draw_circle(Vector2(22, 19), 6.0, Color(AMBAR, 0.25 * pulso))
@@ -59,20 +63,18 @@ func _draw() -> void:
 	_texto(Vector2(26, 120), ancho - 52, "GUERRA MUNDIAL · ARMAS COMBINADAS", 14, GRIS_T, _letra)
 
 	# Tarjeta táctica de fuerzas y recursos.
-	var r_camp := Rect2(26, 148, ancho - 52, 74)
-	_caja(r_camp, INSET, 3.0, ACERO_FINO, 1)
-	draw_rect(Rect2(r_camp.position, Vector2(4, r_camp.size.y)), AMBAR)
+	var r_camp := Rect2(26, 144, ancho - 52, 84)
+	_placa("panel", r_camp)
 	_texto(r_camp.position + Vector2(16, 9), 340, "CAMPO DE MANIOBRAS · ACTIVO", 17, AMBAR_CLARO, _letra)
 	_texto(r_camp.position + Vector2(16, 35), 340, "Campo propio de 480 × 360 m", 14, GRIS_T, _letra)
 	# Indicadores de 7 naciones / bloques activos.
 	var tags := ["OTAN", "ESTE", "LAT"]
 	for i in 3:
 		var fr := Rect2(r_camp.end.x - 134 + i * 42, r_camp.position.y + 12, 38, 22)
-		_caja(fr, Color(AMBAR, 0.22), 2.0, AMBAR_CLARO, 1)
 		_centro(fr, tags[i], 10, CREMA, _letra)
-	var veh_actual := str(Datos.vehiculo(str(datos.get("vehiculo", "abrams"))).get("nombre", "Abrams"))
+	var veh_actual := str(Datos.vehiculo(str(datos.vehiculo)).nombre)
 	var info_rec := "VEHÍCULO: %s  ·  CHATARRA %d  ·  ALEACIÓN %d" % [veh_actual.to_upper(), int(datos.get("chatarra", 0)), int(datos.get("aleacion", 0))]
-	_texto(r_camp.position + Vector2(16, 54), r_camp.size.x - 32, info_rec, 11, Color(CREMA, 0.78), _letra)
+	_texto(r_camp.position + Vector2(16, 56), r_camp.size.x - 32, info_rec, 11, Color(CREMA, 0.78), _letra)
 
 	# Botones principales interactivos.
 	_boton_tactico(Rect2(26, 244, ancho - 52, 92), "CAMPO DE MANIOBRAS", _laboratorio, true, 24, "►")
@@ -88,7 +90,7 @@ func _draw() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	var escala := _base.get_scale().x
 	var fuera := (size.x - 1356.0 * escala) * 0.5 / escala
-	_dibujar_ficha_radio(Vector2(fuera, 0), Rect2(1148, 392, 172, 194))
+	_dibujar_ficha_radio(Vector2(fuera, 0), Rect2(1120, 366, 204, 220))
 
 func _dibujar_fondo() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)
@@ -138,68 +140,33 @@ func _dibujar_marco_pantalla() -> void:
 		draw_line(esq[0], esq[0] + esq[2], c, 2.0)
 
 func _dibujar_chasis(r: Rect2) -> void:
-	_caja(r, PANEL, 4.0, ACERO, 2, 24)
-	# Líneas de escaneo muy sutiles dentro del blindaje.
-	for y in range(40, int(r.size.y), 6):
-		draw_line(Vector2(4, y), Vector2(r.size.x - 4, y), Color(1, 1, 1, 0.015), 1.0)
-	# Esquinas reforzadas en ámbar y remaches metálicos.
-	var b := 14.0
-	for esq: Array in [
-		[Vector2(0, 0), Vector2(b, 0), Vector2(0, b)],
-		[Vector2(r.size.x, 0), Vector2(-b, 0), Vector2(0, b)],
-		[Vector2(0, r.size.y), Vector2(b, 0), Vector2(0, -b)],
-		[Vector2(r.size.x, r.size.y), Vector2(-b, 0), Vector2(0, -b)],
-	]:
-		draw_line(esq[0], esq[0] + esq[1], AMBAR, 3.0)
-		draw_line(esq[0], esq[0] + esq[2], AMBAR, 3.0)
-	for rm: Vector2 in [Vector2(10, 48), Vector2(r.size.x - 10, 48), Vector2(10, r.size.y - 10), Vector2(r.size.x - 10, r.size.y - 10)]:
-		draw_circle(rm, 3.0, Color(0.03, 0.035, 0.032, 0.9))
-		draw_circle(rm + Vector2(-0.6, -0.6), 1.8, Color(0.45, 0.49, 0.44, 0.85))
+	_placa("panel", r.grow(10.0))
 
 func _boton_tactico(r: Rect2, texto: String, hace: Callable, primario: bool = false, tam: int = 18, prefijo: String = "", insignia: String = "") -> void:
 	var hundido := _zona(r, hace)
 	var dib := Rect2(r.position + Vector2(0, 2.0 if hundido else 0.0), r.size)
 	if primario:
-		var fondo := ROJO_OP.darkened(0.22) if hundido else ROJO_OP
-		if not hundido:
-			_caja(Rect2(dib.position + Vector2(0, 4), dib.size), Color(0.22, 0.05, 0.04, 0.92), 3.0)
-		_caja(dib, fondo, 3.0, ROJO_BORDE.lightened(0.15 if not hundido else 0.0), 2)
-		draw_rect(Rect2(dib.position + Vector2(2, 2), Vector2(dib.size.x - 4, 2)), Color(1, 0.82, 0.65, 0.25))
-		draw_rect(Rect2(dib.position, Vector2(6, dib.size.y)), AMBAR_CLARO)
+		_placa("ambar", dib, Color(0.76, 0.72, 0.66) if hundido else Color.WHITE)
 		var etiqueta := (prefijo + "  " + texto) if prefijo != "" else texto
-		_centro(dib, etiqueta, tam, Color("fff6e3"), _letra)
+		_centro(dib, etiqueta, tam, Color("14100a"), _letra)
 		return
-	var fondo_s := PANEL_ALTO.lightened(0.09) if hundido else PANEL_ALTO
-	_caja(dib, fondo_s, 3.0, AMBAR if hundido else ACERO, 1)
-	draw_rect(Rect2(dib.position, Vector2(4, dib.size.y)), AMBAR_CLARO if hundido else Color(AMBAR, 0.65))
+	_placa("acero", dib, Color(1.75, 1.22, 0.58) if hundido else Color.WHITE)
 	if insignia != "":
 		var ancho_ins := _ancho(insignia, 13, _letra) + 18.0
-		_texto(dib.position + Vector2(18, (dib.size.y - tam * 1.1) * 0.5), dib.size.x - ancho_ins - 34.0, texto, tam, CREMA, _letra)
-		var ir := Rect2(dib.end.x - ancho_ins - 12.0, dib.get_center().y - 12.0, ancho_ins, 24.0)
-		_caja(ir, INSET, 2.0, Color(AMBAR, 0.55), 1)
-		_centro(ir, insignia, 12, AMBAR_CLARO, _letra)
+		_texto(dib.position + Vector2(30, (dib.size.y - tam * 1.1) * 0.5), dib.size.x - ancho_ins - 58.0, texto, tam, CREMA, _letra)
+		_centro(Rect2(dib.end.x - ancho_ins - 24.0, dib.get_center().y - 12.0, ancho_ins, 24.0), insignia, 13, AMBAR_CLARO, _letra)
 	else:
 		_centro(dib, texto, tam, CREMA, _letra)
 
+# El panel de GEM-1: marco metálico y, encima, el núcleo holográfico vivo.
+var _nucleo: Control
 func _dibujar_ficha_radio(o: Vector2, r: Rect2) -> void:
 	_en(o + r.position)
-	_caja(Rect2(Vector2.ZERO, r.size), PANEL, 3.0, ACERO, 2, 16)
-	draw_rect(Rect2(0, 0, r.size.x, 3), AMBAR)
-	var dentro := Rect2(8, 10, r.size.x - 16, r.size.y - 44)
-	draw_rect(dentro, Color(0.03, 0.05, 0.05, 0.95))
-	# Telemetría del enlace táctico: rejilla y onda de radio.
-	for gy in range(int(dentro.position.y), int(dentro.end.y), 14):
-		draw_line(Vector2(dentro.position.x, gy), Vector2(dentro.end.x, gy), Color(AMBAR, 0.10), 1.0)
-	var onda := PackedVector2Array()
-	var cy: float = dentro.get_center().y
-	for k in 48:
-		var u: float = float(k) / 47.0
-		var amp: float = sin(u * 9.0 + Time.get_ticks_msec() * 0.004) * (dentro.size.y * 0.22) * (0.35 + 0.65 * sin(u * 3.1415))
-		onda.append(Vector2(dentro.position.x + u * dentro.size.x, cy + amp))
-	draw_polyline(onda, Color(AMBAR_CLARO, 0.85), 2.0, true)
-	draw_rect(dentro, Color(AMBAR, 0.45), false, 1.0)
-	_texto(Vector2(10, r.size.y - 29), r.size.x - 20, "ANTI · COMANDO CENTRAL", 12, AMBAR_CLARO, _letra, 1.0, true)
-	_texto(Vector2(10, r.size.y - 14), r.size.x - 20, "ENLACE TÁCTICO ACTIVO", 10, GRIS_T, _letra, 1.0, true)
+	_placa("panel", Rect2(Vector2.ZERO, r.size))
+	_texto(Vector2(10, r.size.y - 54), r.size.x - 20, "GEM-1 · COMANDO CENTRAL", 12, AMBAR_CLARO, _letra, 1.0, true)
+	_texto(Vector2(10, r.size.y - 37), r.size.x - 20, "ENLACE TÁCTICO ACTIVO", 10, GRIS_T, _letra, 1.0, true)
+	_nucleo.position = o + r.position + Vector2((r.size.x - 150.0) * 0.5, 9.0)
+	_nucleo.visible = _abierta == null
 
 func _abrir_hoja(hoja: Papel) -> void:
 	_volver()

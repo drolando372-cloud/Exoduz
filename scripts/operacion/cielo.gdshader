@@ -23,7 +23,7 @@ uniform float aire = 0.0;
 // Grietas abiertas a la vista: lugar, radio del agujero y fuerza.
 uniform vec4 agujeros[6];
 // La escuadra: a su alrededor el espacio se queda quieto, para que cada vehículo se vea donde está.
-uniform vec2 vehiculos[3];
+uniform vec2 vehiculos[4];
 uniform int n_pulsos = 4;
 uniform int n_tragos = 2;
 uniform int n_agujeros = 6;
@@ -97,7 +97,8 @@ void fragment() {
 				vec2 d0 = mundo - vehiculos[0];
 				vec2 d1 = mundo - vehiculos[1];
 				vec2 d2 = mundo - vehiculos[2];
-				float cerca2 = min(dot(d0, d0), min(dot(d1, d1), dot(d2, d2)));
+				vec2 d3 = mundo - vehiculos[3];
+				float cerca2 = min(dot(d0, d0), min(dot(d1, d1), min(dot(d2, d2), dot(d3, d3))));
 				dobla += traga(q, agujeros[i].z, agujeros[i].w, tiempo) * smoothstep(5625.0, 44100.0, cerca2);
 			}
 		}

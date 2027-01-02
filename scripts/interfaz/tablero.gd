@@ -22,10 +22,15 @@ func _ready() -> void:
 	_x = Mapa.margen(self) + Mapa.LADO + 20.0
 	_objetivo.position = Vector2(_x + 4.0, 20.0)
 	add_child(_objetivo)
+	_panel_gem1 = PanelGem1.new()
+	_panel_gem1.sonido = op.principal.sonido
+	# 40 px por debajo del título del modo.
+	_panel_gem1.position = Vector2(_x + 2.0, 60.0)
+	add_child(_panel_gem1)
 	_placa = PanelContainer.new()
 	_placa.visible = false
-	var caja := Estilo.caja(Color(0.03, 0.04, 0.04, 0.78), Color(Estilo.GRIS, 0.35), 1)
-	caja.set_content_margin_all(7)
+	var caja := Estilo.kit("panel", true)
+	caja.set_content_margin_all(12)
 	_placa.add_theme_stylebox_override("panel", caja)
 	_placa.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_placa)
@@ -111,8 +116,8 @@ func _poner_cara(quien: String) -> void:
 var _cola: Array[Array] = []
 
 func radio(mensaje: String, _quien: String = "control", _del_guion: bool = false) -> void:
-	if mensaje.begins_with("ANTI:"):
-		anti(mensaje, 2)
+	if mensaje.begins_with("GEM-1:"):
+		gem1(mensaje, 2)
 
 # La misión pasó a otra cosa: lo que el guion aún no dijo ya no viene al caso, y lo que está
 # diciendo se corta. Los avisos de la partida se quedan.
@@ -392,40 +397,41 @@ func zona(cual: String) -> Rect2:
 			return Rect2(p + Vector2(398.0, 0.0), Vector2(172.0, ALTO))
 	return Rect2(_x - 6.0, 112.0, maxf(260.0, _objetivo.size.x + 18.0), 40.0)
 
-# --- IA Central Única «ANTI» (IA-01 · Cola de prioridades 1/2/3, colores literales #d99b38 y #ece6d4) ---
-const ANTI_AMBAR := Color("d99b38")
-const ANTI_CREMA := Color("ece6d4")
-var _anti_cola: Array[Dictionary] = []
-var _anti_actual: Dictionary = {}
-var _anti_t: float = 0.0
+# --- IA Central Única «GEM-1» (IA-01 · Cola de prioridades 1/2/3, colores literales #d99b38 y #ece6d4) ---
+const GEM1_AMBAR := Color("d99b38")
+const PanelGem1 := preload("res://scripts/interfaz/panel_gem1.gd")
+var _panel_gem1: Control
+var _gem1_cola: Array[Dictionary] = []
+var _gem1_actual: Dictionary = {}
+var _gem1_t: float = 0.0
 var _alerta_critica_dada: bool = false
 
-func anti(texto: String, prioridad: int = 2, dura_custom: float = -1.0) -> void:
-	# La voz manda; el rótulo solo aparece con «Subtítulos ANTI» encendido en Ajustes.
+func gem1(texto: String, prioridad: int = 2, dura_custom: float = -1.0) -> void:
+	# La voz manda; el rótulo solo aparece con «Subtítulos GEM-1» encendido en Ajustes.
 	if int(op.principal.datos.get("subtitulos", 0)) == 0:
-		_anti_actual = {}
-		_anti_cola.clear()
+		_gem1_actual = {}
+		_gem1_cola.clear()
 		return
 	var cuerpo: String = texto.strip_edges()
-	if cuerpo.begins_with("ANTI:"):
-		cuerpo = cuerpo.substr(5).strip_edges()
+	if cuerpo.begins_with("GEM-1:"):
+		cuerpo = cuerpo.substr(6).strip_edges()
 	var dura: float = dura_custom if dura_custom > 0.0 else (1.15 if prioridad == 1 else (3.5 if prioridad == 2 else 2.5))
 	var item := {"texto": cuerpo, "prio": prioridad, "dura": dura}
 	if prioridad == 1:
 		# Prioridad 1 interrumpe de inmediato avisos menores (P2/P3).
-		if not _anti_actual.is_empty() and int(_anti_actual.prio) > 1:
-			_anti_actual = item
-			_anti_t = dura
+		if not _gem1_actual.is_empty() and int(_gem1_actual.prio) > 1:
+			_gem1_actual = item
+			_gem1_t = dura
 			return
-		_anti_actual = item
-		_anti_t = dura
+		_gem1_actual = item
+		_gem1_t = dura
 		return
-	if _anti_actual.is_empty():
-		_anti_actual = item
-		_anti_t = dura
+	if _gem1_actual.is_empty():
+		_gem1_actual = item
+		_gem1_t = dura
 	else:
-		_anti_cola.append(item)
-		_anti_cola.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.prio) < int(b.prio))
+		_gem1_cola.append(item)
+		_gem1_cola.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.prio) < int(b.prio))
 
 # --- Micro-contador de bajas: silueta de la clase y ×N; se apaga en dos segundos ---
 const ICONOS := preload("res://arte/ui/iconos_hud.png")
@@ -433,36 +439,36 @@ const BAJA_DURA := 2.0
 var _bajas: Array[Dictionary] = []
 var _poca_municion := false
 
-func baja(clase: String, arte: String) -> void:
+func baja(clase: String, ficha: Dictionary) -> void:
 	for b in _bajas:
 		if b.clase == clase:
 			b.n += 1
 			b.t = 0.0
 			return
-	_bajas.push_front({"clase": clase, "arte": arte, "n": 1, "t": 0.0})
+	_bajas.push_front({"clase": clase, "ficha": ficha, "n": 1, "t": 0.0})
 	if _bajas.size() > 4:
 		_bajas.pop_back()
 
+# Pegado al costado derecho del minimapa, de arriba abajo.
 func _dibujar_bajas(fuente: Font) -> void:
-	var p := Vector2(size.x - 24.0, size.y * 0.42)
+	var p := Vector2(_x - 8.0, 156.0)
 	for b in _bajas:
 		var alfa := clampf((BAJA_DURA - float(b.t)) / 0.8, 0.0, 1.0)
-		var dibujo := Datos.arte(b.arte)
-		var talla := dibujo.get_size() * minf(58.0 / dibujo.get_width(), 30.0 / dibujo.get_height())
 		var letra := "×%d" % int(b.n)
-		var ancho := fuente.get_string_size(letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-		draw_rect(Rect2(p + Vector2(-ancho - 84.0, -17), Vector2(ancho + 84.0, 34)), Color(0.055, 0.067, 0.078, 0.62 * alfa))
-		draw_texture_rect(dibujo, Rect2(p + Vector2(-ancho - 46.0, 0) - talla * 0.5, talla), false, Color(1, 1, 1, alfa))
-		draw_string(fuente, p + Vector2(-ancho - 8.0, 9), letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(ANTI_AMBAR, alfa))
-		p.y += 38.0
+		var ancho := fuente.get_string_size(letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+		draw_rect(Rect2(p + Vector2(0, -19), Vector2(ancho + 92.0, 38)), Color(0.055, 0.067, 0.078, 0.66 * alfa))
+		draw_rect(Rect2(p + Vector2(0, -19), Vector2(3, 38)), Color(GEM1_AMBAR, alfa))
+		Miniatura.maquina(self, b.ficha, Rect2(p + Vector2(8, -17), Vector2(66, 34)), Color(1, 1, 1, alfa))
+		draw_string(fuente, p + Vector2(82.0, 10), letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(GEM1_AMBAR, alfa))
+		p.y += 42.0
 
-func _actualizar_anti(delta: float) -> void:
+func _actualizar_gem1(delta: float) -> void:
 	# Menos del 20 % de la munición: un aviso por vaciado.
 	if op != null and op.tanque != null and int(op.tanque.municion_max) > 0:
 		var carga := float(op.tanque.municion) / float(op.tanque.municion_max)
 		if carga < 0.2 and not _poca_municion:
 			_poca_municion = true
-			op.principal.sonido.anti_voz("municion_baja")
+			op.principal.sonido.gem1_voz("municion_baja")
 		elif carga > 0.5:
 			_poca_municion = false
 	for i in range(_bajas.size() - 1, -1, -1):
@@ -473,36 +479,19 @@ func _actualizar_anti(delta: float) -> void:
 		var pct_hp: float = float(op.tanque.integridad) / maxf(1.0, float(op.tanque.maxima))
 		if pct_hp < 0.25 and not _alerta_critica_dada:
 			_alerta_critica_dada = true
-			anti("ANTI: Alerta. Integridad del vehículo crítica.", 3)
-			op.principal.sonido.anti_voz("dano_critico")
+			gem1("GEM-1: Alerta. Integridad del vehículo crítica.", 3)
+			op.principal.sonido.gem1_voz("dano_critico")
 		elif pct_hp >= 0.40:
 			_alerta_critica_dada = false
-	if not _anti_actual.is_empty():
-		_anti_t -= delta
-		if _anti_t <= 0.0:
-			_anti_actual = {}
-	if _anti_actual.is_empty() and not _anti_cola.is_empty():
-		_anti_actual = _anti_cola.pop_front()
-		_anti_t = float(_anti_actual.dura)
-
-func _dibujar_anti(fuente: Font) -> void:
-	if _anti_actual.is_empty():
-		return
-	var cuerpo: String = str(_anti_actual.texto)
-	var alfa: float = clampf(_anti_t * 3.5, 0.0, 1.0)
-	var prefijo := "[ANTI] "
-	var tam := 19
-	var w_pref: float = fuente.get_string_size(prefijo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
-	var w_msg: float = fuente.get_string_size(cuerpo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
-	var ancho_caja: float = minf(size.x - _x - 130.0, w_pref + w_msg + 28.0)
-	# Separación vertical >= 40 px bajo el título del modo (_objetivo en y=20 -> banner ANTI en y=62).
-	var r_anti := Rect2(_x + 2.0, 62.0, maxf(240.0, ancho_caja), 34.0)
-	draw_rect(r_anti, Color(0.05, 0.06, 0.07, 0.84 * alfa))
-	draw_rect(Rect2(r_anti.position, Vector2(4.0, r_anti.size.y)), Color(ANTI_AMBAR, 0.95 * alfa))
-	draw_rect(r_anti, Color(ANTI_AMBAR, 0.42 * alfa), false, 1.2)
-	var base_y: float = r_anti.position.y + 23.0
-	draw_string(fuente, Vector2(r_anti.position.x + 12.0, base_y), prefijo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(ANTI_AMBAR, alfa))
-	draw_string(fuente, Vector2(r_anti.position.x + 12.0 + w_pref, base_y), cuerpo, HORIZONTAL_ALIGNMENT_LEFT, r_anti.size.x - w_pref - 20.0, tam, Color(ANTI_CREMA, alfa))
+	if not _gem1_actual.is_empty():
+		_gem1_t -= delta
+		if _gem1_t <= 0.0:
+			_gem1_actual = {}
+	if _gem1_actual.is_empty() and not _gem1_cola.is_empty():
+		_gem1_actual = _gem1_cola.pop_front()
+		_gem1_t = float(_gem1_actual.dura)
+	_panel_gem1.texto = str(_gem1_actual.get("texto", ""))
+	_panel_gem1.avanzar(delta, size.x - _x - 130.0)
 
 # --- Rótulos que se teclean solos ---
 
@@ -512,14 +501,14 @@ var _lugar := ""
 var _mirar := 0.0
 
 func anunciar(letra: String) -> void:
-	if letra.begins_with("ANTI:"):
-		anti(letra, 2)
+	if letra.begins_with("GEM-1:"):
+		gem1(letra, 2)
 		return
 	_rotulo = letra
 	_escrito = 0.0
 
 func _ubicar(delta: float) -> void:
-	_actualizar_anti(delta)
+	_actualizar_gem1(delta)
 	_escrito += delta
 	_mirar -= delta
 	if _mirar > 0.0:
@@ -552,7 +541,6 @@ func _draw() -> void:
 	var t: Node2D = op.tanque
 	var fuente := ThemeDB.fallback_font
 	# BUG-13: Oculto el panel redundante de aleación/porcentaje genérico junto al minimapa.
-	_dibujar_anti(fuente)
 	_dibujar_bajas(fuente)
 	_dibujar_convoy(fuente)
 	_dibujar_rotulo(fuente)
@@ -567,7 +555,7 @@ func _draw() -> void:
 	if not t.v.has("sin_mg"):
 		draw_rect(Rect2(bajo, Vector2(92, 5)), Color(0, 0, 0, 0.5))
 		draw_rect(Rect2(bajo, Vector2(92.0 * llena, 5)), Color(Estilo.HUESO if t.recarga_mg <= 0.0 else Estilo.ROJO, 0.75))
-		draw_texture_rect_region(ICONOS, Rect2(bajo + Vector2(-26, -10), Vector2(24, 24)), Rect2(128, 0, 128, 128), Color(ANTI_AMBAR, 0.85))
+		draw_texture_rect_region(ICONOS, Rect2(bajo + Vector2(-26, -10), Vector2(24, 24)), Rect2(128, 0, 128, 128), Color(GEM1_AMBAR, 0.85))
 	if not op.escena:
 		if not op.abierto:
 			_dibujar_amenazas()

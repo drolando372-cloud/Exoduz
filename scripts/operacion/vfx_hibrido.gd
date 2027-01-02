@@ -37,14 +37,16 @@ static func _obtener_puff() -> Texture2D:
 	_tex_puff = ImageTexture.create_from_image(img)
 	return _tex_puff
 
-static func emisor_humo_continuo(padre: Node, pos: Vector2, color_humo: Color = Color(0.22, 0.21, 0.20, 0.48), dura: float = 14.0, escala: float = 1.0) -> GPUParticles2D:
-	var gpu := GPUParticles2D.new()
-	gpu.position = pos
-	gpu.texture = _obtener_puff()
-	gpu.amount = 20
-	gpu.lifetime = 2.6
-	gpu.preprocess = 0.35
-	gpu.emitting = true
+# PERF-02: los emisores se reciclan y cada color de humo se prepara una sola vez. Crear partículas,
+# material, degradado y textura en mitad de una salva costaba un tirón por impacto.
+const EMISORES_MAX := 24
+static var _emisores: Array[GPUParticles2D] = []
+static var _humos := {}
+
+static func _material_humo(color_humo: Color, escala: float) -> ParticleProcessMaterial:
+	var clave := "%s_%.2f" % [color_humo.to_html(), escala]
+	if _humos.has(clave):
+		return _humos[clave]
 	var mat := ParticleProcessMaterial.new()
 	mat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	mat.emission_sphere_radius = 18.0 * escala
@@ -61,23 +63,52 @@ static func emisor_humo_continuo(padre: Node, pos: Vector2, color_humo: Color = 
 	mat.scale_max = 1.45 * escala
 	var grad := Gradient.new()
 	grad.offsets = PackedFloat32Array([0.0, 0.16, 0.68, 1.0])
-	grad.colors = PackedColorArray([
-		Color(color_humo.r, color_humo.g, color_humo.b, 0.0),
-		color_humo,
-		Color(color_humo.r, color_humo.g, color_humo.b, color_humo.a * 0.65),
-		Color(color_humo.r, color_humo.g, color_humo.b, 0.0)
-	])
+	grad.colors = PackedColorArray([Color(color_humo, 0.0), color_humo, Color(color_humo, color_humo.a * 0.65), Color(color_humo, 0.0)])
 	var rampa := GradientTexture1D.new()
 	rampa.gradient = grad
 	mat.color_ramp = rampa
-	gpu.process_material = mat
+	_humos[clave] = mat
+	return mat
+
+static func _emisor_libre(padre: Node) -> GPUParticles2D:
+	var viejo: GPUParticles2D = null
+	for i in range(_emisores.size() - 1, -1, -1):
+		var e := _emisores[i]
+		if not is_instance_valid(e) or e.is_queued_for_deletion():
+			_emisores.remove_at(i)
+		elif e.get_parent() == padre:
+			if not e.visible:
+				return e
+			if viejo == null or int(e.get_meta("nace", 0)) < int(viejo.get_meta("nace", 0)):
+				viejo = e
+	if _emisores.size() >= EMISORES_MAX and viejo != null:
+		return viejo
+	var gpu := GPUParticles2D.new()
+	gpu.texture = _obtener_puff()
+	gpu.amount = 20
+	gpu.lifetime = 2.6
+	gpu.preprocess = 0.35
 	padre.add_child(gpu)
+	_emisores.append(gpu)
+	return gpu
+
+static func emisor_humo_continuo(padre: Node, pos: Vector2, color_humo: Color = Color(0.22, 0.21, 0.20, 0.48), dura: float = 14.0, escala: float = 1.0) -> GPUParticles2D:
+	var gpu := _emisor_libre(padre)
+	if gpu.has_meta("tw") and gpu.get_meta("tw") is Tween and (gpu.get_meta("tw") as Tween).is_valid():
+		(gpu.get_meta("tw") as Tween).kill()
+	gpu.position = pos
+	gpu.process_material = _material_humo(color_humo, escala)
+	gpu.visible = true
+	gpu.emitting = true
+	gpu.restart()
+	gpu.set_meta("nace", Time.get_ticks_msec())
 	if dura > 0.0:
 		var tw := gpu.create_tween()
 		tw.tween_interval(dura)
 		tw.tween_callback(func() -> void: gpu.emitting = false)
 		tw.tween_interval(2.8)
-		tw.tween_callback(gpu.queue_free)
+		tw.tween_callback(gpu.hide)
+		gpu.set_meta("tw", tw)
 	return gpu
 
 # Animación hidráulica procedural para palas frontales y brazos articulados (Kodiak, EBG, Trojan AVRE).
@@ -111,6 +142,9 @@ class Estela extends Line2D:
 		if suelta and _edades.is_empty():
 			queue_free()
 
+static var _ancho_estela: Curve
+static var _tintas := {}
+
 static func estela(padre: Node, color: Color, grosor: float, dura: float) -> Estela:
 	var e := Estela.new()
 	e.dura = dura
@@ -119,13 +153,16 @@ static func estela(padre: Node, color: Color, grosor: float, dura: float) -> Est
 	e.begin_cap_mode = Line2D.LINE_CAP_ROUND
 	e.end_cap_mode = Line2D.LINE_CAP_ROUND
 	# Ancha y transparente donde ya se disipa; fina y densa junto a la tobera.
-	var ancho := Curve.new()
-	ancho.add_point(Vector2(0.0, 1.0))
-	ancho.add_point(Vector2(1.0, 0.42))
-	e.width_curve = ancho
-	var tinta := Gradient.new()
-	tinta.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
-	tinta.colors = PackedColorArray([Color(color, 0.0), Color(color, color.a * 0.55), color])
-	e.gradient = tinta
+	if _ancho_estela == null:
+		_ancho_estela = Curve.new()
+		_ancho_estela.add_point(Vector2(0.0, 1.0))
+		_ancho_estela.add_point(Vector2(1.0, 0.42))
+	e.width_curve = _ancho_estela
+	if not _tintas.has(color):
+		var tinta := Gradient.new()
+		tinta.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		tinta.colors = PackedColorArray([Color(color, 0.0), Color(color, color.a * 0.55), color])
+		_tintas[color] = tinta
+	e.gradient = _tintas[color]
 	padre.add_child(e)
 	return e

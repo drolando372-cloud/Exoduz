@@ -196,6 +196,27 @@ func golpear_mg(desde: Vector2, hasta: Vector2, dano: float, bando_atacante: Str
 					op.herir(dano * 0.28, desde, false, p_t)
 					return
 
+# Medio largo y medio ancho del casco dibujado.
+static func _medio(u: Node2D) -> Vector2:
+	if u is Unidad and u.ficha.has("largo"):
+		var largo: float = float(u.ficha.largo)
+		return Vector2(largo * 0.47, minf(largo * 0.25, float(u.radio)))
+	return Vector2(u.radio * 1.25, u.radio * 0.7)
+
+# Rebote: el proyectil sale de refilón por el lado que no es casco, con un haz de chispas y un golpe
+# metálico seco. Ni fuego ni humo.
+func _rebota(donde: Vector2, d: Vector2, centro: Vector2) -> void:
+	var lado := signf(d.cross(donde - centro))
+	if lado == 0.0:
+		lado = 1.0 if randf() < 0.5 else -1.0
+	var sale := d.rotated(lado * randf_range(0.28, 0.62))
+	op.fuego.trazo(donde, donde + sale * 420.0, 5.0, 0.16, Color(1.0, 0.92, 0.68, 0.95))
+	op.impactos.chispa(donde, 30.0)
+	for i in op.tantas(14):
+		op.fuego.soltar(donde, sale.rotated(randf_range(-0.38, 0.38)) * randf_range(320.0, 980.0), randf_range(2.0, 4.2), 0.0, randf_range(0.12, 0.34), Color(1.0, randf_range(0.78, 0.94), 0.52), op.fuego.CHISPA)
+	op.principal.sonido.sonar_impacto("canon", "metal", donde, op.tanque.position, 2.0)
+	op.sonido("bala_metal", clampf(3.0 - donde.distance_to(op.tanque.position) / 260.0, -14.0, 3.0), randf_range(0.58, 0.74))
+
 func impactar_proyectil(pr: Dictionary, donde: Vector2) -> bool:
 	var bando_p: String = str(pr.get("bando", "aliado"))
 	var tipo_mun: String = str(pr.get("mun", "APFSDS"))
@@ -217,14 +238,12 @@ func impactar_proyectil(pr: Dictionary, donde: Vector2) -> bool:
 				var mult_inf: float = 1.6 if tipo_mun == "HE" else 0.75
 				u.herida(dano_p * mult_inf)
 				return true
-			var res: Dictionary = Balistica.resolver_impacto(dir_p, u.rumbo, u.blindaje, pen_p, dano_p, tipo_mun, float(u.ficha.get("lat", 0.58)), float(u.ficha.get("tra", 0.30)))
+			var res: Dictionary = Balistica.resolver_impacto(dir_p, u.rumbo, u.blindaje, pen_p, dano_p, tipo_mun, float(u.ficha.get("lat", 0.58)), float(u.ficha.get("tra", 0.30)), donde - u.position, _medio(u))
 			if es_jugador:
 				op.telemetria.impacto(dir_p, u.rumbo, res)
 			if bool(res.rebote):
-				var desv: Vector2 = dir_p.rotated(randf_range(0.55, 1.15) * (1.0 if randf() < 0.5 else -1.0))
-				op.fuego.trazo(donde, donde + desv * 220.0, 5.0, 0.14, Color(1.0, 0.90, 0.62, 0.95))
-				op.impactos.chispa(donde, 24.0)
-				op.sonido("golpe", 1.0, randf_range(1.65, 2.05))
+				_rebota(donde, dir_p, u.position)
+				u.herida(float(res.dano))
 				if es_jugador and op.tablero != null:
 					op.tablero.anunciar(str(res.etiqueta))
 				return true
@@ -245,12 +264,10 @@ func impactar_proyectil(pr: Dictionary, donde: Vector2) -> bool:
 		for p_t: Node2D in op.en_pie:
 			if is_instance_valid(p_t) and not p_t.caido and donde.distance_to(p_t.position) <= p_t.radio + 12.0:
 				var blind_j: float = float(p_t.v.get("blindaje", 0.30))
-				var res_j: Dictionary = Balistica.resolver_impacto(dir_p, p_t.rumbo, blind_j, pen_p, dano_p * 0.55, tipo_mun)
+				var res_j: Dictionary = Balistica.resolver_impacto(dir_p, p_t.rumbo, blind_j, pen_p, dano_p * 0.55, tipo_mun, 0.58, 0.30, donde - p_t.position, p_t.casco())
 				if bool(res_j.rebote):
-					var desv_j: Vector2 = dir_p.rotated(randf_range(0.55, 1.15) * (1.0 if randf() < 0.5 else -1.0))
-					op.fuego.trazo(donde, donde + desv_j * 220.0, 5.0, 0.14, Color(1.0, 0.90, 0.62, 0.95))
-					op.impactos.chispa(donde, 24.0)
-					op.sonido("golpe", 2.0, randf_range(1.65, 2.05))
+					_rebota(donde, dir_p, p_t.position)
+					op.herir(float(res_j.dano), pr.sale as Vector2, false, p_t)
 					if p_t == op.tanque and op.tablero != null:
 						op.tablero.anunciar("BLINDAJE RESISTIÓ · REBOTE")
 					return true
@@ -307,7 +324,7 @@ func contar_baja(u: Node2D) -> void:
 	var clase := str(u.ficha.get("nombre", u.ficha.get("clase", "blindado")))
 	op.telemetria.baja(clase)
 	if op.tablero != null and u.ficha.has("arte"):
-		op.tablero.baja(clase, str(u.ficha.arte))
+		op.tablero.baja(clase, u.ficha)
 
 func reventar(u: Node2D) -> void:
 	if u.bando == "enemigo":
@@ -317,20 +334,27 @@ func reventar(u: Node2D) -> void:
 	var rad_f: float = float(perfil_f[0])
 	var dura_f: float = float(perfil_f[1])
 	op.mundo.caer(u.ficha.arte, u.position, u.ficha.largo, u.rumbo)
-	if op.abierto:
+	var de_horda: bool = u.ficha.has("plasma")
+	if de_horda:
+		pass
+	elif op.abierto:
 		op.hogueras.prender(u.position, rad_f, dura_f)
 	else:
 		op.mundo.fuegos.append(Vector3(u.position.x, u.position.y, rad_f * 0.6))
 		op.incendiar(u.position, rad_f, minf(dura_f * 0.25, 18.0))
-	if not u.foco.is_empty():
+	if not u.foco.is_empty() and not de_horda:
 		u.foco.clave = "fuego"
 		u.foco.c = Color(1.0, 0.66, 0.34)
 		u.foco.r = 220.0 + rad_f * 4.0
-	if u.has_method("rematar"):
-		u.rematar()
 	estallar(u.position, clase, u)
 	if u.ficha.has("torreta"):
 		lanzar(u.ficha.torreta, u.position, u.ficha.largo_torreta, u.torre)
+	if de_horda and u.modelo in ["titan", "stalker"]:
+		# Las patas salen despedidas desde su articulación.
+		var patas: Array = u.PATAS_TITAN if u.modelo == "titan" else u.PATAS_STALKER
+		for q: Array in patas:
+			if randf() < 0.7:
+				lanzar("horda/%s_pata_%s" % [u.modelo, q[0]], u.position + (q[1] as Vector2).rotated(u.rumbo), (q[2] as Vector2).x, u.rumbo)
 	u.visible = false
 	lista.erase(u)
 	blancos.erase(u)
@@ -340,11 +364,15 @@ func lanzar(arte: String, donde: Vector2, largo: float, giro: float) -> void:
 	_vuelan.append({"arte": arte, "p": donde, "g": giro, "largo": largo, "v": Vector2.from_angle(randf() * TAU) * randf_range(90.0, 210.0), "w": randf_range(-5.0, 5.0), "t": 0.0, "dura": randf_range(1.0, 1.4)})
 
 # Bola de fuego, onda que dobla el aire y daño alrededor. `quien` es el que estalla.
-func estallar(p: Vector2, clase: String, quien: Node2D = null, segundo: bool = false) -> void:
+func estallar(p: Vector2, clase: String, quien: Node2D = null, segundo: bool = false, plasma: bool = false) -> void:
 	var c: Array = CLASES.get(clase, CLASES.medio)
 	var r := float(c[0]) * METRO
 	var cerca: float = clampf(1.0 - p.distance_to(op.tanque.position) / 1900.0, 0.0, 1.0)
-	op.explotar(p, r * 0.72, 0.0, true, {}, Vector2.INF, 3, false, r * 1.15 if op.abierto else 0.0)
+	var energia: bool = quien != null and quien.ficha.has("plasma") if quien is Unidad else plasma
+	if energia:
+		op.horda.estallido(p, r * 1.05)
+	else:
+		op.explotar(p, r * 0.72, 0.0, true, {}, Vector2.INF, 3, false, r * 1.15 if op.abierto else 0.0)
 	op.marea.golpear(p, p, r, 9000.0, 4000)
 	op.explosion = Vector3(p.x, p.y, r * 1.15)
 	op.marea.espantar(p, r, r * 2.2)
@@ -353,13 +381,19 @@ func estallar(p: Vector2, clase: String, quien: Node2D = null, segundo: bool = f
 	op.sacudida = maxf(op.sacudida, float(c[2]) * cerca)
 	if cerca > 0.35:
 		Calidad.vibrar(int(c[3] * cerca))
-	op.sonido("explosion", lerpf(-12.0, 5.0, cerca), lerpf(0.95, 0.45, clampf(r / 400.0, 0.0, 1.0)))
+	if energia:
+		op.principal.sonido.sonar_apoyo_pos("leviathan_impacto", p, op.tanque.position, -2.0, clampf(1.5 - r / 700.0, 0.85, 1.4))
+		op.principal.sonido.sonar_apoyo_pos("plasma_impacto", p, op.tanque.position, 2.0, 0.72)
+	else:
+		op.sonido("explosion", lerpf(-12.0, 5.0, cerca), lerpf(0.95, 0.45, clampf(r / 400.0, 0.0, 1.0)))
 	if op.abierto:
 		op.retumba(p, 5.0, 0.72)
 	op.sonar(p, 80.0)
 	for i in op.tantas(r * 0.10):
 		var a := Vector2.from_angle(randf() * TAU)
 		op.restos.soltar(p, a * randf_range(200.0, 900.0), randf_range(4.0, 13.0), 0.0, randf_range(8.0, 30.0), Color(0.10, 0.09, 0.08), op.restos.TERRON)
+		if energia:
+			continue
 		op.fuego.soltar(p + a * r * 0.15, a * randf_range(60.0, 340.0), r * 0.16, -r * 0.06, randf_range(0.5, 1.2), Color(1.0, randf_range(0.42, 0.66), 0.18, 0.5), op.fuego.LLAMA)
 		op.humo.soltar(p + a * r * 0.2, a * randf_range(20.0, 160.0) + Vector2(20, -50), r * 0.22, r * 0.20, randf_range(1.6, 3.6), Color(0.07, 0.065, 0.06, 0.55))
 	for t: Node2D in op.en_pie.duplicate() + blancos.duplicate():
@@ -377,4 +411,4 @@ func estallar(p: Vector2, clase: String, quien: Node2D = null, segundo: bool = f
 		await get_tree().create_timer(0.45).timeout
 		if not op.terminado:
 			# Para entonces el casco ya no existe: no se le pasa.
-			estallar(p + Vector2(40, -20), clase, null, true)
+			estallar(p + Vector2(40, -20), clase, null, true, energia)

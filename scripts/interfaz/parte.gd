@@ -50,7 +50,7 @@ func _draw() -> void:
 
 func _premio(datos: Dictionary) -> void:
 	_en(HOJA + Vector2(626, 312))
-	_caja(Rect2(0, 0, 530, 132), FICHA, 2.0, LINEA, 2)
+	_placa("panel", Rect2(0, 0, 530, 132))
 	var x := 20.0
 	if datos.estrena != "":
 		var v := Datos.vehiculo(datos.estrena)

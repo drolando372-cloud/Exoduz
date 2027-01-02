@@ -1,6 +1,6 @@
 # Minimapa táctico; al abrirlo se convierte en el Centro de Killstreaks (Sección 2.1 y 2.2):
 # columna lateral con sprites reales de cada apoyo, anillo de rango efectivo centrado en el jugador,
-# zoom táctil, selección exacta de punto (y dirección en A-10) y confirmación directa con IA ANTI.
+# zoom táctil, selección exacta de punto (y dirección en A-10) y confirmación directa con IA GEM-1.
 extends Control
 
 const Brillos := preload("res://scripts/operacion/brillos.gd")
@@ -192,8 +192,8 @@ func _manejar_toque_ui(pos: Vector2, r: Rect2) -> bool:
 		var ficha := _ficha_ks(_ks_sel)
 		var rango_m: float = float(ficha.get("rango_m", 0.0))
 		if rango_m > 0.0 and mundo_p.distance_to(op.tanque.position) > rango_m * METRO:
-			op.tablero.anti("ANTI: Coordenada fuera de rango efectivo.", 3)
-			op.principal.sonido.anti_voz("fuera_rango")
+			op.tablero.gem1("GEM-1: Coordenada fuera de rango efectivo.", 3)
+			op.principal.sonido.gem1_voz("fuera_rango")
 			queue_redraw()
 			return true
 		if bool(ficha.get("orientable", false)) and _ks_blanco != Vector2.INF and _ks_blanco.distance_to(mundo_p) > 80.0:
@@ -343,15 +343,21 @@ func _icono(clave: String, p: Vector2, color: Color, k: float) -> void:
 			draw_line(p - Vector2(5, 0) * k, p + Vector2(5, 0) * k, CREMA, 3.0 * k)
 			draw_line(p - Vector2(0, 5) * k, p + Vector2(0, 5) * k, CREMA, 3.0 * k)
 
+var _metales := {}
+func _metal(cual: String, tinte: Color) -> StyleBoxTexture:
+	var clave := [cual, tinte]
+	if not _metales.has(clave):
+		_metales[clave] = Estilo.kit(cual, true, tinte)
+	return _metales[clave]
+
 func _boton_mapa(rect: Rect2, texto: String, acento: Color, tam: int, lleno: bool = false) -> void:
-	draw_rect(rect, Color(acento, 0.88) if lleno else Color(0.08, 0.09, 0.08, 0.94))
-	draw_rect(rect, acento, false, 2.2)
+	draw_style_box(_metal("ambar" if lleno else "acero", Color.WHITE), rect)
 	var fuente := ThemeDB.fallback_font
 	draw_string(fuente, rect.position + Vector2(0, rect.size.y * 0.5 + tam * 0.34), texto, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, tam, TINTA if lleno else CREMA)
 
 func _dibujar_sidebar_ks(fuente: Font, r: Rect2) -> void:
 	var sx: float = r.end.x + 20.0
-	draw_string(fuente, Vector2(sx, r.position.y + 16.0), "APOYOS TÁCTICOS · ANTI", HORIZONTAL_ALIGNMENT_LEFT, 368.0, 16, AMBAR)
+	draw_string(fuente, Vector2(sx, r.position.y + 16.0), "APOYOS TÁCTICOS · GEM-1", HORIZONTAL_ALIGNMENT_LEFT, 368.0, 16, AMBAR)
 	for bk: Dictionary in _botones_ks:
 		var br: Rect2 = bk.rect as Rect2
 		var id_k: String = str(bk.id)
@@ -359,13 +365,10 @@ func _dibujar_sidebar_ks(fuente: Font, r: Rect2) -> void:
 		var carga_k: float = _carga_ks(id_k)
 		var listo: bool = carga_k >= 1.0
 		var sel: bool = _ks_sel == id_k
-		var borde: Color = AMBAR if sel else (Color(AMBAR, 0.72) if listo else Color(0.45, 0.46, 0.44, 0.5))
-		draw_rect(br, Color(0.16, 0.13, 0.09, 0.95) if sel else Color(0.06, 0.07, 0.07, 0.92))
-		draw_rect(br, borde, false, 2.5 if sel else 1.5)
+		draw_style_box(_metal("acero", Color(1.75, 1.22, 0.58) if sel else Color.WHITE if listo else Color(0.62, 0.62, 0.62)), br)
 		if not listo:
-			draw_rect(Rect2(br.position.x + 2.0, br.end.y - 4.0, (br.size.x - 4.0) * carga_k, 3.0), AMBAR)
-		var ir := Rect2(br.position + Vector2(5.0, 6.0), Vector2(48.0, 48.0))
-		draw_rect(ir, Color(0.03, 0.04, 0.04, 0.88))
+			draw_rect(Rect2(br.position.x + 12.0, br.end.y - 7.0, (br.size.x - 24.0) * carga_k, 3.0), AMBAR)
+		var ir := Rect2(br.position + Vector2(9.0, 6.0), Vector2(46.0, 46.0))
 		if _tex_ks.has(id_k):
 			var tex: Texture2D = _tex_ks[id_k]
 			var tinte_i: Color = Color.WHITE if listo else Color(0.45, 0.45, 0.45, 0.75)
@@ -378,10 +381,10 @@ func _dibujar_sidebar_ks(fuente: Font, r: Rect2) -> void:
 				var mide := Vector2(tex.get_size())
 				mide *= 44.0 / maxf(mide.x, mide.y)
 				draw_texture_rect(tex, Rect2(ir.get_center() - mide * 0.5, mide), false, tinte_i)
-		draw_string(fuente, br.position + Vector2(57.0, 23.0), str(ap.nombre), HORIZONTAL_ALIGNMENT_LEFT, br.size.x - 61.0, 13, CREMA if listo else Color(CREMA, 0.55))
+		draw_string(fuente, br.position + Vector2(60.0, 24.0), str(ap.nombre), HORIZONTAL_ALIGNMENT_LEFT, br.size.x - 61.0, 13, CREMA if listo else Color(CREMA, 0.55))
 		var rango_txt := "GLOBAL" if float(ap.rango_m) <= 0.0 else ("%d m" % int(ap.rango_m))
 		var est_txt := ("LISTO·%s" % rango_txt) if listo else ("REC %ds" % _resta_ks(id_k))
-		draw_string(fuente, br.position + Vector2(57.0, 44.0), est_txt, HORIZONTAL_ALIGNMENT_LEFT, br.size.x - 61.0, 12, AMBAR if listo else Color(0.68, 0.68, 0.64, 0.85))
+		draw_string(fuente, br.position + Vector2(60.0, 43.0), est_txt, HORIZONTAL_ALIGNMENT_LEFT, br.size.x - 61.0, 12, AMBAR if listo else Color(0.68, 0.68, 0.64, 0.85))
 	if _ks_sel != "":
 		var ficha := _ficha_ks(_ks_sel)
 		if _ks_blanco == Vector2.INF:

@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche:** Sprint 4B (Claude) — La Horda y defensas fijas, Sectores 1 v2.0 y 2 v1.0, Terminal ANTI con voces y miras, paleta de 7 naciones y reporte QA. Detalle en `CHANGELOG_IA.md`.
+- **Último parche:** Sprint 4C (Claude) — GEM-1, kit metálico y munición por estados, peso y VFX de La Horda, hospital/subestación/parque, rebotes y precarga. Detalle en `CHANGELOG_IA.md`.
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 
@@ -20,7 +20,7 @@
   - Protección contra pantalla negra al saltar escenas (`cine(false)` reinicia `_tapa` y `_tapa_va`).
 - **Iluminación y arquitectura:** Faros apagados de día; fuego/faros/noche suavizados al `65-75%`. Ventanas laterales sin estiramiento excesivo (`alturas.gd`). Techo del museo con sombra y borde elevado (`mundo.gd`). Taller marcado con llave mecánica en el techo (sin círculo rojo) y todas las entradas transitables con franjas amarillas + `P` en el suelo.
 - **Balanceo dinámico:** Presión escalada a `1.0..4.0` en `mision.gd` según mejoras y experiencia de la escuadra, generando oleadas más duras y más Colosos (`irwin.gd`).
-- **Identidad y dossier:** Renombrado a **`Exterminio`** y la libreta renombrada/rediseñada como **`Informe de Inteligencia`** (carpeta militar oscura en `cuaderno.gd`, conservando claves/datos de `Libreta`).
+- **Identidad y dossier:** Renombrado a **`Exterminio`** (el cuaderno de papel se retiró en el Sprint 4C).
 - **Audio y música:** 4 estados dinámicos (`calma`, `grieta`, `horda`, `evacuacion`) en `sonido.gd` con pulso en bucle `sonido/musica_alerta.wav` + WAVs sintetizados mejorados (`multitud.wav`, `rugido.wav`, `topetazo_0..1.wav`, `garras_0..2.wav`).
 - **Flecha y diálogos:** Flecha corregida para no desviar hacia atrás (`hacia.dot(desvio) > -0.2`). Diálogos con opacidad completa hasta los últimos `0.25s`. Panel superior (`_dibujar_parte`) compactado sin tocar `mandos.gd`.
 
@@ -40,7 +40,8 @@
 | `scripts/operacion/grieta.gdshader` / `grietas_negras.gd` | Núcleo negro opaco sin fogonazo blanco |
 | `scripts/operacion/colosos.gd` | IA y audio de rugido/impacto de Colosos |
 | `scripts/interfaz/tablero.gd` | HUD de combate, convoy `1-2-3`, flecha, diálogos, panel compacto |
-| `scripts/interfaz/menu.gd` / `cuaderno.gd` | Portada y dossier militar `Informe de Inteligencia` |
+| `scripts/interfaz/menu.gd` | Portada |
+| `scripts/interfaz/mandos_kit.gd` / `nucleo_gem1.gd` / `panel_gem1.gd` / `miniatura.gd` | Botones del HUD, núcleo de GEM-1 y miniaturas montadas |
 | `scripts/interfaz/mandos.gd` | Configuración personalizable de botones del usuario (NO sobrescribir) |
 | `scripts/nucleo/sonido.gd` | Mezcla de efectos y música dinámica de 4 estados |
 

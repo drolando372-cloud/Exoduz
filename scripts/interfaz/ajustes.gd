@@ -15,7 +15,7 @@ const ELECCIONES := [
 	["Lecciones", "tutorial", ["Sí", "No"], [1, 0]],
 	["Vibración", "vibracion", ["Sí", "No"], [1, 0]],
 	["Texto de la radio", "letra", ["Normal", "Grande"], [0, 1]],
-	["Subtítulos ANTI", "subtitulos", ["Sí", "No"], [1, 0]],
+	["Subtítulos GEM-1", "subtitulos", ["Sí", "No"], [1, 0]],
 	["Mira", "mira", ["Mil-dot", "Galón", "Estadia", "Térmica"], [0, 1, 2, 3]]]
 var principal: Node
 var al_cambiar: Callable

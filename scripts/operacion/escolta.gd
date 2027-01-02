@@ -44,6 +44,7 @@ var _espera := 0.0
 var _alerta := 0.0
 var _parado := true
 var _lado := 1.0
+var _cola := false
 var _ancla := Vector2.ZERO
 var _atasco := 0.0
 var _zafa := 0.0
@@ -73,6 +74,11 @@ func _init(operacion: Node, vehiculo: Node2D) -> void:
 # A qué costado tuyo va; con dos delante, cada uno por su lado.
 func al_costado(lado: float) -> void:
 	_lado = lado
+	_cola = false
+
+# El tercero de la escolta: detrás de ti, mirando la espalda de todos.
+func a_la_cola() -> void:
+	_cola = true
 
 func soltar() -> void:
 	_guia.soltar()
@@ -295,6 +301,10 @@ func _puesto() -> Vector2:
 	# Si la artillería la llevas tú, van delante.
 	var fondo := 210.0 if tu.v.has("curvo") else -150.0
 	# En formación, detrás y a un lado; si ahí hay un muro, prueba el otro y luego tu espalda.
+	if _cola:
+		var atras: Vector2 = tu.position + Vector2(-330.0, 0.0).rotated(_sentido.angle())
+		if _guia.libre(atras) and _guia.despejado(tu.position, atras):
+			return atras
 	for lado: float in [_lado, -_lado]:
 		var puesto: Vector2 = tu.position + Vector2(fondo, 170.0 * lado).rotated(_sentido.angle())
 		if _guia.libre(puesto) and _guia.despejado(tu.position, puesto):
@@ -461,7 +471,7 @@ func _apuntar(delta: float) -> void:
 		_error = randf_range(-PULSO, PULSO) * (0.4 if op.abierto else 1.0)
 	dispara = _blanco != Vector2.INF
 	if t.recarga > 0.0:
-		_espera = float(t.v.recarga) * (0.12 if op.abierto else CALMA - 1.0)
+		_espera = float(t.v.recarga) * (0.03 if op.abierto else CALMA - 1.0)
 	var quiere := _guardia()
 	if op.motor_parado and not dispara:
 		# Apagados, cada uno vigila su lado.
@@ -494,6 +504,9 @@ func _elegir() -> Vector2:
 		op.voces.decir("espalda", "¡A su espalda! El %s los frena." % _apodo(), espalda)
 		return espalda
 	var ajenos := _ajenos()
+	var maquina: Node2D = _de_la_horda(maximo)
+	if maquina != null:
+		return maquina.position
 	for c: Dictionary in op.colosos.lista:
 		if (libre or c.presa == t or c.fase != "acecha") and _a_tiro(c.p, maximo) and op.atmosfera.ve(c.p) and _me_toca(c, ajenos):
 			return c.p
@@ -520,3 +533,33 @@ func _a_tiro(p: Vector2, maximo: float) -> bool:
 		return false
 	# El obús pasa por encima de los muros: le basta con que otro lo vea.
 	return op.atmosfera.a_la_vista(p) if zaga else op.atmosfera.alumbra(p, t) > 0
+
+# La máquina de La Horda más peligrosa a la vista. Entre dos parecidas, la que nadie está batiendo.
+func _de_la_horda(maximo: float) -> Node2D:
+	if not op.abierto:
+		return null
+	var mejor: Node2D = null
+	var nota := INF
+	for u: Node2D in op.unidades.lista:
+		if u.bando != "enemigo" or u.caido or u.agoniza >= 0.0 or u.oculta:
+			continue
+		if u.ficha.has("vuela") and not str(t.v.get("arma_tipo", "canon")) in ["autocanon", "atgm"]:
+			continue
+		var d: float = t.position.distance_to(u.position)
+		if d >= maximo:
+			continue
+		# Lo que ya te tiene fijado a ti o a él va primero.
+		if u._objetivo == op.tanque or u._objetivo == t:
+			d *= 0.6
+		for otro: Node2D in op.aliados():
+			if otro != t and otro.escolta != null and otro.escolta._blanco.distance_squared_to(u.position) < 3600.0:
+				d *= 1.35
+		if d >= nota or op.unidades.en_humo(u.position):
+			continue
+		if not zaga and not op.mundo.choque(t.position, u.position, 8.0).is_empty():
+			continue
+		if zaga and not op.mundo.arco_libre(t.position, u.position):
+			continue
+		nota = d
+		mejor = u
+	return mejor

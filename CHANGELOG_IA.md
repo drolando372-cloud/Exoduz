@@ -4,6 +4,25 @@
 
 ---
 
+## Sprint 4C / Fix: GEM-1, kit metálico, peso de La Horda, edificios cívicos, rebotes y PERF-02 — 2027-01-02 · Claude
+
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, `mandos.gd` (`puestos`).
+
+- **GEM-1:** `ANTI` pasa a `GEM-1` en textos, clases, ajustes y bus (`SFX_GEM1`). Las rutas de audio (`audio/anti/`) conservan su nombre. Solo Fase 1 (`sonido.GEM1_CUENTA_HABLADA = false`). Cadena: paso alto 400 Hz → paso bajo 3000 Hz → Overdrive 0,12 → compresor → limitador, bus a +8 dB, −6 dB en motores y explosiones mientras habla y chasquido de 0,08 s.
+- **Núcleo:** `nucleo_gem1.gd` (portada) y `panel_gem1.gd` (combate), movidos por el pico del bus.
+- **Interfaz:** `Estilo.kit()` reparte el kit metálico 9-slice. `mandos_kit.gd` hereda de `mandos.gd` y pinta anillos, iconos y munición con contador; `mandos.gd` no cambia. `miniatura.gd` monta casco + torreta o patas.
+- **Escuadra de 4** (`escuadra` = 3 por defecto). Con «Aliado averiado» activo, ese aliado es el cuarto y su botón sale CAÍDO hasta repararlo.
+- **BUG-32:** fuera el cuaderno de Mori y los clásicos del taller. `Guardado._relevar()` cambia los vehículos viejos por su relevo moderno con las mismas piezas (M26 → Abrams, T-34 → T-90M…).
+- **La Horda:** patas del TITAN en sus articulaciones, giro con inercia, pisadas con polvo y vibración; WRAITH con dardos de plasma; muertes de energía con piezas volando; GOLIATH con placa, núcleo ámbar y sombra de torreta. TITAN: 6,5 s + 0,8 s de aviso.
+- **Aliados:** detección ×1,3 y recarga ×0,70–0,95 contra La Horda. Bahía de 18,5 m.
+- **Edificios:** `ed_hospital` (3400 HP), `ed_subestacion` (850 HP; 18 m, 420 HP y pulso de 4 s en 42 m) y `ed_parque` (450 HP, transitable). Los tres en el Sector 2; un parque en el Sector 1.
+- **BUG-35:** `balistica.incidencia()` usa la cara que toca el proyectil y la inclinación de la plancha (glacis 60°, 48° en ligeros, costado 20°, ±5° de irregularidad). Rebota por encima de 65° en frontal y lateral con blindaje ≥ 0,15. El reporte QA separa perforaciones y rebotes por ángulo.
+- **PERF-02:** precarga de arte, sonidos y shaders en `carga.gd`; shader aditivo compartido y reserva de 24 emisores en `vfx_hibrido.gd`.
+
+**Pendiente:** medir FPS en el teléfono. El prólogo inactivo conserva datos del M26 y de Mori, sin entrada desde los menús.
+
+---
+
 ## Sprint 4B: La Horda, Sectores 1 v2.0 y 2 v1.0, Terminal ANTI, voces, miras, paleta y telemetría — 2027-01-02 · Claude
 
 **No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, `mandos.gd` (`puestos`).

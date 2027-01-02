@@ -18,6 +18,8 @@ var impactos := 0
 var rebotes := 0
 var dano := 0.0
 var angulos := {"0-30": [0, 0], "30-60": [0, 0], "60-90": [0, 0], "90-180": [0, 0]}
+# Incidencia sobre la plancha tocada, desde su normal: a partir de 65° lo cinético rebota.
+var incidencias := {"0-30": [0, 0], "30-50": [0, 0], "50-65": [0, 0], "65-90": [0, 0]}
 var zonas := {}
 var bajas := {}
 
@@ -60,11 +62,12 @@ func impacto(dir: Vector2, rumbo: float, res: Dictionary) -> void:
 	var clave := "0-30" if ang < 30.0 else ("30-60" if ang < 60.0 else ("60-90" if ang < 90.0 else "90-180"))
 	var rebota := bool(res.rebote)
 	angulos[clave][1 if rebota else 0] += 1
+	var inc := float(res.get("incidencia", 0.0))
+	incidencias["0-30" if inc < 30.0 else ("30-50" if inc < 50.0 else ("50-65" if inc <= 65.0 else "65-90"))][1 if rebota else 0] += 1
 	zonas[res.zona] = int(zonas.get(res.zona, 0)) + 1
 	if rebota:
 		rebotes += 1
-	else:
-		dano += float(res.dano)
+	dano += float(res.dano)
 
 func baja(clase: String) -> void:
 	bajas[clase] = int(bajas.get(clase, 0)) + 1
@@ -94,7 +97,7 @@ func informe() -> Dictionary:
 		"sector": Misiones.SECTORES[int(Misiones.ajuste("sector"))][1] if Misiones.ficha(op.principal.mision).has("prueba") else "",
 		"vehiculo": op.tanque.v.nombre, "duracion_s": roundi(op.tiempo),
 		"fps": {"min": snappedf(menor, 0.1) if ventanas > 0 else 0.0, "prom": snappedf(suma / maxi(1, ventanas), 0.1), "max": snappedf(mayor, 0.1), "peor_cuadro_ms": snappedf(_peor_ms, 0.1), "por_enemigos": tramos},
-		"balistica": {"disparos": tiros, "por_municion": disparos.duplicate(), "impactos_directos": impactos, "perforaciones": impactos - rebotes, "rebotes": rebotes, "dano_efectivo": roundi(dano), "por_zona": zonas.duplicate(), "angulo_perfora_rebota": angulos.duplicate(true)},
+		"balistica": {"disparos": tiros, "por_municion": disparos.duplicate(), "impactos_directos": impactos, "perforaciones": impactos - rebotes, "rebotes": rebotes, "dano_efectivo": roundi(dano), "por_zona": zonas.duplicate(), "angulo_perfora_rebota": angulos.duplicate(true), "incidencia_perfora_rebota": incidencias.duplicate(true)},
 		"edificios": _edificios(), "bajas_por_clase": bajas.duplicate()}
 	ultimo = r
 	return r
@@ -128,6 +131,10 @@ static func texto(r: Dictionary) -> String:
 		"| Ángulo (0° = frente) | Perfora | Rebota |", "|---|---|---|"])
 	for a: String in b.angulo_perfora_rebota:
 		l.append("| %s° | %d | %d |" % [a, b.angulo_perfora_rebota[a][0], b.angulo_perfora_rebota[a][1]])
+	if b.has("incidencia_perfora_rebota"):
+		l.append_array(["", "| Incidencia en la plancha (0° = perpendicular) | Perfora | Rebota |", "|---|---|---|"])
+		for a: String in b.incidencia_perfora_rebota:
+			l.append("| %s° | %d | %d |" % [a, b.incidencia_perfora_rebota[a][0], b.incidencia_perfora_rebota[a][1]])
 	l.append_array(["", "## Edificios", "", _lista(r.edificios), "", "## Bajas por clase", "", _lista(r.bajas_por_clase), ""])
 	return "\n".join(l)
 

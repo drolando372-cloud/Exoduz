@@ -144,11 +144,11 @@ func _tarjeta_propia() -> void:
 	draw_rect(MINI, Color(TINTA, 0.10))
 	_boton(Rect2(36, 124, 42, 60), "‹", _cambiar.bind("tanque", -1), TRAZO, 30)
 	_boton(Rect2(304, 124, 42, 60), "›", _cambiar.bind("tanque", 1), TRAZO, 30)
-	_texto(Vector2(360, 92), 212, "SU VEHÍCULO", 13, Color(TINTA, 0.7), _letra)
-	_centro_izq(Vector2(360, 110), 212, str(v.nombre), 27, ROJA, _gruesa)
-	_centro_izq(Vector2(360, 143), 212, _clase(v), 16, TINTA, _letra)
-	_centro_izq(Vector2(360, 163), 212, "%s · %s" % [str(v.nacion), str(v.calibre)], 13, Color(TINTA, 0.8), _letra)
-	_boton(Rect2(360, 184, 212, 34), "VER LOS %d" % Datos.VEHICULOS.size(), _ver_catalogo.bind(true), TRAZO, 16)
+	_texto(Vector2(360, 99), 200, "SU VEHÍCULO", 13, Color(TINTA, 0.7), _letra)
+	_centro_izq(Vector2(360, 114), 200, str(v.nombre), 24, ROJA, _gruesa)
+	_centro_izq(Vector2(360, 142), 200, _clase(v), 16, TINTA, _letra)
+	_centro_izq(Vector2(360, 160), 200, "%s · %s" % [str(v.nacion), str(v.calibre)], 13, Color(TINTA, 0.8), _letra)
+	_boton(Rect2(358, 177, 204, 34), "VER LOS %d" % Datos.VEHICULOS.size(), _ver_catalogo.bind(true), TRAZO, 16)
 
 # Un renglón a la izquierda que se achica hasta caber.
 func _centro_izq(p: Vector2, ancho: float, que: String, tam: int, color: Color, f: Font) -> void:
@@ -171,12 +171,12 @@ func _fuerza() -> void:
 		var h: Array = HORDA[i]
 		var r := Rect2(604 + (i % 2) * 278, 158 + (i / 2) * 56, 272, 52)
 		_marco(r, FICHA, LINEA)
-		_imagen(Datos.arte(str(h[0])), Rect2(r.position + Vector2(6, 4), Vector2(74, 44)))
+		Miniatura.maquina(self, Miniatura.horda(str(h[0])), Rect2(r.position + Vector2(10, 5), Vector2(70, 42)), Color.WHITE, _suelto)
 		_texto(r.position + Vector2(88, 6), 184, h[1], 18, TINTA, _letra)
 		_texto(r.position + Vector2(88, 28), 184, h[2], 14, Color(TINTA, 0.7), _gruesa)
 
 var _reporte := "EXPORTAR REPORTE QA"
-const HORDA := [["horda/goliath_casco", "GOLIATH", "Fija y rompe la línea"], ["horda/stalker_torax", "STALKER-6", "Flanquea y corta"], ["horda/obelisk_casco", "OBELISK", "Artillería flotante"], ["horda/titan_casco", "TITAN", "Asedio pesado"], ["horda/wraith", "WRAITH", "Caza columnas"], ["horda/arca_casco", "ARCA", "Desembarca por oleadas"], ["horda/leviathan", "LEVIATHAN", "Barrido desde lo alto"]]
+const HORDA := [["goliath", "GOLIATH", "Fija y rompe la línea"], ["stalker", "STALKER-6", "Flanquea y corta"], ["obelisk", "OBELISK", "Artillería flotante"], ["titan", "TITAN", "Asedio pesado"], ["wraith", "WRAITH", "Caza columnas"], ["arca", "ARCA", "Desembarca por oleadas"], ["leviathan", "LEVIATHAN", "Barrido desde lo alto"]]
 
 func _poner_fuerza(valor: int) -> void:
 	Misiones.lab["fuerza"] = valor

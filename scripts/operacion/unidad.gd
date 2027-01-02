@@ -217,7 +217,7 @@ func herida(dano: float) -> void:
 				op.unidades.contar_baja(self)
 	elif vida <= 0.0:
 		agoniza = randf_range(1.8, 3.4)
-		# La baja cuenta al recibir el golpe mortal: ANTI da el parte antes de que el casco estalle.
+		# La baja cuenta al recibir el golpe mortal: GEM-1 da el parte antes de que el casco estalle.
 		if bando == "enemigo":
 			op.unidades.contar_baja(self)
 		parar()
@@ -341,6 +341,9 @@ func _rodar(deseo: Vector2, tope: float, delta: float) -> void:
 	if absf(marcha) > 40.0 and op.mundo.en_ruina(position):
 		var lento: float = tope * op.freno_ruina(str(ficha.get("clase", "")))
 		marcha = clampf(marcha, -lento, lento)
+	if op.abierto and absf(marcha) > 40.0:
+		var lento_p: float = tope * op.hollar(position, absf(marcha), rama_ia == "pesado", delta)
+		marcha = clampf(marcha, -lento_p, lento_p)
 	impulso = frente() * marcha
 	if absf(marcha) <= 1.0 and (deseo == Vector2.ZERO or manera == "gira"):
 		_parada = 0.0
@@ -536,6 +539,9 @@ func _buscar() -> void:
 	if ficha.has("tiro"):
 		# Quien dispara más lejos también busca más lejos.
 		mejor_dist = maxf(mejor_dist, float(ficha.tiro[3]) * 1.05)
+	if bando == "aliado":
+		# BUG-31: los aliados buscan pelea a La Horda desde más lejos.
+		mejor_dist *= 1.3
 	if interferido:
 		mejor_dist *= 0.48
 	var candidatos: Array[Node2D] = []
@@ -681,7 +687,7 @@ func _disparar(delta: float) -> void:
 		var tira := position.distance_to(apunta)
 		var seguro_aliado: bool = bando == "enemigo" or op.tanque.position.distance_to(apunta) > float(ficha.tiro[1]) + 40.0
 		if tira > 150.0 and tira < float(ficha.tiro[3]) and seguro_aliado:
-			recarga = float(ficha.tiro[2]) * randf_range(0.9, 1.3)
+			recarga = float(ficha.tiro[2]) * (randf_range(0.70, 0.95) if bando == "aliado" else randf_range(0.9, 1.3))
 			op.unidades.canonazo(self, apunta)
 	if _rafaga > 0.0 or not ficha.has("rafaga"):
 		return

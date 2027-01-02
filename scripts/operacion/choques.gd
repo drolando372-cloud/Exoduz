@@ -97,6 +97,9 @@ func reventar(o: Dictionary, desde: Vector2) -> bool:
 		op.sonido("arbol", -4.0)
 		return true
 	var clase: Dictionary = op.mundo.CLASES[o.tipo]
+	if clase.has("pem"):
+		_subestacion(o)
+		return true
 	if clase.has("cadena"):
 		_gasolinera(o)
 		return true
@@ -206,3 +209,38 @@ func _gasolinera(o: Dictionary) -> void:
 	op.principal.sonido.sonar_apoyo_pos("fab500_impacto", p, op.tanque.position, 2.0, 1.12)
 	for i in 5:
 		op.hogueras.prender(p + Vector2.from_angle(i * TAU / 5.0) * randf_range(70.0, 150.0), randf_range(26.0, 40.0), 10.0)
+
+# Subestación (Edificios v2.3): los transformadores detonan, 18 m y 420 HP, y el arco deja 4 s sin
+# sensores a La Horda que tenga cerca. El alcance del pulso no viene en la ficha.
+const SUBESTACION_RADIO := 18.0 * 25.6
+const SUBESTACION_DANO := 420.0
+const PEM_RADIO := 42.0 * 25.6
+const PEM_DURA := 4.0
+func _subestacion(o: Dictionary) -> void:
+	if o.has("detona"):
+		return
+	o["detona"] = true
+	var p: Vector2 = o.p
+	for i in 4:
+		# Arcos entre transformadores justo antes de reventar.
+		var a := p + Vector2.from_angle(randf() * TAU) * randf_range(60.0, 210.0)
+		op.fuego.trazo(a, p + Vector2.from_angle(randf() * TAU) * randf_range(40.0, 180.0), 5.0, 0.10, Color(0.92, 0.96, 1.0, 0.95))
+		op.atmosfera.destello(a, 520.0, Color(0.88, 0.94, 1.0), 0.10, 0.0)
+		await op.get_tree().create_timer(0.07).timeout
+		if not is_instance_valid(op) or op.terminado:
+			return
+	op.romper(o)
+	op.horda.danar(p, SUBESTACION_RADIO, SUBESTACION_DANO)
+	op.solo_entorno = true
+	op.explotar(p, SUBESTACION_RADIO, SUBESTACION_DANO, true, {}, Vector2.INF, 3, false, 280.0)
+	op.solo_entorno = false
+	op.unidades.danar_area(p, SUBESTACION_RADIO, SUBESTACION_DANO, "aliado")
+	var mudas: int = op.horda.pulso_em(p, PEM_RADIO, PEM_DURA)
+	op.atmosfera.destello(p, 1200.0, Color(0.90, 0.95, 1.0), 0.35)
+	op.estallido.soltar_onda(p, PEM_RADIO, 0.0)
+	op.sacudida = maxf(op.sacudida, 16.0 * clampf(1.0 - p.distance_to(op.tanque.position) / 2200.0, 0.0, 1.0))
+	op.principal.sonido.sonar_apoyo_pos("fab500_impacto", p, op.tanque.position, 0.0, 1.25)
+	op.principal.sonido.sonar_apoyo_pos("jammer_pulso", p, op.tanque.position, 2.0, 1.3)
+	if mudas > 0 and op.tablero != null:
+		op.tablero.anunciar("PULSO ELECTROMAGNÉTICO · %d SIN SENSORES" % mudas)
+	op.hogueras.prender(p, 34.0, 16.0)

@@ -7,24 +7,30 @@ const M := 25.6
 # vida, vel (px/s), giro (rad/s), radio y blindaje lateral/trasero vienen de la ficha. Daño y alcance del
 # cañón no están en ella: son valores de equilibrio elegidos aquí.
 const TIPOS := {
-	"goliath": {"nombre": "GOLIATH", "arte": "horda/goliath_casco", "largo": 278.2, "torreta": "horda/goliath_torreta", "largo_torreta": 243.4, "pivote": Vector2(0.305, 0.5), "aro": -10.0, "vida": 1300.0, "vel": 13.5 * M, "radio": 92.0, "clase": "pesado", "tiro": [420.0, 60.0, 5.5, 1750.0], "luz": 0.0, "acel": 210.0, "gira": 1.0, "torre_v": 0.6632, "carga": 0.45, "flota": true, "plasma": 1.0, "blind": 0.52, "lat": 0.60, "tra": 0.35, "metros": 950.0},
-	"stalker": {"nombre": "STALKER-6", "arte": "horda/stalker_torax", "largo": 111.5, "vida": 340.0, "vel": 23.0 * M, "radio": 44.0, "clase": "ligero", "luz": 0.0, "acel": 1250.0, "gira": 5.2, "plasma": 0.0, "blind": 0.12, "lat": 0.60, "tra": 0.35, "metros": 0.0},
-	"obelisk": {"nombre": "OBELISK", "arte": "horda/obelisk_casco", "largo": 272.0, "torreta": "horda/obelisk_torreta", "largo_torreta": 172.7, "pivote": Vector2(0.295, 0.5), "aro": -54.6, "vida": 650.0, "vel": 11.0 * M, "radio": 84.0, "clase": "artilleria", "tiro": [420.0, 22.0 * M, 9.0, 6400.0], "luz": 0.0, "acel": 150.0, "gira": 0.8, "torre_v": 0.55, "carga": 0.5, "flota": true, "plasma": 1.4, "blind": 0.22, "lat": 0.60, "tra": 0.35, "metros": 3000.0},
-	"titan": {"nombre": "TITAN", "arte": "horda/titan_casco", "largo": 299.0, "torreta": "horda/titan_torreta", "largo_torreta": 191.1, "pivote": Vector2(0.179, 0.5), "aro": -3.9, "vida": 2600.0, "vel": 8.5 * M, "radio": 112.0, "clase": "pesado", "tiro": [760.0, 150.0, 7.0, 2100.0], "luz": 0.0, "acel": 150.0, "gira": 0.7, "torre_v": 0.55, "carga": 0.5, "plasma": 1.6, "blind": 0.66, "lat": 0.65, "tra": 0.35, "metros": 1100.0},
-	"wraith": {"nombre": "WRAITH", "arte": "horda/wraith", "largo": 217.7, "vida": 300.0, "vel": 24.0 * M, "radio": 74.0, "clase": "ligero", "luz": 0.0, "acel": 700.0, "gira": 1.7, "vuela": true, "plasma": 1.0, "blind": 0.05, "lat": 0.9, "tra": 0.9, "metros": 0.0}}
+	"goliath": {"nombre": "GOLIATH", "arte": "horda/goliath_casco", "largo": 278.2, "torreta": "horda/goliath_torreta", "largo_torreta": 243.4, "pivote": Vector2(0.305, 0.5), "aro": -10.75, "aro_r": 25.0, "tapon": 12.6, "vida": 1300.0, "vel": 13.5 * M, "radio": 92.0, "clase": "pesado", "tiro": [420.0, 60.0, 5.5, 1750.0], "luz": 0.0, "acel": 190.0, "gira": 0.75, "giro_acel": 1.1, "torre_v": 0.6632, "carga": 0.45, "flota": true, "plasma": 1.0, "blind": 0.52, "lat": 0.60, "tra": 0.35, "metros": 950.0},
+	"stalker": {"nombre": "STALKER-6", "arte": "horda/stalker_torax", "largo": 111.5, "vida": 340.0, "vel": 23.0 * M, "radio": 44.0, "clase": "ligero", "luz": 0.0, "acel": 1050.0, "gira": 2.9, "giro_acel": 9.0, "plasma": 0.0, "blind": 0.12, "lat": 0.60, "tra": 0.35, "metros": 0.0},
+	"obelisk": {"nombre": "OBELISK", "arte": "horda/obelisk_casco", "largo": 272.0, "torreta": "horda/obelisk_torreta", "largo_torreta": 172.7, "pivote": Vector2(0.295, 0.5), "aro": -54.6, "vida": 650.0, "vel": 11.0 * M, "radio": 84.0, "clase": "artilleria", "tiro": [420.0, 22.0 * M, 9.0, 6400.0], "luz": 0.0, "acel": 130.0, "gira": 0.5, "giro_acel": 0.7, "torre_v": 0.55, "carga": 0.5, "flota": true, "plasma": 1.4, "blind": 0.22, "lat": 0.60, "tra": 0.35, "metros": 3000.0},
+	"titan": {"nombre": "TITAN", "arte": "horda/titan_casco", "largo": 299.0, "torreta": "horda/titan_torreta", "largo_torreta": 191.1, "pivote": Vector2(0.179, 0.5), "aro": -3.9, "vida": 2600.0, "vel": 8.5 * M, "radio": 112.0, "clase": "pesado", "tiro": [760.0, 150.0, 6.5, 2100.0], "luz": 0.0, "acel": 110.0, "gira": 0.42, "giro_acel": 0.55, "torre_v": 0.55, "carga": 0.8, "aro_r": 29.0, "plasma": 1.6, "blind": 0.66, "lat": 0.65, "tra": 0.35, "metros": 1100.0},
+	"wraith": {"nombre": "WRAITH", "arte": "horda/wraith", "largo": 217.7, "vida": 300.0, "vel": 24.0 * M, "radio": 74.0, "clase": "ligero", "luz": 0.0, "acel": 700.0, "gira": 1.5, "giro_acel": 3.2, "vuela": true, "plasma": 1.0, "blind": 0.05, "lat": 0.9, "tra": 0.9, "metros": 0.0}}
 # Dónde se articula cada pata y su pivote, desde el centro del dibujo.
 const PATAS_STALKER := [
 	["i1", Vector2(17.5, -22.2), Vector2(47.0, 43.2), Vector2(-17.7, 15.8), 0], ["d1", Vector2(17.5, 22.2), Vector2(47.0, 43.2), Vector2(-17.7, -16.0), 1],
 	["i2", Vector2(-4.1, -25.2), Vector2(22.8, 47.5), Vector2(-5.8, 18.0), 1], ["d2", Vector2(-4.1, 25.3), Vector2(22.8, 47.5), Vector2(-5.8, -18.2), 0],
 	["i3", Vector2(-25.1, -21.9), Vector2(43.6, 42.9), Vector2(16.5, 15.7), 0], ["d3", Vector2(-25.1, 21.9), Vector2(43.6, 42.9), Vector2(16.5, -15.8), 1]]
+# BUG-28: medidas sobre el dibujo, del disco de la articulación en el casco al eje de la pata.
 const PATAS_TITAN := [
-	["di", Vector2(65.8, -76.7), Vector2(101.9, 97.5), Vector2(-33.2, 30.7), 0], ["dd", Vector2(65.8, 76.9), Vector2(101.9, 96.8), Vector2(-33.2, -30.7), 1],
-	["ti", Vector2(-83.8, -76.7), Vector2(131.3, 94.6), Vector2(47.9, 29.3), 1], ["td", Vector2(-83.8, 76.9), Vector2(131.3, 93.7), Vector2(47.9, -29.1), 0]]
+	["di", Vector2(65.5, -77.0), Vector2(101.9, 97.5), Vector2(-34.0, 31.2), 0], ["dd", Vector2(65.5, 76.5), Vector2(101.9, 96.8), Vector2(-35.0, -29.0), 1],
+	["ti", Vector2(-84.5, -77.0), Vector2(131.3, 94.6), Vector2(50.7, 31.7), 1], ["td", Vector2(-84.5, 76.5), Vector2(131.3, 93.7), Vector2(50.2, -28.7), 0]]
 const AMBAR := Color(1.0, 0.78, 0.46)
 # STALKER-6: preparar, tajo y recuperar, en segundos. El daño por tajo no viene en la ficha.
 const TAJO := [0.12, 0.08, 0.18]
 const TAJO_DANO := 95.0
 const TAJO_PAUSA := 0.75
+# WRAITH: ráfaga corta de plasma y pausa, en vez del chorro continuo de una ametralladora.
+const DARDOS := 4
+const DARDO_CADA := 0.075
+const DARDO_PAUSA := 0.34
+const DARDO_DANO := 90.0
 
 var modelo := ""
 # El GOLIATH que manda la célula y el sitio de cada STALKER en el abanico.
@@ -51,6 +57,11 @@ var _quieto := false
 var _sale := Vector2.INF
 var _estelas: Array = []
 var _rafagas := 0.0
+var _dardos := 0
+# Velocidad angular del casco: nada gira de golpe (BUG-29).
+var _omega := 0.0
+# Segundos que le quedan de sensores quemados por un pulso electromagnético.
+var ciega := 0.0
 
 func preparar_horda(cual: String, donde: Vector2, giro: float) -> void:
 	modelo = cual
@@ -87,6 +98,9 @@ func avanzar(delta: float) -> void:
 	if agoniza >= 0.0:
 		_morir(delta)
 		return
+	if ciega > 0.0:
+		_apagada(delta)
+		return
 	_busca -= delta
 	if _busca <= 0.0:
 		_busca = randf_range(0.35, 0.6)
@@ -108,6 +122,33 @@ func avanzar(delta: float) -> void:
 	visible = op.vista.grow(520.0).has_point(position)
 	if visible:
 		queue_redraw()
+
+# Sin sensores ni riel: pierde el blanco, la carga y la tracción hasta que el núcleo arranca otra vez.
+func _apagada(delta: float) -> void:
+	ciega = maxf(0.0, ciega - delta)
+	_objetivo = null
+	_blanco = Vector2.INF
+	_carga = -1.0
+	_fase_tajo = -1
+	_busca = 0.0
+	_brillo = 0.0
+	if modelo == "wraith":
+		# Sigue de largo por inercia.
+		position += _vel * delta
+		_sale = position + frente() * 900.0
+	else:
+		_vel = _vel.move_toward(Vector2.ZERO, float(ficha.acel) * 0.8 * delta)
+		position = op.mundo.ajustar(position + _vel * delta, radio * 0.78)
+		marcha = _vel.length()
+		impulso = _vel
+		_omega = move_toward(_omega, 0.0, 2.0 * delta)
+	visible = op.vista.grow(520.0).has_point(position)
+	if not visible:
+		return
+	if randf() < delta * 12.0:
+		var a := Vector2.from_angle(randf() * TAU) * radio * randf_range(0.2, 0.8)
+		op.fuego.trazo(position + a, position + a.rotated(randf_range(0.4, 1.0)), 3.0, 0.07, Color(0.90, 0.95, 1.0, 0.85))
+	queue_redraw()
 
 # --- Sentidos ---
 
@@ -154,6 +195,24 @@ func _a_tiro(c: Node2D) -> bool:
 
 # --- Movimiento ---
 
+# Arranca y frena el giro con inercia: acelera hasta su tope y empieza a frenar antes de encarar.
+func _virar(hacia: float, delta: float) -> void:
+	var falta := angle_difference(rumbo, hacia)
+	var acel: float = float(ficha.giro_acel)
+	var quiere := signf(falta) * minf(float(ficha.gira), sqrt(1.5 * acel * absf(falta)))
+	_omega = move_toward(_omega, quiere, acel * delta)
+	if absf(falta) <= absf(_omega) * delta and absf(_omega) < acel * delta * 2.0:
+		rumbo = hacia
+		_omega = 0.0
+	else:
+		rumbo = wrapf(rumbo + _omega * delta, -PI, PI)
+
+# Con patas no se camina de lado: hasta encarar el rumbo solo da pasos cortos.
+func _encarado(d: Vector2) -> float:
+	if d.length_squared() < 0.01:
+		return 1.0
+	return lerpf(0.68 if ficha.has("flota") else 0.34, 1.0, maxf(0.0, cos(angle_difference(rumbo, d.angle()))))
+
 # Empuja hacia `deseo` con inercia, rodea lo que estorba y conserva la velocidad de verdad.
 func _mover(meta: Vector2, tope: float, delta: float, encara: float = INF) -> void:
 	var deseo := Vector2.ZERO
@@ -176,6 +235,9 @@ func _mover(meta: Vector2, tope: float, delta: float, encara: float = INF) -> vo
 	deseo += _apartarse()
 	if op.mundo.en_ruina(position) and not ficha.has("flota"):
 		tope *= 0.6
+	tope *= _encarado(deseo)
+	if marcha > 40.0 and not ficha.has("flota"):
+		tope *= op.hollar(position, marcha, modelo == "titan", delta)
 	_vel = _vel.move_toward(deseo.limit_length(1.0) * tope, float(ficha.acel) * delta)
 	var antes := position
 	if ficha.has("flota"):
@@ -189,7 +251,7 @@ func _mover(meta: Vector2, tope: float, delta: float, encara: float = INF) -> vo
 	impulso = _vel
 	marcha = _vel.length()
 	var g := encara if encara != INF else (_vel.angle() if marcha > 22.0 else rumbo)
-	rumbo = rotate_toward(rumbo, g, float(ficha.gira) * delta)
+	_virar(g, delta)
 
 func _apartarse() -> Vector2:
 	var suma := Vector2.ZERO
@@ -255,16 +317,22 @@ func _fuego() -> void:
 # Marcha en diagonal: cada par de patas apoya a la vez y el suelo lo nota.
 func _pisar(delta: float) -> void:
 	var antes := _paso
-	_paso = fposmod(_paso + marcha * delta / 330.0, 1.0)
-	if marcha < 20.0 or floorf(antes * 2.0) == floorf(_paso * 2.0):
+	# Girando en el sitio también camina: la pata recorre el arco de su articulación.
+	var anda := marcha + absf(_omega) * 190.0
+	_paso = fposmod(_paso + anda * delta / 330.0, 1.0)
+	if anda < 20.0 or floorf(antes * 2.0) == floorf(_paso * 2.0):
 		return
 	var par := 0 if _paso < 0.5 else 1
+	var a_la_vista: bool = op.vista.grow(300.0).has_point(position)
 	var tinte: Color = op.impactos.POLVOS[op.impactos.suelo(position)]
 	for q: Array in PATAS_TITAN:
-		if int(q[4]) == par:
+		if int(q[4]) == par and a_la_vista:
 			var pie: Vector2 = position + ((q[1] as Vector2) * 1.9).rotated(rumbo)
-			for i in op.tantas(4):
-				op.humo.soltar(pie, Vector2.from_angle(randf() * TAU) * randf_range(30, 90), 18.0, 46.0, randf_range(0.6, 1.1), Color(tinte.darkened(0.2), 0.34))
+			for i in op.tantas(7):
+				var d := Vector2.from_angle(randf() * TAU)
+				op.humo.soltar(pie + d * randf_range(6.0, 22.0), d * randf_range(40, 120), 12.0, 40.0, randf_range(0.45, 0.95), Color(tinte.darkened(0.15), 0.32))
+			for i in op.tantas(3):
+				op.restos.soltar(pie, Vector2.from_angle(randf() * TAU) * randf_range(50.0, 150.0), randf_range(1.5, 3.0), 0.0, randf_range(0.5, 1.2), Color(tinte.darkened(0.35), 0.9), op.restos.TERRON)
 	var cerca := clampf(1.0 - position.distance_to(op.tanque.position) / 1100.0, 0.0, 1.0)
 	op.sacudida = maxf(op.sacudida, 4.5 * cerca)
 	op.principal.sonido.sonar_apoyo_pos("titan_paso", position, op.tanque.position, -2.0, randf_range(0.94, 1.06))
@@ -358,7 +426,7 @@ func _cazar(delta: float) -> void:
 		meta = vigila
 	_mover(meta, float(ficha.vel), delta, encara)
 	var antes := _paso
-	_paso = fposmod(_paso + marcha * delta / 118.0, 1.0)
+	_paso = fposmod(_paso + (marcha + absf(_omega) * 46.0) * delta / 118.0, 1.0)
 	if marcha > 60.0 and floorf(antes * 2.0) != floorf(_paso * 2.0) and op.vista.has_point(position) and randf() < 0.35:
 		op.principal.sonido.sonar_apoyo_pos("stalker_paso", position, op.tanque.position, -13.0, randf_range(0.9, 1.15))
 	if randf() < delta * 5.0:
@@ -404,7 +472,7 @@ func _volar(delta: float) -> void:
 	var meta: Vector2 = _sale if _sale != Vector2.INF else t.position if t != null else vigila
 	if meta == Vector2.INF:
 		meta = op.tanque.position
-	rumbo = rotate_toward(rumbo, position.angle_to_point(meta), float(ficha.gira) * delta)
+	_virar(position.angle_to_point(meta), delta)
 	torre = rumbo
 	_vel = frente() * float(ficha.vel)
 	position += _vel * delta
@@ -421,9 +489,12 @@ func _volar(delta: float) -> void:
 		return
 	_rafagas -= delta
 	if d < 900.0 and _rafagas <= 0.0 and absf(angle_difference(rumbo, position.angle_to_point(t.position))) < 0.22 and not op.aviacion.en_zona_jammer(position):
-		_rafagas = 0.085
-		var lado := 26.0 * (1.0 if randf() < 0.5 else -1.0)
-		op.unidades.rafaga(self, position + Vector2(90.0, lado).rotated(rumbo), t.position + Vector2(randf_range(-46, 46), randf_range(-46, 46)), 34.0)
+		_dardos = (_dardos + 1) % DARDOS
+		_rafagas = DARDO_CADA if _dardos != 0 else DARDO_PAUSA
+		var lado := 26.0 * (1.0 if _dardos % 2 == 0 else -1.0)
+		# El dardo tarda en llegar: apunta adonde va a estar.
+		var va: Vector2 = t.impulso * (d / op.horda.DARDO_V)
+		op.horda.dardo(position + Vector2(90.0, lado).rotated(rumbo), t.position + va + Vector2(randf_range(-40, 40), randf_range(-40, 40)), DARDO_DANO)
 		if not has_meta("pasa") or _reloj - float(get_meta("pasa")) > 4.0:
 			set_meta("pasa", _reloj)
 			op.principal.sonido.sonar_apoyo_pos("wraith_pasada", position, op.tanque.position, 1.0, randf_range(0.94, 1.06), 0.1)
@@ -440,7 +511,9 @@ func _morir(delta: float) -> void:
 	agoniza -= delta
 	if randf() < delta * 26.0:
 		op.fuego.soltar(position + Vector2(randf_range(-30, 30), randf_range(-30, 30)), Vector2.from_angle(randf() * TAU) * randf_range(120, 420), randf_range(2.5, 4.5), 0.0, 0.3, Color(1.0, 0.86, 0.58), op.fuego.CHISPA)
-		op.humo.soltar(position, Vector2(randf_range(10, 40), -70), 22.0, 46.0, randf_range(0.9, 1.6), Color(0.10, 0.10, 0.10, 0.5))
+		op.humo.soltar(position, Vector2(randf_range(10, 40), -70), 16.0, 40.0, randf_range(0.5, 1.0), Color(0.62, 0.58, 0.52, 0.22))
+	if randf() < delta * 7.0:
+		op.horda.plasma(position + Vector2.from_angle(randf() * TAU) * radio * 0.6, 0.30)
 	if modelo == "wraith":
 		position += _vel * delta * 0.8
 		rumbo += 2.4 * delta
@@ -458,10 +531,6 @@ func _soltar_estelas() -> void:
 
 func _exit_tree() -> void:
 	_soltar_estelas()
-
-# Al reventar queda la descarga de plasma además del fuego.
-func rematar() -> void:
-	op.horda.plasma(position, maxf(0.55, float(ficha.plasma) * 0.8))
 
 # --- Dibujo ---
 
@@ -495,36 +564,72 @@ func _dibujar_pesado() -> void:
 		_pieza(ficha.arte, Vector2(20, 28), rumbo, casco_t * 0.97, Vector2.ZERO, Color(0, 0, 0, 0.46))
 	else:
 		_pieza(ficha.arte, Vector2(14, 20), rumbo, casco_t, Vector2.ZERO, Color(0, 0, 0, 0.46))
-		_patas(PATAS_TITAN, "titan_pata_", 0.235, 1.04)
+		_patas(PATAS_TITAN, "titan_pata_", 0.235, 1.04, 1)
 	if modelo == "obelisk" and _aletas > 0.01:
 		for s: float in [-1.0, 1.0]:
 			var n := "horda/obelisk_aleta_" + ("i" if s < 0.0 else "d")
 			var raiz := Vector2(-52.0, s * lerpf(6.0, 52.0, ease(_aletas, 0.6))).rotated(rumbo)
 			_pieza(n, raiz, rumbo - s * 0.24 * (1.0 - _aletas), _talla(n, 78.3), Vector2(0.0, -s * 55.0))
 	_pieza(ficha.arte, Vector2.ZERO, rumbo, casco_t, Vector2.ZERO, Color.WHITE, bob)
+	if modelo == "titan":
+		# Las patas nacen de los discos del casco: van encima de él, no debajo.
+		_patas(PATAS_TITAN, "titan_pata_", 0.235, 1.04, 2)
 	var aro := frente() * float(ficha.aro)
-	# Hueco del aro: placa oscura y el calor del núcleo asomando.
-	var late := 0.16 + 0.07 * sin(_reloj * 1.9)
+	# Hueco del aro: placa oscura, anillo de giro y el núcleo térmico ámbar al fondo.
+	var late := 0.34 + 0.10 * sin(_reloj * 1.9)
 	var calor := maxf(late, _brillo)
-	draw_set_transform(aro, 0.0, Vector2.ONE)
-	draw_circle(Vector2.ZERO, 27.0, Color(0.05, 0.05, 0.06))
-	Trazo.halo(self, Vector2.ZERO, 40.0, Color(1.0, lerpf(0.66, 0.90, calor), lerpf(0.34, 0.74, calor), calor))
+	var r: float = float(ficha.get("aro_r", 27.0)) * bob
+	draw_set_transform(aro, rumbo, Vector2.ONE)
+	draw_circle(Vector2.ZERO, r, Color(0.045, 0.045, 0.05))
+	draw_arc(Vector2.ZERO, r * 0.86, 0.0, TAU, 28, Color(0.16, 0.155, 0.15), r * 0.12, true)
+	for i in 8:
+		var d := Vector2.from_angle(i * TAU / 8.0)
+		draw_line(d * r * 0.50, d * r * 0.80, Color(0.10, 0.10, 0.10), 2.2)
+	draw_circle(Vector2.ZERO, r * 0.46, Color(0.30, 0.13, 0.04))
+	draw_circle(Vector2.ZERO, r * 0.34, Color(0.95, 0.52, 0.16).lerp(Color(1.0, 0.94, 0.80), calor * 0.6))
+	Trazo.halo(self, Vector2.ZERO, r * 1.35, Color(1.0, lerpf(0.60, 0.90, calor), lerpf(0.24, 0.74, calor), calor))
 	var atras := mira() * -lerpf(0.0, 6.0 if modelo == "titan" else 11.0, _culata)
 	var t := _talla(ficha.torreta, ficha.largo_torreta)
 	var piv := Vector2(((ficha.pivote as Vector2).x - 0.5) * t.x, 0.0)
-	_pieza(ficha.torreta, aro + atras + Vector2(8, 11), torre, t, piv, Color(0, 0, 0, 0.42), bob)
+	# Sombra proyectada en dos pasos, densa junto a la torreta: la separa del casco.
+	_pieza(ficha.torreta, aro + atras + Vector2(17, 23), torre, t, piv, Color(0, 0, 0, 0.34), bob * 1.02)
+	_pieza(ficha.torreta, aro + atras + Vector2(9, 12), torre, t, piv, Color(0, 0, 0, 0.58), bob)
 	_pieza(ficha.torreta, aro + atras, torre, t, piv, Color.WHITE, bob)
+	if ficha.has("tapon"):
+		# El dibujo de la torreta trae un agujero en su eje: placa oscura atornillada y núcleo cálido.
+		var tr: float = float(ficha.tapon) * bob
+		draw_set_transform(aro + atras, torre, Vector2.ONE)
+		draw_circle(Vector2.ZERO, tr, Color(0.055, 0.052, 0.05))
+		draw_arc(Vector2.ZERO, tr * 0.86, 0.0, TAU, 24, Color(0.20, 0.19, 0.18), 1.8, true)
+		draw_circle(Vector2.ZERO, tr * 0.60, Color(0.42, 0.17, 0.04))
+		draw_circle(Vector2.ZERO, tr * 0.44, Color(1.0, 0.58, 0.20).lerp(Color(1.0, 0.95, 0.82), calor * 0.7))
+		Trazo.halo(self, Vector2.ZERO, tr * 1.7, Color(1.0, 0.62, 0.26, 0.45 + 0.5 * calor))
+		draw_set_transform(aro + atras, torre, Vector2.ONE * bob)
 	if _brillo > 0.02:
-		# El riel se enciende con la carga y se enfría en 0.6 s.
-		for i in 3:
-			Trazo.halo(self, Vector2(lerpf(0.30, 0.66, i / 2.0) * t.x, 0.0), 15.0, Color(1.0, 0.88, 0.66, 0.55 * _brillo))
+		# El riel se pone al rojo de la recámara a la boca, llega al blanco y se enfría en 0.6 s.
+		var tramos := 6 if modelo == "titan" else 4
+		for i in tramos:
+			var f := float(i) / (tramos - 1)
+			var llega := clampf(_brillo * 1.7 - f * 0.7, 0.0, 1.0) if _carga >= 0.0 else _brillo
+			var tono := Color(1.0, 0.36, 0.10).lerp(Color(1.0, 0.92, 0.76), llega)
+			Trazo.halo(self, Vector2(lerpf(0.22, 0.74, f) * t.x, 0.0), lerpf(13.0, 19.0, llega), Color(tono, 0.62 * llega))
+		if modelo == "titan" and _carga >= 0.0:
+			# Aviso de 0.8 s: la boca se ve venir aunque el casco esté tapado.
+			Trazo.halo(self, Vector2((1.0 - (ficha.pivote as Vector2).x) * t.x, 0.0), 20.0 + 46.0 * _brillo, Color(1.0, 0.74, 0.42, 0.75 * _brillo))
 
-# `amplitud` en radianes; la pata que va en el aire crece hasta `alza`.
-func _patas(cuales: Array, prefijo: String, amplitud: float, alza: float) -> void:
-	var anda := clampf(marcha / 40.0, 0.0, 1.0)
+# `amplitud` en radianes; la pata que va en el aire crece hasta `alza`. `capa`: 1 solo las sombras,
+# 2 solo las patas, 3 todo.
+func _patas(cuales: Array, prefijo: String, amplitud: float, alza: float, capa: int = 3) -> void:
+	var camina := clampf(marcha / 40.0, 0.0, 1.0)
+	var vira := clampf(absf(_omega) / float(ficha.gira), 0.0, 1.0)
+	var anda := maxf(camina, vira)
 	for q: Array in cuales:
 		var f := (_paso + 0.5 * int(q[4])) * TAU
-		var giro := sin(f) * amplitud * anda * (1.0 if (q[1] as Vector2).y < 0.0 else -1.0)
+		# Al andar cada costado barre al revés que el otro; al virar, las patas barren todas hacia el giro
+		# y se quedan un poco atrás del casco, como algo que pesa.
+		var recto := sin(f) * amplitud * camina * (1.0 if (q[1] as Vector2).y < 0.0 else -1.0)
+		var virando := sin(f) * amplitud * vira * (1.0 - camina) * signf(_omega)
+		var giro := recto + virando - _omega * 0.14
 		var k := 1.0 + (alza - 1.0) * maxf(0.0, cos(f)) * anda
 		if modelo == "stalker" and _fase_tajo >= 0 and str(q[0]).ends_with("1"):
 			# Las delanteras: se abren 30° y cierran la pinza en el tajo.
@@ -535,8 +640,10 @@ func _patas(cuales: Array, prefijo: String, amplitud: float, alza: float) -> voi
 				2: abre = -0.45 * (1.0 - _t_tajo / float(TAJO[2]))
 			giro = 0.5236 * abre * (-1.0 if (q[1] as Vector2).y < 0.0 else 1.0)
 		var raiz: Vector2 = (q[1] as Vector2).rotated(rumbo) + _desplaza()
-		_pieza("horda/" + prefijo + str(q[0]), raiz + Vector2(5, 7) * k, rumbo + giro, q[2], q[3], Color(0, 0, 0, 0.36), k)
-		_pieza("horda/" + prefijo + str(q[0]), raiz, rumbo + giro, q[2], q[3], Color.WHITE, k)
+		if capa & 1:
+			_pieza("horda/" + prefijo + str(q[0]), raiz + Vector2(5, 7) * k + (Vector2(9, 13) if capa == 1 else Vector2.ZERO), rumbo + giro, q[2], q[3], Color(0, 0, 0, 0.36), k)
+		if capa & 2:
+			_pieza("horda/" + prefijo + str(q[0]), raiz, rumbo + giro, q[2], q[3], Color.WHITE, k)
 		if modelo == "stalker" and _fase_tajo in [0, 1] and str(q[0]).ends_with("1"):
 			draw_set_transform(raiz, rumbo + giro, Vector2.ONE)
 			var punta := Vector2(38.0, -32.0 if (q[1] as Vector2).y < 0.0 else 32.0)

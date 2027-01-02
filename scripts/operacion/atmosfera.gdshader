@@ -16,7 +16,7 @@ uniform vec3 ambiente = vec3(0.235, 0.262, 0.270);
 uniform float agua = 1.0;
 uniform float tiempo;
 // La escuadra; los que faltan están muy lejos.
-uniform vec2 vehiculos[3];
+uniform vec2 vehiculos[4];
 // Cuánta niebla hay ahora: sube antes de cada oleada.
 uniform float espesor = 1.0;
 uniform float brillo = 1.0;
@@ -124,7 +124,7 @@ void fragment() {
 
 	// A la vista: el mundo con su luz y la bruma por delante.
 	vec3 vivo = base * (ambiente + l);
-	float cerca = min(distance(mundo, vehiculos[0]), min(distance(mundo, vehiculos[1]), distance(mundo, vehiculos[2])));
+	float cerca = min(distance(mundo, vehiculos[0]), min(distance(mundo, vehiculos[1]), min(distance(mundo, vehiculos[2]), distance(mundo, vehiculos[3]))));
 	float lejos = smoothstep(150.0, 620.0, cerca);
 	float claro = 0.0;
 	for (int i = 0; i < 4; i++) {

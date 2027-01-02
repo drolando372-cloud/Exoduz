@@ -13,13 +13,21 @@ var _turno := 0
 var _pintura: ShaderMaterial
 var _malla: RID
 
+# PERF-02: la versión que suma luz es una sola para todos y se compila en la pantalla de carga. Antes
+# cada capa fabricaba la suya y el teléfono la compilaba en la primera explosión.
+static var _sumados := {}
+static func sumado(cual: String) -> Shader:
+	if not _sumados.has(cual):
+		var propio := Shader.new()
+		propio.code = (load("res://scripts/operacion/%s.gdshader" % cual) as Shader).code.replace("blend_mix", "blend_add")
+		_sumados[cual] = propio
+	return _sumados[cual]
+
 func _ready() -> void:
 	texture = Datos.arte(hoja)
 	var base: Shader = load("res://scripts/operacion/%s.gdshader" % sombreador)
 	if aditivo:
-		var propio := Shader.new()
-		propio.code = base.code.replace("blend_mix", "blend_add")
-		base = propio
+		base = sumado(sombreador)
 	_pintura = ShaderMaterial.new()
 	_pintura.shader = base
 	material = _pintura
@@ -35,6 +43,8 @@ func _ready() -> void:
 	malla.custom_aabb = AABB(Vector3(-8000, -8000, -10), Vector3(96000, 80000, 20))
 	multimesh = malla
 	_malla = malla.get_rid()
+	# Una mota invisible desde el primer cuadro: la capa entera se prepara al desplegar, no en combate.
+	poner(Vector2.ZERO, Vector2.ZERO, Vector2(-100.0, 0.01), Color(0, 0, 0, 0), Color(0, 0, 0, 0))
 
 func reloj(valor: float) -> void:
 	ahora = valor

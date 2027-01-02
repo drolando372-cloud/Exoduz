@@ -4,7 +4,7 @@ render_mode blend_add, unshaded;
 // Se ve a través de la niebla, pero no a través de los muros.
 uniform sampler2D vision : filter_linear;
 uniform float tiempo;
-uniform vec2 vehiculos[3];
+uniform vec2 vehiculos[4];
 // Dentro del banco de una grieta las cuencas casi no se ven.
 uniform vec4 bocas[4];
 varying float fuerza;
@@ -34,7 +34,7 @@ void vertex() {
 	fuerza = (COLOR.r * (0.11 * smoothstep(0.02, 0.5, brasa) + 0.69 * ataque) + COLOR.g * ataque * 0.16 + COLOR.b * ataque * 0.07) * titila;
 	// Las que ya están bajo el casco no brillan a través de él.
 	vec2 aqui = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
-	for (int i = 0; i < 3; i++) {
+	for (int i = 0; i < 4; i++) {
 		fuerza *= smoothstep(48.0, 78.0, distance(aqui, vehiculos[i]));
 	}
 	for (int i = 0; i < 4; i++) {

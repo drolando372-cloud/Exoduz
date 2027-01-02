@@ -86,29 +86,46 @@ func _ready() -> void:
 		_lpf_veh = AudioEffectLowPassFilter.new()
 		_lpf_veh.cutoff_hz = 16000.0
 		AudioServer.add_bus_effect(idx_vh, _lpf_veh)
-	if AudioServer.get_bus_index("SFX_ANTI") < 0:
-		# Radio táctica: paso de banda 300–3400 Hz y un punto de distorsión.
+	if AudioServer.get_bus_index("SFX_GEM1") < 0:
+		# Radio blindada (BUG-33B): 400–3000 Hz, saturación leve, compresor y +8 dB.
 		AudioServer.add_bus()
 		var idx_an := AudioServer.bus_count - 1
-		AudioServer.set_bus_name(idx_an, "SFX_ANTI")
+		AudioServer.set_bus_name(idx_an, "SFX_GEM1")
 		AudioServer.set_bus_send(idx_an, "voces")
 		var grave := AudioEffectHighPassFilter.new()
-		grave.cutoff_hz = 300.0
+		grave.cutoff_hz = 400.0
 		grave.db = AudioEffectFilter.FILTER_12DB
 		AudioServer.add_bus_effect(idx_an, grave)
 		var agudo := AudioEffectLowPassFilter.new()
-		agudo.cutoff_hz = 3400.0
+		agudo.cutoff_hz = 3000.0
 		agudo.db = AudioEffectFilter.FILTER_12DB
 		AudioServer.add_bus_effect(idx_an, agudo)
 		var sucio := AudioEffectDistortion.new()
 		sucio.mode = AudioEffectDistortion.MODE_OVERDRIVE
 		sucio.drive = 0.12
-		sucio.post_gain = 2.0
 		AudioServer.add_bus_effect(idx_an, sucio)
-	_anti_voz = _voz("SFX_ANTI")
-	_anti_fx = _voz("SFX_ANTI")
-	_anti_fx.volume_db = -9.0
-	_anti_voz.finished.connect(func() -> void: _anti_chirrido("cierra"))
+		var pareja := AudioEffectCompressor.new()
+		pareja.threshold = -20.0
+		pareja.ratio = 4.0
+		pareja.attack_us = 400.0
+		pareja.release_ms = 140.0
+		pareja.gain = 6.0
+		AudioServer.add_bus_effect(idx_an, pareja)
+		# El techo va antes de los +8 dB del bus: a −9 dB la suma nunca satura.
+		var techo := AudioEffectHardLimiter.new()
+		techo.ceiling_db = -9.0
+		AudioServer.add_bus_effect(idx_an, techo)
+		AudioServer.set_bus_volume_db(idx_an, 8.0)
+	# Atenuador propio en motores y explosiones: no pelea con el volumen que eligió el jugador.
+	for canal: String in BAJAN:
+		var idx_b := AudioServer.get_bus_index(canal)
+		var baja := AudioEffectAmplify.new()
+		AudioServer.add_bus_effect(idx_b, baja)
+		_atenua.append(baja)
+	_gem1_voz = _voz("SFX_GEM1")
+	_gem1_fx = _voz("SFX_GEM1")
+	_gem1_fx.volume_db = -9.0
+	_gem1_voz.finished.connect(func() -> void: _gem1_chirrido("cierra"))
 	for canal: String in DE:
 		for nombre: String in DE[canal]:
 			_canal[nombre] = canal
@@ -159,12 +176,18 @@ func _voz(canal: String = "armas") -> AudioStreamPlayer:
 
 func _process(delta: float) -> void:
 	_calar(delta)
-	if _anti_habla > 0.0:
-		_anti_habla -= delta
+	if _gem1_abre > 0.0:
+		_gem1_abre -= delta
+		if _gem1_abre <= 0.0:
+			_gem1_voz.play()
+	if _gem1_habla > 0.0:
+		_gem1_habla -= delta
 		_duck_musica = maxf(_duck_musica, 5.0)
-		_duck_anti = move_toward(_duck_anti, 1.0, delta * 6.0)
+		_duck_gem1 = move_toward(_duck_gem1, 1.0, delta * 6.0)
 	else:
-		_duck_anti = move_toward(_duck_anti, 0.0, delta * 2.5)
+		_duck_gem1 = move_toward(_duck_gem1, 0.0, delta * 2.5)
+	for baja in _atenua:
+		baja.volume_db = GEM1_DUCK * _duck_gem1
 	_peligro = move_toward(_peligro, _meta, delta * (0.45 if _meta > _peligro else 0.12))
 	_duck_musica = move_toward(_duck_musica, 0.0, delta * 3.8)
 	if _lpf_ap != null:
@@ -556,11 +579,11 @@ func sonar_impacto(calibre: String, superficie: String, origen: Vector2, oyente:
 	voz.pitch_scale = randf_range(0.92, 1.08)
 	voz.play()
 
-# --- Voz de ANTI ---
+# --- Voz de GEM-1 ---
 
 # Familias de avisos con toma grabada, y las que esperan la suya: si falta el archivo solo suena el
 # chasquido de la radio, nunca una voz inventada.
-const ANTI_TOMAS := {
+const GEM1_TOMAS := {
 	"aereo": ["anti_aereo_01", "anti_aereo_02", "anti_aereo_03"],
 	"pesado": ["anti_pesado_01", "anti_pesado_02", "anti_pesado_03"],
 	"hiper": ["anti_hiper_01", "anti_hiper_02"],
@@ -569,36 +592,55 @@ const ANTI_TOMAS := {
 	"tactico_uav": ["anti_tactico_uav"], "tactico_ew": ["anti_tactico_ew"],
 	"municion_baja": ["anti_municion_baja"], "dano_critico": ["anti_dano_critico"],
 	"servicio_listo": ["anti_servicio_listo"], "fuera_rango": ["anti_fuera_rango"]}
-var _anti_voz: AudioStreamPlayer
-var _anti_fx: AudioStreamPlayer
-var _anti_habla := 0.0
-var _duck_anti := 0.0
+# Lo que se aparta 6 dB mientras ella habla.
+const BAJAN: Array[String] = ["armas", "motores", "criaturas", "SFX_Vehiculos", "SFX_Apoyos"]
+const GEM1_DUCK := -6.0
+# Lo que dura el chasquido que abre la transmisión; la voz entra justo después.
+const GEM1_CHASQUIDO := 0.08
+# BUG-33: por defecto solo habla la Fase 1 (despliegue). La cuenta 3-2-1 queda en subtítulos.
+const GEM1_CUENTA_HABLADA := false
+var _atenua: Array[AudioEffectAmplify] = []
+var _gem1_abre := 0.0
+var _gem1_voz: AudioStreamPlayer
+var _gem1_fx: AudioStreamPlayer
+var _gem1_habla := 0.0
+var _duck_gem1 := 0.0
 
-func _anti_chirrido(cual: String) -> void:
-	_anti_fx.stream = load("res://audio/anti/radio_%s.wav" % cual)
-	_anti_fx.play()
+func _gem1_chirrido(cual: String) -> void:
+	_gem1_fx.stream = load("res://audio/anti/radio_%s.wav" % cual)
+	_gem1_fx.play()
+
+# Hay transmisión abierta, con sus chasquidos.
+func gem1_en_el_aire() -> bool:
+	return _gem1_abre > 0.0 or _gem1_voz.playing
+
+func gem1_chasquea() -> bool:
+	return _gem1_fx.playing
 
 # `cabe`: segundos libres antes de la cuenta regresiva. Entre las tomas que caben elige al azar; si no
 # cabe ninguna, la más corta. Los números de la cuenta nunca pisan una frase: esperan o callan.
-func anti_voz(familia: String, cabe: float = INF, manda: bool = false) -> void:
+func gem1_voz(familia: String, cabe: float = INF, manda: bool = false) -> void:
 	var cuenta := familia in ["3", "2", "1"]
-	if cuenta and _anti_habla > 0.4:
-		_anti_chirrido("tic")
+	if cuenta and not GEM1_CUENTA_HABLADA:
 		return
-	if not cuenta and _anti_habla > 0.0 and not manda:
+	if cuenta and _gem1_habla > 0.4:
+		_gem1_chirrido("tic")
+		return
+	if not cuenta and _gem1_habla > 0.0 and not manda:
 		return
 	var tomas: Array[AudioStream] = []
-	for nombre: String in ANTI_TOMAS.get(familia, []):
+	for nombre: String in GEM1_TOMAS.get(familia, []):
 		var ruta := "res://audio/anti/%s.ogg" % nombre
 		if ResourceLoader.exists(ruta):
 			tomas.append(load(ruta))
 	if tomas.is_empty():
-		_anti_chirrido("tic")
+		_gem1_chirrido("tic")
 		return
 	var caben := tomas.filter(func(s: AudioStream) -> bool: return s.get_length() <= cabe)
 	tomas.sort_custom(func(a: AudioStream, b: AudioStream) -> bool: return a.get_length() < b.get_length())
 	var toma: AudioStream = caben.pick_random() if not caben.is_empty() else tomas[0]
-	_anti_chirrido("tic" if cuenta else "abre")
-	_anti_voz.stream = toma
-	_anti_voz.play()
-	_anti_habla = toma.get_length()
+	_gem1_chirrido("tic" if cuenta else "abre")
+	_gem1_voz.stream = toma
+	_gem1_voz.stop()
+	_gem1_abre = GEM1_CHASQUIDO
+	_gem1_habla = GEM1_CHASQUIDO + toma.get_length()

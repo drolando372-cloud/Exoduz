@@ -761,6 +761,8 @@ func _poner(tipo: String, donde: Vector2, giro: float = 0.0, ancho: float = 0.0)
 	elif not clase.has("pared") and not clase.has("tronco"):
 		o.k = 0.0
 	objetos.append(o)
+	if clase.has("parque"):
+		parques.append(o)
 	return o
 
 func _archivar(o: Dictionary) -> void:
@@ -836,9 +838,18 @@ func derribar(o: Dictionary) -> void:
 # Edificios caídos: parapeto bajo que frena el fuego ligero y a los vehículos.
 var ruinas: Array[Dictionary] = []
 
+# Plazas: cobertura ligera que se cruza por encima.
+var parques: Array[Dictionary] = []
+
+func parque_en(p: Vector2) -> Dictionary:
+	for o in parques:
+		if not o.has("arrasado") and toca(o, p, 1.0):
+			return o
+	return {}
+
 func en_ruina(p: Vector2) -> bool:
 	for o in ruinas:
-		if toca(o, p, 1.0):
+		if not es(o, "parque") and toca(o, p, 1.0):
 			return true
 	return false
 
@@ -975,6 +986,8 @@ func plano() -> Image:
 		elif es(o, "planta"):
 			if o.solido and not es(o, "a"):
 				en_plano(imagen, o, MASA if es(o, "tapa") else CHICO)
+			elif es(o, "parque"):
+				en_plano(imagen, o, LOSA.lerp(Color(0.24, 0.36, 0.24), 0.7))
 		elif o.tipo == "bulto" and not o.has("monte") and Vector2(o.m).length() > 500.0:
 			en_plano(imagen, o, MASA)
 	return imagen
@@ -1120,6 +1133,9 @@ func altura_balistica(o: Dictionary) -> float:
 	var clase: Dictionary = CLASES.get(tipo_o, {})
 	var cat: String = str(clase.get("cat", ""))
 	var h_raw: float = float(clase.get("h", 0.0))
+	if cat == "hospital":
+		# Nivel Muy Alto: ni el arco de un obús le pasa por encima.
+		return 430.0
 	if cat == "apartamentos" or cat == "supermercado" or h_raw >= 198.0:
 		return 340.0
 	if cat == "residencial" or h_raw >= 175.0:

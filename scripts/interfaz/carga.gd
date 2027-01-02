@@ -14,10 +14,16 @@ const REPARTO := ["gente_piezas", "alto_farola", "alto_red", "alto_porton", "alt
 # Lo que se ve mientras carga cada misión.
 const PORTADAS := {"mision_1": "cine_amanece"}
 const EFECTOS := ["criatura", "ascua", "savia", "particula", "lamina", "oculto", "mapa", "herida", "faros", "mirada", "atmosfera", "suelo", "sombra", "terreno", "cielo", "llama", "columna", "lamina_real"]
+const Particulas := preload("res://scripts/operacion/particulas.gd")
+const Maquina := preload("res://scripts/operacion/horda/maquina.gd")
+const SONIDOS: Array[String] = ["res://audio/apoyos", "res://audio/horda", "res://audio/impactos", "res://audio/vehiculos", "res://audio/anti", "res://sonido/apoyos", "res://sonido/enemigos"]
+# Los sonidos se quedan en memoria: el primero de cada clase ya no se lee del disco en pleno combate.
+static var _sonidos := {}
 # Mientras alguien los guarde, no se vuelven a preparar.
 static var _efectos := {}
 var principal: Node
 var _faltan: Array[String] = []
+var _mudos: Array[String] = []
 var _total := 1
 var _barra: ColorRect
 var _fin := false
@@ -100,8 +106,39 @@ func _ready() -> void:
 	for nombre: String in nombres:
 		if nombre != "" and ResourceLoader.exists("res://arte/%s.png" % nombre):
 			_faltan.append(nombre)
-	_total = _faltan.size() + EFECTOS.size()
+	if Misiones.ficha(principal.mision).has("prueba"):
+		for nombre in _tropas():
+			if ResourceLoader.exists("res://arte/%s.png" % nombre) and not nombre in _faltan:
+				_faltan.append(nombre)
+	for carpeta in SONIDOS:
+		for archivo: String in ResourceLoader.list_directory(carpeta):
+			if archivo.get_extension() in ["wav", "ogg"] and not _sonidos.has(carpeta + "/" + archivo):
+				_mudos.append(carpeta + "/" + archivo)
+	_total = _faltan.size() + _mudos.size() + EFECTOS.size()
 	_calentar()
+
+# Todo lo que puede salir en el Campo de Maniobras: La Horda por piezas, las flotas de los dos bandos
+# y las armas fijas.
+func _tropas() -> Array[String]:
+	var r: Array[String] = ["fijos/foso_sacos", "fijos/obus_155", "fijos/torreta_atgm", "fijos/cable_remolque", "fijos/equipo_servicio", "quemado_suelo", "charco_fuego", "alto_avion",
+		"horda/arca_casco", "horda/arca_casco_sombra", "horda/arca_puerta_0", "horda/arca_puerta_1", "horda/arca_puerta_2", "horda/arca_puerta_3", "horda/leviathan", "horda/leviathan_sombra", "horda/wraith_sombra", "horda/obelisk_aleta_i", "horda/obelisk_aleta_d"]
+	for cual: String in Maquina.TIPOS:
+		for clave: String in ["arte", "torreta"]:
+			if (Maquina.TIPOS[cual] as Dictionary).has(clave):
+				r.append(str(Maquina.TIPOS[cual][clave]))
+	for q: Array in Maquina.PATAS_STALKER:
+		r.append("horda/stalker_pata_" + str(q[0]))
+	for q: Array in Maquina.PATAS_TITAN:
+		r.append("horda/titan_pata_" + str(q[0]))
+	var ids: Array = Datos.de_nacion(Datos.NACIONES[clampi(int(Misiones.ajuste("nacion")), 0, Datos.NACIONES.size() - 1)])
+	if int(Misiones.ajuste("fuerza")) != 0:
+		for clave: String in ["enem_tanques", "enem_ifv", "enem_caza", "enem_apoyo"]:
+			ids = ids + Misiones.modelos_enemigos(clave)
+	for id: Variant in ids:
+		var v := Datos.vehiculo(str(id))
+		r.append(str(v.get("casco", "")))
+		r.append(str(v.get("torreta", "")))
+	return r
 
 # Dibuja cada efecto una vez, casi invisible, para que quede compilado.
 func _calentar() -> void:
@@ -131,6 +168,41 @@ func _calentar() -> void:
 		varios.material = pintura
 		varios.z_index = -2
 		add_child(varios)
+	# Las capas que suman luz, los dibujos aditivos y el humo por GPU también se compilan aquí.
+	for cual: String in ["particula", "lamina", "lamina_real"]:
+		var suma := ShaderMaterial.new()
+		suma.shader = Particulas.sumado(cual)
+		var malla := MultiMesh.new()
+		malla.transform_format = MultiMesh.TRANSFORM_2D
+		malla.use_colors = true
+		malla.use_custom_data = true
+		malla.mesh = forma
+		malla.instance_count = 1
+		malla.set_instance_transform_2d(0, Transform2D(0.0, Vector2(6.0, 14.0)))
+		var varios := MultiMeshInstance2D.new()
+		varios.multimesh = malla
+		varios.material = suma
+		varios.z_index = -2
+		add_child(varios)
+	var luz := CanvasItemMaterial.new()
+	luz.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	var brillo := TextureRect.new()
+	brillo.texture = Datos.arte("luz")
+	brillo.material = luz
+	brillo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	brillo.size = Vector2(3.0, 3.0)
+	brillo.position = Vector2(12.0, 14.0)
+	brillo.z_index = -2
+	add_child(brillo)
+	var aire := Node2D.new()
+	aire.z_index = -2
+	aire.scale = Vector2(0.02, 0.02)
+	aire.position = Vector2(20.0, 14.0)
+	add_child(aire)
+	VfxHibrido.emisor_humo_continuo(aire, Vector2.ZERO, Color(0.3, 0.3, 0.3, 0.4), 0.0)
+	var cola := VfxHibrido.estela(aire, Color(1, 1, 1, 0.3), 9.0, 2.0)
+	cola.alargar(Vector2.ZERO)
+	cola.alargar(Vector2(60, 20))
 	var tapa := ColorRect.new()
 	tapa.color = Color(0.025, 0.032, 0.035)
 	tapa.size = Vector2(80.0, 20.0)
@@ -143,7 +215,10 @@ func _process(_delta: float) -> void:
 	var antes := Time.get_ticks_msec()
 	while not _faltan.is_empty() and Time.get_ticks_msec() - antes < 40:
 		Datos.arte(_faltan.pop_back())
-	_barra.size.x = 360.0 * (1.0 - float(_faltan.size()) / float(_total))
-	if _faltan.is_empty():
+	while _faltan.is_empty() and not _mudos.is_empty() and Time.get_ticks_msec() - antes < 40:
+		var ruta: String = _mudos.pop_back()
+		_sonidos[ruta] = load(ruta)
+	_barra.size.x = 360.0 * (1.0 - float(_faltan.size() + _mudos.size()) / float(_total))
+	if _faltan.is_empty() and _mudos.is_empty():
 		_fin = true
 		lista.emit.call_deferred()

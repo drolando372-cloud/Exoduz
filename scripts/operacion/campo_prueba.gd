@@ -70,7 +70,6 @@ var _fps := 60.0
 var _aguanto := 0
 var _bien := 0.0
 var _rotulo: Label
-var _quedan := -1
 var _reloj_real := 0
 
 func empezar(_desde_puesto: bool) -> void:
@@ -90,7 +89,7 @@ func empezar(_desde_puesto: bool) -> void:
 	op.municion_limitada = true
 	op.alturas.levantar_mapa()
 	if op.tablero != null:
-		op.tablero.anti("ANTI: Enlace táctico activo. Sector operativo.", 2)
+		op.tablero.gem1("GEM-1: Enlace táctico activo. Sector operativo.", 2)
 	_lona = Node2D.new()
 	_lona.z_index = 40
 	_lona.draw.connect(_dibujar_dedos)
@@ -222,7 +221,12 @@ func _alumbrado(d: Dictionary) -> void:
 func _preparar_remolque() -> void:
 	var nac_idx: int = clampi(int(Misiones.ajuste("nacion")), 0, Datos.NACIONES.size() - 1)
 	var flota: Array = Datos.de_nacion(Datos.NACIONES[nac_idx])
+	# El que falte de la flota; si ya salieron todos, se repite el segundo.
 	var id_aliado: String = str(flota[1]) if str(op.tanque.v.id) != str(flota[1]) else str(flota[2])
+	for otro: Variant in flota:
+		if not op.escuadra.any(func(t: Node2D) -> bool: return str(t.v.id) == str(otro)):
+			id_aliado = str(otro)
+			break
 	var p_av: Vector2 = op.mundo.ajustar(op.tanque.position + Vector2(220.0, 40.0), 75.0)
 	var averiado: Node2D = op.aparcar(id_aliado, p_av, float(_sector.rumbo))
 	op.sumar(averiado)
@@ -704,14 +708,8 @@ func _actualizar_rotulo() -> void:
 		return
 	var aliados_vivos: int = op.unidades.blancos.size() + op.en_pie.size()
 	var enemigos_vivos: int = op.unidades.contar_bando("enemigo")
-	_rotulo.text = "MUNICIÓN %s · ALIADOS %d · ENEMIGOS %d · FPS %d" % [_municion(), aliados_vivos, enemigos_vivos, roundi(_fps)]
-	_rotulo.position = Vector2(maxf(20.0, op.get_viewport_rect().size.x - _rotulo.size.x - 110.0), 34.0)
-
-func _municion() -> String:
-	var t: Node2D = op.tanque
-	if t.municion < 0:
-		op.dotar(t)
-	return "%d/%d" % [t.municion, t.municion_max]
+	_rotulo.text = "ALIADOS %d · ENEMIGOS %d · FPS %d" % [aliados_vivos, enemigos_vivos, roundi(_fps)]
+	_rotulo.position = Vector2(maxf(20.0, op.get_viewport_rect().size.x - _rotulo.get_minimum_size().x - 128.0), 34.0)
 
 func _medir() -> void:
 	var ahora := Time.get_ticks_usec()
@@ -721,9 +719,6 @@ func _medir() -> void:
 		return
 	_cuadros += 1
 	_suma += paso
-	if _quedan != op.tanque.municion:
-		_quedan = op.tanque.municion
-		_actualizar_rotulo()
 	if _suma < 1.0:
 		return
 	_fps = _cuadros / _suma
