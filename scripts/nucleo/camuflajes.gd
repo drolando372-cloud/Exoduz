@@ -11,10 +11,14 @@ const LISTA := [["ameba_1941", "Ameba 1941", 250],
 	["brasil_dos", "Dos tonos", 400],
 	["digital_china", "Digital chino", 600],
 	["selva_colombia", "Selva pixelada", 600],
-	["alba", "Compañía Alba", 0]]
+	["alba", "Veterano", 0]]
 # Brillo medio de la pintura de cada pieza: con él se conservan sus luces y sus sombras.
 const BRILLO := {"brdm1_casco": 0.2901, "brdm1_torreta": 0.2845, "cascavel_casco": 0.3649, "cascavel_torreta": 0.3387, "gongchen_casco": 0.3415, "gongchen_torreta": 0.3203, "is2_casco": 0.3325, "is2_torreta": 0.3206, "isu122s_casco": 0.3263, "isu122s_torreta": 0.3119, "kv2_casco": 0.3369, "kv2_torreta": 0.3209, "m18_casco": 0.3687, "m18_torreta": 0.3396, "m26_casco": 0.3038, "m26_torreta": 0.3355, "m4_casco": 0.382, "m4_torreta": 0.3707, "m7_casco": 0.2864, "m7_torreta": 0.281, "m8_casco": 0.3418, "m8_torreta": 0.3239, "su100_casco": 0.3366, "su100_torreta": 0.3227, "t34_casco": 0.3303, "t34_torreta": 0.3467, "tipo58_casco": 0.301, "tipo58_torreta": 0.3245}
 static var _hechas := {}
+
+# Lo que se enseña en el taller: el que no se vende solo lo ve quien ya lo tiene.
+static func a_la_vista(datos: Dictionary) -> Array:
+	return LISTA.filter(func(c: Array) -> bool: return int(c[2]) > 0 or tiene(datos, str(c[0])))
 
 static func cual(datos: Dictionary, vehiculo: String) -> String:
 	return str(datos.pintas.get(vehiculo, ""))

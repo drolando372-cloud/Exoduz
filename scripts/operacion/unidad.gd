@@ -392,7 +392,7 @@ func _ojear(deseo: Vector2, delta: float) -> void:
 				return
 	_desvio = 0.0
 	_frena = 0.0
-	if final and position.distance_to(senda[-1]) < 320.0:
+	if final and not senda.is_empty() and position.distance_to(senda[-1]) < 320.0:
 		# El sitio está ocupado y ya llegó: se queda ahí.
 		tramo = senda.size()
 

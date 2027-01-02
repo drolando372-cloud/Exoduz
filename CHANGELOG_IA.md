@@ -4,6 +4,20 @@
 
 ---
 
+## Sprint 4A (parcial): Purga de menús (LIM-02B), Laboratorio 1–100 (UX-04), Minimapa (UX-05) e Hipersónico (BAL-01) — 2027-01-02 · Claude
+
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, `mandos.gd` (`puestos`).
+
+- **LIM-02B:** fuera `Misiones`, campaña, `Libreta`/Dossier y `Compañía Alba` de portada, taller, pausa y parte. El código y el avance guardado de la campaña se conservan, sin entrada desde los menús. El taller ya no exige la misión 1 para comprar; los vehículos de coste 0 se pueden armar. El camuflaje `alba` se rotula `Veterano` y solo lo ve quien ya lo ganó.
+- **UX-04:** tarjeta del vehículo (miniatura, nombre, clase, calibre) y catálogo de los 25; cuatro contadores enemigos libres con total de 1 a 100 (`Misiones.sumar_enemigos`), desplegados en filas de 10; interruptor real de recarga (`RÁPIDA` = 5 s en los nueve apoyos; `NORMAL` = constantes `RECARGA_*`). Antes «Rápida» no cambiaba los tiempos.
+- **UX-05:** el minimapa abre centrado en el jugador (320 m de ancho, zoom hasta 80 m), la recarga corre con él abierto (`_recargar_apoyos`), se cierra al confirmar y usa carta oscura con cuadrícula de 50/200 m. Corregido el toque doble en `+`/`−`.
+- **BAL-01 (solo hipersónico):** 22 m letales sin caída por distancia y 2350 HP (puntos medios de 20–24 m y 2200–2500 HP).
+- **Errores previos corregidos:** `plano` inexistente en vehículos modernos (error en cada cuadro) y senda vacía en `unidad.gd::_ojear`.
+
+**Pendiente, falta acceso a Drive (fichas y arte):** icono y fondo nuevos, MQ-9 Reaper, CBU-105, FAB-3000 UMPK, `campo_pruebas_exterminio.tscn` con sus sprites, sprites LATAM y cotejo de `RECARGA_*` con la Sección 2.2 de Killstreaks v2.2.
+
+---
+
 ## Sprint 3: Apoyos en Minimapa (OBS-02), Alturas vs Artillería (BUG-14), Remolque/Ingenieros/Impactos (BUG-15/16/17), Branding (LIM-02) — 2027-01-01 · Antigravity
 
 **No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, `mandos.gd`.

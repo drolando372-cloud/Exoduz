@@ -714,6 +714,8 @@ func _ver_mapa() -> void:
 	if terminado or panel.visible or leccion.activa:
 		return
 	mapa.abierto = not mapa.abierto
+	if mapa.abierto:
+		mapa.centrar()
 	mandos.viendo_mapa = mapa.abierto
 	tablero.visible = not mapa.abierto
 	mandos.soltar()
@@ -993,6 +995,8 @@ func _process(delta: float) -> void:
 	var ahora := Time.get_ticks_usec()
 	var real := (ahora - _reloj_cuadro) / 1000.0
 	_reloj_cuadro = ahora
+	if mapa.abierto and not terminado and not panel.visible:
+		_recargar_apoyos(minf(delta, 0.05))
 	if terminado or detenido():
 		return
 	cuadros += 1
@@ -1850,7 +1854,7 @@ func _armas(delta: float) -> void:
 	var v: Dictionary = tanque.v
 	var otros := []
 	for t in aliados():
-		otros.append({"nombre": str(t.v.nombre).get_slice(" ", 0), "plano": t.v.plano, "vida": snappedf(t.integridad / t.maxima, 0.02), "caido": t.caido, "auxilio": snappedf(t.auxilio, 0.02)})
+		otros.append({"nombre": str(t.v.nombre).get_slice(" ", 0), "plano": Datos.plano(t.v), "vida": snappedf(t.integridad / t.maxima, 0.02), "caido": t.caido, "auxilio": snappedf(t.auxilio, 0.02)})
 	mandos.aliados = otros
 	mandos.reversa = tanque.reversa
 	mandos.apagado = motor_parado
@@ -2043,20 +2047,7 @@ func _armas(delta: float) -> void:
 				else:
 					explotar(p.p, float(suyo.radio) * r_mult, float(suyo.dano) * float(perf_m.dano), true, p.get("en", {}), p.sale, int(suyo.penetracion), false, 0.0, es_mio)
 			proyectiles.remove_at(i)
-	artilleria = minf(recarga_artilleria, artilleria + delta)
-	mandos.carga = artilleria / maxf(recarga_artilleria, 0.1)
-	a10 = minf(recarga_a10, a10 + delta)
-	mandos.carga_a10 = a10 / maxf(recarga_a10, 0.1)
-	geran3 = minf(recarga_geran3, geran3 + delta)
-	mandos.carga_geran = geran3 / maxf(recarga_geran3, 0.1)
-	nuke_cd = minf(recarga_nuke, nuke_cd + delta)
-	mandos.carga_nuke = nuke_cd / maxf(recarga_nuke, 0.1)
-	uav_cd = minf(recarga_uav, uav_cd + delta)
-	jammer_cd = minf(recarga_jammer, jammer_cd + delta)
-	fpv_cd = minf(recarga_fpv, fpv_cd + delta)
-	fab500_cd = minf(recarga_fab500, fab500_cd + delta)
-	hipersonico_cd = minf(recarga_hipersonico, hipersonico_cd + delta)
-	_revisar_apoyos_listos()
+	_recargar_apoyos(delta)
 	_procesar_eventos_anti(delta)
 	for i in range(obuses.size() - 1, -1, -1):
 		obuses[i].t -= delta
@@ -2474,9 +2465,38 @@ func _pedir_geran3(desvio: Vector2) -> void:
 func _pedir_nuke(desvio: Vector2) -> void:
 	lanzar_killstreak_mapa("nuke", tanque.position + desvio, tanque.mira())
 
+# UX-05: el reloj de los apoyos. También corre con el minimapa abierto, aunque el combate espere.
+func _recargar_apoyos(delta: float) -> void:
+	artilleria = minf(recarga_artilleria, artilleria + delta)
+	mandos.carga = artilleria / maxf(recarga_artilleria, 0.1)
+	a10 = minf(recarga_a10, a10 + delta)
+	mandos.carga_a10 = a10 / maxf(recarga_a10, 0.1)
+	geran3 = minf(recarga_geran3, geran3 + delta)
+	mandos.carga_geran = geran3 / maxf(recarga_geran3, 0.1)
+	nuke_cd = minf(recarga_nuke, nuke_cd + delta)
+	mandos.carga_nuke = nuke_cd / maxf(recarga_nuke, 0.1)
+	uav_cd = minf(recarga_uav, uav_cd + delta)
+	jammer_cd = minf(recarga_jammer, jammer_cd + delta)
+	fpv_cd = minf(recarga_fpv, fpv_cd + delta)
+	fab500_cd = minf(recarga_fab500, fab500_cd + delta)
+	hipersonico_cd = minf(recarga_hipersonico, hipersonico_cd + delta)
+	_revisar_apoyos_listos()
+
+const RECARGA_RAPIDA := 5.0
+
 func activar_todos_apoyos(rapida: bool) -> void:
 	for id_k: String in ["uav", "jammer", "fpv", "geran3", "artilleria", "a10", "fab500", "hipersonico", "nuke"]:
 		permite[id_k] = true
+	# UX-04: interruptor del laboratorio. Rápida = 5 s para todos; Normal = tiempo oficial de cada uno.
+	recarga_uav = RECARGA_RAPIDA if rapida else RECARGA_UAV
+	recarga_jammer = RECARGA_RAPIDA if rapida else RECARGA_JAMMER
+	recarga_fpv = RECARGA_RAPIDA if rapida else RECARGA_FPV
+	recarga_geran3 = RECARGA_RAPIDA if rapida else RECARGA_GERAN3
+	recarga_artilleria = RECARGA_RAPIDA if rapida else RECARGA_ARTILLERIA
+	recarga_a10 = RECARGA_RAPIDA if rapida else RECARGA_A10
+	recarga_fab500 = RECARGA_RAPIDA if rapida else RECARGA_FAB500
+	recarga_hipersonico = RECARGA_RAPIDA if rapida else RECARGA_HIPERSONICO
+	recarga_nuke = RECARGA_RAPIDA if rapida else RECARGA_NUKE
 	if rapida:
 		uav_cd = recarga_uav
 		jammer_cd = recarga_jammer
@@ -3129,9 +3149,6 @@ func apuntar(id: String) -> void:
 		tablero.anunciar("HOJA COMPLETA: " + str(Libreta.HOJAS[h].titulo).to_upper())
 	_premiar_hojas()
 
-func _ver_libreta() -> void:
-	_abrir_hoja(Cuaderno.abierta(principal.datos))
-
 func _pausar() -> void:
 	if terminado or panel.visible:
 		return
@@ -3177,7 +3194,7 @@ func _menu_pausa() -> void:
 			["Opciones", _menu_opciones, false],
 			["Volver al menú", principal.menu, false]])
 		return
-	_mostrar("PAUSA", "Si abandona la operación, pierde las recompensas de esta misión.", [["CONTINUAR", _cerrar_panel, true], ["Informe de Inteligencia · %d de %d" % [Libreta.total(principal.datos), Libreta.PIEZAS.size()], _ver_libreta, false], ["Opciones", _menu_opciones, false], ["Abandonar la operación", _abandonar, false]])
+	_mostrar("PAUSA", "Si abandona la operación, pierde las recompensas de esta misión.", [["CONTINUAR", _cerrar_panel, true], ["Opciones", _menu_opciones, false], ["Abandonar la operación", _abandonar, false]])
 
 func _menu_laboratorio() -> void:
 	_abrir_hoja(Laboratorio.abrir(principal))
@@ -3324,6 +3341,6 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	hoja.pago = [chatarra_ganada, aleacion_ganada, xp]
 	hoja.letra_chica = resumen()
 	var cuentas_mision: Array = mision.cuentas() if mision != null else []
-	hoja.filas = cuentas_mision + [["i_rastrero", "Rastreadores", str(muertes.rastrero)], ["i_coloso", "Caudillos", str(muertes.coloso)], ["libreta/dibujo", "Balizas de la libreta", "%d de %d" % [Libreta.total(d), Libreta.PIEZAS.size()]]]
+	hoja.filas = cuentas_mision + [["i_rastrero", "Rastreadores", str(muertes.rastrero)], ["i_coloso", "Caudillos", str(muertes.coloso)]]
 	_despejar(true)
 	_capa.add_child(hoja)

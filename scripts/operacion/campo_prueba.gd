@@ -125,12 +125,9 @@ func invocar_columna_enemiga() -> void:
 	_desplegar_enemigos_sector()
 	op.tablero.anunciar("COLUMNA BLINDADA ENEMIGA EN SECTOR")
 
-func _flota_enemiga() -> Array:
-	var idx: int = int(Misiones.ajuste("bando_en"))
-	var orden := ["Rusia", "China", "Estados Unidos", "Alemania", "Francia", "Reino Unido", "Latinoamérica"]
-	if idx >= 0 and idx < orden.size():
-		return Datos.de_nacion(orden[idx])
-	return []
+# Por tipo: clave del laboratorio, separación lateral, fondo de la primera fila y radio libre.
+const FORMACION := [["enem_tanques", 260.0, 0.0, 80.0], ["enem_ifv", 240.0, -140.0, 72.0], ["enem_caza", 320.0, 260.0, 76.0], ["enem_apoyo", 340.0, 420.0, 82.0]]
+const POR_FILA := 10
 
 func _desplegar_enemigos_sector() -> void:
 	var frente_pt: Vector2 = _sector.frente as Vector2
@@ -138,35 +135,28 @@ func _desplegar_enemigos_sector() -> void:
 	var rumbo_en: float = wrapf(float(_sector.rumbo) + PI, -PI, PI)
 	var centro_en: Vector2 = m(frente_pt.x, frente_pt.y) + dir_en * 680.0
 	var lat: Vector2 = dir_en.orthogonal()
-	var n_t: int = int(Misiones.ajuste("enem_tanques"))
-	var n_ifv: int = int(Misiones.ajuste("enem_ifv"))
-	var n_caza: int = int(Misiones.ajuste("enem_caza"))
-	var n_ap: int = int(Misiones.ajuste("enem_apoyo"))
-	var flota: Array = _flota_enemiga()
-	var modelos_mbt: Array = [str(flota[0])] if flota.size() >= 3 else ["t90m", "ztz99a", "leopard_2a7v", "leclerc_xlr", "challenger2_tes", "tam2c"]
-	var modelos_ifv: Array = [str(flota[1])] if flota.size() >= 3 else ["bmp3m", "zbd04a", "puma_ifv", "vbci", "warrior_csp", "guarani"]
-	var modelos_td: Array = [str(flota[2])] if flota.size() >= 3 else ["kornet_d", "ztl11", "wiesel_tow", "amx10_rcr", "ajax_recon", "cascavel_mod"]
-	var modelos_ap: Array = [str(flota[3])] if flota.size() >= 4 else ["tos1a", "phl16", "himars", "astros_mk6"]
-	for k in n_t:
-		var raw_p: Vector2 = centro_en + lat * ((k - (n_t - 1) * 0.5) * 260.0) + dir_en * randf_range(-80.0, 120.0)
-		var pos_e: Vector2 = op.mundo.ajustar(raw_p, 80.0)
-		var u_e: Node2D = op.unidades.crear_vehiculo(str(modelos_mbt[k % modelos_mbt.size()]), pos_e, rumbo_en, "enemigo")
-		u_e.vigila = op.tanque.position
-	for k in n_ifv:
-		var raw_i: Vector2 = centro_en + lat * ((k - (n_ifv - 1) * 0.5) * 240.0) - dir_en * 140.0
-		var pos_i: Vector2 = op.mundo.ajustar(raw_i, 72.0)
-		var u_i: Node2D = op.unidades.crear_vehiculo(str(modelos_ifv[k % modelos_ifv.size()]), pos_i, rumbo_en, "enemigo")
-		u_i.vigila = op.tanque.position
-	for k in n_caza:
-		var raw_c: Vector2 = centro_en + lat * ((k - (n_caza - 1) * 0.5) * 320.0) + dir_en * 260.0
-		var pos_c: Vector2 = op.mundo.ajustar(raw_c, 76.0)
-		var u_c: Node2D = op.unidades.crear_vehiculo(str(modelos_td[k % modelos_td.size()]), pos_c, rumbo_en, "enemigo")
-		u_c.vigila = op.tanque.position
-	for k in n_ap:
-		var raw_a: Vector2 = centro_en + lat * ((k - (n_ap - 1) * 0.5) * 340.0) + dir_en * 420.0
-		var pos_a: Vector2 = op.mundo.ajustar(raw_a, 82.0)
-		var u_a: Node2D = op.unidades.crear_vehiculo(str(modelos_ap[k % modelos_ap.size()]), pos_a, rumbo_en, "enemigo")
-		u_a.vigila = op.tanque.position
+	# Las primeras diez de cada tipo van en su línea; el resto, en filas detrás de toda la formación.
+	var filas_detras := 0
+	for f: Array in FORMACION:
+		var clave: String = str(f[0])
+		var cuantos: int = int(Misiones.ajuste(clave))
+		var modelos: Array = Misiones.modelos_enemigos(clave)
+		var puestos_f := 0
+		while puestos_f < cuantos:
+			var en_fila: int = mini(POR_FILA, cuantos - puestos_f)
+			var fondo: float = float(f[2])
+			if puestos_f > 0:
+				fondo = 680.0 + filas_detras * 260.0
+				filas_detras += 1
+			for i in en_fila:
+				var k: int = puestos_f + i
+				var crudo: Vector2 = centro_en + lat * ((i - (en_fila - 1) * 0.5) * float(f[1])) + dir_en * fondo
+				if clave == "enem_tanques" and puestos_f == 0:
+					crudo += dir_en * randf_range(-80.0, 120.0)
+				var pos: Vector2 = op.mundo.ajustar(crudo, float(f[3]))
+				var u: Node2D = op.unidades.crear_vehiculo(str(modelos[k % modelos.size()]), pos, rumbo_en, "enemigo")
+				u.vigila = op.tanque.position
+			puestos_f += en_fila
 
 func _desplegar_aliados_sector(sec_idx: int) -> void:
 	var nac_idx: int = clampi(int(Misiones.ajuste("nacion")), 0, Datos.NACIONES.size() - 1)

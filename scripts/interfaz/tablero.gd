@@ -335,7 +335,7 @@ func _silueta(centro: Vector2, vida: float) -> void:
 	var tinta := Estilo.HUESO.lerp(Color(0.86, 0.34, 0.24), grave)
 	if vida < 0.3:
 		tinta = tinta.lerp(Color(0.45, 0.12, 0.09), 0.5 + 0.5 * sin(op.tiempo * 7.0))
-	var plano := Datos.arte(op.tanque.v.plano)
+	var plano := Datos.arte(Datos.plano(op.tanque.v))
 	var t := Vector2(124.0, 124.0 * plano.get_height() / plano.get_width())
 	for i in 4:
 		var d := Vector2.RIGHT.rotated(i * PI / 2.0)

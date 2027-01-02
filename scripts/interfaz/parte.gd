@@ -11,12 +11,12 @@ var filas := []
 var letra_chica := ""
 
 func _pestanas() -> Array:
-	return [["MISIONES", principal.hangar.bind("misiones")], ["VEHÍCULO", principal.hangar.bind("vehiculo")], ["ÁRBOL", principal.hangar.bind("arbol")], ["LIBRETA", principal.hangar.bind("libreta")], ["AJUSTES", principal.hangar.bind("ajustes")]]
+	return [["VEHÍCULO", principal.hangar.bind("vehiculo")], ["ÁRBOL", principal.hangar.bind("arbol")], ["AJUSTES", principal.hangar.bind("ajustes")]]
 
 func _draw() -> void:
 	var datos: Dictionary = principal.datos
 	var m := Misiones.ficha(principal.mision)
-	_libro("MISIONES", _pestanas())
+	_libro("", _pestanas())
 	_titulo("Parte de la noche" if m.id != "prologo" else "Parte del día")
 	_foto(HOJA, Rect2(32, 86, 510, 290), -1.2, Datos.foto(str(m.get("foto_final" if victoria else "foto", "cine_luces"))), str(m.get("pie", "")) if victoria else "Lo último que se supo.", 21, true)
 	# El sello, más chico si el título es largo.

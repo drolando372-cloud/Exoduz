@@ -232,7 +232,9 @@ func bomba_antibunker(centro: Vector2, dir_entrada: Vector2 = Vector2.RIGHT) -> 
 	# fab500_caida.wav tiene 1.02 s de silbido aerodinámico antes de la doble detonación subterránea.
 	_sonidos_prog.append({"nombre": "fab500_caida", "t": 3.98, "vol": 3.5, "tono": 1.0, "p": centro, "doppler": -0.06})
 
-# Misil Hipersónico (Sección 2.2: Global, ETA 3.0 s, Impacto focalizado 10 m = 256 px, 1800 HP).
+# Misil Hipersónico (BAL-01: Global, ETA 3.0 s, letal 20–24 m, 2200–2500 HP; se usa el punto medio).
+const HIPERSONICO_RADIO := 22.0 * 25.6
+const HIPERSONICO_DANO := 2350.0
 func misil_hipersonico(centro: Vector2, dir_entrada: Vector2 = Vector2.RIGHT) -> void:
 	var d: Vector2 = dir_entrada.normalized() if dir_entrada.length() > 0.01 else Vector2(0.92, 0.38).normalized()
 	var desde: Vector2 = centro - d * 7800.0
@@ -509,7 +511,7 @@ func _avanzar_apoyos_nuevos(delta: float) -> void:
 			_soltar_atlas(_tex_artilleria, imp_b, 1.95, 0.95)
 			VfxHibrido.emisor_humo_continuo(self, imp_b, Color(0.22, 0.20, 0.18, 0.54), 10.0, 1.35)
 			op.sacudida = maxf(op.sacudida, 29.0)
-	# 5. Misil Hipersónico (ETA 3.0 s, Radio focalizado 10 m = 256 px, 1800 HP cinético terminal).
+	# 5. Misil Hipersónico (ETA 3.0 s, cinético terminal).
 	for i in range(_hipersonicos.size() - 1, -1, -1):
 		var hm: Dictionary = _hipersonicos[i]
 		hm.t = float(hm.t) + delta
@@ -530,11 +532,14 @@ func _avanzar_apoyos_nuevos(delta: float) -> void:
 		if kh >= 1.0:
 			var imp_h: Vector2 = hm.a as Vector2
 			_hipersonicos.remove_at(i)
-			for o_h: Dictionary in op.mundo.cercanos(imp_h, 360.0):
-				if o_h.vivo and float(o_h.vida) < INF and op.mundo.toca(o_h, imp_h, 256.0):
+			for o_h: Dictionary in op.mundo.cercanos(imp_h, HIPERSONICO_RADIO + 104.0):
+				if o_h.vivo and float(o_h.vida) < INF and op.mundo.toca(o_h, imp_h, HIPERSONICO_RADIO):
 					op.danar_estructura(o_h, 9999.0, imp_h, true)
-			op.explotar(imp_h, 256.0, 1800.0, true, {}, imp_h - dir_h * 300.0, 10, false, 420.0, true)
-			op.unidades.danar_area(imp_h, 256.0, 1800.0, "aliado")
+			# Letal en todo su radio: aquí el daño no decae con la distancia.
+			for u_h: Node2D in op.unidades.lista.duplicate():
+				if is_instance_valid(u_h) and u_h.bando != "aliado" and u_h.position.distance_to(imp_h) <= HIPERSONICO_RADIO + float(u_h.radio):
+					u_h.herida(HIPERSONICO_DANO)
+			op.explotar(imp_h, HIPERSONICO_RADIO, HIPERSONICO_DANO, true, {}, imp_h - dir_h * 300.0, 10, false, HIPERSONICO_RADIO, true)
 			op.estallido.soltar_onda(imp_h, 2200.0, 0.0)
 			op.atmosfera.destello(imp_h, 1600.0, Color(1.0, 0.94, 0.80, 0.95), 0.35, 0.8)
 			_soltar_atlas(_tex_termo, imp_h, 2.05, 0.90, Color(1.8, 1.5, 1.2, 1.0))

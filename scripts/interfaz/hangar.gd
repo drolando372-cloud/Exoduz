@@ -1,8 +1,7 @@
-# El taller entre misión y misión: el mismo libro con sus pestañas. Misiones en el mapa del mundo, el
-# vehículo armado con sus piezas, el árbol de cada país, la libreta de Mori y los ajustes.
+# El taller: el mismo libro con sus pestañas. El vehículo armado con sus piezas, el árbol de cada país
+# y los ajustes.
 extends Papel
 
-const Cuaderno := preload("res://scripts/interfaz/cuaderno.gd")
 const CLASES := [["Ligero", "c_ligero"], ["Medio", "c_medio"], ["Pesado", "c_pesado"], ["Cazacarros", "c_cazacarros"], ["Artillería", "c_artilleria"]]
 const PAISES := [
 	["Estados Unidos", "EE. UU.", "b_eeuu"],
@@ -25,7 +24,7 @@ const ROMANOS := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 const NOTAS := ["Calibración balística completada en polígono de tiro.", "Planta motriz ajustada: mayor par y respuesta en terreno difícil.", "Placas reactivas y faldones soldados al chasis.", "Óptica térmica y designador láser calibrados."]
 var principal: Node
 var hoja := ""
-# Vehículo abierto, pieza señalada [sistema, nivel], país del árbol y misión de la ficha.
+# Vehículo abierto, pieza señalada [sistema, nivel] y país del árbol.
 var visto := ""
 var estrenado := ""
 var pieza := []
@@ -33,7 +32,6 @@ var pieza := []
 var pintando := false
 var muestra := ""
 var bandera := "Estados Unidos"
-var ficha := 0
 var _adjunto: Control
 
 func _empieza() -> void:
@@ -49,9 +47,8 @@ func _empieza() -> void:
 		if hoja == "":
 			hoja = "vehiculo"
 	bandera = str(Datos.vehiculo(visto).nacion)
-	ficha = mini(int(datos.avance), Misiones.CAMPANA.size() - 1)
 	if hoja == "":
-		hoja = "vehiculo" if _es_primera() else "misiones"
+		hoja = "vehiculo"
 	_ir(hoja)
 
 func _ir(cual: String) -> void:
@@ -61,10 +58,7 @@ func _ir(cual: String) -> void:
 	if _adjunto != null:
 		_adjunto.queue_free()
 		_adjunto = null
-	if cual == "libreta":
-		_adjunto = Cuaderno.abierta(principal.datos)
-		_adjunto.cerrado.connect(_ir.bind("misiones"))
-	elif cual == "ajustes":
+	if cual == "ajustes":
 		_adjunto = Ajustes.abrir(principal, Callable(), _pestanas())
 		_adjunto.cerrado.connect(principal.menu)
 	if _adjunto != null:
@@ -72,7 +66,7 @@ func _ir(cual: String) -> void:
 	_armar()
 
 func _pestanas() -> Array:
-	return [["MISIONES", _ir.bind("misiones")], ["VEHÍCULO", _ir.bind("vehiculo")], ["ÁRBOL", _ir.bind("arbol")], ["LIBRETA", _ir.bind("libreta")], ["AJUSTES", _ir.bind("ajustes")]]
+	return [["VEHÍCULO", _ir.bind("vehiculo")], ["ÁRBOL", _ir.bind("arbol")], ["AJUSTES", _ir.bind("ajustes")]]
 
 # Vuelve a poner los tanques de la hoja y pide el dibujo.
 func _armar() -> void:
@@ -94,9 +88,6 @@ func _draw() -> void:
 		"arbol":
 			_libro("ÁRBOL", _pestanas())
 			_arbol()
-		"misiones":
-			_libro("MISIONES", _pestanas())
-			_misiones()
 		_:
 			return
 	_en(HOJA)
@@ -115,96 +106,6 @@ func _lado(pintura: bool) -> void:
 	pieza = []
 	muestra = Camuflajes.cual(principal.datos, visto)
 	_armar()
-
-# --- Misiones: el mundo y la ficha de la que toca ---
-
-func _en_mapa(latitud: float, longitud: float) -> Vector2:
-	return Vector2((longitud + 170.0) / 350.0 * 728.0 + 6.0, (80.0 - latitud) / 350.0 * 728.0 * 1.08 + 74.0)
-
-func _misiones() -> void:
-	_titulo("Operación Alba")
-	draw_texture_rect(preload("res://arte/menu/mundo.png"), Rect2(0, 0, 740, 400), false)
-	for g: Array in [["Nueva York", 40.7, -74.0, Vector2(14, -8)], ["Río", -22.9, -43.2, Vector2(14, -14)], ["París", 48.8, 2.3, Vector2(-62, -20)], ["Pekín", 39.9, 116.4, Vector2(-64, -28)], ["Tokio", 35.7, 139.7, Vector2(-16, 14)]]:
-		var p := _en_mapa(g[1], g[2])
-		for lado: float in [-1.0, 1.0]:
-			draw_line(p + Vector2(-7, -7 * lado), p + Vector2(7, 7 * lado), ROJA, 4.0, true)
-		_texto(p + g[3], 200, g[0], 25, ROJA, _gruesa)
-	var aqui := _en_mapa(35.3, -116.7)
-	var aro := PackedVector2Array()
-	for i in 27:
-		aro.append(aqui + Vector2.from_angle(-2.4 + i * 0.26) * Vector2(27.0 + i * 0.25, 20.0 + i * 0.2))
-	draw_polyline(aro, ROJA, 4.0, true)
-	_centro(Rect2(aqui.x - 80, aqui.y + 27, 160, 36), "Sector Central", 30)
-	for k in 11:
-		if k == 0:
-			_marco(Rect2(34, 424, 118, 52), Color("f3ead2"), ROJA, 4)
-			_centro(Rect2(34, 424, 118, 52), "1. Alba", 27)
-		else:
-			var r := Rect2(106 + k * 56, 424, 46, 52)
-			_punteado(r)
-			_centro(r, "?", 27, Color(TINTA, 0.6))
-	_texto(Vector2(34, 488), 690, "Frentes activos del conflicto mundial entre potencias. Cada teatro de operaciones se desbloquea al asegurar el sector anterior.", 26)
-	_ficha_mision()
-
-func _pasar(cuanto: int) -> void:
-	ficha = clampi(ficha + cuanto, 0, 2)
-	queue_redraw()
-
-func _ficha_mision() -> void:
-	var datos: Dictionary = principal.datos
-	var m: Dictionary = Misiones.CAMPANA[ficha]
-	var hecha := Misiones.superada(datos, m.id)
-	var o := HOJA + Vector2(752, 74)
-	_en(o, 0.8, Vector2(202, 235))
-	_caja(Rect2(0, 0, 404, 470), FICHA, 0.0, Color.TRANSPARENT, 0, 12)
-	var foto := Rect2(14, 14, 376, 144)
-	if m.has("foto"):
-		_imagen(Datos.foto(m.foto), foto, true)
-	else:
-		draw_rect(foto, Color("2a2824"))
-		_centro(foto, "Todavía no hay foto", 26, Color(PAPEL, 0.6))
-	_cinta_pegante(Vector2(150, -12))
-	for lado: int in [-1, 1]:
-		if ficha + lado < 0 or ficha + lado > 2:
-			continue
-		var r := Rect2(14 if lado < 0 else 338, 50, 52, 72)
-		var hundida := _zona(r.grow(10), _pasar.bind(lado))
-		draw_rect(r, Color(0, 0, 0, 0.75 if hundida else 0.5))
-		var c := r.get_center()
-		draw_polyline(PackedVector2Array([c + Vector2(-7 * lado, -15), c + Vector2(8 * lado, 0), c + Vector2(-7 * lado, 15)]), FICHA, 5.0, true)
-	_texto(Vector2(18, 169), 374, "%s. %s" % [m.rotulo, m.donde] if m.has("donde") else str(m.rotulo), 18, ROJA, _letra)
-	_texto(Vector2(18, 190), 374, m.nombre, 35, TINTA, _gruesa)
-	var y := 232.0 + _texto(Vector2(18, 231), 376, m.texto, 23 if str(m.texto).length() < 125 else 22)
-	y += 5.0
-	var x := 18.0
-	for meta: String in m.get("metas", []):
-		var largo := _ancho(meta, 20, _gruesa) + 30.0
-		if x > 18.0 and x + largo > 404.0:
-			x = 18.0
-			y += 24.0
-		if hecha:
-			_visto(Vector2(x + 9, y + 14), ROJA, 0.8)
-		else:
-			draw_arc(Vector2(x + 8, y + 14), 5.5, 0.0, TAU, 20, ROJA, 1.8, true)
-		_texto(Vector2(x + 19, y + 1), 360, meta, 20, ROJA, _gruesa)
-		x += largo
-	var b := Rect2(16, 402, 372, 52)
-	if not m.lista:
-		_boton(b, "EN CONSTRUCCIÓN", Callable(), MUERTO, 23)
-		return
-	_imagen(Datos.arte("i_chatarra"), Rect2(16, 369, 34, 27))
-	var paga: Array = m.repetir if hecha else m.premio
-	var x2 := 56.0 + _ancho(str(paga[0]), 19, _letra)
-	_texto(Vector2(54, 375), 100, str(paga[0]), 19, TINTA, _letra)
-	var salen := Misiones.escuadra(datos, m.id)
-	var trae := "por repetirla" if hecha else str(m.trae)
-	if salen.size() > 1:
-		trae += ", con %s" % " y ".join(salen.slice(1).map(func(id: String) -> String: return str(Datos.vehiculo(id).nombre)))
-	_texto(Vector2(x2 + 8, 370), 390 - x2, trae, 22 if _ancho(trae, 22, _gruesa) < 388 - x2 else 18, TINTA, _gruesa)
-	if int(datos.avance) < ficha:
-		_boton(b, "ANTES, LA ANTERIOR", Callable(), MUERTO, 23)
-	else:
-		_boton(b, "REPETIR LA MISIÓN" if hecha else "SALIR A LA MISIÓN", principal.desplegar.bind(m.id, false), LLENO)
 
 # --- Vehículo: la foto es el tanque de verdad, con lo que lleva puesto ---
 
@@ -394,7 +295,7 @@ func _probar_pintura(id: String) -> void:
 func _pinturas(mio: bool) -> void:
 	var datos: Dictionary = principal.datos
 	var puesta := Camuflajes.cual(datos, visto)
-	var lista: Array = [["", "De fábrica", 0]] + Camuflajes.LISTA
+	var lista: Array = [["", "De fábrica", 0]] + Camuflajes.a_la_vista(datos)
 	var precio := 0
 	for i in lista.size():
 		var c: Array = lista[i]
@@ -411,16 +312,13 @@ func _pinturas(mio: bool) -> void:
 			draw_texture_rect_region(Datos.arte("camu/" + str(c[0])), m, Rect2(60, 60, 330, 330))
 		draw_rect(m, Color(TINTA, 0.7), false, 2.0)
 		_centro(Rect2(r.position + Vector2(2, 100), Vector2(100, 30)), c[1], 21)
-		var pie := "puesta" if puesta == c[0] else "suya" if Camuflajes.tiene(datos, c[0]) else str(c[2]) if c[2] > 0 else "El Cerco"
+		var pie := "puesta" if puesta == c[0] else "suya" if Camuflajes.tiene(datos, c[0]) else str(c[2])
 		_centro(Rect2(r.position + Vector2(2, 140), Vector2(100, 26)), pie, 17, ROJA if puesta == c[0] else TINTA, _letra)
 	var titulo := _nombre_pintura(muestra)
 	var texto := "Solo cambia el aspecto. Lo que compre sirve para todos sus vehículos."
 	var boton := ["", Callable(), TRAZO]
 	if not Camuflajes.tiene(datos, muestra):
-		if precio == 0:
-			texto = "No se vende. Se gana al vencer a El Cerco en la misión 1."
-			boton = ["SIN GANAR", Callable(), MUERTO]
-		elif int(datos.chatarra) < precio:
+		if int(datos.chatarra) < precio:
 			boton = ["FALTA CHATARRA", Callable(), MUERTO]
 		else:
 			boton = ["%d · COMPRAR" % precio, _pintar.bind(precio), LLENO]
@@ -428,8 +326,6 @@ func _pinturas(mio: bool) -> void:
 		texto = "Primero hace falta tener el vehículo."
 	elif muestra != puesta:
 		boton = ["PINTAR", _pintar.bind(0), LLENO]
-	else:
-		boton = ["A LA MISIÓN", _ir.bind("misiones"), LLENO]
 	_texto(Vector2(622, 474), 320, titulo, 28, ROJA, _gruesa)
 	_texto(Vector2(622, 504), 322, texto, 21)
 	if boton[0] != "":
@@ -511,7 +407,6 @@ func _pie(v: Dictionary, niveles: Array, mio: bool) -> void:
 			titulo = "Montada"
 			texto = NOTAS[i]
 	elif mio:
-		boton = ["A LA MISIÓN", _ir.bind("misiones"), LLENO]
 		if niveles.min() == 2:
 			titulo = "Al máximo"
 			texto = "Todas las mejoras de combate y blindaje están instaladas al nivel máximo."
@@ -521,7 +416,6 @@ func _pie(v: Dictionary, niveles: Array, mio: bool) -> void:
 		elif _es_primera():
 			titulo = "Le alcanza para una pieza"
 			texto = "Toque una de la columna REFORZADA y mire cómo le queda."
-			boton = ["", Callable(), TRAZO]
 		else:
 			titulo = "Toque una pieza"
 			texto = "Se la probamos al tanque antes de pagarla."
@@ -543,15 +437,14 @@ func _comprar(i: int, nivel: int) -> void:
 	pieza = [i, nivel]
 	_armar()
 
-# Vacío si ya se puede comprar; si no, por qué todavía no.
+# Vacío si se puede comprar.
 func _espera_a(v: Dictionary) -> String:
-	if not Misiones.superada(principal.datos, "mision_1"):
-		return "Tras la misión 1"
-	return "" if v.has("coste") else "Se une en campaña"
+	return "" if v.has("coste") else "No disponible"
 
 func _levantar(id: String) -> void:
-	var coste := int(Datos.vehiculo(id).get("coste", 0))
-	if coste == 0 or int(principal.datos.chatarra) < coste or Guardado.tiene(principal.datos, id):
+	var v := Datos.vehiculo(id)
+	var coste := int(v.get("coste", 0))
+	if not v.has("coste") or int(principal.datos.chatarra) < coste or Guardado.tiene(principal.datos, id):
 		return
 	principal.datos.chatarra -= coste
 	Guardado.agregar(principal.datos, id)

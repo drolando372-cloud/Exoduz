@@ -54,3 +54,11 @@ static func arte(nombre: String) -> Texture2D:
 	if not _arte.has(nombre):
 		_arte[nombre] = load("res://arte/%s.png" % nombre)
 	return _arte[nombre]
+
+# El dibujo de un vehículo visto desde arriba. Los modernos no traen plano propio: sirve su casco.
+static var _planos := {}
+static func plano(v: Dictionary) -> String:
+	var suyo: String = str(v.get("plano", ""))
+	if not _planos.has(suyo):
+		_planos[suyo] = suyo if ResourceLoader.exists("res://arte/%s.png" % suyo) else str(v.casco)
+	return _planos[suyo]

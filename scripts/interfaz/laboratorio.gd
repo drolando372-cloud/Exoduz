@@ -1,8 +1,18 @@
-# Configuración del Campo de Maniobras: 7 naciones, 28 vehículos modernos, sectores y apoyos.
+# Configuración del Campo de Maniobras: su vehículo, aliados, enemigos (1 a 100), apoyos y clima.
 class_name Laboratorio
 extends Papel
 
+# Cómo se nombra cada rama en el laboratorio.
+const CLASE := {"Pesado": "MBT · Pesado", "Medio": "IFV · Medio", "Cazacarros": "Recon/ATGM · Cazacarros", "Artillería": "MLRS · Artillería", "Ligero": "Ligero"}
+const TITULO_ENEMIGO := {"enem_tanques": "MBT", "enem_ifv": "IFV", "enem_caza": "RECON / ATGM", "enem_apoyo": "ARTILLERÍA / MLRS"}
+const IZQUIERDA := ["nacion", "escuadra", "sector", "tanques", "blindados", "remolque"]
+const TARJETA := Rect2(28, 84, 552, 140)
+# Zona de la miniatura dentro de la tarjeta grande.
+const MINI := Rect2(84, 92, 214, 124)
+
 var principal: Node
+# Con el catálogo abierto se elige entre todos los vehículos a la vez.
+var catalogo := false
 
 static func abrir(de: Node) -> Laboratorio:
 	var l := Laboratorio.new()
@@ -12,66 +22,183 @@ static func abrir(de: Node) -> Laboratorio:
 static func salir(principal_: Node) -> void:
 	principal_.desplegar("prueba_noche" if int(Misiones.ajuste("hora")) == 1 else "prueba_tarde", false)
 
+func _empieza() -> void:
+	_armar()
+
+static func _fila(clave: String) -> Array:
+	for fila: Array in Misiones.LAB:
+		if fila[0] == clave:
+			return fila
+	return []
+
 static func _lee(fila: Array) -> String:
 	var arr: Array = fila[2]
-	var i: int = clampi(int(Misiones.lab.get(fila[0], fila[3])), 0, arr.size() - 1)
-	if fila[0] == "tanque":
-		return str(Datos.vehiculo(str(arr[i])).get("nombre", arr[i]))
-	return str(arr[i])
+	return str(arr[clampi(int(Misiones.lab.get(fila[0], fila[3])), 0, arr.size() - 1)])
 
-func _cambiar(fila: Array, paso: int) -> void:
-	var clave: String = str(fila[0])
-	var arr: Array = fila[2]
-	var i: int = int(Misiones.lab.get(clave, fila[3]))
-	var nuevo: int = posmod(i + paso, arr.size())
+static func _clase(v: Dictionary) -> String:
+	return str(CLASE.get(str(v.get("rama", "")), v.get("rama", "")))
+
+func _cambiar(clave: String, paso: int) -> void:
+	var fila: Array = _fila(clave)
+	var nuevo: int = posmod(int(Misiones.lab.get(clave, fila[3])) + paso, (fila[2] as Array).size())
 	Misiones.lab[clave] = nuevo
 	if clave == "nacion":
 		# Al cambiar de nación aliada, selecciona automáticamente su MBT insignia.
-		var flota_n: Array = Datos.de_nacion(str(Datos.NACIONES[nuevo]))
-		var idx_t: int = Datos.VEHICULOS.find(str(flota_n[0])) if not flota_n.is_empty() else 0
-		Misiones.lab["tanque"] = maxi(0, idx_t)
+		var flota: Array = Datos.de_nacion(str(Datos.NACIONES[nuevo]))
+		Misiones.lab["tanque"] = maxi(0, Datos.VEHICULOS.find(str(flota[0])))
 	elif clave == "tanque":
-		# Mantiene sincronizada la nación aliada con el vehículo elegido.
-		var v_nac: String = str(Datos.vehiculo(str(arr[nuevo])).get("nacion", "Estados Unidos"))
-		var idx_n: int = Datos.NACIONES.find(v_nac)
-		if idx_n >= 0:
-			Misiones.lab["nacion"] = idx_n
+		_igualar_nacion()
+	_armar()
+
+# Mantiene la nación aliada igual a la del vehículo elegido.
+func _igualar_nacion() -> void:
+	var lugar: int = Datos.NACIONES.find(str(Datos.vehiculo(str(Misiones.ajuste("tanque"))).get("nacion", "")))
+	if lugar >= 0:
+		Misiones.lab["nacion"] = lugar
+
+func _elegir(id: String) -> void:
+	Misiones.lab["tanque"] = Datos.VEHICULOS.find(id)
+	_igualar_nacion()
+	_ver_catalogo(false)
+
+func _ver_catalogo(si: bool) -> void:
+	catalogo = si
+	_armar()
+
+func _sumar(clave: String, cuanto: int) -> void:
+	Misiones.sumar_enemigos(clave, cuanto)
 	queue_redraw()
 
-func _alternar_dano() -> void:
-	Misiones.lab["dano"] = 0 if int(Misiones.lab.get("dano", 0)) == 1 else 1
+func _poner(clave: String, valor: int) -> void:
+	Misiones.lab[clave] = valor
 	queue_redraw()
 
 func _reiniciar() -> void:
 	Misiones.lab.clear()
+	_armar()
+
+# Las miniaturas son los vehículos de verdad; se rehacen solo cuando cambia alguno.
+func _armar() -> void:
+	for hijo: Node in _encima.get_children():
+		_encima.remove_child(hijo)
+		hijo.queue_free()
+	if catalogo:
+		for i in Datos.NACIONES.size():
+			var flota: Array = Datos.de_nacion(str(Datos.NACIONES[i]))
+			for j in flota.size():
+				_miniatura(str(flota[j]), _mini_catalogo(i, j))
+	else:
+		_miniatura(str(Misiones.ajuste("tanque")), MINI)
+		for i in Misiones.ENEMIGOS.size():
+			_miniatura(str(Misiones.modelos_enemigos(str(Misiones.ENEMIGOS[i]))[0]), _mini_enemigo(i))
 	queue_redraw()
 
+func _miniatura(id: String, r: Rect2) -> void:
+	_tanque(Datos.vehiculo(id), [0, 0, 0, 0], Rect2(HOJA + r.position, r.size), _encima)
+
+func _celda(i: int, j: int) -> Rect2:
+	return Rect2(146 + j * 256, 76 + i * 68, 250, 64)
+
+func _mini_catalogo(i: int, j: int) -> Rect2:
+	var r := _celda(i, j)
+	return Rect2(r.position + Vector2(6, 6), Vector2(88, 52))
+
+func _mini_enemigo(i: int) -> Rect2:
+	return Rect2(610, 126 + i * 62, 92, 50)
+
 func _draw() -> void:
+	if catalogo:
+		_dibujar_catalogo()
+		return
 	_libro("MANIOBRAS", [["MANIOBRAS", queue_redraw], ["VOLVER", cerrado.emit]])
 	_titulo("Campo de Maniobras")
-	var vid: String = str(Misiones.ajuste("tanque"))
-	var vd: Dictionary = Datos.vehiculo(vid)
-	var resumen := "%s · %s · %s (%s)" % [str(vd.get("nombre", vid)), str(vd.get("rama", "MBT")), str(vd.get("calibre", "120 mm")), str(vd.get("nacion", ""))]
-	_texto(Vector2(510, 18), 648, resumen, 17, ROJA, _gruesa)
-	# Encabezados de columnas con franja sutil.
-	draw_rect(Rect2(28, 52, 552, 26), Color(TINTA, 0.08))
-	draw_rect(Rect2(604, 52, 552, 26), Color(TINTA, 0.08))
-	_texto(Vector2(38, 56), 532, "TU FUERZA BLINDADA Y SECTOR", 15, ROJA, _letra)
-	_texto(Vector2(614, 56), 532, "FUERZA ENEMIGA, APOYOS Y CLIMA", 15, ROJA, _letra)
-	var mitad: int = ceili(Misiones.LAB.size() * 0.5)
-	for n in Misiones.LAB.size():
-		var fila: Array = Misiones.LAB[n]
-		var col := 0 if n < mitad else 1
-		var ren := n if n < mitad else n - mitad
-		var x0 := 28.0 if col == 0 else 604.0
-		var y0 := 84.0 + ren * 48.0
-		if ren % 2 == 1:
-			draw_rect(Rect2(x0, y0 - 2.0, 552.0, 42.0), Color(TINTA, 0.04))
-		_texto(Vector2(x0 + 10.0, y0 + 8.0), 218.0, str(fila[1]), 19, TINTA, _gruesa)
-		_boton(Rect2(x0 + 230.0, y0 + 1.0, 46.0, 36.0), "−", _cambiar.bind(fila, -1), TRAZO, 22)
-		_centro(Rect2(x0 + 278.0, y0 + 1.0, 222.0, 36.0), _lee(fila), 17 if str(fila[0]) == "tanque" else 18, ROJA, _letra)
-		_boton(Rect2(x0 + 502.0, y0 + 1.0, 46.0, 36.0), "+", _cambiar.bind(fila, 1), TRAZO, 22)
+	_tarjeta_propia()
+	for i in IZQUIERDA.size():
+		var fila: Array = _fila(str(IZQUIERDA[i]))
+		_renglon(Vector2(28, 232 + i * 41), str(fila[1]), i)
+		_paso(Vector2(258, 232 + i * 41), str(IZQUIERDA[i]), _lee(fila))
+	_enemigos()
+	_segmentos(378, "Recarga de apoyos", "apoyo", ["NORMAL", "RÁPIDA 5 s"])
+	_segmentos(424, "Hora", "hora", ["DÍA", "NOCHE"])
 	var invul := int(Misiones.ajuste("dano")) == 1
-	_boton(Rect2(28, 486, 210, 56), "REINICIAR", _reiniciar, TRAZO, 18)
-	_boton(Rect2(252, 486, 328, 56), "DAÑO: INVULNERABLE" if invul else "DAÑO: REALISTA", _alternar_dano, TRAZO, 18)
-	_boton(Rect2(604, 486, 552, 56), "DESPLEGAR EN SECTOR", salir.bind(principal), LLENO, 22)
+	_boton(Rect2(28, 490, 210, 54), "REINICIAR", _reiniciar, TRAZO, 18)
+	_boton(Rect2(252, 490, 328, 54), "DAÑO: INVULNERABLE" if invul else "DAÑO: REALISTA", _poner.bind("dano", 0 if invul else 1), TRAZO, 18)
+	_boton(Rect2(604, 490, 552, 54), "DESPLEGAR EN SECTOR", salir.bind(principal), LLENO, 22)
+
+func _renglon(p: Vector2, que: String, i: int) -> void:
+	if i % 2 == 1:
+		draw_rect(Rect2(p, Vector2(552, 41)), Color(TINTA, 0.05))
+	_texto(p + Vector2(10, 6), 218.0, que, 21, TINTA, _gruesa)
+
+func _paso(p: Vector2, clave: String, valor: String) -> void:
+	_boton(Rect2(p + Vector2(0, 2), Vector2(50, 36)), "−", _cambiar.bind(clave, -1), TRAZO, 22)
+	_centro(Rect2(p + Vector2(54, 2), Vector2(214, 36)), valor, 18, ROJA, _letra)
+	_boton(Rect2(p + Vector2(272, 2), Vector2(50, 36)), "+", _cambiar.bind(clave, 1), TRAZO, 22)
+
+func _tarjeta_propia() -> void:
+	var v: Dictionary = Datos.vehiculo(str(Misiones.ajuste("tanque")))
+	_marco(TARJETA, Color(FICHA, 0.75), TINTA, 3)
+	draw_rect(MINI, Color(TINTA, 0.10))
+	_boton(Rect2(36, 124, 42, 60), "‹", _cambiar.bind("tanque", -1), TRAZO, 30)
+	_boton(Rect2(304, 124, 42, 60), "›", _cambiar.bind("tanque", 1), TRAZO, 30)
+	_texto(Vector2(360, 92), 212, "SU VEHÍCULO", 13, Color(TINTA, 0.7), _letra)
+	_centro_izq(Vector2(360, 110), 212, str(v.nombre), 27, ROJA, _gruesa)
+	_centro_izq(Vector2(360, 143), 212, _clase(v), 16, TINTA, _letra)
+	_centro_izq(Vector2(360, 163), 212, "%s · %s" % [str(v.nacion), str(v.calibre)], 13, Color(TINTA, 0.8), _letra)
+	_boton(Rect2(360, 184, 212, 34), "VER LOS %d" % Datos.VEHICULOS.size(), _ver_catalogo.bind(true), TRAZO, 16)
+
+# Un renglón a la izquierda que se achica hasta caber.
+func _centro_izq(p: Vector2, ancho: float, que: String, tam: int, color: Color, f: Font) -> void:
+	while tam > 10 and _ancho(que, tam, f) > ancho:
+		tam -= 1
+	_texto(p, ancho + 40.0, que, tam, color, f)
+
+func _enemigos() -> void:
+	draw_rect(Rect2(604, 76, 552, 44), Color(TINTA, 0.08))
+	_texto(Vector2(614, 82), 190.0, "Nación enemiga", 21, TINTA, _gruesa)
+	_boton(Rect2(770, 80, 50, 36), "−", _cambiar.bind("bando_en", -1), TRAZO, 22)
+	_centro(Rect2(824, 80, 160, 36), _lee(_fila("bando_en")), 18, ROJA, _letra)
+	_boton(Rect2(988, 80, 50, 36), "+", _cambiar.bind("bando_en", 1), TRAZO, 22)
+	_centro(Rect2(1044, 80, 108, 36), "%d / %d" % [Misiones.total_enemigos(), Misiones.ENEMIGOS_MAX], 18, TINTA, _letra)
+	for i in Misiones.ENEMIGOS.size():
+		var clave: String = str(Misiones.ENEMIGOS[i])
+		var modelos: Array = Misiones.modelos_enemigos(clave)
+		var v: Dictionary = Datos.vehiculo(str(modelos[0]))
+		var y := 122.0 + i * 62.0
+		if i % 2 == 1:
+			draw_rect(Rect2(604, y, 552, 60), Color(TINTA, 0.05))
+		draw_rect(_mini_enemigo(i), Color(TINTA, 0.10))
+		_texto(Vector2(712, y + 8), 200, str(TITULO_ENEMIGO[clave]), 13, TINTA, _letra)
+		_centro_izq(Vector2(712, y + 27), 172, str(v.nombre) + (" y otros" if modelos.size() > 1 else ""), 21, ROJA, _gruesa)
+		for b: Array in [[888.0, "−10", -10], [942.0, "−", -1], [1050.0, "+", 1], [1104.0, "+10", 10]]:
+			_boton(Rect2(float(b[0]), y + 10.0, 50, 40), str(b[1]), _sumar.bind(clave, int(b[2])), TRAZO, 22 if str(b[1]).length() == 1 else 15)
+		_centro(Rect2(994, y + 10.0, 54, 40), str(int(Misiones.ajuste(clave))), 22, ROJA, _letra)
+
+# Dos opciones a la vista; la oscura es la que está puesta.
+func _segmentos(y: float, que: String, clave: String, nombres: Array) -> void:
+	_texto(Vector2(614, y + 8), 200.0, que, 21, TINTA, _gruesa)
+	for i in 2:
+		_segmento(Rect2(812 + i * 174, y, 170, 40), str(nombres[i]), int(Misiones.ajuste(clave)) == i, _poner.bind(clave, i))
+
+func _segmento(r: Rect2, que: String, puesta: bool, hace: Callable) -> void:
+	_zona(r, hace)
+	_marco(r, TINTA if puesta else Color(FICHA, 0.35), TINTA)
+	_centro(r, que, 17, FICHA if puesta else TINTA, _letra)
+
+func _dibujar_catalogo() -> void:
+	_libro("VEHÍCULOS", [["VEHÍCULOS", queue_redraw], ["ATRÁS", _ver_catalogo.bind(false)]])
+	_titulo("Elija su vehículo")
+	var puesto: String = str(Misiones.ajuste("tanque"))
+	for i in Datos.NACIONES.size():
+		var nacion: String = str(Datos.NACIONES[i])
+		_centro(Rect2(20, 76 + i * 68, 122, 64), nacion, 17, TINTA, _letra)
+		var flota: Array = Datos.de_nacion(nacion)
+		for j in flota.size():
+			var id: String = str(flota[j])
+			var v: Dictionary = Datos.vehiculo(id)
+			var r := _celda(i, j)
+			var suyo: bool = id == puesto
+			var hundida := _zona(r, _elegir.bind(id))
+			_marco(r, Color("f3ead2") if suyo else Color(FICHA, 0.25 if hundida else 0.6), ROJA if suyo else TINTA, 4 if suyo else 2)
+			_centro_izq(r.position + Vector2(100, 9), 142, str(v.nombre), 21, ROJA if suyo else TINTA, _gruesa)
+			_centro_izq(r.position + Vector2(100, 37), 142, _clase(v), 13, Color(TINTA, 0.85), _letra)

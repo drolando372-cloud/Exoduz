@@ -76,13 +76,46 @@ const LAB := [
 	["blindados", "IFV aliados", [0, 1, 2, 3, 4, 6], 2],
 	["remolque", "Aliado averiado", ["No", "Sí"], 1],
 	["bando_en", "Nación enemiga", ["Rusia", "China", "Estados Unidos", "Alemania", "Francia", "Reino Unido", "Latinoamérica", "Coalición"], 0],
-	["enem_tanques", "MBT enemigos", [0, 1, 2, 4, 6], 2],
-	["enem_ifv", "IFV enemigos", [0, 1, 2, 4, 6], 2],
-	["enem_caza", "Recon/ATGM enem.", [0, 1, 2, 4], 1],
-	["enem_apoyo", "Artillería/MLRS", [0, 1, 2], 1],
+	["enem_tanques", "MBT enemigos", [], 2],
+	["enem_ifv", "IFV enemigos", [], 2],
+	["enem_caza", "Recon/ATGM enem.", [], 1],
+	["enem_apoyo", "Artillería/MLRS", [], 1],
 	["apoyo", "Recarga Apoyos", ["Normal", "Rápida 5s"], 1],
 	["hora", "Hora / Clima", ["Día", "Noche"], 0]]
 static var lab := {}
+
+# UX-04: contadores enemigos de rango libre. Guardan la cantidad misma (no un lugar en una lista);
+# entre los cuatro tipos se despliegan de 1 a 100 vehículos.
+const ENEMIGOS := ["enem_tanques", "enem_ifv", "enem_caza", "enem_apoyo"]
+const ENEMIGOS_MAX := 100
+const NACIONES_ENEMIGAS := ["Rusia", "China", "Estados Unidos", "Alemania", "Francia", "Reino Unido", "Latinoamérica"]
+# Modelos por tipo para la Coalición, o cuando la nación no tiene vehículo propio de ese tipo.
+const COALICION := {
+	"enem_tanques": ["t90m", "ztz99a", "leopard_2a7v", "leclerc_xlr", "challenger2_tes", "tam2c"],
+	"enem_ifv": ["bmp3m", "zbd04a", "puma_ifv", "vbci", "warrior_csp", "guarani"],
+	"enem_caza": ["kornet_d", "ztl11", "wiesel_tow", "amx10_rcr", "ajax_recon", "cascavel_mod"],
+	"enem_apoyo": ["tos1a", "phl16", "himars", "astros_mk6"]}
+
+static func total_enemigos() -> int:
+	var suma := 0
+	for clave: String in ENEMIGOS:
+		suma += int(ajuste(clave))
+	return suma
+
+# Cambia un contador sin que el total salga de 1..100.
+static func sumar_enemigos(clave: String, cuanto: int) -> void:
+	var tiene: int = int(ajuste(clave))
+	var otros: int = total_enemigos() - tiene
+	lab[clave] = clampi(tiene + cuanto, 1 if otros == 0 else 0, ENEMIGOS_MAX - otros)
+
+static func modelos_enemigos(clave: String) -> Array:
+	var nac: int = int(ajuste("bando_en"))
+	if nac >= 0 and nac < NACIONES_ENEMIGAS.size():
+		var flota: Array = Datos.de_nacion(str(NACIONES_ENEMIGAS[nac]))
+		var lugar_f: int = ENEMIGOS.find(clave)
+		if lugar_f < flota.size():
+			return [flota[lugar_f]]
+	return COALICION[clave]
 
 # El valor puesto en el laboratorio; para los de texto, su lugar en la lista.
 static func ajuste(clave: String) -> Variant:
@@ -90,6 +123,8 @@ static func ajuste(clave: String) -> Variant:
 		return int(lab.get("dano", 0))
 	for fila: Array in LAB:
 		if fila[0] == clave:
+			if clave in ENEMIGOS:
+				return clampi(int(lab.get(clave, fila[3])), 0, ENEMIGOS_MAX)
 			var arr: Array = fila[2]
 			var i: int = clampi(int(lab.get(clave, fila[3])), 0, arr.size() - 1)
 			return arr[i] if arr[i] is int or clave == "tanque" else i

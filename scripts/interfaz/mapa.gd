@@ -1,4 +1,4 @@
-# Minimapa táctico sobre papel doblado; al abrirlo se convierte en el Centro de Killstreaks (Sección 2.1 y 2.2):
+# Minimapa táctico; al abrirlo se convierte en el Centro de Killstreaks (Sección 2.1 y 2.2):
 # columna lateral con sprites reales de cada apoyo, anillo de rango efectivo centrado en el jugador,
 # zoom táctil, selección exacta de punto (y dirección en A-10) y confirmación directa con IA ANTI.
 extends Control
@@ -7,6 +7,9 @@ const Brillos := preload("res://scripts/operacion/brillos.gd")
 const LADO := 216.0
 const VISTA := 2700.0
 const METRO := 25.6
+# UX-05: metros de ancho que se ven al abrir (centrado en el jugador) y con el zoom al máximo.
+const ANCHO_ABRE := 320.0
+const ANCHO_CERCA := 80.0
 const Mision := preload("res://scripts/operacion/mision.gd")
 const TINTA := Color(0.09, 0.08, 0.06)
 const AMBAR := Color("d99b38")
@@ -22,7 +25,7 @@ const APOYOS_MAPA := [
 	{"id": "artilleria", "nombre": "Artillería 155", "rango_m": 420.0, "radio_m": 38.0, "eta": 5, "orientable": false, "arte": "res://arte/apoyos/vfx_artilleria_4x4.jpg", "atlas": true},
 	{"id": "a10", "nombre": "CAS A-10", "rango_m": 0.0, "radio_m": 25.0, "eta": 4, "orientable": true, "arte": "res://arte/alto_avion.png", "atlas": false},
 	{"id": "fab500", "nombre": "FAB-500 JDAM", "rango_m": 0.0, "radio_m": 16.0, "eta": 5, "orientable": false, "arte": "res://arte/apoyos/fab_500.png", "atlas": false},
-	{"id": "hipersonico", "nombre": "Hipersónico", "rango_m": 0.0, "radio_m": 10.0, "eta": 3, "orientable": false, "arte": "res://arte/apoyos/misil_hipersonico.png", "atlas": false},
+	{"id": "hipersonico", "nombre": "Hipersónico", "rango_m": 0.0, "radio_m": 22.0, "eta": 3, "orientable": false, "arte": "res://arte/apoyos/misil_hipersonico.png", "atlas": false},
 	{"id": "nuke", "nombre": "Nuclear 0.5 kT", "rango_m": 0.0, "radio_m": 95.0, "eta": 7, "orientable": false, "arte": "res://arte/apoyos/vfx_nuclear_4x4.jpg", "atlas": true}
 ]
 
@@ -35,7 +38,7 @@ var _plano: Image
 var _textura: ImageTexture
 var _desde := Vector2.ZERO
 var _tramo := Vector2.ONE
-var _papel: TextureRect
+var _papel: ColorRect
 var _sucio := false
 var _turno := 0
 var _zoom_mapa := 1.0
@@ -75,10 +78,8 @@ func _ready() -> void:
 	_sombra.show_behind_parent = true
 	add_child(_sombra)
 	_sombra.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_papel = TextureRect.new()
-	_papel.texture = Datos.arte("mapa_papel")
-	_papel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_papel.modulate = Color(0.90, 0.89, 0.85)
+	_papel = ColorRect.new()
+	_papel.color = Color(0.03, 0.038, 0.036, 0.94)
 	_papel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_papel.show_behind_parent = true
 	add_child(_papel)
@@ -112,9 +113,20 @@ func roto(o: Dictionary) -> void:
 		op.mundo.en_plano(_plano, o, op.mundo.CAMPO)
 		_sucio = true
 
+func _zoom_de(ancho_m: float) -> float:
+	var zona: Rect2 = op.atmosfera.zona
+	return maxf(1.0, zona.size.x / (ancho_m * METRO))
+
+# Al abrirse, siempre de cerca y con el jugador en el centro.
+func centrar() -> void:
+	_limpiar_seleccion()
+	var zona: Rect2 = op.atmosfera.zona
+	_ajustar_vista(_zoom_de(ANCHO_ABRE), (op.tanque.position - zona.position) / zona.size)
+
 func _ajustar_vista(nuevo_zoom: float, nuevo_centro: Vector2) -> void:
-	_zoom_mapa = clampf(nuevo_zoom, 1.0, 3.6)
-	var medio := 0.5 / _zoom_mapa
+	_zoom_mapa = clampf(nuevo_zoom, 1.0, _zoom_de(ANCHO_CERCA))
+	# Entero, el mapa no se mueve; de cerca se puede centrar hasta el borde mismo.
+	var medio := 0.5 / _zoom_mapa * clampf(2.0 - _zoom_mapa, 0.0, 1.0)
 	_centro_mapa = Vector2(clampf(nuevo_centro.x, medio, 1.0 - medio), clampf(nuevo_centro.y, medio, 1.0 - medio))
 
 func _a_mundo(pos_pantalla: Vector2, r: Rect2) -> Vector2:
@@ -250,10 +262,8 @@ func _input(event: InputEvent) -> void:
 			queue_redraw()
 	elif event is InputEventMouseButton and event.pressed:
 		var mpos: Vector2 = event.position
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			if _manejar_toque_ui(mpos, r):
-				get_viewport().set_input_as_handled()
-		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and r.has_point(mpos):
+		# El clic izquierdo llega también como toque (emulate_touch_from_mouse): atenderlo aquí lo duplicaba.
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP and r.has_point(mpos):
 			_ajustar_vista(_zoom_mapa * 1.25, _centro_mapa)
 			get_viewport().set_input_as_handled()
 			queue_redraw()
@@ -305,7 +315,10 @@ func _process(_delta: float) -> void:
 	_pintura.set_shader_parameter("desde", _desde)
 	_pintura.set_shader_parameter("tramo", _tramo)
 	_pintura.set_shader_parameter("lado", r.size)
-	var sobra := r.size * 16.0 / 216.0
+	# Cuadrícula de 50 m de cerca y de 200 m cuando se ve mucho terreno.
+	var ancho_m: float = zona.size.x * _tramo.x / METRO
+	_pintura.set_shader_parameter("cuadro", Vector2.ONE * (50.0 if ancho_m < 700.0 else 200.0) * METRO / zona.size if abierto else Vector2.ZERO)
+	var sobra := Vector2.ONE * (8.0 if abierto else 6.0)
 	_papel.position = r.position - sobra
 	_papel.size = r.size + sobra * 2.0
 	queue_redraw()
@@ -381,6 +394,7 @@ func _draw() -> void:
 	var k := 1.4 if abierto else 1.0
 	var dentro := r.grow(-10.0)
 	var esc_mapa: float = _escala_px(r)
+	draw_rect(r, Color(AMBAR, 0.75), false, 2.0)
 	if abierto:
 		for lug: Variant in op.mundo.datos.get("lugares", []):
 			if lug is Array and lug.size() >= 3:
@@ -434,10 +448,10 @@ func _draw() -> void:
 	if dentro.has_point(yo):
 		Trazo.lamina(self, PackedVector2Array([yo, yo + mira * 40.0 * k + ancho, yo + mira * 40.0 * k - ancho]), Color(1.0, 0.97, 0.84, 0.34))
 		var flecha := PackedVector2Array([yo + d * 14.0 * k, yo - d * 9.0 * k + d.orthogonal() * 9.0 * k, yo - d * 4.0 * k, yo - d * 9.0 * k - d.orthogonal() * 9.0 * k])
-		Trazo.lamina(self, PackedVector2Array([flecha[0], flecha[1], flecha[2]]), TINTA)
-		Trazo.lamina(self, PackedVector2Array([flecha[0], flecha[2], flecha[3]]), TINTA)
+		Trazo.lamina(self, PackedVector2Array([flecha[0], flecha[1], flecha[2]]), AMBAR)
+		Trazo.lamina(self, PackedVector2Array([flecha[0], flecha[2], flecha[3]]), AMBAR)
 		flecha.append(flecha[0])
-		Trazo.quebrada(self, flecha, Color(0.95, 0.92, 0.80, 0.95), 2.0)
+		Trazo.quebrada(self, flecha, Color(0.02, 0.03, 0.03, 0.95), 2.0)
 	if abierto:
 		# Anillo de rango efectivo centrado en el jugador cuando hay un killstreak seleccionado.
 		if _ks_sel != "":
@@ -472,7 +486,7 @@ func _draw() -> void:
 						Trazo.arco(self, pb, maxf(8.0, rad_ef), 0.0, TAU, Color(1.0, 0.45, 0.22, 0.95), 2.4)
 					draw_line(pb - Vector2(12, 0), pb + Vector2(12, 0), CREMA, 2.2)
 					draw_line(pb - Vector2(0, 12), pb + Vector2(0, 12), CREMA, 2.2)
-		draw_string(fuente, Vector2(r.position.x, r.position.y - 16), "CENTRO TÁCTICO · %.1fx" % _zoom_mapa, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, CREMA)
+		draw_string(fuente, Vector2(r.position.x, r.position.y - 16), "CENTRO TÁCTICO · %d m" % roundi(op.atmosfera.zona.size.x * _tramo.x / METRO), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, CREMA)
 		_boton_mapa(_btn_cerrar, "CERRAR", AMBAR, 18)
 		_boton_mapa(_btn_mas, "+", CREMA, 28)
 		_boton_mapa(_btn_menos, "-", CREMA, 28)

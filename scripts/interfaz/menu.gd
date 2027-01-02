@@ -1,7 +1,6 @@
 # Portada y menú principal táctico moderno de Exterminio (Godot 4.7, GL Compatibility).
 extends Papel
 
-const Cuaderno := preload("res://scripts/interfaz/cuaderno.gd")
 const PORTADA := preload("res://arte/menu/portada.jpg")
 
 # Paleta táctica blindada (acento ámbar propio de Exterminio; sin verde veneno).
@@ -35,11 +34,6 @@ func _draw() -> void:
 	_dibujar_fondo()
 	_dibujar_marco_pantalla()
 	var datos: Dictionary = principal.datos
-	var empezada := int(datos.empezada) == 1
-	var avance := int(datos.get("avance", 0))
-	var toca := Misiones.siguiente(datos)
-	var balizas := Libreta.total(datos)
-	var balizas_tot := Libreta.PIEZAS.size()
 
 	# Panel principal blindado alineado a la izquierda en lienzo lógico 1356 × 610.
 	var p := Vector2(36.0, 24.0)
@@ -68,13 +62,8 @@ func _draw() -> void:
 	var r_camp := Rect2(26, 148, ancho - 52, 74)
 	_caja(r_camp, INSET, 3.0, ACERO_FINO, 1)
 	draw_rect(Rect2(r_camp.position, Vector2(4, r_camp.size.y)), AMBAR)
-	var titulo_op := "CAMPO DE MANIOBRAS · ACTIVO"
-	var sub_op := "Ciudad Urbana, Base Militar y Línea Norte"
-	if empezada and not toca.is_empty():
-		titulo_op = "TEATRO DE OPERACIONES · %s" % str(toca.rotulo)
-		sub_op = str(toca.nombre)
-	_texto(r_camp.position + Vector2(16, 9), 340, titulo_op, 17, AMBAR_CLARO, _letra)
-	_texto(r_camp.position + Vector2(16, 35), 340, sub_op, 14, GRIS_T, _letra)
+	_texto(r_camp.position + Vector2(16, 9), 340, "CAMPO DE MANIOBRAS · ACTIVO", 17, AMBAR_CLARO, _letra)
+	_texto(r_camp.position + Vector2(16, 35), 340, "Ciudad Urbana, Base Militar y Línea Norte", 14, GRIS_T, _letra)
 	# Indicadores de 7 naciones / bloques activos.
 	var tags := ["OTAN", "ESTE", "LAT"]
 	for i in 3:
@@ -86,11 +75,9 @@ func _draw() -> void:
 	_texto(r_camp.position + Vector2(16, 54), r_camp.size.x - 32, info_rec, 11, Color(CREMA, 0.78), _letra)
 
 	# Botones principales interactivos.
-	_boton_tactico(Rect2(26, 238, ancho - 52, 68), "CAMPO DE MANIOBRAS", _laboratorio, true, 24, "►")
-	_boton_tactico(Rect2(26, 320, ancho - 52, 54), "TALLER Y 7 NACIONES", principal.hangar, false, 18, "", "7 PAÍSES")
-	_boton_tactico(Rect2(26, 386, ancho - 52, 54), "CONTINUAR OPERACIÓN" if empezada else "INICIAR CAMPAÑA", _continuar if empezada else _empezar, false, 18, "", "CAMPAÑA")
-	_boton_tactico(Rect2(26, 452, 220, 52), "AJUSTES", _opciones, false, 17)
-	_boton_tactico(Rect2(258, 452, 220, 52), "DOSSIER TÁCTICO", _leer, false, 17)
+	_boton_tactico(Rect2(26, 244, ancho - 52, 92), "CAMPO DE MANIOBRAS", _laboratorio, true, 24, "►")
+	_boton_tactico(Rect2(26, 354, ancho - 52, 68), "TALLER Y 7 NACIONES", principal.hangar, false, 18, "", "7 PAÍSES")
+	_boton_tactico(Rect2(26, 438, ancho - 52, 62), "AJUSTES", _opciones, false, 17)
 
 	# Pie del panel blindado.
 	draw_line(Vector2(26, 520), Vector2(ancho - 26, 520), ACERO_FINO, 1.0)
@@ -230,19 +217,3 @@ func _opciones() -> void:
 
 func _laboratorio() -> void:
 	_abrir_hoja(Laboratorio.abrir(principal))
-
-# Informe de Inteligencia recuperado de balizas negras.
-func _leer() -> void:
-	_abrir_hoja(Cuaderno.abierta(principal.datos))
-
-# Sin prólogo superado no hay taller al que volver.
-func _continuar() -> void:
-	if int(principal.datos.avance) == 0:
-		principal.desplegar("prologo", false)
-	else:
-		principal.hangar()
-
-func _empezar() -> void:
-	principal.datos.empezada = 1
-	Guardado.guardar(principal.datos)
-	principal.intro()

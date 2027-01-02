@@ -84,7 +84,7 @@ Definida en `scripts/nucleo/misiones.gd`:
    - `nochevieja` (*Misión 4: "Nochevieja"*): Las Vegas a oscuras.
    - `mision_2` (*Misión del Peaje: "El peaje"*): Guion ya escrito en `scripts/operacion/mision_2.gd` (3 rutas: autopista, pueblo con linternas o granja; rescate de Vega y la artillería **M7 Priest**; sales con 2 vehículos y vuelves con 3). Premio: `900 chatarra`, `24 aleación`, entrega `m7`.
 4. **Laboratorio de Pruebas (`prueba_tarde` / `prueba_noche`):**
-   - Configurable con **18 controles** (`Misiones.LAB`): cualquier vehículo de los 15, escuadra `0..2` aliados, líneas de Abrams/Bradley/Pelotones (`0..8`), refuerzos rápidos (`2s`), aliado averiado para probar **remolque**, recarga rápida (`5s`) de artillería/A-10, apoyo automático, `0..6` grietas activas, tamaños (`Mixtas/Pequeña/Mediana/Grande+Jefe`), reapertura, invocación de **El Cerco**, oleadas hasta `500`, tope hasta **`5000` enemigos**, hora e invulnerabilidad. No da premios ni altera la campaña.
+   - Configurable desde `Laboratorio` (`Misiones.LAB`): cualquiera de los 25 vehículos (catálogo con miniatura, nombre y clase), nación y escolta aliadas, sector, MBT/IFV aliados, aliado averiado para probar **remolque**, nación enemiga y cuatro contadores libres (MBT, IFV, Recon/ATGM, Artillería/MLRS) que suman de **1 a 100**, recarga de apoyos `NORMAL`/`RÁPIDA 5 s`, hora e invulnerabilidad. No da premios ni altera la campaña.
 
 ---
 
