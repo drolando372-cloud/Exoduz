@@ -173,7 +173,7 @@ func _libreta() -> void:
 	# Carpeta militar rígida con cabecera oscura clasificada.
 	_caja(Rect2(26, 12, 1304, 586), Color("242926"), 8.0, Color("49524b"), 3, 18)
 	draw_rect(Rect2(40, 20, 1276, 40), Color("161a18"))
-	_texto(Vector2(58, 28), 760, "INFORME DE INTELIGENCIA  ·  SECTOR FORT IRWIN", 21, Color("e6dfb8"), _letra)
+	_texto(Vector2(58, 28), 760, "INFORME DE INTELIGENCIA  ·  SECTOR CENTRAL", 21, Color("e6dfb8"), _letra)
 	_en(Vector2(1015, 24))
 	_caja(Rect2(0, 0, 286, 30), Color("7d261f"), 2.0, Color("b8443a"), 2)
 	_centro(Rect2(0, 0, 286, 30), "CONFIDENCIAL // EXTERMINIO", 14, Color("f6eed8"), _letra)
@@ -285,7 +285,7 @@ func _ruiz(i: Vector2, d: Vector2) -> void:
 
 func _pueblo(i: Vector2, d: Vector2) -> void:
 	_en(i)
-	_texto(Vector2(30, 120), 570, "SECTOR: CIUDAD DE PRÁCTICA (FORT IRWIN)", 26, TINTA, _gruesa)
+	_texto(Vector2(30, 120), 570, "SECTOR: CIUDAD DE PRÁCTICA (SECTOR CENTRAL)", 26, TINTA, _gruesa)
 	_texto(Vector2(30, 168), 570, "No hay balizas negras asignadas a esta carpeta. Las pruebas de marcaje táctico del pueblo falso están consolidadas en la baliza CHARLIE-3 (hoja Rastreador).")
 	_en(d)
 	_texto(Vector2(30, 120), 570, "NOTA DE RADIO: Se mantiene vigilancia sobre el cable de campaña civil y las familias evacuadas.", 24, Color(TINTA, 0.85))
@@ -319,7 +319,7 @@ func _cerco(i: Vector2, d: Vector2) -> void:
 func _compania(i: Vector2, d: Vector2) -> void:
 	_quien(i, 92, -2.0, "retrato_wilk_despues", "Wilk, conductor", "Le habla al motor en polaco. A nosotros nos habla menos.")
 	_quien(i, 246, 1.5, "retrato_acosta_despues", "Acosta, artillero", "Si habla mucho, tiene miedo. Si se calla, téngalo usted.")
-	_quien(i, 400, -1.0, "retrato_mori_despues", "Mori, radio", "Yo. Odio esta foto. Es la única que hay.")
+	_quien(i, 400, -1.0, "retrato_wilk_despues", "Enlace Táctico", "Comunicaciones activas en todo el sector.")
 	_en(d)
 	_texto(Vector2(28, 26), 390, "Los que se nos pegaron", 32, TINTA, _gruesa)
 	_texto(Vector2(28, 64), 390, "El dibujo es de Tina. Dice que es un sol que apenas se asoma.")

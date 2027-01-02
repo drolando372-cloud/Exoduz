@@ -4,6 +4,20 @@
 
 ---
 
+## Sprint 3: Apoyos en Minimapa (OBS-02), Alturas vs Artillería (BUG-14), Remolque/Ingenieros/Impactos (BUG-15/16/17), Branding (LIM-02) — 2027-01-01 · Antigravity
+
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, `mandos.gd`.
+
+- 9 apoyos en minimapa (UAV, Domo EW, Enjambre FPV, Geran-3, Artillería, A-10, FAB-500, Hipersónico, Nuclear) con sprites `arte/apoyos/` y audio `audio/apoyos/`; ANTI literal; cuenta atrás 0.75/1.50/2.25 s en ETA ≤ 3.1 s.
+- BUG-14: `mundo.choque_curvo/arco_libre`; MLRS y obuses 155 mm impactan edificios altos.
+- BUG-15: enganche de 3 s con barra y cadena `Line2D` texturizada.
+- BUG-16: `kodiak`, `ebg`, `trojan_avre` retirados; `arma == "ingeniero"` no dispara.
+- BUG-17: impactos de autocañón/A-10 más pesados.
+- 5A/6A: sin infantería, edificios sólidos, taller como plataforma al aire libre.
+- LIM-02: icono M1A2, sin Mori / Fort Irwin visibles en menús.
+
+---
+
 ## Sprint 2: Destrucción Progresiva de Edificios (BUG-04), Polígono Modular (BUG-05) e IA Táctica por Rol (BUG-06) — 2027-01-01 · Antigravity
 
 **Estado:** Subido a `main` y verificado con `godot --headless --check-only` + `--prueba --guardado` vía GitHub Actions (`android_apk.yml`).

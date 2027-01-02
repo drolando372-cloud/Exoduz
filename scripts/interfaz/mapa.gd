@@ -12,13 +12,18 @@ const TINTA := Color(0.09, 0.08, 0.06)
 const AMBAR := Color("d99b38")
 const CREMA := Color("ece6d4")
 
-# Catálogo oficial de apoyos desplegables desde el minimapa (Sección 2.2).
+# Catálogo oficial de apoyos desplegables desde el minimapa (Sección 2.2 · OBS-02).
 # rango_m = 0.0 indica rango global (Todo el mapa).
 const APOYOS_MAPA := [
-	{"id": "geran3", "nombre": "Salva Geran-3", "rango_m": 320.0, "eta": 4, "orientable": false, "arte": "res://arte/apoyos/geran_3.png", "atlas": false},
-	{"id": "artilleria", "nombre": "Artillería 155 mm", "rango_m": 420.0, "eta": 5, "orientable": false, "arte": "res://arte/apoyos/vfx_artilleria_4x4.jpg", "atlas": true},
-	{"id": "a10", "nombre": "CAS A-10 GAU-8", "rango_m": 0.0, "eta": 4, "orientable": true, "arte": "res://arte/alto_avion.png", "atlas": false},
-	{"id": "nuke", "nombre": "Nuclear 0.5 kT", "rango_m": 0.0, "eta": 7, "orientable": false, "arte": "res://arte/apoyos/vfx_nuclear_4x4.jpg", "atlas": true}
+	{"id": "uav", "nombre": "UAV Recon", "rango_m": 260.0, "radio_m": 90.0, "eta": 2, "orientable": false, "arte": "res://arte/apoyos/uav_recon.png", "atlas": false},
+	{"id": "jammer", "nombre": "Domo EW", "rango_m": 140.0, "radio_m": 30.0, "eta": 2, "orientable": false, "arte": "res://arte/apoyos/jammer_zona.png", "atlas": false},
+	{"id": "fpv", "nombre": "Enjambre FPV", "rango_m": 180.0, "radio_m": 14.0, "eta": 3, "orientable": false, "arte": "res://arte/apoyos/dron_fpv.png", "atlas": false},
+	{"id": "geran3", "nombre": "Salva Geran-3", "rango_m": 320.0, "radio_m": 20.0, "eta": 4, "orientable": false, "arte": "res://arte/apoyos/geran_3.png", "atlas": false},
+	{"id": "artilleria", "nombre": "Artillería 155", "rango_m": 420.0, "radio_m": 38.0, "eta": 5, "orientable": false, "arte": "res://arte/apoyos/vfx_artilleria_4x4.jpg", "atlas": true},
+	{"id": "a10", "nombre": "CAS A-10", "rango_m": 0.0, "radio_m": 25.0, "eta": 4, "orientable": true, "arte": "res://arte/alto_avion.png", "atlas": false},
+	{"id": "fab500", "nombre": "FAB-500 JDAM", "rango_m": 0.0, "radio_m": 16.0, "eta": 5, "orientable": false, "arte": "res://arte/apoyos/fab_500.png", "atlas": false},
+	{"id": "hipersonico", "nombre": "Hipersónico", "rango_m": 0.0, "radio_m": 10.0, "eta": 3, "orientable": false, "arte": "res://arte/apoyos/misil_hipersonico.png", "atlas": false},
+	{"id": "nuke", "nombre": "Nuclear 0.5 kT", "rango_m": 0.0, "radio_m": 95.0, "eta": 7, "orientable": false, "arte": "res://arte/apoyos/vfx_nuclear_4x4.jpg", "atlas": true}
 ]
 
 var op: Node
@@ -92,13 +97,13 @@ static func margen(nodo: Control) -> float:
 func recuadro() -> Rect2:
 	if abierto:
 		var forma: Vector2 = op.atmosfera.zona.size
-		var panel_der := 252.0
-		var disp_x := maxf(320.0, size.x - panel_der - 64.0)
-		var ajuste := minf(disp_x / forma.x, (size.y - 164.0) / forma.y)
+		var panel_der := 396.0
+		var disp_x := maxf(300.0, size.x - panel_der - 56.0)
+		var ajuste := minf(disp_x / forma.x, (size.y - 140.0) / forma.y)
 		var ancho := forma.x * ajuste
 		var alto := forma.y * ajuste
-		var x0 := (size.x - panel_der - ancho) * 0.5 + 16.0
-		var y0 := (size.y - alto) * 0.5 + 4.0
+		var x0 := (size.x - panel_der - ancho) * 0.5 + 14.0
+		var y0 := (size.y - alto) * 0.5 + 10.0
 		return Rect2(Vector2(x0, y0), Vector2(ancho, alto))
 	return Rect2(margen(self), 20.0, LADO, LADO)
 
@@ -128,28 +133,10 @@ func _disponible_ks(id_ks: String) -> bool:
 	return bool(op.permite.get(id_ks, false))
 
 func _carga_ks(id_ks: String) -> float:
-	match id_ks:
-		"artilleria":
-			return clampf(float(op.artilleria) / maxf(0.1, float(op.recarga_artilleria)), 0.0, 1.0)
-		"a10":
-			return clampf(float(op.a10) / maxf(0.1, float(op.recarga_a10)), 0.0, 1.0)
-		"geran3":
-			return clampf(float(op.geran3) / maxf(0.1, float(op.recarga_geran3)), 0.0, 1.0)
-		"nuke":
-			return clampf(float(op.nuke_cd) / maxf(0.1, float(op.recarga_nuke)), 0.0, 1.0)
-	return 0.0
+	return op.carga_apoyo(id_ks)
 
 func _resta_ks(id_ks: String) -> int:
-	match id_ks:
-		"artilleria":
-			return maxi(0, ceili(float(op.recarga_artilleria) - float(op.artilleria)))
-		"a10":
-			return maxi(0, ceili(float(op.recarga_a10) - float(op.a10)))
-		"geran3":
-			return maxi(0, ceili(float(op.recarga_geran3) - float(op.geran3)))
-		"nuke":
-			return maxi(0, ceili(float(op.recarga_nuke) - float(op.nuke_cd)))
-	return 0
+	return op.resta_apoyo(id_ks)
 
 func _manejar_toque_ui(pos: Vector2, r: Rect2) -> bool:
 	if _btn_mas.has_point(pos):
@@ -291,17 +278,22 @@ func _process(_delta: float) -> void:
 		_btn_cerrar = Rect2(r.end.x - 134.0, r.position.y - 52.0, 134.0, 42.0)
 		_btn_mas = Rect2(r.end.x - 62.0, r.end.y - 118.0, 48.0, 46.0)
 		_btn_menos = Rect2(r.end.x - 62.0, r.end.y - 64.0, 48.0, 46.0)
-		var sx: float = r.end.x + 24.0
-		var sw: float = minf(226.0, size.x - sx - 16.0)
+		var sx: float = r.end.x + 20.0
+		var sw_tot: float = minf(368.0, size.x - sx - 12.0)
+		var col_w: float = (sw_tot - 10.0) * 0.5
 		_botones_ks.clear()
-		var y_btn: float = r.position.y + 32.0
+		var idx_b := 0
 		for ap: Dictionary in APOYOS_MAPA:
 			var id_a: String = str(ap.id)
 			if _disponible_ks(id_a):
-				_botones_ks.append({"id": id_a, "ap": ap, "rect": Rect2(sx, y_btn, sw, 68.0)})
-				y_btn += 78.0
-		_btn_confirmar = Rect2(sx, r.end.y - 102.0, sw, 48.0)
-		_btn_cancelar = Rect2(sx, r.end.y - 46.0, sw, 42.0)
+				var col_i: int = idx_b % 2
+				var row_i: int = idx_b / 2
+				var bx: float = sx + col_i * (col_w + 10.0)
+				var by: float = r.position.y + 28.0 + row_i * 68.0
+				_botones_ks.append({"id": id_a, "ap": ap, "rect": Rect2(bx, by, col_w, 60.0)})
+				idx_b += 1
+		_btn_confirmar = Rect2(sx, r.end.y - 98.0, sw_tot, 46.0)
+		_btn_cancelar = Rect2(sx, r.end.y - 44.0, sw_tot, 40.0)
 	else:
 		_zoom_mapa = 1.0
 		_centro_mapa = Vector2(0.5, 0.5)
@@ -332,10 +324,10 @@ func _icono(clave: String, p: Vector2, color: Color, k: float) -> void:
 			draw_rect(Rect2(p - Vector2(8, 8) * k, Vector2(16, 16) * k), Color(0.05, 0.06, 0.06, 0.95))
 			draw_rect(Rect2(p - Vector2(8, 8) * k, Vector2(16, 16) * k), color, false, 2.2)
 		"estacion":
-			draw_rect(Rect2(p - Vector2(8, 8) * k, Vector2(16, 16) * k), Color(0.05, 0.06, 0.06, 0.95))
-			draw_rect(Rect2(p - Vector2(8, 8) * k, Vector2(16, 16) * k), color, false, 2.2)
-			draw_line(p - Vector2(5, 0) * k, p + Vector2(5, 0) * k, color, 3.0 * k)
-			draw_line(p - Vector2(0, 5) * k, p + Vector2(0, 5) * k, color, 3.0 * k)
+			draw_rect(Rect2(p - Vector2(9, 9) * k, Vector2(18, 18) * k), Color(0.05, 0.06, 0.06, 0.95))
+			draw_rect(Rect2(p - Vector2(9, 9) * k, Vector2(18, 18) * k), AMBAR, false, 2.2)
+			draw_line(p - Vector2(5, 0) * k, p + Vector2(5, 0) * k, CREMA, 3.0 * k)
+			draw_line(p - Vector2(0, 5) * k, p + Vector2(0, 5) * k, CREMA, 3.0 * k)
 
 func _boton_mapa(rect: Rect2, texto: String, acento: Color, tam: int, lleno: bool = false) -> void:
 	draw_rect(rect, Color(acento, 0.88) if lleno else Color(0.08, 0.09, 0.08, 0.94))
@@ -344,8 +336,8 @@ func _boton_mapa(rect: Rect2, texto: String, acento: Color, tam: int, lleno: boo
 	draw_string(fuente, rect.position + Vector2(0, rect.size.y * 0.5 + tam * 0.34), texto, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, tam, TINTA if lleno else CREMA)
 
 func _dibujar_sidebar_ks(fuente: Font, r: Rect2) -> void:
-	var sx: float = r.end.x + 24.0
-	draw_string(fuente, Vector2(sx, r.position.y + 18.0), "APOYOS TÁCTICOS", HORIZONTAL_ALIGNMENT_LEFT, 226.0, 17, AMBAR)
+	var sx: float = r.end.x + 20.0
+	draw_string(fuente, Vector2(sx, r.position.y + 16.0), "APOYOS TÁCTICOS · ANTI", HORIZONTAL_ALIGNMENT_LEFT, 368.0, 16, AMBAR)
 	for bk: Dictionary in _botones_ks:
 		var br: Rect2 = bk.rect as Rect2
 		var id_k: String = str(bk.id)
@@ -355,13 +347,11 @@ func _dibujar_sidebar_ks(fuente: Font, r: Rect2) -> void:
 		var sel: bool = _ks_sel == id_k
 		var borde: Color = AMBAR if sel else (Color(AMBAR, 0.72) if listo else Color(0.45, 0.46, 0.44, 0.5))
 		draw_rect(br, Color(0.16, 0.13, 0.09, 0.95) if sel else Color(0.06, 0.07, 0.07, 0.92))
-		draw_rect(br, borde, false, 2.6 if sel else 1.6)
-		# Barra de recarga inferior.
+		draw_rect(br, borde, false, 2.5 if sel else 1.5)
 		if not listo:
-			draw_rect(Rect2(br.position.x + 2.0, br.end.y - 5.0, (br.size.x - 4.0) * carga_k, 3.0), AMBAR)
-		# Sprite real del apoyo reutilizado a la izquierda del botón.
-		var ir := Rect2(br.position + Vector2(6.0, 8.0), Vector2(52.0, 52.0))
-		draw_rect(ir, Color(0.03, 0.04, 0.04, 0.85))
+			draw_rect(Rect2(br.position.x + 2.0, br.end.y - 4.0, (br.size.x - 4.0) * carga_k, 3.0), AMBAR)
+		var ir := Rect2(br.position + Vector2(5.0, 6.0), Vector2(48.0, 48.0))
+		draw_rect(ir, Color(0.03, 0.04, 0.04, 0.88))
 		if _tex_ks.has(id_k):
 			var tex: Texture2D = _tex_ks[id_k]
 			var tinte_i: Color = Color.WHITE if listo else Color(0.45, 0.45, 0.45, 0.75)
@@ -370,28 +360,27 @@ func _dibujar_sidebar_ks(fuente: Font, r: Rect2) -> void:
 				var fh: float = tex.get_height() * 0.25
 				draw_texture_rect_region(tex, ir.grow(-3.0), Rect2(fw, fh, fw, fh), tinte_i)
 			else:
-				draw_texture_rect(tex, ir.grow(-3.0), false, tinte_i)
-		draw_string(fuente, br.position + Vector2(64.0, 26.0), str(ap.nombre), HORIZONTAL_ALIGNMENT_LEFT, br.size.x - 70.0, 15, CREMA if listo else Color(CREMA, 0.55))
+				draw_texture_rect(tex, ir.grow(-2.0), false, tinte_i)
+		draw_string(fuente, br.position + Vector2(57.0, 23.0), str(ap.nombre), HORIZONTAL_ALIGNMENT_LEFT, br.size.x - 61.0, 13, CREMA if listo else Color(CREMA, 0.55))
 		var rango_txt := "GLOBAL" if float(ap.rango_m) <= 0.0 else ("%d m" % int(ap.rango_m))
-		var est_txt := ("LISTO · %s" % rango_txt) if listo else ("RECARGA %ds" % _resta_ks(id_k))
-		draw_string(fuente, br.position + Vector2(64.0, 48.0), est_txt, HORIZONTAL_ALIGNMENT_LEFT, br.size.x - 70.0, 13, AMBAR if listo else Color(0.68, 0.68, 0.64, 0.85))
+		var est_txt := ("LISTO·%s" % rango_txt) if listo else ("REC %ds" % _resta_ks(id_k))
+		draw_string(fuente, br.position + Vector2(57.0, 44.0), est_txt, HORIZONTAL_ALIGNMENT_LEFT, br.size.x - 61.0, 12, AMBAR if listo else Color(0.68, 0.68, 0.64, 0.85))
 	if _ks_sel != "":
 		var ficha := _ficha_ks(_ks_sel)
 		if _ks_blanco == Vector2.INF:
-			var tip := "Toque el objetivo en el mapa"
-			draw_string(fuente, Vector2(sx, r.end.y - 118.0), tip, HORIZONTAL_ALIGNMENT_LEFT, 226.0, 14, CREMA)
+			draw_string(fuente, Vector2(sx, r.end.y - 112.0), "Toque el objetivo dentro del rango", HORIZONTAL_ALIGNMENT_LEFT, 368.0, 13, CREMA)
 		else:
 			if bool(ficha.get("orientable", false)):
-				draw_string(fuente, Vector2(sx, r.end.y - 118.0), "Toque otro punto para orientar", HORIZONTAL_ALIGNMENT_LEFT, 226.0, 13, AMBAR)
-			_boton_mapa(_btn_confirmar, "CONFIRMAR", AMBAR, 19, true)
-		_boton_mapa(_btn_cancelar, "CANCELAR", Color(0.75, 0.72, 0.66), 16, false)
+				draw_string(fuente, Vector2(sx, r.end.y - 112.0), "Toque otro punto para orientar barrido", HORIZONTAL_ALIGNMENT_LEFT, 368.0, 13, AMBAR)
+			_boton_mapa(_btn_confirmar, "CONFIRMAR APOYO", AMBAR, 18, true)
+		_boton_mapa(_btn_cancelar, "CANCELAR", Color(0.75, 0.72, 0.66), 15, false)
 
 func _draw() -> void:
 	var r := recuadro()
 	var fuente := ThemeDB.fallback_font
 	var k := 1.4 if abierto else 1.0
 	var dentro := r.grow(-10.0)
-	var meta := _punto(op.meta(), r)
+	var esc_mapa: float = _escala_px(r)
 	if abierto:
 		for lug: Variant in op.mundo.datos.get("lugares", []):
 			if lug is Array and lug.size() >= 3:
@@ -400,6 +389,22 @@ func _draw() -> void:
 					var nom := str(lug[0]).to_upper()
 					draw_string_outline(fuente, p_lug + Vector2(-110, 0), nom, HORIZONTAL_ALIGNMENT_CENTER, 220, 16, 4, Color(0.06, 0.05, 0.04, 0.82))
 					draw_string(fuente, p_lug + Vector2(-110, 0), nom, HORIZONTAL_ALIGNMENT_CENTER, 220, 16, Color(0.96, 0.90, 0.74, 0.90))
+	# Anillos activos de UAV Recon (90 m) y Domo EW (30 m) visibles en tiempo real en el minimapa.
+	if op.aviacion != null:
+		for uav_z: Dictionary in op.aviacion._uavs_activos:
+			if bool(uav_z.get("en_orbita", false)):
+				var pu_z := _punto(uav_z.centro as Vector2, r)
+				if dentro.grow(80.0).has_point(pu_z):
+					var rad_u: float = maxf(8.0, float(uav_z.radio) * esc_mapa)
+					Trazo.disco(self, pu_z, rad_u, Color(AMBAR, 0.08))
+					Trazo.arco(self, pu_z, rad_u, 0.0, TAU, Color(AMBAR, 0.65), 1.8)
+		for jam_z: Dictionary in op.aviacion._jammers_activos:
+			if bool(jam_z.get("activo", false)):
+				var pj_z := _punto(jam_z.p as Vector2, r)
+				if dentro.grow(60.0).has_point(pj_z):
+					var rad_j: float = maxf(6.0, float(jam_z.radio) * esc_mapa)
+					Trazo.disco(self, pj_z, rad_j, Color(0.35, 0.78, 0.88, 0.14))
+					Trazo.arco(self, pj_z, rad_j, 0.0, TAU, Color(0.45, 0.86, 0.95, 0.82), 2.0)
 	# Unidades aliadas y enemigas reales visibles en el minimapa táctico.
 	for u: Node2D in op.unidades.lista:
 		if not is_instance_valid(u) or u.caido or u.agoniza >= 0.0:
@@ -407,9 +412,10 @@ func _draw() -> void:
 		var pu := _punto(u.position, r)
 		if dentro.has_point(pu):
 			if u.bando == "enemigo":
-				var tam_e := (5.5 if u.ficha.has("gente") else 7.5) * (1.2 if abierto else 0.95)
-				draw_rect(Rect2(pu - Vector2.ONE * tam_e * 0.5, Vector2.ONE * tam_e), Color(0.92, 0.24, 0.16, 0.92))
-				draw_rect(Rect2(pu - Vector2.ONE * tam_e * 0.5, Vector2.ONE * tam_e), Color(0.05, 0.03, 0.02, 0.85), false, 1.2)
+				var tam_e := 7.8 * (1.25 if abierto else 0.95)
+				var revelado: bool = op.aviacion != null and op.aviacion.en_zona_uav(u.position)
+				draw_rect(Rect2(pu - Vector2.ONE * tam_e * 0.5, Vector2.ONE * tam_e), Color(1.0, 0.58, 0.16, 0.98) if revelado else Color(0.92, 0.24, 0.16, 0.92))
+				draw_rect(Rect2(pu - Vector2.ONE * tam_e * 0.5, Vector2.ONE * tam_e), Color(0.05, 0.03, 0.02, 0.85), false, 1.3)
 			else:
 				Trazo.disco(self, pu, 4.5 * k, Color(0.45, 0.76, 0.96, 0.92))
 	for hito: Array in op.hitos():
@@ -437,7 +443,7 @@ func _draw() -> void:
 		if _ks_sel != "":
 			var ficha := _ficha_ks(_ks_sel)
 			var rango_m: float = float(ficha.get("rango_m", 0.0))
-			var esc_px: float = _escala_px(r)
+			var esc_px: float = esc_mapa
 			if rango_m > 0.0:
 				var rad_px: float = rango_m * METRO * esc_px
 				Trazo.disco(self, yo, rad_px, Color(AMBAR, 0.09))
@@ -461,13 +467,13 @@ func _draw() -> void:
 						Trazo.quebrada(self, franja, Color(1.0, 0.42, 0.22, 0.95), 3.0)
 						draw_line(pb - _ks_dir * largo_s, pb + _ks_dir * (largo_s + 18.0), AMBAR, 3.0)
 					else:
-						var rad_ef: float = (95.0 if _ks_sel == "nuke" else (40.0 if _ks_sel == "artilleria" else 20.0)) * METRO * esc_px
-						Trazo.disco(self, pb, maxf(10.0, rad_ef), Color(1.0, 0.35, 0.18, 0.22))
-						Trazo.arco(self, pb, maxf(10.0, rad_ef), 0.0, TAU, Color(1.0, 0.45, 0.22, 0.95), 2.4)
+						var rad_ef: float = float(ficha.get("radio_m", 20.0)) * METRO * esc_px
+						Trazo.disco(self, pb, maxf(8.0, rad_ef), Color(1.0, 0.35, 0.18, 0.22))
+						Trazo.arco(self, pb, maxf(8.0, rad_ef), 0.0, TAU, Color(1.0, 0.45, 0.22, 0.95), 2.4)
 					draw_line(pb - Vector2(12, 0), pb + Vector2(12, 0), CREMA, 2.2)
 					draw_line(pb - Vector2(0, 12), pb + Vector2(0, 12), CREMA, 2.2)
-		draw_string(fuente, Vector2(r.position.x, r.position.y - 20), "MAPA TÁCTICO · %s · %.1fx" % [str(op.mundo.datos.nombre).to_upper(), _zoom_mapa], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, CREMA)
-		_boton_mapa(_btn_cerrar, "CERRAR", AMBAR, 19)
+		draw_string(fuente, Vector2(r.position.x, r.position.y - 16), "CENTRO TÁCTICO · %.1fx" % _zoom_mapa, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, CREMA)
+		_boton_mapa(_btn_cerrar, "CERRAR", AMBAR, 18)
 		_boton_mapa(_btn_mas, "+", CREMA, 28)
 		_boton_mapa(_btn_menos, "-", CREMA, 28)
 		_dibujar_sidebar_ks(fuente, r)

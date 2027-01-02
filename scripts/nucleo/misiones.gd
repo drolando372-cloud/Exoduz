@@ -65,23 +65,21 @@ static func superada(datos: Dictionary, id: String) -> bool:
 		return false
 	return int(datos.avance) > lugar(id)
 
-# Campo de Maniobras: 8 controles a la izquierda (tu fuerza y sector) y 8 a la derecha (enemigo, apoyos y clima).
+# Campo de Maniobras 100 % mecanizado: 7 controles a la izquierda y 7 a la derecha (cero infantería).
 # "tanque" permanece en índice 0 para compatibilidad con scripts/nucleo/prueba.gd (--tanque=).
 const LAB := [
 	["tanque", "Su vehículo", Datos.VEHICULOS, 0],
 	["nacion", "Nación aliada", Datos.NACIONES, 0],
 	["escuadra", "Escolta jugador", [0, 1, 2], 1],
-	["sector", "Sector del mapa", ["Ciudad Urbana", "Base Militar", "Línea Norte", "Goldstone"], 0],
+	["sector", "Sector táctico", ["Ciudad Urbana", "Base Militar", "Línea Norte", "Polígono Abierto"], 0],
 	["tanques", "MBT aliados", [0, 1, 2, 3, 4, 6], 2],
 	["blindados", "IFV aliados", [0, 1, 2, 3, 4, 6], 2],
-	["pelotones", "Infantería aliada", [0, 2, 4, 6], 2],
 	["remolque", "Aliado averiado", ["No", "Sí"], 1],
 	["bando_en", "Nación enemiga", ["Rusia", "China", "Estados Unidos", "Alemania", "Francia", "Reino Unido", "Latinoamérica", "Coalición"], 0],
 	["enem_tanques", "MBT enemigos", [0, 1, 2, 4, 6], 2],
 	["enem_ifv", "IFV enemigos", [0, 1, 2, 4, 6], 2],
 	["enem_caza", "Recon/ATGM enem.", [0, 1, 2, 4], 1],
-	["enem_apoyo", "MLRS/Ing. enem.", [0, 1, 2], 1],
-	["enem_inf", "Infantería AT", [0, 2, 4, 6], 2],
+	["enem_apoyo", "Artillería/MLRS", [0, 1, 2], 1],
 	["apoyo", "Recarga Apoyos", ["Normal", "Rápida 5s"], 1],
 	["hora", "Hora / Clima", ["Día", "Noche"], 0]]
 static var lab := {}

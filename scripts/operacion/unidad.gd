@@ -511,13 +511,19 @@ func _buscar() -> void:
 	_objetivo = null
 	if not ficha.has("rafaga") or agoniza >= 0.0:
 		return
-	# BUG-06: IA Táctica por Rol (Artillería/MLRS standoff, ATGM emboscada, Infantería busca cobertura, IFV flanquea, MBT punta de lanza).
+	# BUG-06 + BUG-14: IA Táctica Mecanizada (Artillería/MLRS respeta altura de edificios, Domo EW degrada sensores).
+	if ficha.has("gente"):
+		caido = true
+		visible = false
+		return
 	var arma_ia: String = str(ficha.get("arma_tipo", "canon"))
 	var es_arti: bool = rama_ia == "artilleria" or arma_ia == "mlrs"
 	var es_caza: bool = rama_ia == "cazacarros" or arma_ia == "atgm"
-	var es_inf: bool = ficha.has("gente")
+	var interferido: bool = bando == "enemigo" and op.aviacion != null and op.aviacion.en_zona_jammer(position)
 	var mejor: Node2D = null
 	var mejor_dist: float = 1950.0 if es_arti else (1550.0 if es_caza else (1350.0 if ficha.has("tiro") else 780.0))
+	if interferido:
+		mejor_dist *= 0.48
 	var candidatos: Array[Node2D] = []
 	if bando == "enemigo":
 		for p_t: Node2D in op.en_pie:
@@ -530,32 +536,37 @@ func _buscar() -> void:
 		for u_e: Node2D in op.unidades.lista:
 			if is_instance_valid(u_e) and u_e != self and u_e.bando == "enemigo" and not u_e.caido and u_e.agoniza < 0.0 and not u_e.oculta:
 				candidatos.append(u_e)
+	var bloqueado_altura: Node2D = null
 	for cand: Node2D in candidatos:
 		var d_c: float = position.distance_to(cand.position)
 		if d_c < mejor_dist:
 			if op.unidades.en_humo(cand.position) or op.unidades.en_humo(position):
 				continue
-			if es_arti or op.mundo.choque(position, cand.position, 8.0).is_empty():
+			if es_arti:
+				if op.mundo.arco_libre(position, cand.position):
+					mejor_dist = d_c
+					mejor = cand
+				elif bloqueado_altura == null:
+					bloqueado_altura = cand
+			elif op.mundo.choque(position, cand.position, 8.0).is_empty():
 				mejor_dist = d_c
 				mejor = cand
+	if mejor == null and es_arti and bloqueado_altura != null and tramo >= senda.size():
+		# BUG-14: Edificio alto bloquea el arco de MLRS/artillería -> se desplaza para despejar la línea de tiro.
+		var dir_b: Vector2 = position.direction_to(bloqueado_altura.position)
+		manera = "retrocede"
+		_meta = position - dir_b * 260.0 + dir_b.orthogonal() * _sentido * 220.0
+		_maneja = 2.4
+		return
 	if mejor != null:
 		_objetivo = mejor
-		_blanco = mejor.position
+		var desv_ew: Vector2 = Vector2.from_angle(randf() * TAU) * randf_range(95.0, 210.0) if interferido else Vector2.ZERO
+		_blanco = mejor.position + desv_ew
 		if ficha.has("tiro") and not sin_proyectiles:
-			apunta = mejor.position
+			apunta = _blanco
 		if tramo >= senda.size() and not ficha.has("vuela"):
 			var dir_obj: Vector2 = position.direction_to(mejor.position)
-			if es_inf:
-				var cob: Vector2 = _buscar_cobertura(mejor.position)
-				if cob != Vector2.INF and position.distance_to(cob) > 48.0:
-					manera = "embiste"
-					_meta = cob
-					_maneja = 2.6
-				elif mejor_dist < 240.0:
-					manera = "retrocede"
-					_meta = position - dir_obj * 150.0
-					_maneja = 1.8
-			elif es_arti:
+			if es_arti:
 				# Artillería / MLRS mantiene distancia segura y retrocede si el enemigo cierra el cerco.
 				if mejor_dist < 780.0:
 					manera = "retrocede"
@@ -601,7 +612,7 @@ func _buscar() -> void:
 		# Aproximación doctrinal respetando distancia de seguridad por rol (sin lanzarse a lo loco).
 		if op.tanque != null and not op.tanque.caido and tramo >= senda.size() and not ficha.has("vuela"):
 			var dist_j: float = position.distance_to(op.tanque.position)
-			var dist_min: float = 1250.0 if es_arti else (920.0 if es_caza else (420.0 if es_inf else 540.0))
+			var dist_min: float = 1250.0 if es_arti else (920.0 if es_caza else 540.0)
 			if dist_j > dist_min and dist_j < 4200.0:
 				manera = "embiste"
 				_meta = op.tanque.position - position.direction_to(op.tanque.position) * (dist_min * 0.85)

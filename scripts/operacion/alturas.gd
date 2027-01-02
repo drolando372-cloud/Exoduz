@@ -151,22 +151,14 @@ func torre_agua(p: Vector2, ancho: float) -> void:
 	for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		_solido(p + q * ancho * 0.36, 0.0, Vector2(20, 20))
 
-# Edificio con el techo aparte. `zona` es lo techado, en el dibujo del suelo; `abre`, si se entra.
-func caja(arte: String, p: Vector2, ancho: float, zona: Rect2, alto: float, techo: String, frente: Rect2, abre: bool) -> void:
+# Edificio como pura cobertura exterior sólida (sin interiores transitables).
+func caja(arte: String, p: Vector2, ancho: float, zona: Rect2, alto: float, techo: String, frente: Rect2, _abre: bool) -> void:
 	var dibujo := Datos.arte(arte)
 	var k := ancho / dibujo.get_width()
 	var t := Vector2(dibujo.get_size()) * k
 	var r := Rect2(p - t * 0.5 + zona.position * k, zona.size * k)
-	cajas.append({"arte": arte, "p": p, "t": t, "zona": zona, "r": r, "h": alto, "techo": techo, "frente": frente, "abre": abre, "a": 1.0})
-	if abre:
-		# Atrás hay un portón: el taller se cruza de lado a lado.
-		var lado: float = (r.size.x - PORTON) * 0.5
-		for x: float in [r.position.x + lado * 0.5, r.end.x - lado * 0.5]:
-			_solido(Vector2(x, r.position.y + 8.0), 0.0, Vector2(lado, 16.0))
-		for x: float in [r.position.x + 8.0, r.end.x - 8.0]:
-			_solido(Vector2(x, r.get_center().y), 0.0, Vector2(16.0, r.size.y))
-	else:
-		_solido(r.get_center(), 0.0, r.size)
+	cajas.append({"arte": arte, "p": p, "t": t, "zona": zona, "r": r, "h": alto, "techo": techo, "frente": frente, "abre": false, "a": 1.0})
+	_solido(r.get_center(), 0.0, r.size)
 
 # De norte a sur, sobre la vía. Sube por una rampa maciza y baja por la otra.
 func viaducto(x: float, y0: float, y1: float, ancho: float, rampa: float, alto: float) -> void:

@@ -86,25 +86,8 @@ func empezar(_desde_puesto: bool) -> void:
 	dureza = 0.42
 	op.manadas.sordas = true
 	op.mundo.nidos.clear()
-	op.permite.artilleria = true
-	op.permite.a10 = true
-	op.permite.geran3 = true
-	op.permite.nuke = true
 	op.avisos_dados["apagado"] = true
-	if int(Misiones.ajuste("apoyo")) == 1:
-		op.recarga_artilleria = 5.0
-		op.recarga_a10 = 5.0
-		op.recarga_geran3 = 5.0
-		op.recarga_nuke = 15.0
-	else:
-		op.recarga_artilleria = op.RECARGA_ARTILLERIA
-		op.recarga_a10 = op.RECARGA_A10
-		op.recarga_geran3 = op.RECARGA_GERAN3
-		op.recarga_nuke = op.RECARGA_NUKE
-	op.artilleria = op.recarga_artilleria
-	op.a10 = op.recarga_a10
-	op.geran3 = op.recarga_geran3
-	op.nuke_cd = op.recarga_nuke
+	op.activar_todos_apoyos(int(Misiones.ajuste("apoyo")) == 1)
 	hora = op.atmosfera.noche
 	var sec_idx: int = clampi(int(Misiones.ajuste("sector")), 0, SECTORES.size() - 1)
 	_sector = SECTORES[sec_idx]
@@ -159,12 +142,11 @@ func _desplegar_enemigos_sector() -> void:
 	var n_ifv: int = int(Misiones.ajuste("enem_ifv"))
 	var n_caza: int = int(Misiones.ajuste("enem_caza"))
 	var n_ap: int = int(Misiones.ajuste("enem_apoyo"))
-	var n_inf: int = int(Misiones.ajuste("enem_inf"))
 	var flota: Array = _flota_enemiga()
-	var modelos_mbt: Array = [str(flota[0])] if flota.size() >= 4 else ["t90m", "ztz99a", "leopard_2a7v", "leclerc_xlr", "challenger2_tes", "tam2c"]
-	var modelos_ifv: Array = [str(flota[1])] if flota.size() >= 4 else ["bmp3m", "zbd04a", "puma_ifv", "vbci", "warrior_csp", "guarani"]
-	var modelos_td: Array = [str(flota[2])] if flota.size() >= 4 else ["kornet_d", "ztl11", "wiesel_tow", "amx10_rcr", "ajax_recon", "cascavel_mod"]
-	var modelos_ap: Array = [str(flota[3])] if flota.size() >= 4 else ["tos1a", "phl16", "kodiak", "ebg", "trojan_avre", "astros_mk6"]
+	var modelos_mbt: Array = [str(flota[0])] if flota.size() >= 3 else ["t90m", "ztz99a", "leopard_2a7v", "leclerc_xlr", "challenger2_tes", "tam2c"]
+	var modelos_ifv: Array = [str(flota[1])] if flota.size() >= 3 else ["bmp3m", "zbd04a", "puma_ifv", "vbci", "warrior_csp", "guarani"]
+	var modelos_td: Array = [str(flota[2])] if flota.size() >= 3 else ["kornet_d", "ztl11", "wiesel_tow", "amx10_rcr", "ajax_recon", "cascavel_mod"]
+	var modelos_ap: Array = [str(flota[3])] if flota.size() >= 4 else ["tos1a", "phl16", "himars", "astros_mk6"]
 	for k in n_t:
 		var raw_p: Vector2 = centro_en + lat * ((k - (n_t - 1) * 0.5) * 260.0) + dir_en * randf_range(-80.0, 120.0)
 		var pos_e: Vector2 = op.mundo.ajustar(raw_p, 80.0)
@@ -185,12 +167,6 @@ func _desplegar_enemigos_sector() -> void:
 		var pos_a: Vector2 = op.mundo.ajustar(raw_a, 82.0)
 		var u_a: Node2D = op.unidades.crear_vehiculo(str(modelos_ap[k % modelos_ap.size()]), pos_a, rumbo_en, "enemigo")
 		u_a.vigila = op.tanque.position
-	for k in n_inf:
-		var raw_p: Vector2 = centro_en + lat * ((k - (n_inf - 1) * 0.5) * 210.0) - dir_en * 210.0
-		var pos_p: Vector2 = op.mundo.ajustar(raw_p, 58.0)
-		var u_p: Node2D = op.unidades.crear("peloton", pos_p, rumbo_en, [], 6)
-		u_p.bando = "enemigo"
-		u_p.vigila = op.tanque.position
 
 func _desplegar_aliados_sector(sec_idx: int) -> void:
 	var nac_idx: int = clampi(int(Misiones.ajuste("nacion")), 0, Datos.NACIONES.size() - 1)
@@ -202,7 +178,6 @@ func _desplegar_aliados_sector(sec_idx: int) -> void:
 	var rumbo_s: float = float(_sector.rumbo)
 	var n_t: int = int(Misiones.ajuste("tanques"))
 	var n_b: int = int(Misiones.ajuste("blindados"))
-	var n_p: int = int(Misiones.ajuste("pelotones"))
 	for k in n_t:
 		var off := Vector2((k - (n_t - 1) * 0.5) * 14.0, -14.0) if sec_idx != 2 else Vector2(20.0 + k * 14.0, -28.0)
 		var pos: Vector2 = op.mundo.ajustar(m(base_p.x + off.x, base_p.y + off.y), 78.0)
@@ -215,29 +190,19 @@ func _desplegar_aliados_sector(sec_idx: int) -> void:
 		var u: Node2D = op.unidades.crear_vehiculo(id_ifv, pos, rumbo_s, "aliado")
 		u.vigila = mira_p
 		_blindados.append(u)
-	for k in n_p:
-		var off := Vector2((k - (n_p - 1) * 0.5) * 12.0, -8.0)
-		var pos: Vector2 = op.mundo.ajustar(m(base_p.x + off.x, base_p.y + off.y), 55.0)
-		var u := aliado("peloton", pos.x / 25.6, pos.y / 25.6, rumbo_s, [], 6)
-		u.vigila = mira_p
-		_pelotones.append(u)
 
-# Siempre asegura un taller operativo en el sector actual con reserva amplia y marca visible.
+# Zona de Reparación de Campaña al aire libre: plataforma abierta junto al despliegue del jugador.
 func _preparar_taller() -> void:
-	var t_pt: Vector2 = _sector.taller as Vector2
-	var pos: Vector2 = op.mundo.ajustar(m(t_pt.x, t_pt.y), 85.0)
-	var taller := {}
-	for e: Dictionary in op.especiales:
-		if e.tipo == "estacion" and e.p.distance_to(pos) < 600.0:
-			taller = e
-			break
-	if taller.is_empty():
-		taller = op.mundo._poner("estacion", pos, 0.0)
-		taller.solido = false
-		taller["dentro"] = true
-		op.especiales.append(taller)
-		op.mundo.cruz(taller.p)
+	for e_old: Dictionary in op.especiales:
+		if e_old.tipo == "estacion":
+			e_old["reserva"] = 0.0
+			e_old["oculto"] = true
+	var dir_f: Vector2 = Vector2.from_angle(float(_sector.rumbo))
+	var pos: Vector2 = op.mundo.ajustar(op.tanque.position - dir_f * 260.0 - dir_f.orthogonal() * 310.0, 145.0)
+	var taller: Dictionary = op.mundo._poner("estacion", pos, float(_sector.rumbo))
+	taller.solido = false
 	taller["reserva"] = 99.0
+	op.especiales.append(taller)
 	_taller_aviso = Node2D.new()
 	_taller_aviso.z_index = 18
 	_taller_aviso.draw.connect(_dibujar_marca_taller.bind(taller.p))
@@ -272,8 +237,8 @@ func _desplegar_poligono_modular() -> void:
 func _dibujar_marca_taller(p: Vector2) -> void:
 	var fuente := ThemeDB.fallback_font
 	var pulso := 0.55 + 0.35 * sin(op.tiempo * 2.8)
-	Trazo.arco(_taller_aviso, p, 148.0, 0.0, TAU, Color(Estilo.ROJO, pulso * 0.45), 4.0)
-	_taller_aviso.draw_string(fuente, p + Vector2(-72.0, -162.0), "TALLER · REPARACIÓN", HORIZONTAL_ALIGNMENT_CENTER, 144.0, 18, Estilo.HUESO)
+	Trazo.arco(_taller_aviso, p, 162.0, 0.0, TAU, Color("d99b38", pulso * 0.55), 3.5)
+	_taller_aviso.draw_string(fuente, p + Vector2(-130.0, -174.0), "PARQUEADERO · DETÉNGASE PARA REPARAR", HORIZONTAL_ALIGNMENT_CENTER, 260.0, 15, Estilo.HUESO)
 	for et: Dictionary in _etiquetas_poligono:
 		var o_ref: Dictionary = et.o as Dictionary
 		var pos_e: Vector2 = et.p as Vector2
@@ -802,7 +767,7 @@ func _reforzar(delta: float) -> void:
 	if _refuerzo > 0.0:
 		return
 	_refuerzo = 2.0 if int(Misiones.ajuste("refuerzos")) == 1 else 10.0
-	for grupo: Array in [[_tanques, _centrales(PUESTOS_LAB, "tanques"), "tanque", 402.0, 0], [_blindados, _centrales(BLINDADOS_LAB, "blindados"), "blindado", 416.0, 0], [_pelotones, _centrales(PELOTONES_LAB, "pelotones"), "peloton", 407.0, 6]]:
+	for grupo: Array in [[_tanques, _centrales(PUESTOS_LAB, "tanques"), "tanque", 402.0, 0], [_blindados, _centrales(BLINDADOS_LAB, "blindados"), "blindado", 416.0, 0]]:
 		for i in grupo[0].size():
 			var u: Variant = grupo[0][i]
 			if is_instance_valid(u) and not u.caido:

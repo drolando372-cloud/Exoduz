@@ -283,12 +283,9 @@ func _leer() -> void:
 	for muro: Array in datos.muros:
 		_murar(_v(muro), Vector2(muro[2], muro[3]))
 	if not datos.estacion.is_empty():
-		var taller := _poner("estacion", _v(datos.estacion), -0.04)
+		var taller := _poner("estacion", _v(datos.estacion), 0.0)
 		taller["reserva"] = 0.5
-		if not _roca.is_empty():
-			# Aquí el taller es un edificio de verdad: se entra, y dentro repara.
-			taller.solido = false
-			taller["dentro"] = true
+		taller.solido = false
 	if not datos.puesto.is_empty():
 		puesto = _v(datos.puesto)
 	for linea: Array in datos.huellas:
@@ -1032,6 +1029,63 @@ func choque(a: Vector2, b: Vector2, grueso: float) -> Array:
 			mejor = [entra, o]
 	return mejor
 
+# BUG-14: Altura balística real por categoría de edificio frente a fuego curvo (Artillería y MLRS).
+func altura_balistica(o: Dictionary) -> float:
+	if not bool(o.get("vivo", false)) or not es(o, "tapa"):
+		return 0.0
+	var tipo_o: String = str(o.get("tipo", ""))
+	var clase: Dictionary = CLASES.get(tipo_o, {})
+	var cat: String = str(clase.get("cat", ""))
+	var h_raw: float = float(clase.get("h", 0.0))
+	if cat == "apartamentos" or h_raw >= 198.0:
+		return 340.0
+	if cat == "residencial" or h_raw >= 175.0:
+		return 245.0
+	if cat == "industrial" or tipo_o in ["fi_taller", "fi_hangar", "fi_museo", "fi_barracon", "fi_mando", "nave", "granero"]:
+		return 215.0
+	if cat == "casa" or h_raw >= 95.0:
+		return 125.0
+	return h_raw
+
+func altura_arco(origen: Vector2, punto: Vector2, alcance_total: float) -> float:
+	var alc: float = maxf(120.0, alcance_total)
+	var d_sal: float = punto.distance_to(origen)
+	var d_fin: float = maxf(0.0, alc - d_sal)
+	var u: float = clampf(d_sal / alc, 0.0, 1.0)
+	var apogeo: float = clampf(alc * 0.34, 145.0, 390.0)
+	var h_parabola: float = 4.0 * u * (1.0 - u) * apogeo
+	return minf(h_parabola, minf(d_sal * 0.56, d_fin * 0.64) + 18.0)
+
+# Comprueba si un tramo de proyectil curvo (MLRS/Artillería) choca contra un edificio más alto que su arco actual.
+func choque_curvo(a: Vector2, b: Vector2, origen: Vector2, alcance_total: float, grueso: float = 6.0) -> Array:
+	var mejor := []
+	for o: Dictionary in cercanos((a + b) * 0.5, a.distance_to(b) * 0.5 + 380.0):
+		var h_edif: float = altura_balistica(o)
+		if h_edif <= 0.0:
+			continue
+		var p: Vector2 = (a - o.p).rotated(-o.g)
+		var d: Vector2 = (b - a).rotated(-o.g)
+		var medio: Vector2 = Vector2(o.m) + Vector2(grueso, grueso)
+		var entra := 0.0
+		var sale := 1.0
+		for eje in 2:
+			if absf(d[eje]) < 0.001:
+				if absf(p[eje]) > medio[eje]:
+					sale = -1.0
+			else:
+				var u := (-medio[eje] - p[eje]) / d[eje]
+				var w := (medio[eje] - p[eje]) / d[eje]
+				entra = maxf(entra, minf(u, w))
+				sale = minf(sale, maxf(u, w))
+		if entra <= sale:
+			var p_hit: Vector2 = a.lerp(b, clampf(entra, 0.0, 1.0))
+			if altura_arco(origen, p_hit, alcance_total) < h_edif and (mejor.is_empty() or entra < mejor[0]):
+				mejor = [entra, o]
+	return mejor
+
+func arco_libre(origen: Vector2, destino: Vector2) -> bool:
+	return choque_curvo(origen, destino, origen, origen.distance_to(destino), 8.0).is_empty()
+
 func toca(o: Dictionary, p: Vector2, radio: float) -> bool:
 	var local: Vector2 = (p - o.p).rotated(-o.g)
 	var medio: Vector2 = o.m
@@ -1240,6 +1294,9 @@ func _objeto(o: Dictionary) -> void:
 		return
 	if Trazo.sol != Vector2.ZERO and float(CLASES[tipo].get("h", 0.0)) > 6.0 and o.has("arte"):
 		Trazo.sombra_sol(self, Datos.arte(o.arte), o.p, o.g, t, minf(CLASES[tipo].h, 190.0))
+	if tipo == "estacion":
+		_dibujar_plataforma_reparacion(o)
+		return
 	if tipo == "muro":
 		_bloque(tipo, o.p, o.g, o.k)
 		return
@@ -1454,7 +1511,37 @@ func _dibujar_entrada(p: Vector2, g: float, ancho: float) -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(-24, 14), "P", HORIZONTAL_ALIGNMENT_CENTER, 48, 34, bl)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-# Capa alta: copas de árboles y techos que enseñan su esqueleto cuando pasas por debajo.
+# Zona de Reparación de Campaña al aire libre: parqueadero táctico señalizado con cruz de reparación.
+func _dibujar_plataforma_reparacion(o: Dictionary) -> void:
+	var activa: bool = float(o.get("reserva", 1.0)) > 0.01
+	draw_set_transform(o.p, o.g, Vector2.ONE)
+	var rw := 284.0
+	var rh := 228.0
+	var caja_p := Rect2(-rw * 0.5, -rh * 0.5, rw, rh)
+	draw_rect(caja_p.grow(8.0), Color(0.04, 0.045, 0.04, 0.65))
+	draw_rect(caja_p, Color(0.14, 0.15, 0.15, 0.90))
+	var am := Color(0.88, 0.66, 0.20, 0.86) if activa else Color(0.45, 0.44, 0.42, 0.55)
+	draw_rect(caja_p.grow(-6.0), am, false, 3.5)
+	# Esquinas de estacionamiento táctico reforzadas.
+	var L := 38.0
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			var esq := Vector2(sx * (rw * 0.5 - 14.0), sy * (rh * 0.5 - 14.0))
+			draw_line(esq, esq - Vector2(sx * L, 0.0), am, 6.0)
+			draw_line(esq, esq - Vector2(0.0, sy * L), am, 6.0)
+	# Cruz central de reparación y llave mecánica en el suelo.
+	var col_cruz := Color(0.92, 0.88, 0.78, 0.88) if activa else Color(0.42, 0.42, 0.40, 0.5)
+	draw_circle(Vector2.ZERO, 54.0, Color(0.08, 0.09, 0.09, 0.85))
+	draw_arc(Vector2.ZERO, 54.0, 0.0, TAU, 32, am, 3.5)
+	draw_rect(Rect2(-32.0, -10.0, 64.0, 20.0), col_cruz)
+	draw_rect(Rect2(-10.0, -32.0, 20.0, 64.0), col_cruz)
+	var fuente := ThemeDB.fallback_font
+	var rot := "ZONA DE REPARACIÓN" if activa else "RESERVA AGOTADA"
+	draw_string_outline(fuente, Vector2(-130.0, rh * 0.5 - 22.0), rot, HORIZONTAL_ALIGNMENT_CENTER, 260.0, 16, 4, Color(0, 0, 0, 0.80))
+	draw_string(fuente, Vector2(-130.0, rh * 0.5 - 22.0), rot, HORIZONTAL_ALIGNMENT_CENTER, 260.0, 16, am)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+# Capa alta: copas de árboles y techos de edificios como pura cobertura sólida (sin interiores).
 func dibujar_techos() -> void:
 	var r := vista.grow(320.0)
 	for m in _techos:
@@ -1465,11 +1552,9 @@ func dibujar_techos() -> void:
 		var casa: bool = m.cercha == "casa"
 		var cercha: bool = m.cercha != "" and not casa
 		if casa:
-			# El techo de un edificio desaparece del todo solo cuando ya cruzaste la puerta.
-			debajo = local.x < m.t.x * 0.5 - 10.0 and local.y < m.t.y * 0.5 - 10.0
-		m.alfa = move_toward(m.alfa, (0.0 if cercha or casa else 0.16) if debajo else 1.0, 0.085)
-		if casa and m.alfa <= 0.02:
-			continue
+			m.alfa = 1.0
+		else:
+			m.alfa = move_toward(m.alfa, (0.0 if cercha else 0.16) if debajo else 1.0, 0.085)
 		var pos_techo: Vector2 = inclinado(m.p, m.k)
 		if casa and m.alfa > 0.15:
 			# Sombra proyectada y borde elevado para que el techo se lea sobre los muros y no en el suelo.

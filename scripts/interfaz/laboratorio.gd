@@ -27,7 +27,9 @@ func _cambiar(fila: Array, paso: int) -> void:
 	Misiones.lab[clave] = nuevo
 	if clave == "nacion":
 		# Al cambiar de nación aliada, selecciona automáticamente su MBT insignia.
-		Misiones.lab["tanque"] = clampi(nuevo * 4, 0, Datos.VEHICULOS.size() - 1)
+		var flota_n: Array = Datos.de_nacion(str(Datos.NACIONES[nuevo]))
+		var idx_t: int = Datos.VEHICULOS.find(str(flota_n[0])) if not flota_n.is_empty() else 0
+		Misiones.lab["tanque"] = maxi(0, idx_t)
 	elif clave == "tanque":
 		# Mantiene sincronizada la nación aliada con el vehículo elegido.
 		var v_nac: String = str(Datos.vehiculo(str(arr[nuevo])).get("nacion", "Estados Unidos"))
@@ -54,9 +56,9 @@ func _draw() -> void:
 	# Encabezados de columnas con franja sutil.
 	draw_rect(Rect2(28, 52, 552, 26), Color(TINTA, 0.08))
 	draw_rect(Rect2(604, 52, 552, 26), Color(TINTA, 0.08))
-	_texto(Vector2(38, 56), 532, "TU FUERZA, NACIÓN Y SECTOR", 15, ROJA, _letra)
+	_texto(Vector2(38, 56), 532, "TU FUERZA BLINDADA Y SECTOR", 15, ROJA, _letra)
 	_texto(Vector2(614, 56), 532, "FUERZA ENEMIGA, APOYOS Y CLIMA", 15, ROJA, _letra)
-	var mitad := 8
+	var mitad: int = ceili(Misiones.LAB.size() * 0.5)
 	for n in Misiones.LAB.size():
 		var fila: Array = Misiones.LAB[n]
 		var col := 0 if n < mitad else 1

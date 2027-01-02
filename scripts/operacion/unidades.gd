@@ -254,6 +254,8 @@ func danar_area(donde: Vector2, radio_exp: float, dano_exp: float, bando_atacant
 func canonazo(u: Node2D, hasta: Vector2) -> void:
 	var tiro: Array = u.ficha.tiro
 	var arma: String = str(u.ficha.get("arma_tipo", "canon"))
+	if arma == "ingeniero":
+		return
 	var salva_n: int = int(u.ficha.get("salva", 1))
 	var salva_dt: float = float(u.ficha.get("salva_dt", 0.0))
 	var v_ia := {

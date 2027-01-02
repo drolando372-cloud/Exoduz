@@ -199,13 +199,20 @@ func _dibujar_ficha_radio(o: Vector2, r: Rect2) -> void:
 	_caja(Rect2(Vector2.ZERO, r.size), PANEL, 3.0, ACERO, 2, 16)
 	draw_rect(Rect2(0, 0, r.size.x, 3), AMBAR)
 	var dentro := Rect2(8, 10, r.size.x - 16, r.size.y - 44)
-	_imagen(Datos.arte("retrato_mori"), dentro, true)
-	# Líneas sutiles de transmisión de radio sobre el retrato.
-	for y in range(int(dentro.position.y), int(dentro.end.y), 4):
-		draw_line(Vector2(dentro.position.x, y), Vector2(dentro.end.x, y), Color(0, 0, 0, 0.16), 1.0)
+	draw_rect(dentro, Color(0.03, 0.05, 0.05, 0.95))
+	# Telemetría del enlace táctico: rejilla y onda de radio.
+	for gy in range(int(dentro.position.y), int(dentro.end.y), 14):
+		draw_line(Vector2(dentro.position.x, gy), Vector2(dentro.end.x, gy), Color(AMBAR, 0.10), 1.0)
+	var onda := PackedVector2Array()
+	var cy: float = dentro.get_center().y
+	for k in 48:
+		var u: float = float(k) / 47.0
+		var amp: float = sin(u * 9.0 + Time.get_ticks_msec() * 0.004) * (dentro.size.y * 0.22) * (0.35 + 0.65 * sin(u * 3.1415))
+		onda.append(Vector2(dentro.position.x + u * dentro.size.x, cy + amp))
+	draw_polyline(onda, Color(AMBAR_CLARO, 0.85), 2.0, true)
 	draw_rect(dentro, Color(AMBAR, 0.45), false, 1.0)
-	_texto(Vector2(10, r.size.y - 29), r.size.x - 20, "MORI · RADIO", 13, AMBAR_CLARO, _letra, 1.0, true)
-	_texto(Vector2(10, r.size.y - 14), r.size.x - 20, "ENLACE ACTIVO", 10, GRIS_T, _letra, 1.0, true)
+	_texto(Vector2(10, r.size.y - 29), r.size.x - 20, "ANTI · COMANDO CENTRAL", 12, AMBAR_CLARO, _letra, 1.0, true)
+	_texto(Vector2(10, r.size.y - 14), r.size.x - 20, "ENLACE TÁCTICO ACTIVO", 10, GRIS_T, _letra, 1.0, true)
 
 func _abrir_hoja(hoja: Papel) -> void:
 	_volver()

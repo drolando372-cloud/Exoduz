@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche integrado:** Sprint 2 (Antigravity) — Destrucción progresiva de edificios en 4 categorías (`Casa 1p`, `Residencial 2p`, `Apartamentos 3p`, `Industrial`) con estados `Sano → Brechas → En llamas → Ruina / Arrasado` (`BUG-04`), Polígono Modular de estructuras y defensas en Campo de Pruebas (`BUG-05`) e IA Táctica por rol con *standoff* de Artillería/ATGM y búsqueda de cobertura para infantería (`BUG-06`).
+- **Último parche integrado:** Sprint 3 (Antigravity) — apoyos en minimapa, BUG-14/15/16/17, LIM-02. Anterior: Sprint 2 (Antigravity) — Destrucción progresiva de edificios en 4 categorías (`Casa 1p`, `Residencial 2p`, `Apartamentos 3p`, `Industrial`) con estados `Sano → Brechas → En llamas → Ruina / Arrasado` (`BUG-04`), Polígono Modular de estructuras y defensas en Campo de Pruebas (`BUG-05`) e IA Táctica por rol con *standoff* de Artillería/ATGM y búsqueda de cobertura para infantería (`BUG-06`).
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 

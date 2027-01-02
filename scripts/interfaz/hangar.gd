@@ -134,7 +134,7 @@ func _misiones() -> void:
 	for i in 27:
 		aro.append(aqui + Vector2.from_angle(-2.4 + i * 0.26) * Vector2(27.0 + i * 0.25, 20.0 + i * 0.2))
 	draw_polyline(aro, ROJA, 4.0, true)
-	_centro(Rect2(aqui.x - 80, aqui.y + 27, 160, 36), "Fort Irwin", 30)
+	_centro(Rect2(aqui.x - 80, aqui.y + 27, 160, 36), "Sector Central", 30)
 	for k in 11:
 		if k == 0:
 			_marco(Rect2(34, 424, 118, 52), Color("f3ead2"), ROJA, 4)
@@ -610,7 +610,7 @@ func _arbol() -> void:
 		_marco(r, Color("f3ead2") if suya else Color(FICHA, 0.25 if hundida else 0.6), ROJA if suya else TINTA, 4 if suya else 2)
 		_dibujar_bandera(str(PAISES[i][0]), str(PAISES[i][2]), Rect2(28, 86 + i * 66, 42, 30))
 		_texto(Vector2(76, 92 + i * 66), 72, str(PAISES[i][1]), 15, ROJA if suya else TINTA, _letra)
-		_texto(Vector2(28, 120 + i * 66), 116, "4 MODERNOS", 10, Color(TINTA, 0.62), _letra)
+		_texto(Vector2(28, 120 + i * 66), 116, "%d MODERNOS" % Datos.de_nacion(str(PAISES[i][0])).size(), 10, Color(TINTA, 0.62), _letra)
 	for t: Array in [["I", 224.0], ["II", 397.0], ["III", 508.0]]:
 		_centro(Rect2(152, float(t[1]) - 20.0, 60, 40), t[0], 30, ROJA, _letra)
 	for c in CLASES.size():
