@@ -4,6 +4,13 @@
 
 ---
 
+## Anexo Sprint 4D: cinemática del menú y música The Horde — 2027-01-02 · Claude
+
+- `arte/ui/menu_kremlin_cinematica.ogv` (Theora 1280×720, sin audio, 10 s, 5,4 MB) de fondo en la portada: `VideoStreamPlayer` en bucle a −80 dB, detrás del menú, con sombra suave a la izquierda. Se pausa con una hoja abierta y se libera al salir del menú.
+- Música del menú: `sonido/the_horde.ogg` si existe, en bucle; mientras no esté, sigue `musica_jefe.ogg`. `the_horde.wav` (33 MB) no se pudo bajar de Drive (límite de 10 MB del conector).
+
+---
+
 ## Sprint 4D: balance v2.5, CAP J-10C y UGV, vialidad, cráteres 3×2, convoyes, contador de bajas y audio — 2027-01-02 · Claude
 
 **No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, `mandos.gd` (`puestos`).

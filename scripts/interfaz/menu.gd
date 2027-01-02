@@ -19,12 +19,29 @@ const ROJO_BORDE := Color("c4473a")
 const CREMA := Color("ece6d4")
 const GRIS_T := Color("9ca398")
 
+# Cinemática de fondo (anexo 4D): sin audio, en bucle, por debajo de todo lo que dibuja el menú.
+# Al salir del menú la hoja se libera y el vídeo con ella.
+const CINEMATICA := "res://arte/ui/menu_kremlin_cinematica.ogv"
+var _video: VideoStreamPlayer
+
 var principal: Node
 var _abierta: Papel
 var _t := 0.0
 
 func _empieza() -> void:
 	set_process(true)
+	if ResourceLoader.exists(CINEMATICA):
+		_video = VideoStreamPlayer.new()
+		_video.stream = load(CINEMATICA)
+		_video.expand = true
+		_video.loop = true
+		_video.volume_db = -80.0
+		_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_video.show_behind_parent = true
+		_video.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(_video)
+		move_child(_video, 0)
+		_video.play()
 	_nucleo = Nucleo.new()
 	_nucleo.sonido = principal.sonido
 	_nucleo.size = Vector2(150, 150)
@@ -35,6 +52,10 @@ func _process(delta: float) -> void:
 	# Pausa la animación de fondo mientras haya una hoja modal abierta para ahorrar batería en Android.
 	if _abierta == null:
 		queue_redraw()
+	if _video != null:
+		# Con una hoja encima el vídeo no se ve: se pausa para no gastar batería.
+		_video.paused = _abierta != null
+		_video.size = size
 
 func _draw() -> void:
 	_zonas.clear()
@@ -100,6 +121,12 @@ func _dibujar_fondo() -> void:
 	var zoom := 1.05 + 0.025 * sin(_t * 0.16)
 	var margen := size * (zoom - 1.0)
 	var off := Vector2(sin(_t * 0.13) * 0.5 + 0.5, cos(_t * 0.10) * 0.5 + 0.5) * margen
+	if _video != null:
+		# Sombra suave a la izquierda, donde van los botones.
+		var negro := Color(0.02, 0.024, 0.024, 0.62)
+		var nada := Color(negro, 0.0)
+		draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x * 0.46, 0), Vector2(size.x * 0.46, size.y), Vector2(0, size.y)]), PackedColorArray([negro, nada, nada, negro]))
+		return
 	_imagen(PORTADA, Rect2(-off, size * zoom), true, Color(0.92, 0.90, 0.86))
 
 	# Capas suaves de niebla desértica en movimiento horizontal.

@@ -22,7 +22,8 @@ var _turno_mayor := 0
 # Nueva banda sonora de 4 pistas independientes con fundido cruzado suave.
 # Las pistas ausentes en disco quedan en silencio seguro hasta que se agreguen a res://sonido/.
 const PISTAS := {
-	"jefe": "musica_jefe"}
+	"jefe": "musica_jefe",
+	"horda": "the_horde"}
 var activo := true
 var _sonidos := {}
 var _voces: Array[AudioStreamPlayer] = []
@@ -202,7 +203,10 @@ func _pistas_disponibles() -> Array[String]:
 			disp.append(clave)
 	return disp
 
+# Anexo 4D: el menú suena solo con The Horde; mientras no esté en el proyecto, sigue la pista JEFE.
 func _elegir_pista_menu_azar() -> String:
+	if _tiene_pista("horda"):
+		return "horda"
 	return "jefe" if _tiene_pista("jefe") else ""
 
 func _elegir_pista() -> String:
