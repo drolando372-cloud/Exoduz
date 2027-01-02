@@ -5,7 +5,7 @@ extends Control
 
 const Brillos := preload("res://scripts/operacion/brillos.gd")
 const LADO := 216.0
-const VISTA := 2700.0
+const VISTA := 4200.0
 const METRO := 25.6
 # UX-05: metros de ancho que se ven al abrir (centrado en el jugador) y con el zoom al máximo.
 const ANCHO_ABRE := 320.0
@@ -18,17 +18,17 @@ const CREMA := Color("ece6d4")
 # Catálogo oficial de apoyos desplegables desde el minimapa (Sección 2.2 · OBS-02).
 # rango_m = 0.0 indica rango global (Todo el mapa).
 const APOYOS_MAPA := [
-	{"id": "uav", "nombre": "UAV Recon", "rango_m": 260.0, "radio_m": 90.0, "eta": 2, "orientable": false, "arte": "res://arte/apoyos/uav_recon.png", "atlas": false},
-	{"id": "jammer", "nombre": "Domo EW", "rango_m": 140.0, "radio_m": 30.0, "eta": 2, "orientable": false, "arte": "res://arte/apoyos/jammer_zona.png", "atlas": false},
-	{"id": "mq9", "nombre": "MQ-9 Reaper", "rango_m": 340.0, "radio_m": 95.0, "eta": 4, "orientable": false, "arte": "res://arte/apoyos/ucav_mq9_reaper.png", "atlas": false},
-	{"id": "geran3", "nombre": "Salva Geran-3", "rango_m": 320.0, "radio_m": 20.0, "eta": 4, "orientable": false, "arte": "res://arte/apoyos/geran_3.png", "atlas": false},
-	{"id": "artilleria", "nombre": "Artillería 155", "rango_m": 420.0, "radio_m": 38.0, "eta": 5, "orientable": false, "arte": "res://arte/apoyos/vfx_artilleria_4x4.jpg", "atlas": true},
-	{"id": "a10", "nombre": "CAS A-10", "rango_m": 0.0, "radio_m": 25.0, "eta": 4, "orientable": true, "arte": "res://arte/alto_avion.png", "atlas": false},
-	{"id": "cbu105", "nombre": "CBU-105", "rango_m": 0.0, "radio_m": 19.0, "eta": 5, "orientable": false, "arte": "res://arte/apoyos/cbu_105_racimo.png", "atlas": false},
-	{"id": "fab500", "nombre": "FAB-500 JDAM", "rango_m": 0.0, "radio_m": 16.0, "eta": 5, "orientable": false, "arte": "res://arte/apoyos/fab_500.png", "atlas": false},
-	{"id": "hipersonico", "nombre": "Hipersónico", "rango_m": 0.0, "radio_m": 22.0, "eta": 3, "orientable": false, "arte": "res://arte/apoyos/misil_hipersonico.png", "atlas": false},
-	{"id": "fab3000", "nombre": "FAB-3000", "rango_m": 0.0, "radio_m": 37.5, "eta": 6, "orientable": false, "arte": "res://arte/apoyos/fab_3000.png", "atlas": false},
-	{"id": "nuke", "nombre": "Nuclear 0.5 kT", "rango_m": 0.0, "radio_m": 95.0, "eta": 7, "orientable": false, "arte": "res://arte/apoyos/vfx_nuclear_4x4.jpg", "atlas": true}
+	{"id": "uav", "nombre": "UAV Recon", "rango_m": 260.0, "radio_m": 90.0, "eta": 2.0, "orientable": false, "arte": "res://arte/apoyos/uav_recon.png", "atlas": false},
+	{"id": "jammer", "nombre": "Domo EW", "rango_m": 140.0, "radio_m": 30.0, "eta": 2.0, "orientable": false, "arte": "res://arte/apoyos/jammer_zona.png", "atlas": false},
+	{"id": "mq9", "nombre": "MQ-9 Reaper", "rango_m": 340.0, "radio_m": 95.0, "eta": 6.0, "orientable": false, "arte": "res://arte/apoyos/ucav_mq9_reaper.png", "atlas": false},
+	{"id": "geran3", "nombre": "Salva Geran-3", "rango_m": 320.0, "radio_m": 20.0, "eta": 6.5, "orientable": false, "arte": "res://arte/apoyos/geran_3.png", "atlas": false},
+	{"id": "artilleria", "nombre": "Artillería 155", "rango_m": 420.0, "radio_m": 38.0, "eta": 7.5, "orientable": false, "arte": "res://arte/apoyos/vfx_artilleria_4x4.jpg", "atlas": true},
+	{"id": "a10", "nombre": "CAS A-10", "rango_m": 0.0, "radio_m": 25.0, "eta": 6.5, "orientable": true, "arte": "res://arte/alto_avion.png", "atlas": false},
+	{"id": "cbu105", "nombre": "CBU-105", "rango_m": 0.0, "radio_m": 19.0, "eta": 6.5, "orientable": false, "arte": "res://arte/apoyos/cbu_105_racimo.png", "atlas": false},
+	{"id": "fab500", "nombre": "FAB-500 JDAM", "rango_m": 0.0, "radio_m": 16.0, "eta": 7.5, "orientable": false, "arte": "res://arte/apoyos/fab_500.png", "atlas": false},
+	{"id": "hipersonico", "nombre": "Hipersónico", "rango_m": 0.0, "radio_m": 22.0, "eta": 5.5, "orientable": false, "arte": "res://arte/apoyos/misil_hipersonico.png", "atlas": false},
+	{"id": "fab3000", "nombre": "FAB-3000", "rango_m": 0.0, "radio_m": 37.5, "eta": 7.5, "orientable": false, "arte": "res://arte/apoyos/fab_3000.png", "atlas": false},
+	{"id": "nuke", "nombre": "Nuclear 0.5 kT", "rango_m": 0.0, "radio_m": 95.0, "eta": 9.0, "orientable": false, "arte": "res://arte/apoyos/vfx_nuclear_4x4.jpg", "atlas": true}
 ]
 
 var op: Node
@@ -279,8 +279,6 @@ func _process(_delta: float) -> void:
 	if _sucio and _turno % 30 == 0:
 		_sucio = false
 		_textura.update(_plano)
-	if _turno % 2 == 1 and not abierto:
-		return
 	var zona: Rect2 = op.atmosfera.zona
 	var r := recuadro()
 	if abierto:
@@ -429,6 +427,15 @@ func _draw() -> void:
 		if not is_instance_valid(u) or u.caido or u.agoniza >= 0.0:
 			continue
 		var pu := _punto(u.position, r)
+		if u.bando == "enemigo":
+			if not op.enemigo_detectado(u):
+				continue
+			if not abierto and not dentro.has_point(pu):
+				# Fuera del recuadro: una muesca en el borde, hacia donde está.
+				var c_r: Vector2 = r.get_center()
+				var v_r: Vector2 = pu - c_r
+				var al_borde: float = dentro.size.x * 0.5 / maxf(absf(v_r.x), absf(v_r.y))
+				draw_rect(Rect2(c_r + v_r * al_borde - Vector2.ONE * 2.0, Vector2.ONE * 4.0), Color(0.92, 0.24, 0.16, 0.60))
 		if dentro.has_point(pu):
 			if u.bando == "enemigo":
 				var tam_e := 7.8 * (1.25 if abierto else 0.95)

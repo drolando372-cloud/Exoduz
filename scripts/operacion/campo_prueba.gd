@@ -637,11 +637,6 @@ func _apoyar(delta: float) -> void:
 		if o.t <= 0.0:
 			_obuses.remove_at(i)
 			op.explotar(o.p, 180.0, 280.0, true, {}, Vector2.INF, 3, false, 215.0)
-	if op.atmosfera.noche > 0.4 and not op.tanque.caido:
-		_luz -= delta
-		if _luz <= 0.0:
-			_luz = 8.0
-			op.bengala((op.tanque.position + Vector2(randf_range(700, 1500), randf_range(-700, 700))).clamp(Vector2(600, 600), Vector2(op.mundo.largo, op.mundo.alto) - Vector2(600, 600)), 16.0, 1350.0)
 	if int(Misiones.ajuste("ia_apoyo")) != 1:
 		return
 	_salva -= delta

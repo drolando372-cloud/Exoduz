@@ -269,7 +269,9 @@ func avanzar(delta: float) -> void:
 	_mirada -= delta
 	if _mirada <= 0.0 and not oculta:
 		_mirada = randf_range(1.0, 1.6)
-		libre = op.atmosfera.rayos(position, 700.0)
+		# Solo alumbra de noche: de día no hace falta saber hasta dónde llegan sus faros.
+		if op.atmosfera.noche > 0.15 or not op.abierto:
+			libre = op.atmosfera.rayos(position, 700.0)
 	if not oculta and not intocable or tipo != "helicoptero" and not oculta:
 		_mordida -= delta
 		if _mordida <= 0.0:
@@ -277,7 +279,10 @@ func avanzar(delta: float) -> void:
 			var encima: Vector2i = op.marea.golpear(position, position, radio + 26.0, 0.0, 12)
 			if encima.x > 0:
 				herida(encima.x * (2.4 if ficha.has("gente") else 3.0))
-	queue_redraw()
+	# PERF-01: lo que no sale en pantalla no se vuelve a dibujar.
+	visible = op.vista.grow(460.0).has_point(position)
+	if visible:
+		queue_redraw()
 
 func _andar(delta: float) -> void:
 	var deseo := Vector2.ZERO
@@ -544,8 +549,19 @@ func _buscar() -> void:
 			if is_instance_valid(u_e) and u_e != self and u_e.bando == "enemigo" and not u_e.caido and u_e.agoniza < 0.0 and not u_e.oculta:
 				candidatos.append(u_e)
 	var bloqueado_altura: Node2D = null
+	# PERF-01: lanzar un rayo contra el mapa por cada rival, con 40 en pie, era lo más caro de la IA.
+	# De cerca a lejos y como mucho cuatro rayos: el primero que se ve es el blanco.
+	var orden: Array[Array] = []
 	for cand: Node2D in candidatos:
-		var d_c: float = position.distance_to(cand.position)
+		var d2: float = position.distance_squared_to(cand.position)
+		if d2 < mejor_dist * mejor_dist:
+			orden.append([d2, cand])
+	orden.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for par: Array in orden.slice(0, 4):
+		if mejor != null:
+			break
+		var cand: Node2D = par[1]
+		var d_c: float = sqrt(float(par[0]))
 		if d_c < mejor_dist:
 			if op.unidades.en_humo(cand.position) or op.unidades.en_humo(position):
 				continue

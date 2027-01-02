@@ -10,9 +10,18 @@ const POLVOS := {
 	"tierra": Color(0.54, 0.44, 0.34),
 	"barro": Color(0.42, 0.35, 0.27),
 	"arena": Color(0.80, 0.67, 0.49),
-	"asfalto": Color(0.46, 0.44, 0.42),
-	"hormigon": Color(0.78, 0.76, 0.72),
+	"asfalto": Color(0.34, 0.34, 0.34),
+	"hormigon": Color(0.52, 0.52, 0.51),
 	"nieve": Color(0.86, 0.90, 0.94)}
+
+# BUG-20: tinte del hoyo por bioma. Sobre asfalto, concreto fracturado gris carbón.
+const BIOMA := {
+	"tierra": Color(0.47, 0.43, 0.39),
+	"barro": Color(0.40, 0.36, 0.32),
+	"arena": Color(0.98, 0.94, 0.88),
+	"asfalto": Color(0.62, 0.62, 0.63),
+	"hormigon": Color(0.56, 0.56, 0.55),
+	"nieve": Color(0.95, 0.97, 1.0)}
 
 func _init() -> void:
 	hoja = "fx_real"
@@ -30,8 +39,15 @@ func hoyo(donde: Vector2, ancho: float, grande: bool = false) -> void:
 	_marcar(donde, ancho, 2 if grande else randi() & 1)
 
 func _marcar(donde: Vector2, ancho: float, columna: int) -> void:
-	var fila: int = FILA[suelo(donde)]
-	op.mundo.marcar("impactos_suelo", donde, ancho, false, INF if columna == 3 else randi_range(0, 3) * 0.18 - 0.27, Rect2(columna * 256.0, fila * 256.0, 256.0, 256.0), Color(1, 1, 1, randf_range(0.82, 1.0)))
+	var cual: String = suelo(donde)
+	var fila: int = FILA[cual]
+	var firme: bool = cual == "asfalto" or cual == "hormigon"
+	var lado: float = ancho * randf_range(0.82, 1.18)
+	if firme and columna != 3:
+		# Hollín de la detonación alrededor de la fractura.
+		op.mundo.marcar("quemado_suelo", donde, lado * 1.15, false, INF, Rect2(), Color(0.55, 0.55, 0.56, 0.55))
+	var t: Color = BIOMA[cual]
+	op.mundo.marcar("impactos_suelo", donde, lado, false, INF, Rect2(columna * 256.0, fila * 256.0, 256.0, 256.0), Color(t * randf_range(0.9, 1.06), randf_range(0.82, 1.0)))
 
 func _humo(p: Vector2, lado: float, crece: float, dura: float, color: Color, espera: float = 0.0, va: Vector2 = Vector2.ZERO) -> void:
 	lamina(randi() & 3, p, lado, crece, dura, color, espera, INF, va)

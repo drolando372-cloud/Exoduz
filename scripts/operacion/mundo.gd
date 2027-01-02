@@ -992,7 +992,7 @@ func en_plano(imagen: Image, o: Dictionary, color: Color) -> void:
 
 # `trozo` es la casilla cuando el dibujo es una hoja con varios.
 func marcar(tipo: String, donde: Vector2, ancho: float, fija: bool = false, giro: float = INF, trozo: Rect2 = Rect2(), tinte: Color = Color.WHITE) -> void:
-	var m := {"tipo": tipo, "p": donde, "a": ancho, "g": giro if giro != INF else randf() * TAU, "trozo": trozo, "tinte": tinte}
+	var m := {"tipo": tipo, "p": donde, "a": ancho, "g": giro if giro != INF else randf() * TAU, "trozo": trozo, "tinte": tinte, "esp": Vector2(-1.0 if randf() < 0.5 else 1.0, 1.0) if giro == INF else Vector2.ONE}
 	if fija:
 		var c := Vector2i((donde / TROZO).floor())
 		if not _adornos.has(c):
@@ -1284,7 +1284,7 @@ func _draw() -> void:
 					continue
 				var dibujo := Datos.arte(m.tipo)
 				if m.trozo.size.x > 0.0:
-					draw_set_transform(m.p, m.g, Vector2.ONE)
+					draw_set_transform(m.p, m.g, m.get("esp", Vector2.ONE))
 					draw_texture_rect_region(dibujo, Rect2(-m.a * 0.5, -m.a * 0.5, m.a, m.a), m.trozo, m.tinte)
 					continue
 				_imagen(dibujo, m.p, m.g, Vector2(1.0, float(dibujo.get_height()) / dibujo.get_width()) * float(m.a), m.tinte if m.tinte != Color.WHITE else APAGA if str(m.tipo).begins_with("fi_") else Color.WHITE)
@@ -1512,9 +1512,11 @@ func _resto(o: Dictionary) -> void:
 		if o.has("arrasado") and CLASES[o.tipo].has("danado"):
 			# Nivel 4: no queda parapeto ni cascote que cubra, solo el cráter calcinado.
 			var lado_cr: float = minf(t.x, t.y)
-			_imagen(Datos.arte("luz"), o.p, o.g, t * 1.12, Color(0.05, 0.045, 0.04, 0.80))
-			_imagen(Datos.arte("crater"), o.p, o.g + 0.6, Vector2.ONE * lado_cr * 1.25, Color(0.50, 0.46, 0.43))
-			_imagen(Datos.arte("crater"), o.p + Vector2(0, t.y * 0.27).rotated(o.g), o.g + 2.1, Vector2.ONE * lado_cr * 0.62, Color(0.42, 0.39, 0.36))
+			for e: Array in [[Vector2.ZERO, 1.25, 0.6, 0.34], [Vector2(-0.24, 0.18), 0.72, 2.1, 0.30], [Vector2(0.26, -0.20), 0.66, 4.0, 0.28]]:
+				draw_set_transform(o.p + ((e[0] as Vector2) * t).rotated(o.g), o.g + float(e[2]), Vector2.ONE)
+				var lc: float = lado_cr * float(e[1])
+				draw_texture_rect_region(Datos.arte("impactos_suelo"), Rect2(-lc * 0.5, -lc * 0.5, lc, lc), Rect2(512, 256, 256, 256), Color(float(e[3]), float(e[3]), float(e[3]) * 0.97, 0.92))
+			_imagen(Datos.arte("luz"), o.p, o.g, t * 1.20, Color(0.035, 0.032, 0.03, 0.88))
 			return
 		if o.has("arrasado"):
 			draw_set_transform(o.p, o.g, Vector2.ONE)

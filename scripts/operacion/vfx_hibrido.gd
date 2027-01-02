@@ -88,3 +88,44 @@ static func animar_ingeniero(brazo: Node2D, pala: Node2D, activo: bool, reloj: f
 	if brazo != null:
 		var meta_rot: float = sin(reloj * 2.4) * 0.28 if activo else 0.0
 		brazo.rotation = lerpf(brazo.rotation, meta_rot, 0.15)
+
+# Estela de una sola línea que envejece: antes cada tramo era un Line2D con su tween y una salva
+# dejaba cientos de nodos vivos (PERF-01).
+class Estela extends Line2D:
+	var _edades := PackedFloat32Array()
+	var dura := 0.9
+	var suelta := false
+
+	func alargar(p: Vector2) -> void:
+		if get_point_count() > 0 and get_point_position(get_point_count() - 1).distance_to(p) < 14.0:
+			return
+		add_point(p)
+		_edades.append(0.0)
+
+	func _process(delta: float) -> void:
+		for i in _edades.size():
+			_edades[i] += delta
+		while not _edades.is_empty() and _edades[0] > dura:
+			_edades.remove_at(0)
+			remove_point(0)
+		if suelta and _edades.is_empty():
+			queue_free()
+
+static func estela(padre: Node, color: Color, grosor: float, dura: float) -> Estela:
+	var e := Estela.new()
+	e.dura = dura
+	e.width = grosor
+	e.joint_mode = Line2D.LINE_JOINT_ROUND
+	e.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	e.end_cap_mode = Line2D.LINE_CAP_ROUND
+	# Ancha y transparente donde ya se disipa; fina y densa junto a la tobera.
+	var ancho := Curve.new()
+	ancho.add_point(Vector2(0.0, 1.0))
+	ancho.add_point(Vector2(1.0, 0.42))
+	e.width_curve = ancho
+	var tinta := Gradient.new()
+	tinta.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	tinta.colors = PackedColorArray([Color(color, 0.0), Color(color, color.a * 0.55), color])
+	e.gradient = tinta
+	padre.add_child(e)
+	return e

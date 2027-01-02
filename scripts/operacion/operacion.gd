@@ -55,7 +55,8 @@ const RECARGA_HIPERSONICO := 110.0
 const RECARGA_NUKE := 180.0
 const DURACION_ENGANCHE := 3.0
 const ALCANCE_CABLE := 240.0
-const LARGO_CABLE := 148.0
+# De gancho a gancho: 3.6 m de cable.
+const LARGO_CABLE := 92.0
 const FUEGO := Color(1.0, 0.6, 0.25, 0.9)
 # Un vehículo caído vuelve a andar si te quedas a su lado estos segundos.
 const AUXILIO := 4.0
@@ -248,7 +249,9 @@ var _remolcado: Node2D = null
 var _enganchando_blanco: Node2D = null
 var _enganchando_t := 0.0
 var _enganchando_paso := 0
-var _cadena_linea: Line2D
+var _cable: Line2D
+# Cuánto y hacia qué lado se comba el cable cuando va flojo.
+var _comba := 0.0
 var _aviso_remolque := 0.0
 var _aviso_freno_taller := 0.0
 var _abandonada := false
@@ -601,30 +604,6 @@ func _todo_a_la_vista() -> Texture2D:
 	blanca.fill(Color.WHITE)
 	return ImageTexture.create_from_image(blanca)
 
-func _crear_textura_cadena() -> Texture2D:
-	# BUG-15: Textura repetible 32x16 RGBA de eslabones de cadena de acero entrelazados para Line2D.
-	var img := Image.create(32, 16, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	for y in 16:
-		for x in 32:
-			var dy: float = float(y) - 7.5
-			# Eslabón ovalado abierto (0..18) + eslabón de canto conector (17..31).
-			var dx_o: float = (float(x) - 9.5) / 8.5
-			var dy_o: float = dy / 5.6
-			var r_o: float = sqrt(dx_o * dx_o + dy_o * dy_o)
-			var en_aro: bool = x <= 19 and r_o >= 0.50 and r_o <= 1.0
-			var en_canto: bool = x >= 16 and x <= 31 and absf(dy) <= 2.6
-			if en_aro or en_canto:
-				var luz: float = clampf(0.55 - dy * 0.06, 0.24, 0.88)
-				if en_canto and absf(dy) <= 1.1:
-					luz = minf(0.95, luz + 0.16)
-				var sombra_borde: float = 0.72 if (en_aro and (r_o > 0.88 or r_o < 0.60)) else 1.0
-				var c := luz * sombra_borde
-				img.set_pixel(x, y, Color(c * 0.86, c * 0.88, c * 0.84, 0.98))
-			elif (x <= 20 and r_o > 1.0 and r_o <= 1.15) or (x >= 15 and absf(dy) <= 3.6):
-				img.set_pixel(x, y, Color(0.04, 0.05, 0.05, 0.72))
-	return ImageTexture.create_from_image(img)
-
 func _capas() -> void:
 	# Marcas de puntería: siempre por encima de la niebla.
 	capa_avisos = CanvasLayer.new()
@@ -643,14 +622,16 @@ func _capas() -> void:
 	avisos = Node2D.new()
 	avisos.draw.connect(_dibujar_avisos)
 	capa_avisos.add_child(avisos)
-	_cadena_linea = Line2D.new()
-	_cadena_linea.width = 14.0
-	_cadena_linea.texture = _crear_textura_cadena()
-	_cadena_linea.texture_mode = Line2D.LINE_TEXTURE_TILE
-	_cadena_linea.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	_cadena_linea.joint_mode = Line2D.LINE_JOINT_ROUND
-	_cadena_linea.visible = false
-	avisos.add_child(_cadena_linea)
+	# BUG-21: cable de acero trenzado, a ras de los cascos y con la luz del terreno.
+	_cable = Line2D.new()
+	_cable.width = 8.5
+	_cable.texture = preload("res://arte/fijos/cable_remolque.png")
+	_cable.texture_mode = Line2D.LINE_TEXTURE_TILE
+	_cable.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_cable.joint_mode = Line2D.LINE_JOINT_ROUND
+	_cable.visible = false
+	_cable.z_index = 2
+	mundo.get_parent().add_child(_cable)
 	var capa := CanvasLayer.new()
 	capa.layer = 3
 	add_child(capa)
@@ -714,7 +695,8 @@ func en_pantalla(p: Vector2) -> Vector2:
 	return (p - ojo - temblor) * zoom + get_viewport_rect().size * 0.5
 
 func detenido() -> bool:
-	return panel.visible or mapa.abierto or eleccion != null or (leccion.activa and not leccion.libre())
+	# BUG-25: a plena luz el combate sigue con el mapa abierto y los puntos se mueven de verdad.
+	return panel.visible or mapa.abierto and not abierto or eleccion != null or (leccion.activa and not leccion.libre())
 
 func _ver_mapa() -> void:
 	if terminado or panel.visible or leccion.activa:
@@ -734,7 +716,26 @@ func objetivo() -> String:
 	return mision.orden if mision != null else ""
 
 func meta() -> Vector2:
+	# BUG-19: con un vehículo a remolque, la flecha lleva a la bahía de reparación, no al frente.
+	if _remolcado != null and is_instance_valid(_remolcado):
+		var bahia: Vector2 = _bahia_cercana()
+		if bahia != Vector2.INF:
+			return bahia
 	return mision.destino if mision != null else Vector2.ZERO
+
+func _bahia_cercana() -> Vector2:
+	var mejor := Vector2.INF
+	for o: Dictionary in especiales:
+		if o.tipo == "estacion" and not o.has("oculto") and float(o.reserva) > 0.0 and (mejor == Vector2.INF or tanque.position.distance_to(o.p) < tanque.position.distance_to(mejor)):
+			mejor = o.p
+	return mejor
+
+# Ganchos: el trasero de quien tira y el delantero de quien va a remolque.
+func _gancho_atras(t: Node2D) -> Vector2:
+	return t.position - (t.frente() as Vector2) * (float(t.casco().x) * 0.97)
+
+func _gancho_delante(t: Node2D) -> Vector2:
+	return t.position + Vector2.from_angle(float(t.rumbo)) * (float(t.casco().x) * 0.97)
 
 # Marcas del mapa: [icono, lugar, color, nombre].
 func hitos() -> Array:
@@ -1001,7 +1002,7 @@ func _process(delta: float) -> void:
 	var ahora := Time.get_ticks_usec()
 	var real := (ahora - _reloj_cuadro) / 1000.0
 	_reloj_cuadro = ahora
-	if mapa.abierto and not terminado and not panel.visible:
+	if mapa.abierto and not abierto and not terminado and not panel.visible:
 		_recargar_apoyos(minf(delta, 0.05))
 	if terminado or detenido():
 		return
@@ -1231,7 +1232,7 @@ func _auxiliar(delta: float) -> void:
 			t.auxilio = clampf(t.auxilio - delta / AUXILIO, 0.0, 1.0)
 			if _remolcado == null and _enganchando_blanco == null and t != tanque and distancia(t.position) < JUNTO and _aviso_remolque <= 0.0:
 				_aviso_remolque = 4.0
-				tablero.anunciar("ENGANCHE CADENA Y LLEVE A ZONA DE REPARACIÓN")
+				tablero.anunciar("ENGANCHE EL CABLE Y LLEVE A REPARACIÓN")
 		if t.auxilio >= 1.0 and remolcado_en_taller:
 			t.caido = false
 			t.faros = true
@@ -1259,7 +1260,7 @@ func _alternar_cable() -> void:
 	if _remolcado != null:
 		_remolcado = null
 		sonido("recarga", -8.0, 0.72)
-		tablero.anunciar("CADENA SOLTADA")
+		tablero.anunciar("CABLE SOLTADO")
 		return
 	if _enganchando_blanco != null:
 		_enganchando_blanco = null
@@ -1314,42 +1315,47 @@ func _actualizar_remolque(delta: float) -> void:
 			break
 	mandos.hay_remolque = cerca_caido or _enganchando_blanco != null
 	mandos.remolcando = _remolcado != null or _enganchando_blanco != null
-	if _cadena_linea != null:
-		_cadena_linea.visible = _remolcado != null and is_instance_valid(_remolcado)
+	_cable.visible = _remolcado != null and is_instance_valid(_remolcado)
 	if _remolcado == null:
 		return
 	var tope_vel: float = float(tanque.v.velocidad) * 0.64
 	if absf(tanque.marcha) > tope_vel:
 		tanque.marcha = lerpf(tanque.marcha, signf(tanque.marcha) * tope_vel, minf(1.0, delta * 8.0))
-	var gancho: Vector2 = tanque.position - (tanque.frente() as Vector2) * (float(tanque.radio) * 0.85)
+	var gancho: Vector2 = _gancho_atras(tanque)
+	var medio_r: float = float(_remolcado.casco().x) * 0.97
 	var vector: Vector2 = _remolcado.position - gancho
 	var dist: float = vector.length()
-	if dist > LARGO_CABLE:
+	var tope: float = LARGO_CABLE + medio_r
+	if dist > tope:
 		var dir: Vector2 = vector / maxf(dist, 0.001)
-		var destino: Vector2 = gancho + dir * LARGO_CABLE
-		var mov: Vector2 = destino - _remolcado.position
+		var mov: Vector2 = gancho + dir * tope - _remolcado.position
 		_remolcado.position = mundo.ajustar(_remolcado.position + mov.limit_length(maxf(absf(tanque.marcha), 140.0) * delta * 1.45), _remolcado.radio)
 		_remolcado.rumbo = lerp_angle(_remolcado.rumbo, (-dir).angle(), minf(1.0, delta * 3.8))
 		_remolcado.queue_redraw()
 		if absf(tanque.marcha) > 30.0 and randf() < delta * 12.0:
 			humo.soltar(_remolcado.position, -dir * 40.0 + Vector2(0, -18), 16.0, 42.0, 1.1, Color(0.55, 0.48, 0.40, 0.32))
-			if randf() < 0.25:
-				fuego.soltar(gancho.lerp(_remolcado.position, 0.2), Vector2.from_angle(randf() * TAU) * randf_range(60, 160), 2.5, 0.0, 0.22, Color(1.0, 0.85, 0.55), fuego.CHISPA)
-	if _cadena_linea != null:
-		var b_eng: Vector2 = _remolcado.position + Vector2.from_angle(_remolcado.rumbo) * (_remolcado.radio * 0.78)
-		var medio_c := (gancho + b_eng) * 0.5 + Vector2(0.0, clampf(LARGO_CABLE - gancho.distance_to(b_eng), 0.0, 44.0) * 0.38)
-		var pts_c := PackedVector2Array()
-		for i_c in 9:
-			var u_c := i_c / 8.0
-			pts_c.append(gancho.lerp(medio_c, u_c).lerp(medio_c.lerp(b_eng, u_c), u_c))
-		_cadena_linea.width = 14.0 * trazo
-		_cadena_linea.points = pts_c
-	if dist > ALCANCE_CABLE * 2.2:
+	_tender_cable(delta)
+	if dist > tope + 320.0:
 		_remolcado = null
-		if _cadena_linea != null:
-			_cadena_linea.visible = false
+		_cable.visible = false
 		sonido("golpe", -6.0, 1.35)
-		tablero.anunciar("CADENA ROTA")
+		tablero.anunciar("CABLE ROTO")
+
+# Flojo, el sobrante cae hacia un lado en una curva leve; tirante, queda recto y vibra un poco.
+func _tender_cable(delta: float) -> void:
+	var a: Vector2 = _gancho_atras(tanque)
+	var b: Vector2 = _gancho_delante(_remolcado)
+	var d: float = a.distance_to(b)
+	var flojo: float = sqrt(maxf(0.0, LARGO_CABLE * LARGO_CABLE - d * d)) * 0.52
+	var lado: float = 1.0 if (b - a).cross(_remolcado.frente()) >= 0.0 else -1.0
+	_comba = lerpf(_comba, flojo * lado, 1.0 - exp(-7.0 * delta))
+	var tira: float = clampf(1.0 - absf(_comba) / 14.0, 0.0, 1.0) * clampf(absf(tanque.marcha) / 60.0, 0.0, 1.0)
+	var n: Vector2 = (b - a).orthogonal().normalized()
+	var puntos := PackedVector2Array()
+	for i in 13:
+		var u: float = i / 12.0
+		puntos.append(a.lerp(b, u) + n * (_comba * 4.0 * u * (1.0 - u) + 0.9 * tira * sin(u * PI) * sin(tiempo * 46.0)))
+	_cable.points = puntos
 
 func _conducir(t: Node2D) -> void:
 	if _remolcado == t:
@@ -2784,6 +2790,7 @@ func _procesar_eventos_anti(delta: float) -> void:
 			else:
 				tablero.anti(str(ev.msg), int(ev.prio))
 
+const ARTILLERIA_ETA := 7.5
 func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Vector2.RIGHT) -> void:
 	if panel.visible or terminado or escena or not bool(permite.get(id_ks, false)):
 		return
@@ -2834,7 +2841,7 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			_ks_listo["fab500"] = false
 			aviacion.bomba_antibunker(centro, dir_ks)
 			ruido = minf(100.0, ruido + 26.0)
-			_programar_anti_3_fases("Bomba Antibúnker", 5.0, 0.5, false, false)
+			_programar_anti_3_fases("Bomba Antibúnker", Aviacion.FAB500_ETA, 0.5, false, false)
 		"hipersonico":
 			if hipersonico_cd < recarga_hipersonico:
 				return
@@ -2842,7 +2849,7 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			_ks_listo["hipersonico"] = false
 			aviacion.misil_hipersonico(centro, dir_ks)
 			ruido = minf(100.0, ruido + 30.0)
-			_programar_anti_3_fases("Misil Hipersónico", 3.0, 0.4, false, false)
+			_programar_anti_3_fases("Misil Hipersónico", Aviacion.HIPERSONICO_ETA, 0.4, false, false)
 		"artilleria":
 			if artilleria < recarga_artilleria:
 				return
@@ -2851,12 +2858,12 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			if aviacion != null:
 				aviacion.marcar_humo_tactico(centro, 5.0)
 			principal.sonido.sonar_apoyo_pos("artilleria_155_disparo", centro, tanque.position, 1.5, 1.0, 0.0)
-			# Sección 2.2: 6 proyectiles 155 mm en elipse 38 m (972 px), ETA 5.0 s, cadencia 0.8 s, 450 HP.
+			# Sección 2.2: 6 proyectiles 155 mm en elipse 38 m (972 px), ETA 7.5 s, cadencia 0.8 s, 450 HP.
 			for i in 6:
 				var donde := centro + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * 486.0
-				obuses.append({"p": donde, "t": 5.0 + i * 0.8, "d": dir_ks})
+				obuses.append({"p": donde, "t": ARTILLERIA_ETA + i * 0.8, "d": dir_ks})
 			ruido = minf(100.0, ruido + 20.0)
-			_programar_anti_3_fases("Artillería 155 mm", 5.0, 5.0 * 0.8, false, false)
+			_programar_anti_3_fases("Artillería 155 mm", ARTILLERIA_ETA, 5.0 * 0.8, false, false)
 		"geran3":
 			if geran3 < recarga_geran3:
 				return
@@ -2864,7 +2871,7 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			_ks_listo["geran3"] = false
 			aviacion.salva_geran3(centro)
 			ruido = minf(100.0, ruido + 24.0)
-			_programar_anti_3_fases("Salva Geran-3", 4.0, 0.70, false, false)
+			_programar_anti_3_fases("Salva Geran-3", 6.5, 0.70, false, false)
 		"a10":
 			if a10 < recarga_a10:
 				return
@@ -2872,7 +2879,7 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			_ks_listo["a10"] = false
 			aviacion.pasada_a10(centro, dir_ks)
 			ruido = minf(100.0, ruido + 28.0)
-			_programar_anti_3_fases("CAS A-10", 4.0, 0.90, true, false)
+			_programar_anti_3_fases("CAS A-10", Aviacion.A10_ETA, 0.90, true, false)
 		"nuke":
 			if nuke_cd < recarga_nuke:
 				return
@@ -2880,7 +2887,7 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			_ks_listo["nuke"] = false
 			aviacion.ataque_nuclear_tactico(centro)
 			ruido = 100.0
-			_programar_anti_3_fases("Nuclear Táctica", 7.0, 1.5, false, true)
+			_programar_anti_3_fases("Nuclear Táctica", Aviacion.NUKE_ETA, 1.5, false, true)
 
 # --- Ambiente ---
 
@@ -3217,17 +3224,19 @@ func _mira_a10(donde: Vector2) -> void:
 func _letrero(p: Vector2, letra: String, color: Color) -> void:
 	var fuente := ThemeDB.fallback_font
 	avisos.draw_set_transform(p, 0.0, Vector2.ONE * trazo)
-	avisos.draw_string_outline(fuente, Vector2(-200, 0), letra, HORIZONTAL_ALIGNMENT_CENTER, 400, 26, 8, Color(0.02, 0.03, 0.03, color.a * 0.8))
-	avisos.draw_string(fuente, Vector2(-200, 0), letra, HORIZONTAL_ALIGNMENT_CENTER, 400, 26, color)
+	# Sin tope de ancho: con 400 px fijos los avisos largos salían recortados (BUG-19).
+	var medio: float = fuente.get_string_size(letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x * 0.5
+	avisos.draw_string_outline(fuente, Vector2(-medio, 0), letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 8, Color(0.02, 0.03, 0.03, color.a * 0.8))
+	avisos.draw_string(fuente, Vector2(-medio, 0), letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, color)
 	avisos.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 # Quién necesita ayuda y cómo va el arreglo.
 func _dibujar_escuadra() -> void:
 	if _remolcado != null and is_instance_valid(_remolcado):
-		var a: Vector2 = tanque.position - tanque.frente() * (tanque.radio * 0.85)
-		var b: Vector2 = _remolcado.position + Vector2.from_angle(_remolcado.rumbo) * (_remolcado.radio * 0.78)
-		Trazo.disco(avisos, a, 6.0 * trazo, Color("e6a955"))
-		Trazo.disco(avisos, b, 6.0 * trazo, Color("e6a955"))
+		# Grilletes de acero en los dos ganchos.
+		for g: Vector2 in [_gancho_atras(tanque), _gancho_delante(_remolcado)]:
+			Trazo.disco(avisos, g, 5.5, Color(0.10, 0.10, 0.10))
+			Trazo.arco(avisos, g, 4.4, 0.0, TAU, Color(0.52, 0.53, 0.52), 2.0)
 	if _enganchando_blanco != null and is_instance_valid(_enganchando_blanco):
 		var pb: Vector2 = _enganchando_blanco.position + Vector2(0.0, -150.0)
 		var frac: float = clampf(1.0 - _enganchando_t / DURACION_ENGANCHE, 0.0, 1.0)
@@ -3241,7 +3250,7 @@ func _dibujar_escuadra() -> void:
 			Trazo.arco(avisos, t.position, 104.0, 0.0, TAU, Color(Estilo.ROJO, 0.45 + 0.25 * sin(tiempo * 4.0)), 4.0 * trazo)
 			if t.auxilio > 0.0:
 				_arco(t.position, 104.0, -PI / 2.0, -PI / 2.0 + TAU * t.auxilio, Estilo.SODIO, 7.0)
-			var rotulo_caido := "ENGANCHE CADENA Y LLEVE A REPARACIÓN"
+			var rotulo_caido := "ENGANCHE EL CABLE Y LLEVE A REPARACIÓN"
 			if _remolcado == t:
 				rotulo_caido = "EN TALLER · REPARANDO" if _en_taller(t.position) else "REMOLCADO · LLEVE AL TALLER"
 			_letrero(t.position + Vector2(0, 150), rotulo_caido, Estilo.HUESO)
@@ -3536,3 +3545,11 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	hoja.filas = cuentas_mision + [["i_rastrero", "Rastreadores", str(muertes.rastrero)], ["i_coloso", "Caudillos", str(muertes.coloso)]]
 	_despejar(true)
 	_capa.add_child(hoja)
+
+# Gancho de la niebla de guerra (BUG-25). Apagada, el minimapa enseña a todos en tiempo real; encendida,
+# solo a los que están bajo un UAV Recon o a la vista de alguien de la escuadra.
+var niebla_de_guerra := false
+func enemigo_detectado(u: Node2D) -> bool:
+	if not niebla_de_guerra or aviacion != null and aviacion.en_zona_uav(u.position):
+		return true
+	return en_pie.any(func(t: Node2D) -> bool: return mundo.choque(t.position, u.position, 8.0).is_empty())

@@ -2,7 +2,10 @@
 # ve desde lejos. Cada fuego son dos dibujos, la llama y la columna; el sombreador hace el resto.
 extends Node2D
 
-const CUPO := 40
+# PERF-01: cada columna de humo cubre media pantalla del teléfono. Con más de AFORO fuegos, los viejos
+# se consumen antes.
+const CUPO := 20
+const AFORO := 9
 # Dónde nace cada lengua, en radios del fuego, y su tamaño.
 const LENGUAS := [Vector3(-0.30, -0.42, 0.74), Vector3(0.26, 0.36, 0.86), Vector3(0.02, -0.10, 1.0)]
 var op: Node
@@ -66,6 +69,12 @@ func prender(p: Vector2, radio: float, dura: float = 300.0) -> void:
 	op.mundo.marcar("quemado_suelo", p, radio * randf_range(4.0, 5.2), false, randf() * TAU, Rect2(), Color(1, 1, 1, 0.9))
 	var foco: Dictionary = op.atmosfera.focos[-1]
 	foco.hecha = true
+	if lista.size() >= AFORO and dura > 24.0:
+		var viejo: Dictionary = lista[0]
+		for f in lista:
+			if f.dura - f.t > viejo.dura - viejo.t:
+				viejo = f
+		viejo.t = minf(viejo.t, 8.0)
 	lista.append({"p": p, "r": radio, "t": dura, "dura": dura, "s": randf(), "k": 0.0, "foco": foco})
 	lista.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.p.y < b.p.y)
 
@@ -76,7 +85,7 @@ func _apagar(i: int) -> void:
 func avanzar(delta: float) -> void:
 	var n := 0
 	var m := 0
-	var columnas := int([7, 14, 20][Calidad.nivel])
+	var columnas := int([4, 7, 11][Calidad.nivel])
 	var cerca := INF
 	_quema -= delta
 	var toca := _quema <= 0.0
