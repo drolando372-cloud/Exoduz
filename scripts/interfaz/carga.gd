@@ -110,7 +110,7 @@ func _ready() -> void:
 		for nombre in _tropas():
 			if ResourceLoader.exists("res://arte/%s.png" % nombre) and not nombre in _faltan:
 				_faltan.append(nombre)
-	for carpeta in SONIDOS:
+	for carpeta in SONIDOS + (["res://audio/Audio_Horda"] if DirAccess.dir_exists_absolute("res://audio/Audio_Horda") else []):
 		for archivo: String in ResourceLoader.list_directory(carpeta):
 			if archivo.get_extension() in ["wav", "ogg"] and not _sonidos.has(carpeta + "/" + archivo):
 				_mudos.append(carpeta + "/" + archivo)
@@ -120,12 +120,16 @@ func _ready() -> void:
 # Todo lo que puede salir en el Campo de Maniobras: La Horda por piezas, las flotas de los dos bandos
 # y las armas fijas.
 func _tropas() -> Array[String]:
-	var r: Array[String] = ["fijos/foso_sacos", "fijos/obus_155", "fijos/torreta_atgm", "fijos/cable_remolque", "fijos/equipo_servicio", "quemado_suelo", "charco_fuego", "alto_avion",
+	var r: Array[String] = ["fijos/foso_sacos", "fijos/obus_155", "fijos/torreta_atgm", "fijos/cable_remolque", "fijos/equipo_servicio", "quemado_suelo", "charco_fuego", "alto_avion", "crateres_asfalto", "crateres_tierra", "apoyos/caza_j10c", "apoyos/ugv_chasis", "apoyos/ugv_torreta", "apoyos/ugv_oruga",
 		"horda/arca_casco", "horda/arca_casco_sombra", "horda/arca_puerta_0", "horda/arca_puerta_1", "horda/arca_puerta_2", "horda/arca_puerta_3", "horda/leviathan", "horda/leviathan_sombra", "horda/wraith_sombra", "horda/obelisk_aleta_i", "horda/obelisk_aleta_d"]
 	for cual: String in Maquina.TIPOS:
 		for clave: String in ["arte", "torreta"]:
 			if (Maquina.TIPOS[cual] as Dictionary).has(clave):
 				r.append(str(Maquina.TIPOS[cual][clave]))
+	if int(Misiones.ajuste("convoy")) == 1:
+		for cual: String in ["bus_refugiados", "camion_municion", "camion_logistica"]:
+			for estado: String in ["sano", "danado", "ruina"]:
+				r.append("convoy/%s_%s" % [cual, estado])
 	for q: Array in Maquina.PATAS_STALKER:
 		r.append("horda/stalker_pata_" + str(q[0]))
 	for q: Array in Maquina.PATAS_TITAN:

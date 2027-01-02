@@ -14,7 +14,9 @@ var sonido: Node
 var _bus := -1
 var _nivel := 0.0
 var _t := 0.0
+var _giro := 0.0
 var _esfera: Sprite2D
+var _globo: ShaderMaterial
 var _onda: Line2D
 var _rayas: Control
 
@@ -24,7 +26,9 @@ func _ready() -> void:
 	suma.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_esfera = Sprite2D.new()
 	_esfera.texture = ESFERA
-	_esfera.material = suma
+	_globo = ShaderMaterial.new()
+	_globo.shader = preload("res://scripts/interfaz/nucleo_gem1.gdshader")
+	_esfera.material = _globo
 	add_child(_esfera)
 	_onda = Line2D.new()
 	_onda.material = suma
@@ -51,7 +55,10 @@ func _process(delta: float) -> void:
 	var c := size * 0.5
 	var respira := 0.5 + 0.5 * sin(_t * 1.5)
 	_esfera.position = c
-	_esfera.rotation = deg_to_rad(4.0) * _t
+	# Gira sobre su eje, despacio en reposo y algo más al hablar.
+	_giro += delta * lerpf(0.045, 0.11, _nivel)
+	_globo.set_shader_parameter("giro", _giro)
+	_globo.set_shader_parameter("deriva", _t * 0.35)
 	_esfera.scale = Vector2.ONE * lado / float(ESFERA.get_width()) * lerpf(1.0, 1.07, _nivel)
 	var brillo := lerpf(0.60 + 0.12 * respira, 1.35, _nivel)
 	if sonido != null and sonido.gem1_chasquea():

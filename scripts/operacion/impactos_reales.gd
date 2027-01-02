@@ -35,17 +35,37 @@ func suelo(p: Vector2) -> String:
 	var cual := super(p)
 	return "asfalto" if cual == "tierra" and op.mundo.en_asfalto(p) else cual
 
+# Hoyos 3×2 (Edificios v2.5, sec. 5): arriba los medianos, abajo los grandes. La hoja de tierra es
+# gris y toma el color de cada bioma; su gris medio es 0,47, de ahí el realce.
+const TINTE_HOYO := {
+	"tierra": Color("6e5a44"),
+	"barro": Color("6e5a44"),
+	"arena": Color("c9a978"),
+	"nieve": Color("b8c2c8")}
+const REALCE := 1.6
+
 func hoyo(donde: Vector2, ancho: float, grande: bool = false) -> void:
-	_marcar(donde, ancho, 2 if grande else randi() & 1)
+	var cual: String = suelo(donde)
+	var firme: bool = cual == "asfalto" or cual == "hormigon"
+	var t := Color.WHITE
+	if not firme:
+		t = TINTE_HOYO[cual]
+		t = Color(t.r * REALCE, t.g * REALCE, t.b * REALCE)
+	op.mundo.crater("crateres_asfalto" if firme else "crateres_tierra", donde, ancho * randf_range(0.85, 1.15), Rect2(randi_range(0, 2) * 256.0, 256.0 if grande else 0.0, 256.0, 256.0), t)
+
+# De lo que abarca la explosión a lo que mide su hoyo: 3-5 m los de cañón, mortero, 155 mm y MLRS;
+# 7-12 m los de Geran-3, FAB-500 e Hipersónico.
+const HOYO_GRANDE := 320.0
+func _hoyo_de(donde: Vector2, radio: float) -> void:
+	if radio >= HOYO_GRANDE:
+		hoyo(donde, lerpf(7.0, 12.0, clampf((radio - HOYO_GRANDE) / 300.0, 0.0, 1.0)) * 25.6, true)
+	else:
+		hoyo(donde, lerpf(3.0, 5.0, clampf((radio - 50.0) / 210.0, 0.0, 1.0)) * 25.6)
 
 func _marcar(donde: Vector2, ancho: float, columna: int) -> void:
 	var cual: String = suelo(donde)
 	var fila: int = FILA[cual]
-	var firme: bool = cual == "asfalto" or cual == "hormigon"
 	var lado: float = ancho * randf_range(0.82, 1.18)
-	if firme and columna != 3:
-		# Hollín de la detonación alrededor de la fractura.
-		op.mundo.marcar("quemado_suelo", donde, lado * 1.15, false, INF, Rect2(), Color(0.55, 0.55, 0.56, 0.55))
 	var t: Color = BIOMA[cual]
 	op.mundo.marcar("impactos_suelo", donde, lado, false, INF, Rect2(columna * 256.0, fila * 256.0, 256.0, 256.0), Color(t * randf_range(0.9, 1.06), randf_range(0.82, 1.0)))
 
@@ -54,7 +74,7 @@ func _humo(p: Vector2, lado: float, crece: float, dura: float, color: Color, esp
 
 # `radio` es hasta donde llega la onda de polvo; el fuego se queda en la mitad.
 func estallar(donde: Vector2, radio: float, desde: Vector2 = Vector2.INF) -> void:
-	hoyo(donde, radio * randf_range(1.0, 1.4), radio > 170.0)
+	_hoyo_de(donde, radio)
 	if not op.vista.grow(radio * 2.5).has_point(donde):
 		return
 	var polvo: Color = POLVOS[suelo(donde)]

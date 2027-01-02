@@ -211,10 +211,10 @@ func _gasolinera(o: Dictionary) -> void:
 		op.hogueras.prender(p + Vector2.from_angle(i * TAU / 5.0) * randf_range(70.0, 150.0), randf_range(26.0, 40.0), 10.0)
 
 # Subestación (Edificios v2.3): los transformadores detonan, 18 m y 420 HP, y el arco deja 4 s sin
-# sensores a La Horda que tenga cerca. El alcance del pulso no viene en la ficha.
+# sensores a La Horda que tenga cerca. El pulso llega a 30 m (Edificios v2.5).
 const SUBESTACION_RADIO := 18.0 * 25.6
 const SUBESTACION_DANO := 420.0
-const PEM_RADIO := 42.0 * 25.6
+const PEM_RADIO := 30.0 * 25.6
 const PEM_DURA := 4.0
 func _subestacion(o: Dictionary) -> void:
 	if o.has("detona"):

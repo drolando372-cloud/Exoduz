@@ -197,9 +197,7 @@ Exoduz/
 - **6 canales:** `armas`, `motores`, `criaturas`, `voces`, `ambiente`, `musica` + `AudioEffectHardLimiter` en Master.
 - **Banda sonora de 4 pistas con fundido cruzado (`PISTAS`):**
   - `musica_menu.ogg` (**integrada**, 1.7 MB, estéreo 44.1 kHz)
-  - `musica_exploracion.ogg` *(pendiente de agregar archivo en `sonido/`)*
-  - `musica_combate.ogg` *(pendiente de agregar archivo en `sonido/`)*
-  - `musica_jefe.ogg` *(pendiente de agregar archivo en `sonido/`)*
+  - `musica_exploracion.ogg`, `musica_combate.ogg`, `musica_jefe.ogg` (**integradas**). Desde el Sprint 4D el menú principal solo reproduce `musica_jefe.ogg`.
   *(Si falta un `.ogg`, el sistema queda en silencio seguro sin crashear).*
 
 ### Rendimiento móvil (`scripts/nucleo/calidad.gd`, `rendimiento.gd`)
@@ -226,7 +224,6 @@ Exoduz/
 ## 10. Roadmap Pendiente
 
 ### Corto plazo (Audio y Misión 1–2)
-- Agregar las 3 pistas OGG faltantes (`musica_exploracion.ogg`, `musica_combate.ogg`, `musica_jefe.ogg`) en `sonido/`.
 - Activar e integrar completamente `mision_2` (*El peaje*) en la campaña jugable (`lista: true` cuando mapa y balance estén cerrados).
 - Pulir detalle final de cinemáticas, textos o bugs reportados en pruebas reales en Android.
 

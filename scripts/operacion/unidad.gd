@@ -525,7 +525,7 @@ func _buscar() -> void:
 	_objetivo = null
 	if not ficha.has("rafaga") or agoniza >= 0.0:
 		return
-	# BUG-06 + BUG-14: IA Táctica Mecanizada (Artillería/MLRS respeta altura de edificios, Domo EW degrada sensores).
+	# BUG-06 + BUG-14: IA Táctica Mecanizada (Artillería/MLRS respeta la altura de los edificios).
 	if ficha.has("gente"):
 		caido = true
 		visible = false
@@ -533,7 +533,6 @@ func _buscar() -> void:
 	var arma_ia: String = str(ficha.get("arma_tipo", "canon"))
 	var es_arti: bool = rama_ia == "artilleria" or arma_ia == "mlrs"
 	var es_caza: bool = rama_ia == "cazacarros" or arma_ia == "atgm"
-	var interferido: bool = bando == "enemigo" and op.aviacion != null and op.aviacion.en_zona_jammer(position)
 	var mejor: Node2D = null
 	var mejor_dist: float = 1950.0 if es_arti else (1550.0 if es_caza else (1350.0 if ficha.has("tiro") else 780.0))
 	if ficha.has("tiro"):
@@ -542,8 +541,6 @@ func _buscar() -> void:
 	if bando == "aliado":
 		# BUG-31: los aliados buscan pelea a La Horda desde más lejos.
 		mejor_dist *= 1.3
-	if interferido:
-		mejor_dist *= 0.48
 	var candidatos: Array[Node2D] = []
 	if bando == "enemigo":
 		for p_t: Node2D in op.en_pie:
@@ -594,8 +591,7 @@ func _buscar() -> void:
 		return
 	if mejor != null:
 		_objetivo = mejor
-		var desv_ew: Vector2 = Vector2.from_angle(randf() * TAU) * randf_range(95.0, 210.0) if interferido else Vector2.ZERO
-		_blanco = mejor.position + desv_ew
+		_blanco = mejor.position
 		if ficha.has("tiro") and not sin_proyectiles:
 			apunta = _blanco
 		if tramo >= senda.size() and not ficha.has("vuela"):

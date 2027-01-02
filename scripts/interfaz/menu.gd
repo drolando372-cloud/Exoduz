@@ -2,7 +2,9 @@
 extends Papel
 
 const Nucleo := preload("res://scripts/interfaz/nucleo_gem1.gd")
-const PORTADA := preload("res://arte/menu/fondo_exterminio.jpg")
+# La portada nueva (UI_HUD_MENUS) entra sola en cuanto esté en el proyecto.
+const PORTADA_NUEVA := "res://arte/menu/exterminio_portada_kremlin.jpg"
+static var PORTADA: Texture2D = load(PORTADA_NUEVA) if ResourceLoader.exists(PORTADA_NUEVA) else load("res://arte/menu/fondo_exterminio.jpg")
 
 # Paleta táctica blindada (acento ámbar propio de Exterminio; sin verde veneno).
 const PANEL := Color(0.075, 0.088, 0.084, 0.90)

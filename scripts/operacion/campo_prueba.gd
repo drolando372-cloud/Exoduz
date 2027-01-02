@@ -30,6 +30,8 @@ const REAPERTURAS := [-1.0, 12.0, 25.0, 45.0]
 const INTERVALOS := [3.0, 6.0, 12.0, 20.0]
 const LARGO_DEDO := 400.0
 
+const Caravana := preload("res://scripts/operacion/caravana.gd")
+var _caravana: Caravana
 var hora := 0.0
 var _tanques: Array = []
 var _blindados: Array = []
@@ -107,6 +109,9 @@ func empezar(_desde_puesto: bool) -> void:
 	if int(Misiones.ajuste("fuerza")) != 1:
 		despliegue = Despliegue.new()
 		despliegue.empezar(op, d)
+	if int(Misiones.ajuste("convoy")) == 1 and not (d.get("convoy", []) as Array).is_empty():
+		_caravana = Caravana.new()
+		_caravana.preparar(op, d.convoy, p_spawn + Vector2.from_angle(float(_sector.rumbo)) * 860.0, float(_sector.rumbo))
 	op.invulnerable = op.invulnerable or int(Misiones.ajuste("dano")) == 1
 	_rotulo = Estilo.texto("", 17, Estilo.HUESO)
 	_rotulo.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -315,6 +320,10 @@ func _guion() -> void:
 	destino = m(frente_pt.x, frente_pt.y)
 	op.amplia = 0.88
 
+# Para el tablero: cuántos siguen en marcha y cómo van.
+func convoy_estado() -> Array:
+	return _caravana.estado() if _caravana != null else []
+
 func avanzar(delta: float) -> void:
 	_medir()
 	op.marea.ascuas.visible = false
@@ -323,6 +332,8 @@ func avanzar(delta: float) -> void:
 		_mecanicos.avanzar(delta)
 	if despliegue != null:
 		despliegue.avanzar(delta)
+	if _caravana != null:
+		_caravana.avanzar(delta)
 	_apoyar(delta)
 	if _lona != null:
 		_lona.queue_redraw()

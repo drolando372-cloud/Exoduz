@@ -11,6 +11,8 @@ const METRO := 25.6
 var op: Node
 var lista: Array[Node2D] = []
 var bajas_enemigas: int = 0
+# Lo que muere mientras está encendido es mérito de un apoyo.
+var por_apoyo := false
 # Las que la horda persigue, para los demás sistemas.
 var blancos: Array[Node2D] = []
 # Cortinas de humo táctico que bloquean línea de visión de IA y ATGM: {p, r, t}.
@@ -56,6 +58,23 @@ func crear_defensa(cual: String, donde: Vector2, giro: float) -> Node2D:
 	op.tanque.add_sibling(u)
 	lista.append(u)
 	return u
+
+func crear_ugv(donde: Vector2) -> Node2D:
+	var u := op.Ugv.new() as Node2D
+	u.op = op
+	u.preparar_ugv(donde, op.tanque.rumbo)
+	op.tanque.add_sibling(u)
+	lista.append(u)
+	return u
+
+# El mismo golpe para todo lo enemigo del radio, sin caída por distancia ni descuento por blindaje.
+func danar_plano(donde: Vector2, radio_exp: float, dano_exp: float) -> void:
+	var antes := por_apoyo
+	por_apoyo = true
+	for u: Node2D in lista.duplicate():
+		if is_instance_valid(u) and u.bando == "enemigo" and not u.caido and u.agoniza < 0.0 and u.position.distance_to(donde) <= radio_exp + u.radio:
+			u.herida(dano_exp)
+	por_apoyo = antes
 
 func soltar_humo(donde: Vector2, radio_h: float = 210.0, dura: float = 14.0) -> void:
 	humos.append({"p": donde, "r": radio_h, "t": dura})
@@ -141,7 +160,8 @@ func _dibujar_vuelo() -> void:
 # Nadie atraviesa a nadie: te detienes contra el costado de los tuyos.
 func separar(p: Vector2, radio: float) -> Vector2:
 	for u in lista:
-		if u.caido or u.ficha.has("gente") or u.ficha.has("vuela"):
+		# El UGV se aparta solo: no frena a nadie.
+		if u.caido or u.ficha.has("gente") or u.ficha.has("vuela") or u.tipo == "ugv":
 			continue
 		var medio: Vector2 = u.frente() * maxf(0.0, float(u.ficha.largo) * 0.5 - u.radio * 0.7)
 		var cerca := Geometry2D.get_closest_point_to_segment(p, u.position - medio, u.position + medio)
@@ -187,6 +207,7 @@ func golpear_mg(desde: Vector2, hasta: Vector2, dano: float, bando_atacante: Str
 			u.herida(dano * mult)
 			if not u.ficha.has("gente"):
 				op.impactos.chispa(cerca, 10.0)
+				op.principal.sonido.sonar_impacto("mg", "metal", cerca, op.tanque.position, -5.0)
 			return
 	if bando_atacante == "enemigo":
 		for p_t: Node2D in op.en_pie:
@@ -215,7 +236,7 @@ func _rebota(donde: Vector2, d: Vector2, centro: Vector2) -> void:
 	for i in op.tantas(14):
 		op.fuego.soltar(donde, sale.rotated(randf_range(-0.38, 0.38)) * randf_range(320.0, 980.0), randf_range(2.0, 4.2), 0.0, randf_range(0.12, 0.34), Color(1.0, randf_range(0.78, 0.94), 0.52), op.fuego.CHISPA)
 	op.principal.sonido.sonar_impacto("canon", "metal", donde, op.tanque.position, 2.0)
-	op.sonido("bala_metal", clampf(3.0 - donde.distance_to(op.tanque.position) / 260.0, -14.0, 3.0), randf_range(0.58, 0.74))
+	op.principal.sonido.sonar_impacto("autocanon", "metal", donde, op.tanque.position, 1.0)
 
 func impactar_proyectil(pr: Dictionary, donde: Vector2) -> bool:
 	var bando_p: String = str(pr.get("bando", "aliado"))
@@ -321,6 +342,8 @@ func contar_baja(u: Node2D) -> void:
 		return
 	u.set_meta("contada", true)
 	bajas_enemigas += 1
+	if por_apoyo:
+		op.bajas_apoyo += 1
 	var clase := str(u.ficha.get("nombre", u.ficha.get("clase", "blindado")))
 	op.telemetria.baja(clase)
 	if op.tablero != null and u.ficha.has("arte"):

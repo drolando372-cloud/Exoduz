@@ -5,7 +5,9 @@ extends Papel
 # Cómo se nombra cada rama en el laboratorio.
 const CLASE := {"Pesado": "MBT · Pesado", "Medio": "IFV · Medio", "Cazacarros": "Recon/ATGM · Cazacarros", "Artillería": "MLRS · Artillería", "Ligero": "Ligero"}
 const TITULO_ENEMIGO := {"enem_tanques": "MBT", "enem_ifv": "IFV", "enem_caza": "RECON / ATGM", "enem_apoyo": "ARTILLERÍA / MLRS"}
-const IZQUIERDA := ["sector", "nacion", "escuadra", "tanques", "blindados", "remolque"]
+const IZQUIERDA := ["sector", "nacion", "escuadra", "tanques", "blindados", "remolque", "convoy"]
+# Alto de cada renglón de la izquierda: siete caben entre la tarjeta y los botones.
+const PASO := 36
 const TARJETA := Rect2(28, 84, 552, 140)
 # Zona de la miniatura dentro de la tarjeta grande.
 const MINI := Rect2(84, 92, 214, 124)
@@ -115,8 +117,8 @@ func _draw() -> void:
 	_tarjeta_propia()
 	for i in IZQUIERDA.size():
 		var fila: Array = _fila(str(IZQUIERDA[i]))
-		_renglon(Vector2(28, 232 + i * 41), str(fila[1]), i)
-		_paso(Vector2(258, 232 + i * 41), str(IZQUIERDA[i]), _lee(fila))
+		_renglon(Vector2(28, 232 + i * PASO), str(fila[1]), i)
+		_paso(Vector2(258, 232 + i * PASO), str(IZQUIERDA[i]), _lee(fila))
 	_boton(Rect2(604, 16, 300, 40), _reporte, func() -> void:
 		_reporte = Telemetria.exportar_ultimo()
 		queue_redraw(), TRAZO, 15)
@@ -130,13 +132,13 @@ func _draw() -> void:
 
 func _renglon(p: Vector2, que: String, i: int) -> void:
 	if i % 2 == 1:
-		draw_rect(Rect2(p, Vector2(552, 41)), Color(TINTA, 0.05))
-	_texto(p + Vector2(10, 6), 218.0, que, 21, TINTA, _gruesa)
+		draw_rect(Rect2(p, Vector2(552, PASO)), Color(TINTA, 0.05))
+	_texto(p + Vector2(10, 4), 218.0, que, 21, TINTA, _gruesa)
 
 func _paso(p: Vector2, clave: String, valor: String) -> void:
-	_boton(Rect2(p + Vector2(0, 2), Vector2(50, 36)), "−", _cambiar.bind(clave, -1), TRAZO, 22)
-	_centro(Rect2(p + Vector2(54, 2), Vector2(214, 36)), valor, 18, ROJA, _letra)
-	_boton(Rect2(p + Vector2(272, 2), Vector2(50, 36)), "+", _cambiar.bind(clave, 1), TRAZO, 22)
+	_boton(Rect2(p + Vector2(0, 1), Vector2(50, 34)), "−", _cambiar.bind(clave, -1), TRAZO, 22)
+	_centro(Rect2(p + Vector2(54, 1), Vector2(214, 34)), valor, 18, ROJA, _letra)
+	_boton(Rect2(p + Vector2(272, 1), Vector2(50, 34)), "+", _cambiar.bind(clave, 1), TRAZO, 22)
 
 func _tarjeta_propia() -> void:
 	var v: Dictionary = Datos.vehiculo(str(Misiones.ajuste("tanque")))

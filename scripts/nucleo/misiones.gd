@@ -82,6 +82,7 @@ const LAB := [
 	["tanques", "MBT aliados", [0, 1, 2, 3, 4, 6], 2],
 	["blindados", "IFV aliados", [0, 1, 2, 3, 4, 6], 2],
 	["remolque", "Aliado averiado", ["No", "Sí"], 1],
+	["convoy", "Convoy de escolta", ["No", "Sí"], 0],
 	["bando_en", "Nación enemiga", ["Rusia", "China", "Estados Unidos", "Alemania", "Francia", "Reino Unido", "Latinoamérica", "Coalición"], 0],
 	["enem_tanques", "MBT enemigos", [], 2],
 	["enem_ifv", "IFV enemigos", [], 2],

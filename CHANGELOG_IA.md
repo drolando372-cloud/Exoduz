@@ -4,6 +4,23 @@
 
 ---
 
+## Sprint 4D: balance v2.5, CAP J-10C y UGV, vialidad, cráteres 3×2, convoyes, contador de bajas y audio — 2027-01-02 · Claude
+
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, `mandos.gd` (`puestos`).
+
+- **Balance:** La Horda con la tabla exacta del sprint (STALKER 189/1,33 s, WRAITH 315/2,66 s, OBELISK 1680/3,32 s, GOLIATH 4410/3,61 s, TITAN 8190/6,17 s y aviso 0,76 s). ETAs y recargas de apoyos según Killstreaks v2.5. Pulso de la subestación: 30 m.
+- **Domo EW retirado.** Nuevo `cazas.gd` (CAP J-10C: pareja, ETA 4,3 s, patrulla 14 s, recarga 52 s; solo blancos aéreos y flotantes; 2 misiles de 350 HP por caza + 30 mm) y `ugv.gd` (380 HP, 45 s, escolta a 12–20 m, 12,7 mm 28 HP × 6/s a 75 m, sobrecarga 0,6 s → 260 HP en 8 m). Minimapa con 12 apoyos.
+- **Vialidad (Sector 2):** `ed_puente` (2600 HP, −20 % dañado; en ruina el vano se cierra a lo terrestre, lo flotante cruza) sobre un canal N–S con extremos tapiados; `ed_peaje` (1400 HP, isleta central, cubierta que se aclara debajo, −30 % en ruina). `navega.gd` lleva una segunda red para lo que flota.
+- **Cráteres 3×2:** `crateres_asfalto` / `crateres_tierra` (teñido por bioma), medianos 3–5 m y grandes 7–12 m, giro, espejo y escala 0,85–1,15; pool circular de 70 con desvanecido de 3 s.
+- **Ruinas aplanadas** de casa, residencial, apartamentos e industrial (BUG-34).
+- **Convoyes:** `convoy.gd` + `caravana.gd` (bus 650 HP 7,5→10 m/s bajo fuego; munición 420 HP, +1 tanda / 2,5 s en 14 m, cocción 16 m / 650 HP; logístico 450 HP, +25 HP/s en 14 m parado, charco 8 m / 7 s / 35 HP/s). Tres estados, casco calcinado como cobertura. Opción «Convoy de escolta» en el Campo de Maniobras.
+- **GEM-1:** núcleo con shader de giro horizontal (`nucleo_gem1.gdshader`), sin rotación 2D. Textos al guion v2.5; «Impacto confirmado · Bajas: N» al golpear un apoyo; contador de bajas acumulado y fijo junto al minimapa.
+- **Audio:** menú solo con `musica_jefe.ogg`. Impactos nuevos a 44,1 kHz (`imp_canon_metal_*`, `imp_mg_metal_*`, `imp_autocanon_metal_*`, `imp_canon_{tierra,asfalto}_*`, `imp_casco_*` para el casco propio). Sonidos del caza y del UGV. Carga condicional de `exterminio_portada_kremlin.jpg`, de los clips nuevos de GEM-1 y de `audio/Audio_Horda/`.
+
+**Pendiente:** medir FPS en el teléfono; `JEFE.wav` de Drive no se pudo bajar (más de 10 MB).
+
+---
+
 ## Sprint 4C / Fix: GEM-1, kit metálico, peso de La Horda, edificios cívicos, rebotes y PERF-02 — 2027-01-02 · Claude
 
 **No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, `mandos.gd` (`puestos`).

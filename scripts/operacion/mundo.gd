@@ -270,6 +270,12 @@ func _leer() -> void:
 			grieta.vivo = false
 			grieta.abre = 0.0
 	for a: Array in datos.adornos:
+		if str(a[0]) == "crater" and str(datos.get("escena", "")) != "":
+			# Hoyos viejos del terreno, con la misma hoja que los nuevos.
+			var hoyo := _v([a[1], a[2]])
+			var firme := en_asfalto(hoyo)
+			marcar("crateres_asfalto" if firme else "crateres_tierra", hoyo, float(a[3]), true, float(a[4]), Rect2(azar.randi_range(0, 2) * 256.0, 256.0 if float(a[3]) > 170.0 else 0.0, 256.0, 256.0), Color(1, 1, 1, 0.85) if firme else Color(TIERRA_HOYO, 0.85))
+			continue
 		marcar(a[0], _v([a[1], a[2]]), float(a[3]), true, float(a[4]) if a.size() > 4 else INF)
 	for c: Array in datos.objetos + datos.get("mas", []):
 		var p := Vector2(c[1], c[2])
@@ -326,8 +332,42 @@ func _leer_escena(ruta: String) -> void:
 		for n: Node in grupo.get_children():
 			if n is Node2D and n.has_meta("pieza"):
 				var pieza := n as Node2D
-				_poner(str(pieza.get_meta("pieza")), pieza.position, pieza.rotation)
+				var puesta := _poner(str(pieza.get_meta("pieza")), pieza.position, pieza.rotation)
+				if es(puesta, "via"):
+					_vialidad(puesta)
 	raiz.free()
+
+# Puente: el canal sigue por debajo, a los lados del tablero, y el vano solo corta el paso cuando se
+# hunde. Peaje: la isleta central parte los carriles y la cubierta se aclara al pasar por debajo.
+const VADO := Vector2(150.0, 130.0)
+func _vialidad(o: Dictionary) -> void:
+	o["ligado"] = []
+	if es(o, "puente"):
+		for k: Array in [[-195.0, 65.0, true], [195.0, 65.0, true], [0.0, VADO.y, false]]:
+			var b := _poner("canal_tramo", o.p + Vector2(0.0, float(k[0])).rotated(o.g), o.g)
+			b.m = Vector2(VADO.x, float(k[1]))
+			b["dentro"] = true
+			b.solido = bool(k[2])
+			if not b.solido:
+				o.ligado.append(b)
+	else:
+		var isla := _poner("peaje_isla", o.p, o.g)
+		isla.m = Vector2(157.0, 14.0)
+		isla["dentro"] = true
+		o.ligado.append(isla)
+		var dibujo := Datos.arte("edificios/peaje_techo")
+		var k: float = float(o.t.x) / 984.0
+		_techos.append({"arte": "edificios/peaje_techo", "cercha": "", "p": o.p, "g": o.g, "t": Vector2(dibujo.get_size()) * k, "k": 0.0, "alfa": 1.0, "de": o})
+
+# Lo que cuelga de un puente o un peaje que se cae. Devuelve las piezas que cambiaron de estado.
+func hundir_via(o: Dictionary) -> Array:
+	for b: Dictionary in o.ligado:
+		b.solido = es(o, "puente")
+		b.vivo = b.solido
+	for i in range(_techos.size() - 1, -1, -1):
+		if _techos[i].has("de") and is_same(_techos[i].de, o):
+			_techos.remove_at(i)
+	return o.ligado
 
 # Calle con sus curvas: [material, ancho, puntos]. Se arma una vez, en piezas cortas, y
 # sus orillas se funden con el campo.
@@ -692,7 +732,7 @@ func _dibujar_fondo() -> void:
 
 func _dibujar_sombras_altas() -> void:
 	for m in _techos:
-		if vista.grow(m.t.length() * 0.5).has_point(m.p):
+		if not m.has("de") and vista.grow(m.t.length() * 0.5).has_point(m.p):
 			_imagen(Datos.arte(m.arte), m.p + (Vector2(12, 18) if m.cercha == "casa" else Vector2(46, 62)), m.g, m.t, Color(0, 0, 0, 0.50 * lerpf(0.35, 1.0, m.alfa)))
 
 # Curva que pasa por los puntos, en tramos cortos.
@@ -761,7 +801,11 @@ func _poner(tipo: String, donde: Vector2, giro: float = 0.0, ancho: float = 0.0)
 	elif not clase.has("pared") and not clase.has("tronco"):
 		o.k = 0.0
 	objetos.append(o)
-	if clase.has("parque"):
+	if clase.has("agua"):
+		_vias.push_front(o)
+	elif clase.has("via"):
+		_vias.append(o)
+	if clase.has("parque") or clase.has("via"):
 		parques.append(o)
 	return o
 
@@ -838,18 +882,21 @@ func derribar(o: Dictionary) -> void:
 # Edificios caídos: parapeto bajo que frena el fuego ligero y a los vehículos.
 var ruinas: Array[Dictionary] = []
 
-# Plazas: cobertura ligera que se cruza por encima.
+# Puentes, peajes y canales: se dibujan a ras de suelo, el canal primero.
+var _vias: Array[Dictionary] = []
+
+# Plazas: cobertura ligera que se cruza por encima. También puentes y peajes.
 var parques: Array[Dictionary] = []
 
 func parque_en(p: Vector2) -> Dictionary:
 	for o in parques:
-		if not o.has("arrasado") and toca(o, p, 1.0):
+		if (es(o, "via") or not o.has("arrasado")) and toca(o, p, 1.0):
 			return o
 	return {}
 
 func en_ruina(p: Vector2) -> bool:
 	for o in ruinas:
-		if not es(o, "parque") and toca(o, p, 1.0):
+		if not es(o, "parque") and not es(o, "via") and toca(o, p, 1.0):
 			return true
 	return false
 
@@ -876,11 +923,13 @@ func _cruza(o: Dictionary, a: Vector2, b: Vector2) -> float:
 func choque_bajo(a: Vector2, b: Vector2, tirador: Vector2) -> Array:
 	var mejor := []
 	for o: Dictionary in ruinas:
+		if es(o, "via"):
+			continue
 		var k := _cruza(o, a, b)
 		if k >= 0.0 and not toca(o, tirador, 170.0) and (mejor.is_empty() or k < mejor[0]):
 			mejor = [k, o]
 	for o: Dictionary in cercanos((a + b) * 0.5, a.distance_to(b) * 0.5 + 120.0):
-		if o.vivo and es(o, "bajo") and not es(o, "a"):
+		if o.vivo and es(o, "bajo") and not es(o, "a") and not es(o, "via"):
 			var k := _cruza(o, a, b)
 			if k >= 0.0 and not toca(o, tirador, 170.0) and (mejor.is_empty() or k < mejor[0]):
 				mejor = [k, o]
@@ -984,7 +1033,12 @@ func plano() -> Image:
 		if TINTAS.has(o.tipo):
 			en_plano(imagen, o, TINTAS[o.tipo])
 		elif es(o, "planta"):
-			if o.solido and not es(o, "a"):
+			if es(o, "via"):
+				en_plano(imagen, o, FIRME.lightened(0.10))
+			elif es(o, "agua"):
+				if not o.has("dentro") or o.solido:
+					en_plano(imagen, o, Color(0.10, 0.20, 0.25))
+			elif o.solido and not es(o, "a"):
 				en_plano(imagen, o, MASA if es(o, "tapa") else CHICO)
 			elif es(o, "parque"):
 				en_plano(imagen, o, LOSA.lerp(Color(0.24, 0.36, 0.24), 0.7))
@@ -1015,6 +1069,28 @@ func marcar(tipo: String, donde: Vector2, ancho: float, fija: bool = false, giro
 	if marcas.size() > 160:
 		marcas.pop_front()
 	marcas.append(m)
+
+# Hoyos de combate (Edificios v2.5, sec. 5): pool circular; al pasar del cupo, el más viejo se borra
+# poco a poco.
+const CRATERES := 70
+const TIERRA_HOYO := Color(0.69, 0.56, 0.43)
+var crateres: Array[Dictionary] = []
+
+func crater(tipo: String, donde: Vector2, ancho: float, trozo: Rect2, tinte: Color) -> void:
+	crateres.append({"tipo": tipo, "p": donde, "a": ancho, "g": randf() * TAU, "trozo": trozo, "tinte": tinte, "esp": Vector2(-1.0 if randf() < 0.5 else 1.0, -1.0 if randf() < 0.5 else 1.0), "sale": -1.0})
+	# Nunca hay más de CRATERES a la vez: los que se despiden también cuentan.
+	while crateres.size() > CRATERES:
+		crateres.pop_front()
+	for i in maxi(0, crateres.size() - (CRATERES - 8)):
+		if crateres[i].sale < 0.0:
+			crateres[i].sale = 1.0
+
+func _dibujar_crateres(r: Rect2) -> void:
+	for c in crateres:
+		if r.has_point(c.p):
+			draw_set_transform(c.p, c.g, c.esp)
+			draw_texture_rect_region(Datos.arte(c.tipo), Rect2(-c.a * 0.5, -c.a * 0.5, c.a, c.a), c.trozo, Color(c.tinte, c.tinte.a * (c.sale if c.sale >= 0.0 else 1.0)))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 # Por zonas de TROZO: son miles.
 var _adornos := {}
@@ -1061,7 +1137,7 @@ func ajustar(p: Vector2, radio: float) -> Vector2:
 				break
 			p += sale.normalized() * falta
 	for o: Dictionary in cercanos(p, 360.0):
-		if not o.vivo or not o.solido or flota and es(o, "bajo"):
+		if not o.vivo or not o.solido or flota and (es(o, "bajo") or es(o, "agua")):
 			continue
 		var local: Vector2 = (p - o.p).rotated(-o.g)
 		var medio: Vector2 = o.m
@@ -1271,6 +1347,11 @@ func _bloque(tipo: String, p: Vector2, giro: float, k: float) -> void:
 	draw_texture_rect_region(Datos.arte("muro_recto"), Rect2(-MURO * 0.5 - 1.0, -GRUESO * 0.5, MURO + 2.0, GRUESO), Rect2(fase, 0, 830, 146))
 
 func dibujar(tiempo: float) -> void:
+	for i in range(crateres.size() - 1, -1, -1):
+		if crateres[i].sale >= 0.0:
+			crateres[i].sale -= clampf(tiempo - _tiempo, 0.0, 0.1) / 3.0
+			if crateres[i].sale < 0.0:
+				crateres.remove_at(i)
 	_tiempo = tiempo
 	if suelo.material != null and pisos.material != null:
 		for piso: Node2D in [suelo, pisos]:
@@ -1296,6 +1377,8 @@ func _draw() -> void:
 				_adornos_cerca.append_array(_adornos.get(Vector2i(cx, cy), []))
 		# Los de un mismo dibujo, seguidos: el teléfono los pinta de una vez.
 		_adornos_cerca.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.tipo < b.tipo)
+	_dibujar_vias(r)
+	_dibujar_crateres(r)
 	for grupo: Array[Dictionary] in [_adornos_cerca, marcas]:
 		for m in grupo:
 			if r.has_point(m.p):
@@ -1322,7 +1405,17 @@ func _draw() -> void:
 		_objeto(o)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+# El canal y lo que va sobre la calzada: por debajo de hoyos, marcas y todo lo demás.
+func _dibujar_vias(r: Rect2) -> void:
+	for o in _vias:
+		if r.grow(o.r).has_point(o.p) and not o.has("dentro"):
+			var queda: String = o.arte if o.vivo else str(CLASES[o.tipo].resto)
+			_imagen(Datos.arte(queda), o.p, o.g, o.t, Color(0.94, 0.94, 0.92))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 func _plantar(o: Dictionary) -> void:
+	if es(o, "via") or es(o, "agua"):
+		return
 	if o.has("dentro"):
 		# Lo dibuja otra capa: un árbol con copa o un edificio con su techo en alto.
 		return
@@ -1523,7 +1616,7 @@ func _pintura(arte: String) -> Color:
 
 func _resto(o: Dictionary) -> void:
 	var t: Vector2 = o.t
-	if o.has("oculto"):
+	if o.has("oculto") or es(o, "via"):
 		return
 	if o.has("aplaste") or o.has("quemado"):
 		_chafado(o)
@@ -1532,11 +1625,11 @@ func _resto(o: Dictionary) -> void:
 		if o.has("arrasado") and CLASES[o.tipo].has("danado"):
 			# Nivel 4: no queda parapeto ni cascote que cubra, solo el cráter calcinado.
 			var lado_cr: float = minf(t.x, t.y)
-			for e: Array in [[Vector2.ZERO, 1.25, 0.6, 0.34], [Vector2(-0.24, 0.18), 0.72, 2.1, 0.30], [Vector2(0.26, -0.20), 0.66, 4.0, 0.28]]:
+			for e: Array in [[Vector2.ZERO, 1.25, 0.6, 0.0], [Vector2(-0.24, 0.18), 0.72, 2.1, 1.0], [Vector2(0.26, -0.20), 0.66, 4.0, 2.0]]:
 				draw_set_transform(o.p + ((e[0] as Vector2) * t).rotated(o.g), o.g + float(e[2]), Vector2.ONE)
 				var lc: float = lado_cr * float(e[1])
-				draw_texture_rect_region(Datos.arte("impactos_suelo"), Rect2(-lc * 0.5, -lc * 0.5, lc, lc), Rect2(512, 256, 256, 256), Color(float(e[3]), float(e[3]), float(e[3]) * 0.97, 0.92))
-			_imagen(Datos.arte("luz"), o.p, o.g, t * 1.20, Color(0.035, 0.032, 0.03, 0.88))
+				draw_texture_rect_region(Datos.arte("crateres_asfalto"), Rect2(-lc * 0.5, -lc * 0.5, lc, lc), Rect2(float(e[3]) * 256.0, 256, 256, 256), Color(0.86, 0.86, 0.86, 0.96))
+			_imagen(Datos.arte("luz"), o.p, o.g, t * 1.20, Color(0.035, 0.032, 0.03, 0.55))
 			return
 		if o.has("arrasado"):
 			draw_set_transform(o.p, o.g, Vector2.ONE)
@@ -1678,8 +1771,10 @@ func dibujar_techos() -> void:
 			techos.draw_set_transform(pos_techo + Vector2(18.0, 22.0), m.g, Vector2.ONE * (1.0 + m.k))
 			techos.draw_rect(Rect2(-m.t * 0.5, m.t), Color(0.0, 0.0, 0.0, 0.42 * m.alfa))
 		techos.draw_set_transform(pos_techo, m.g, Vector2.ONE * (1.0 + m.k))
+		if m.has("de") and int(m.de.fase) > 0:
+			m.arte = "edificios/peaje_techo_danado"
 		var dibujo := Datos.arte(m.arte)
-		var tinte := Color(1, 1, 1, m.alfa) if cercha or casa else Color(0.72, 0.72, 0.72, m.alfa)
+		var tinte := Color(1, 1, 1, m.alfa) if cercha or casa or m.has("de") else Color(0.72, 0.72, 0.72, m.alfa)
 		techos.draw_texture_rect_region(dibujo, Rect2(-m.t * 0.5, m.t), Rect2(Vector2.ZERO, dibujo.get_size() * Vector2(1.0, float(m.get("parte", 1.0)))), tinte)
 		if casa:
 			techos.draw_rect(Rect2(-m.t * 0.5, m.t), Color(0.18, 0.17, 0.15, 0.65 * m.alfa), false, 8.0)

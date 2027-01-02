@@ -29,6 +29,7 @@ const Parte := preload("res://scripts/interfaz/parte.gd")
 const LaHorda := preload("res://scripts/operacion/horda/horda.gd")
 const Navega := preload("res://scripts/operacion/navega.gd")
 const Defensa := preload("res://scripts/operacion/defensa.gd")
+const Ugv := preload("res://scripts/operacion/ugv.gd")
 const Trepadores := preload("res://scripts/operacion/trepadores.gd")
 const Aviacion := preload("res://scripts/operacion/aviacion.gd")
 const Choques := preload("res://scripts/operacion/choques.gd")
@@ -44,17 +45,18 @@ const MIRA_MINIMA := 170.0
 # Casi blancas: tiñen el haz de los faros en cada disparo, y más rojas lo volvían rojo.
 const LUZ_FUEGO := Color(1.0, 0.82, 0.58, 0.85)
 const LUZ_BOCA := Color(1.0, 0.90, 0.72)
-const RECARGA_UAV := 40.0
-const RECARGA_JAMMER := 45.0
-const RECARGA_MQ9 := 65.0
-const RECARGA_CBU105 := 85.0
-const RECARGA_FAB3000 := 135.0
-const RECARGA_GERAN3 := 50.0
-const RECARGA_ARTILLERIA := 70.0
-const RECARGA_FAB500 := 90.0
-const RECARGA_A10 := 95.0
-const RECARGA_HIPERSONICO := 110.0
-const RECARGA_NUKE := 180.0
+const RECARGA_UAV := 38.0
+const RECARGA_CAZA := 52.0
+const RECARGA_UGV := 57.0
+const RECARGA_MQ9 := 62.0
+const RECARGA_CBU105 := 81.0
+const RECARGA_FAB3000 := 128.0
+const RECARGA_GERAN3 := 48.0
+const RECARGA_ARTILLERIA := 67.0
+const RECARGA_FAB500 := 86.0
+const RECARGA_A10 := 90.0
+const RECARGA_HIPERSONICO := 105.0
+const RECARGA_NUKE := 171.0
 const DURACION_ENGANCHE := 3.0
 const ALCANCE_CABLE := 240.0
 # De gancho a gancho: 3.6 m de cable.
@@ -112,6 +114,8 @@ var bloqueo := {}
 var muertes := {"rastrero": 0, "coloso": 0}
 # Las que tumbaron los de la línea, sin contar las suyas ni las del apoyo.
 var bajas_aliadas := 0
+# Zumbido eléctrico del UGV más cercano, de 0 a 1.
+var zumba_ugv := 0.0
 var _corazon := 0.0
 var _blanco := false
 var _enojo := 0.0
@@ -192,7 +196,7 @@ var _salto: Button
 var _alumbra := 0.0
 # Lo que ya aprendiste a usar.
 var permite := {
-	"canon": true, "uav": true, "jammer": true, "mq9": true, "cbu105": true,
+	"canon": true, "uav": true, "caza": true, "ugv": true, "mq9": true, "cbu105": true,
 	"geran3": true, "artilleria": true, "a10": true, "fab3000": true,
 	"fab500": true, "hipersonico": true, "nuke": false
 }
@@ -223,7 +227,8 @@ var mun_mg: String = "FMJ"
 var avisos_dados := {}
 var explosion := Vector3.ZERO
 var uav_cd := RECARGA_UAV
-var jammer_cd := RECARGA_JAMMER
+var caza_cd := RECARGA_CAZA
+var ugv_cd := RECARGA_UGV
 var mq9_cd := RECARGA_MQ9
 var cbu105_cd := RECARGA_CBU105
 var fab3000_cd := RECARGA_FAB3000
@@ -234,7 +239,8 @@ var fab500_cd := RECARGA_FAB500
 var hipersonico_cd := RECARGA_HIPERSONICO
 var nuke_cd := RECARGA_NUKE
 var recarga_uav := RECARGA_UAV
-var recarga_jammer := RECARGA_JAMMER
+var recarga_caza := RECARGA_CAZA
+var recarga_ugv := RECARGA_UGV
 var recarga_mq9 := RECARGA_MQ9
 var recarga_cbu105 := RECARGA_CBU105
 var recarga_fab3000 := RECARGA_FAB3000
@@ -246,7 +252,7 @@ var recarga_hipersonico := RECARGA_HIPERSONICO
 var recarga_nuke := RECARGA_NUKE
 var _eventos_gem1: Array[Dictionary] = []
 var _ks_listo := {
-	"uav": true, "jammer": true, "mq9": true, "cbu105": true, "fab3000": true, "geran3": true,
+	"uav": true, "caza": true, "ugv": true, "mq9": true, "cbu105": true, "fab3000": true, "geran3": true,
 	"artilleria": true, "a10": true, "fab500": true, "hipersonico": true, "nuke": true
 }
 var _remolcado: Node2D = null
@@ -464,7 +470,9 @@ func _avanzar_cielo(delta: float) -> void:
 	polvo.reloj(tiempo)
 	choques.avanzar(delta)
 	hogueras.avanzar(delta)
+	unidades.por_apoyo = true
 	aviacion.avanzar(delta)
+	unidades.por_apoyo = false
 	horda.avanzar(delta)
 	for k: int in marea.trepan:
 		if k < marea.cantidad and marea.vida[k] > 0.0 and marea.presa[k] < perseguidos.size():
@@ -1072,7 +1080,9 @@ func _process(delta: float) -> void:
 			t.escolta.avanzar(delta)
 			_mover(t, delta, t.escolta.mando)
 	_contar()
+	zumba_ugv = 0.0
 	unidades.avanzar(delta)
+	principal.sonido.lazo("b_ugv", zumba_ugv * 0.6, delta)
 	perseguidos.assign(en_pie + unidades.blancos)
 	manadas.avanzar(delta)
 	_estaciones(delta)
@@ -1563,6 +1573,11 @@ func hollar(p: Vector2, rapidez: float, pesado: bool, delta: float) -> float:
 	var o: Dictionary = mundo.parque_en(p)
 	if o.is_empty():
 		return 1.0
+	if mundo.es(o, "via"):
+		# Puente dañado: -20 %. Peaje en escombros: -30 %.
+		if mundo.es(o, "puente"):
+			return 0.8 if bool(o.vivo) and int(o.get("fase", 0)) > 0 else 1.0
+		return 1.0 if bool(o.vivo) else 0.7
 	if bool(o.vivo):
 		danar_estructura(o, PARQUE_PESO * (1.0 if pesado else 0.5) * clampf(rapidez / 160.0, 0.0, 1.5) * delta, p)
 		if randf() < delta * 2.5:
@@ -1918,16 +1933,16 @@ func herir(dano: float, desde: Vector2 = Vector2.INF, seco: bool = false, quien:
 		_avisar("cubre", "Van a por el %s. No deje que se le acerquen." % t.v.nombre)
 	if t != tanque:
 		t.escolta.herido()
-		sonido("golpe", (0.0 if dano > 20.0 else -12.0) + _apagado(t), 0.7 if dano > 20.0 else 1.4)
+		principal.sonido.sonar_impacto("canon" if dano > 20.0 else "mg", "metal", t.position, tanque.position, 0.0 if dano > 20.0 else -8.0)
 		return
 	dano_total += real
 	tablero.golpe(lado, real)
 	_golpe_visto = maxf(_golpe_visto, 0.62 if dano > 20.0 else 0.24)
 	if dano > 20.0:
 		sacudida = maxf(sacudida, 14.0)
-		sonido("golpe", 3.0, 0.7)
+		principal.sonido.sonar_casco(clampf(0.45 + real / t.maxima * 3.0, 0.45, 1.0))
 	else:
-		sonido("golpe", -10.0, 1.4)
+		principal.sonido.sonar_casco(0.05 + dano * 0.008)
 
 # Donde cae la zarpa de un Coloso el suelo salta y, de cerca, se nota en el casco.
 func pisoton(donde: Vector2, giro: float, fuerza: float) -> void:
@@ -2113,9 +2128,6 @@ func _armas(delta: float) -> void:
 				var ang_act: float = (p.d as Vector2).angle()
 				var ang_obj: float = (objetivo_atgm - (p.p as Vector2)).angle()
 				p.d = Vector2.from_angle(rotate_toward(ang_act, ang_obj, 3.4 * delta))
-			if str(p.get("bando", "aliado")) == "enemigo" and aviacion != null and aviacion.en_zona_jammer(p.p as Vector2):
-				p.d = (p.d as Vector2).rotated(2.6 * delta * (1.0 if int((p.p as Vector2).x) % 2 == 0 else -1.0))
-				impactos.chispa(p.p, 8.0)
 		elif arma_p == "mlrs":
 			vel_p = minf(1420.0, vel_p + 580.0 * delta)
 			p["vel"] = vel_p
@@ -2128,6 +2140,8 @@ func _armas(delta: float) -> void:
 			if unidades.impactar_proyectil(p, p.p):
 				fin = true
 				p["impacto_directo"] = true
+				if arma_p != "autocanon" and tipo_mun != "APFSDS":
+					principal.sonido.sonar_impacto("canon", "metal", p.p as Vector2, tanque.position, 1.0)
 			for c: Dictionary in colosos.lista:
 				if c.fase == "encima" and c.p.distance_to(p.sale) < 150.0:
 					continue
@@ -2215,7 +2229,7 @@ func _armas(delta: float) -> void:
 						humo.soltar(p.p + Vector2(randf_range(-12, 12), randf_range(-12, 12)), -(p.d as Vector2) * randf_range(20.0, 80.0), 16.0, 46.0, randf_range(0.45, 0.9), Color(0.58, 0.56, 0.52, 0.36))
 					if es_mio or cerca_s > 0.35:
 						sacudida = maxf(sacudida, 2.4)
-					principal.sonido.sonar_impacto("mg", sup_sfx, p.p as Vector2, tanque.position, 0.5)
+					principal.sonido.sonar_impacto("autocanon" if sup_sfx == "metal" else "mg", sup_sfx, p.p as Vector2, tanque.position, 0.5)
 					unidades.danar_area(p.p, float(suyo.radio) * 0.45, float(suyo.dano) * 0.35, str(p.get("bando", "aliado")))
 					if not en_obj.is_empty():
 						danar_estructura(en_obj, float(suyo.dano) * 0.18, p.p as Vector2, false)
@@ -2252,6 +2266,7 @@ func _armas(delta: float) -> void:
 			proyectiles.remove_at(i)
 	_recargar_apoyos(delta)
 	_procesar_eventos_gem1(delta)
+	_dar_parte(delta)
 	for i in range(obuses.size() - 1, -1, -1):
 		obuses[i].t -= delta
 		if obuses[i].t <= 0.0:
@@ -2269,8 +2284,10 @@ func _armas(delta: float) -> void:
 				if aviacion != null:
 					aviacion.soltar_atlas_artilleria(imp_ob)
 			principal.sonido.sonar_impacto("artilleria", "tierra", imp_ob, tanque.position, 2.5)
+			unidades.por_apoyo = true
 			explotar(imp_ob, 210.0, 450.0, true, {}, Vector2.INF, 4, true, 260.0, true)
 			unidades.danar_area(imp_ob, 240.0, 450.0, "aliado")
+			unidades.por_apoyo = false
 			obuses.remove_at(i)
 
 # Va unida al cañón: dispara sola a lo que tenga delante la torreta.
@@ -2559,7 +2576,7 @@ func danar_estructura(o: Dictionary, dano: float, donde: Vector2, es_demolicion:
 			o["fase"] = 1
 			o.arte = str(clase_o.danado)
 			_desplomar(donde, 12)
-			if not clase_o.has("parque"):
+			if not clase_o.has("parque") and not clase_o.has("via"):
 				hogueras.prender(donde.lerp(o.p as Vector2, 0.45), 24.0, 60.0)
 			principal.sonido.sonar_apoyo_pos("hormigon_quiebra", o.p as Vector2, tanque.position, 1.0, 0.82)
 			mundo.queue_redraw()
@@ -2578,7 +2595,7 @@ func danar_estructura(o: Dictionary, dano: float, donde: Vector2, es_demolicion:
 				humo.soltar(donde + Vector2(randf_range(-20, 20), randf_range(-20, 20)), Vector2(randf_range(-30, 30), -randf_range(35, 85)), 18.0, 48.0, randf_range(0.8, 1.5), Color(0.46, 0.43, 0.38, 0.44))
 			mundo.queue_redraw()
 	if o.vida <= 0.0:
-		if es_demolicion:
+		if es_demolicion and not clase_o.has("via"):
 			o["arrasado"] = true
 		if abierto and choques.reventar(o, donde):
 			return
@@ -2595,6 +2612,12 @@ func _derribar(o: Dictionary) -> void:
 	if mundo.frena(o):
 		guia.abrir(o)
 	mundo.derribar(o)
+	if mundo.es(o, "via"):
+		for b: Dictionary in mundo.hundir_via(o):
+			if b.solido:
+				guia.cerrar(b)
+			else:
+				guia.abrir(b)
 	if abierto:
 		navega.repasar(o)
 	mapa.roto(o)
@@ -2721,7 +2744,8 @@ func _recargar_apoyos(delta: float) -> void:
 	nuke_cd = minf(recarga_nuke, nuke_cd + delta)
 	mandos.carga_nuke = nuke_cd / maxf(recarga_nuke, 0.1)
 	uav_cd = minf(recarga_uav, uav_cd + delta)
-	jammer_cd = minf(recarga_jammer, jammer_cd + delta)
+	caza_cd = minf(recarga_caza, caza_cd + delta)
+	ugv_cd = minf(recarga_ugv, ugv_cd + delta)
 	mq9_cd = minf(recarga_mq9, mq9_cd + delta)
 	cbu105_cd = minf(recarga_cbu105, cbu105_cd + delta)
 	fab3000_cd = minf(recarga_fab3000, fab3000_cd + delta)
@@ -2732,11 +2756,12 @@ func _recargar_apoyos(delta: float) -> void:
 const RECARGA_RAPIDA := 5.0
 
 func activar_todos_apoyos(rapida: bool) -> void:
-	for id_k: String in ["uav", "jammer", "mq9", "geran3", "artilleria", "cbu105", "fab500", "a10", "hipersonico", "fab3000", "nuke"]:
+	for id_k: String in ["uav", "caza", "ugv", "mq9", "geran3", "artilleria", "cbu105", "fab500", "a10", "hipersonico", "fab3000", "nuke"]:
 		permite[id_k] = true
 	# UX-04: interruptor del laboratorio. Rápida = 5 s para todos; Normal = tiempo oficial de cada uno.
 	recarga_uav = RECARGA_RAPIDA if rapida else RECARGA_UAV
-	recarga_jammer = RECARGA_RAPIDA if rapida else RECARGA_JAMMER
+	recarga_caza = RECARGA_RAPIDA if rapida else RECARGA_CAZA
+	recarga_ugv = RECARGA_RAPIDA if rapida else RECARGA_UGV
 	recarga_mq9 = RECARGA_RAPIDA if rapida else RECARGA_MQ9
 	recarga_cbu105 = RECARGA_RAPIDA if rapida else RECARGA_CBU105
 	recarga_fab3000 = RECARGA_RAPIDA if rapida else RECARGA_FAB3000
@@ -2748,7 +2773,8 @@ func activar_todos_apoyos(rapida: bool) -> void:
 	recarga_nuke = RECARGA_RAPIDA if rapida else RECARGA_NUKE
 	if rapida:
 		uav_cd = recarga_uav
-		jammer_cd = recarga_jammer
+		caza_cd = recarga_caza
+		ugv_cd = recarga_ugv
 		mq9_cd = recarga_mq9
 		cbu105_cd = recarga_cbu105
 		fab3000_cd = recarga_fab3000
@@ -2766,8 +2792,10 @@ func carga_apoyo(id_ks: String) -> float:
 	match id_ks:
 		"uav":
 			act = uav_cd; rec = recarga_uav
-		"jammer":
-			act = jammer_cd; rec = recarga_jammer
+		"caza":
+			act = caza_cd; rec = recarga_caza
+		"ugv":
+			act = ugv_cd; rec = recarga_ugv
 		"mq9":
 			act = mq9_cd; rec = recarga_mq9
 		"cbu105":
@@ -2794,7 +2822,8 @@ func resta_apoyo(id_ks: String) -> int:
 	var rec: float = 1.0
 	match id_ks:
 		"uav": rec = recarga_uav
-		"jammer": rec = recarga_jammer
+		"caza": rec = recarga_caza
+		"ugv": rec = recarga_ugv
 		"mq9": rec = recarga_mq9
 		"cbu105": rec = recarga_cbu105
 		"fab3000": rec = recarga_fab3000
@@ -2809,7 +2838,8 @@ func resta_apoyo(id_ks: String) -> int:
 func _revisar_apoyos_listos() -> void:
 	var estados := [
 		["uav", "UAV Reconocimiento", uav_cd >= recarga_uav],
-		["jammer", "Domo EW", jammer_cd >= recarga_jammer],
+		["caza", "CAP J-10C", caza_cd >= recarga_caza],
+		["ugv", "UGV Escolta", ugv_cd >= recarga_ugv],
 		["mq9", "UCAV MQ-9 Reaper", mq9_cd >= recarga_mq9],
 		["cbu105", "CBU-105", cbu105_cd >= recarga_cbu105],
 		["fab3000", "FAB-3000 UMPK", fab3000_cd >= recarga_fab3000],
@@ -2826,7 +2856,7 @@ func _revisar_apoyos_listos() -> void:
 		var listo_antes: bool = bool(_ks_listo.get(id_e, true))
 		_ks_listo[id_e] = listo_ahora
 		if listo_ahora and not listo_antes and bool(permite.get(id_e, false)) and tablero != null:
-			tablero.gem1("GEM-1: %s disponible en minimapa." % str(e[1]), 3)
+			tablero.gem1("GEM-1: Apoyo táctico disponible, comandante. Marca coordenadas.", 3)
 			principal.sonido.gem1_voz("servicio_listo")
 
 func _programar_gem1_fases(nombre_apoyo: String, eta: float, dur_impactos: float, es_cas: bool, es_nuke: bool) -> void:
@@ -2834,9 +2864,9 @@ func _programar_gem1_fases(nombre_apoyo: String, eta: float, dur_impactos: float
 	var familia := "nuke" if es_nuke else ("aereo" if es_cas else ("hiper" if nombre_apoyo == "Misil Hipersónico" else "pesado"))
 	principal.sonido.gem1_voz(familia, eta - 3.3, es_nuke)
 	if es_nuke:
-		tablero.gem1("GEM-1: Autorización nuclear confirmada. Vector balístico en ruta. Impacto en %d segundos." % roundi(eta), 1, 3.5)
+		tablero.gem1("GEM-1: Autorización nuclear confirmada. Vector balístico en ruta. Impacto en %s segundos." % _segundos(eta), 1, 3.5)
 	else:
-		tablero.gem1("GEM-1: %s desplegado. Tiempo al objetivo: %d segundos." % [nombre_apoyo, roundi(eta)], 2)
+		tablero.gem1("GEM-1: %s desplegado. Tiempo al objetivo: %s segundos." % [nombre_apoyo, _segundos(eta)], 2)
 	# Fase 2: Cuenta regresiva. Con ETA corto (<= 3.1 s) se reparte en 0.75/1.50/2.25 s para que Fase 1 se lea.
 	var corto: bool = eta <= 3.1
 	var t3: float = 0.75 if corto else maxf(0.1, eta - 3.0)
@@ -2850,7 +2880,8 @@ func _programar_gem1_fases(nombre_apoyo: String, eta: float, dur_impactos: float
 		_eventos_gem1.append({"t": t3, "msg": "GEM-1: Impactando en 3...", "prio": 1, "voz": "3"})
 		_eventos_gem1.append({"t": t2, "msg": "GEM-1: Impactando en 2...", "prio": 1, "voz": "2"})
 		_eventos_gem1.append({"t": t1, "msg": "GEM-1: Impactando en 1...", "prio": 1, "voz": "1"})
-	# Fase 3: las bajas las cuenta el micro-contador del tablero, sin frase.
+	# Fase 3: «Impacto confirmado · Bajas: N» cuando cae lo último de la salva.
+	_eventos_gem1.append({"t": eta + dur_impactos + 0.25, "parte": true})
 
 func _procesar_eventos_gem1(delta: float) -> void:
 	for i in range(_eventos_gem1.size() - 1, -1, -1):
@@ -2860,10 +2891,36 @@ func _procesar_eventos_gem1(delta: float) -> void:
 			_eventos_gem1.remove_at(i)
 			if tablero == null:
 				continue
+			if ev.has("parte"):
+				parte_apoyo(0.1)
+				continue
 			tablero.gem1(str(ev.msg), int(ev.prio))
 			principal.sonido.gem1_voz(str(ev.voz))
 
-const ARTILLERIA_ETA := 7.5
+# Los avisos dicen el tiempo de la ficha, con su decimal.
+func _segundos(eta: float) -> String:
+	return ("%.1f" % eta).trim_suffix(".0")
+
+# Bajas de los apoyos: todo lo que cae mientras un apoyo hace daño suma aquí. El parte se da junto:
+# los impactos de una misma salva no repiten el aviso.
+var bajas_apoyo := 0
+var _bajas_dichas := 0
+var _parte_en := -1.0
+func parte_apoyo(espera: float = 0.45) -> void:
+	_parte_en = maxf(_parte_en, espera)
+
+func _dar_parte(delta: float) -> void:
+	if _parte_en < 0.0:
+		return
+	_parte_en -= delta
+	if _parte_en < 0.0:
+		var n := bajas_apoyo - _bajas_dichas
+		_bajas_dichas = bajas_apoyo
+		tablero.parte_impacto(n)
+		if n > 0:
+			principal.sonido.gem1_voz("bajas_confirmadas")
+
+const ARTILLERIA_ETA := 7.1
 func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Vector2.RIGHT) -> void:
 	if panel.visible or terminado or escena or not bool(permite.get(id_ks, false)):
 		return
@@ -2876,14 +2933,22 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			aviacion.desplegar_uav(centro)
 			tablero.gem1("GEM-1: UAV Reconocimiento activo en sector. Duración: 25 segundos.", 2)
 			principal.sonido.gem1_voz("tactico_uav")
-		"jammer":
-			if jammer_cd < recarga_jammer:
+		"caza":
+			if caza_cd < recarga_caza:
 				return
-			jammer_cd = 0.0
-			_ks_listo["jammer"] = false
-			aviacion.desplegar_jammer(centro)
-			tablero.gem1("GEM-1: Domo EW activo en sector. Duración: 20 segundos.", 2)
-			principal.sonido.gem1_voz("tactico_ew")
+			caza_cd = 0.0
+			_ks_listo["caza"] = false
+			aviacion.cazas.desplegar(centro)
+			ruido = minf(100.0, ruido + 18.0)
+			tablero.gem1("GEM-1: CAP J-10C desplegado. Tiempo al objetivo: %s segundos." % _segundos(Aviacion.Cazas.ETA), 2)
+			principal.sonido.gem1_voz("caza_superioridad")
+		"ugv":
+			if ugv_cd < recarga_ugv:
+				return
+			ugv_cd = 0.0
+			_ks_listo["ugv"] = false
+			unidades.crear_ugv(mundo.ajustar(centro, 40.0))
+			tablero.gem1("GEM-1: UGV Escolta desplegado. Tiempo al objetivo: %s segundos." % _segundos(Ugv.ETA), 2)
 		"mq9":
 			if mq9_cd < recarga_mq9:
 				return
@@ -2933,7 +2998,7 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			if aviacion != null:
 				aviacion.marcar_humo_tactico(centro, 5.0)
 			principal.sonido.sonar_apoyo_pos("artilleria_155_disparo", centro, tanque.position, 1.5, 1.0, 0.0)
-			# Sección 2.2: 6 proyectiles 155 mm en elipse 38 m (972 px), ETA 7.5 s, cadencia 0.8 s, 450 HP.
+			# Sección 2.2: 6 proyectiles 155 mm en elipse 38 m (972 px), ETA 7.1 s, cadencia 0.8 s, 450 HP.
 			for i in 6:
 				var donde := centro + Vector2.from_angle(randf() * TAU) * sqrt(randf()) * 486.0
 				obuses.append({"p": donde, "t": ARTILLERIA_ETA + i * 0.8, "d": dir_ks})
@@ -2946,7 +3011,7 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			_ks_listo["geran3"] = false
 			aviacion.salva_geran3(centro)
 			ruido = minf(100.0, ruido + 24.0)
-			_programar_gem1_fases("Salva Geran-3", 6.5, 0.70, false, false)
+			_programar_gem1_fases("Salva Geran-3", Aviacion.GERAN_ETA, 0.70, false, false)
 		"a10":
 			if a10 < recarga_a10:
 				return

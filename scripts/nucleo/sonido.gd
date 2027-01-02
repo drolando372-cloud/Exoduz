@@ -11,7 +11,7 @@ const PAUSA := {"taller": 900, "ametralladora": 60, "muerte": 70, "golpe": 160, 
 const CANALES := ["armas", "motores", "criaturas", "voces", "ambiente", "musica"]
 const DE := {
 	"criaturas": ["aullido", "chasquidos", "muerte", "rugido", "chillido", "latido", "desgarro", "garras", "topetazo", "golpe", "b_garganta", "b_estampida"],
-	"motores": ["arranque", "apagado", "b_helice", "b_mq9", "avion"],
+	"motores": ["arranque", "apagado", "b_helice", "b_mq9", "b_caza", "b_ugv", "avion"],
 	"voces": ["radio", "telefono", "multitud", "pitido", "aturde"],
 	"ambiente": ["b_fuego_vivo", "arbol", "reja", "taller", "toque", "elegir", "montar"]}
 # Los que mandan: tienen voces propias para que una ráfaga no los corte a medias.
@@ -22,9 +22,6 @@ var _turno_mayor := 0
 # Nueva banda sonora de 4 pistas independientes con fundido cruzado suave.
 # Las pistas ausentes en disco quedan en silencio seguro hasta que se agreguen a res://sonido/.
 const PISTAS := {
-	"menu": "musica_menu",
-	"exploracion": "musica_exploracion",
-	"combate": "musica_combate",
 	"jefe": "musica_jefe"}
 var activo := true
 var _sonidos := {}
@@ -206,12 +203,7 @@ func _pistas_disponibles() -> Array[String]:
 	return disp
 
 func _elegir_pista_menu_azar() -> String:
-	var disp := _pistas_disponibles()
-	if disp.is_empty():
-		return ""
-	if disp.size() > 1 and disp.has(_pista_menu_actual):
-		disp.erase(_pista_menu_actual)
-	return disp.pick_random()
+	return "jefe" if _tiene_pista("jefe") else ""
 
 func _elegir_pista() -> String:
 	# BUG-07: Música desactivada durante combate y Campo de Pruebas; solo al azar en menú principal.
@@ -550,22 +542,52 @@ func sonar_enemigo(nombre: String, volumen: float = 0.0, tono: float = 1.0) -> v
 
 var _impactos_sfx := {}
 
+# BUG-39: varias tomas por golpe (`_0`, `_1`…), para que dos impactos seguidos no suenen iguales.
+func _tomas_impacto(clave: String) -> Array:
+	if _impactos_sfx.has(clave):
+		return _impactos_sfx[clave]
+	var tomas := []
+	for i in 4:
+		var ruta := "res://audio/impactos/%s_%d.wav" % [clave, i]
+		if ResourceLoader.exists(ruta):
+			tomas.append(load(ruta))
+	if tomas.is_empty() and ResourceLoader.exists("res://audio/impactos/%s.wav" % clave):
+		tomas.append(load("res://audio/impactos/%s.wav" % clave))
+	_impactos_sfx[clave] = tomas
+	return tomas
+
+# El casco propio, oído desde dentro: grave y metálico. `fuerza` de 0 (arañazo) a 1 (penetración).
+func sonar_casco(fuerza: float) -> void:
+	if not activo or _mayores.is_empty():
+		return
+	var clave := "imp_casco" if fuerza > 0.3 else "imp_mg_metal"
+	var ahora := Time.get_ticks_msec()
+	if ahora - int(_ultimo.get(clave + "_propio", -9999)) < (110 if fuerza > 0.3 else 60):
+		return
+	_ultimo[clave + "_propio"] = ahora
+	var tomas := _tomas_impacto(clave)
+	if tomas.is_empty():
+		return
+	var voz := _mayores[_turno_mayor]
+	_turno_mayor = (_turno_mayor + 1) % _mayores.size()
+	voz.bus = "armas"
+	voz.stream = tomas.pick_random()
+	voz.volume_db = lerpf(-9.0, 5.0, clampf(fuerza, 0.0, 1.0))
+	voz.pitch_scale = randf_range(0.94, 1.04) * lerpf(1.06, 0.92, clampf(fuerza, 0.0, 1.0))
+	voz.play()
+
 func sonar_impacto(calibre: String, superficie: String, origen: Vector2, oyente: Vector2, volumen: float = 0.0) -> void:
 	if not activo or _voces.is_empty():
 		return
 	var clave := "imp_artilleria" if calibre == "artilleria" else ("imp_%s_%s" % [calibre, superficie])
 	var ahora := Time.get_ticks_msec()
-	if ahora - int(_ultimo.get(clave, -9999)) < (45 if calibre == "mg" else 70):
+	if ahora - int(_ultimo.get(clave, -9999)) < (45 if calibre in ["mg", "autocanon"] else 70):
 		return
 	_ultimo[clave] = ahora
-	var st: AudioStream = _impactos_sfx.get(clave)
-	if st == null:
-		var ruta := "res://audio/impactos/%s.wav" % clave
-		if ResourceLoader.exists(ruta):
-			st = load(ruta)
-			_impactos_sfx[clave] = st
-	if st == null:
+	var tomas := _tomas_impacto(clave)
+	if tomas.is_empty():
 		return
+	var st: AudioStream = tomas.pick_random()
 	var dist_m: float = origen.distance_to(oyente) / 25.6
 	var aten_db: float = clampf(dist_m / 20.0, 0.0, 18.0)
 	if _lpf_veh != null:
@@ -589,9 +611,10 @@ const GEM1_TOMAS := {
 	"hiper": ["anti_hiper_01", "anti_hiper_02"],
 	"nuke": ["anti_nuke_01", "anti_nuke_02"],
 	"3": ["anti_3"], "2": ["anti_2"], "1": ["anti_1"],
-	"tactico_uav": ["anti_tactico_uav"], "tactico_ew": ["anti_tactico_ew"],
+	"tactico_uav": ["anti_tactico_uav"], "caza_superioridad": ["anti_caza_superioridad"],
 	"municion_baja": ["anti_municion_baja"], "dano_critico": ["anti_dano_critico"],
-	"servicio_listo": ["anti_servicio_listo"], "fuera_rango": ["anti_fuera_rango"]}
+	"servicio_listo": ["anti_servicio_listo"], "fuera_rango": ["anti_fuera_rango"],
+	"bajas_confirmadas": ["anti_bajas_confirmadas"]}
 # Lo que se aparta 6 dB mientras ella habla.
 const BAJAN: Array[String] = ["armas", "motores", "criaturas", "SFX_Vehiculos", "SFX_Apoyos"]
 const GEM1_DUCK := -6.0
@@ -630,10 +653,14 @@ func gem1_voz(familia: String, cabe: float = INF, manda: bool = false) -> void:
 		return
 	var tomas: Array[AudioStream] = []
 	for nombre: String in GEM1_TOMAS.get(familia, []):
-		var ruta := "res://audio/anti/%s.ogg" % nombre
-		if ResourceLoader.exists(ruta):
-			tomas.append(load(ruta))
+		for ext: String in ["ogg", "wav"]:
+			var ruta := "res://audio/anti/%s.%s" % [nombre, ext]
+			if ResourceLoader.exists(ruta):
+				tomas.append(load(ruta))
+				break
 	if tomas.is_empty():
+		if familia == "bajas_confirmadas":
+			return
 		_gem1_chirrido("tic")
 		return
 	var caben := tomas.filter(func(s: AudioStream) -> bool: return s.get_length() <= cabe)

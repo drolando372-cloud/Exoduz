@@ -24,6 +24,8 @@ size = Vector2(474, 474)
 
 [node name="CampoPruebasExterminio" type="Node2D"]
 
+[node name="Vialidad" type="Node2D" parent="."]
+
 [node name="Edificios" type="Node2D" parent="."]
 
 [node name="Kit" type="Node2D" parent="."]

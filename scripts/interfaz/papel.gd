@@ -158,7 +158,7 @@ func _ancho(que: String, tam: int, letra_: Font) -> float:
 # Un renglón centrado en su caja; si no cabe, se achica.
 func _centro(r: Rect2, que: String, tam: int, color: Color = tinta, letra_: Font = null) -> void:
 	var f: Font = letra_ if letra_ != null else _gruesa
-	while tam > 12 and _ancho(que, tam, f) > r.size.x - 8.0:
+	while tam > 12 and _ancho(que, tam, f) > r.size.x - 16.0:
 		tam -= 1
 	var baja := 0.36 if f == _letra else 0.30
 	draw_string(f, Vector2(r.position.x, r.get_center().y + tam * baja), que, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, tam, color)

@@ -300,7 +300,8 @@ func _dibujar_convoy(fuente: Font) -> void:
 	var camiones: Array = op.mision.convoy_estado()
 	if camiones.is_empty():
 		return
-	var base := Vector2(_x + 4.0, 152.0)
+	# En campo abierto va bajo el rótulo del sector, a la derecha de GEM-1 y lejos del contador de bajas.
+	var base := Vector2(_x + 92.0, 56.0) if op.abierto else Vector2(_x + 4.0, 152.0)
 	var paso := 96.0
 	for i in camiones.size():
 		var c: Dictionary = camiones[i]
@@ -399,6 +400,7 @@ func zona(cual: String) -> Rect2:
 
 # --- IA Central Única «GEM-1» (IA-01 · Cola de prioridades 1/2/3, colores literales #d99b38 y #ece6d4) ---
 const GEM1_AMBAR := Color("d99b38")
+const GEM1_CREMA := Color("ece6d4")
 const PanelGem1 := preload("res://scripts/interfaz/panel_gem1.gd")
 var _panel_gem1: Control
 var _gem1_cola: Array[Dictionary] = []
@@ -433,11 +435,31 @@ func gem1(texto: String, prioridad: int = 2, dura_custom: float = -1.0) -> void:
 		_gem1_cola.append(item)
 		_gem1_cola.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.prio) < int(b.prio))
 
-# --- Micro-contador de bajas: silueta de la clase y ×N; se apaga en dos segundos ---
+# --- Contador de bajas (BUG-38): silueta de la clase y ×N, acumulado y a la vista toda la partida ---
 const ICONOS := preload("res://arte/ui/iconos_hud.png")
-const BAJA_DURA := 2.0
+# En reposo queda discreto; al sumar, la fila se enciende un instante.
+const BAJA_BRILLO := 0.7
+const BAJA_FILAS := 6
 var _bajas: Array[Dictionary] = []
 var _poca_municion := false
+# «Impacto confirmado · Bajas: N», breve, cuando golpea un apoyo.
+var _parte_n := 0
+var _parte_t := 0.0
+
+func parte_impacto(n: int) -> void:
+	_parte_n = n
+	_parte_t = 2.6
+
+func _dibujar_parte_impacto(fuente: Font) -> void:
+	if _parte_t <= 0.0:
+		return
+	var alfa := clampf(_parte_t / 0.5, 0.0, 1.0) * clampf((2.6 - _parte_t) / 0.15, 0.0, 1.0)
+	var letra := "Impacto confirmado · Bajas: %d" % _parte_n
+	var ancho := fuente.get_string_size(letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	var r := Rect2((size.x - ancho) * 0.5 - 20.0, size.y * 0.155, ancho + 40.0, 38.0)
+	draw_rect(r, Color(0.055, 0.067, 0.078, 0.74 * alfa))
+	draw_rect(Rect2(r.position, Vector2(3, r.size.y)), Color(GEM1_AMBAR, alfa))
+	draw_string(fuente, r.position + Vector2(20.0, 27.0), letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(GEM1_CREMA, alfa))
 
 func baja(clase: String, ficha: Dictionary) -> void:
 	for b in _bajas:
@@ -445,22 +467,23 @@ func baja(clase: String, ficha: Dictionary) -> void:
 			b.n += 1
 			b.t = 0.0
 			return
-	_bajas.push_front({"clase": clase, "ficha": ficha, "n": 1, "t": 0.0})
-	if _bajas.size() > 4:
-		_bajas.pop_back()
+	# Cada clase conserva su sitio desde la primera baja.
+	_bajas.append({"clase": clase, "ficha": ficha, "n": 1, "t": 0.0})
 
 # Pegado al costado derecho del minimapa, de arriba abajo.
 func _dibujar_bajas(fuente: Font) -> void:
-	var p := Vector2(_x - 8.0, 156.0)
-	for b in _bajas:
-		var alfa := clampf((BAJA_DURA - float(b.t)) / 0.8, 0.0, 1.0)
+	# En dos columnas si hay muchas clases: nunca baja hasta la palanca.
+	var p0 := Vector2(_x - 8.0, 156.0)
+	for i in _bajas.size():
+		var b := _bajas[i]
+		var p := p0 + Vector2(floorf(i / float(BAJA_FILAS)) * 142.0, (i % BAJA_FILAS) * 40.0)
+		var viva := clampf(1.0 - float(b.t) / BAJA_BRILLO, 0.0, 1.0)
 		var letra := "×%d" % int(b.n)
-		var ancho := fuente.get_string_size(letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-		draw_rect(Rect2(p + Vector2(0, -19), Vector2(ancho + 92.0, 38)), Color(0.055, 0.067, 0.078, 0.66 * alfa))
-		draw_rect(Rect2(p + Vector2(0, -19), Vector2(3, 38)), Color(GEM1_AMBAR, alfa))
-		Miniatura.maquina(self, b.ficha, Rect2(p + Vector2(8, -17), Vector2(66, 34)), Color(1, 1, 1, alfa))
-		draw_string(fuente, p + Vector2(82.0, 10), letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(GEM1_AMBAR, alfa))
-		p.y += 42.0
+		var ancho := fuente.get_string_size(letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		draw_rect(Rect2(p + Vector2(0, -18), Vector2(ancho + 86.0, 36)), Color(0.055, 0.067, 0.078, 0.58 + 0.22 * viva))
+		draw_rect(Rect2(p + Vector2(0, -18), Vector2(3, 36)), GEM1_AMBAR.lerp(GEM1_CREMA, viva))
+		Miniatura.maquina(self, b.ficha, Rect2(p + Vector2(8, -16), Vector2(62, 32)), Color.WHITE)
+		draw_string(fuente, p + Vector2(78.0, 9), letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, GEM1_AMBAR.lerp(GEM1_CREMA, viva))
 
 func _actualizar_gem1(delta: float) -> void:
 	# Menos del 20 % de la munición: un aviso por vaciado.
@@ -468,18 +491,18 @@ func _actualizar_gem1(delta: float) -> void:
 		var carga := float(op.tanque.municion) / float(op.tanque.municion_max)
 		if carga < 0.2 and not _poca_municion:
 			_poca_municion = true
+			gem1("GEM-1: Reserva de munición crítica, piloto. Busca la línea de reabastecimiento.", 3)
 			op.principal.sonido.gem1_voz("municion_baja")
 		elif carga > 0.5:
 			_poca_municion = false
-	for i in range(_bajas.size() - 1, -1, -1):
-		_bajas[i].t += delta
-		if _bajas[i].t >= BAJA_DURA:
-			_bajas.remove_at(i)
+	for b in _bajas:
+		b.t += delta
+	_parte_t = maxf(0.0, _parte_t - delta)
 	if op != null and op.tanque != null and not op.tanque.caido:
 		var pct_hp: float = float(op.tanque.integridad) / maxf(1.0, float(op.tanque.maxima))
 		if pct_hp < 0.25 and not _alerta_critica_dada:
 			_alerta_critica_dada = true
-			gem1("GEM-1: Alerta. Integridad del vehículo crítica.", 3)
+			gem1("GEM-1: Daño severo en chasis. Sal de la línea de fuego o no lo contamos.", 3)
 			op.principal.sonido.gem1_voz("dano_critico")
 		elif pct_hp >= 0.40:
 			_alerta_critica_dada = false
@@ -542,6 +565,7 @@ func _draw() -> void:
 	var fuente := ThemeDB.fallback_font
 	# BUG-13: Oculto el panel redundante de aleación/porcentaje genérico junto al minimapa.
 	_dibujar_bajas(fuente)
+	_dibujar_parte_impacto(fuente)
 	_dibujar_convoy(fuente)
 	_dibujar_rotulo(fuente)
 	_dibujar_jefe(fuente)

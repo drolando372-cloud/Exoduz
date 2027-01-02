@@ -11,3 +11,5 @@ Parche de Neblina (Misión 1 / Prólogo):
 - rugido.wav, chillido.wav, aullido.wav: síntesis orgánica procedural propia inspirada en vocalizaciones de hiena moteada (whoop ascendente, gruñido gutural, chasquido mandibular y risita staccato).
 
 Sprint 4A: b_mq9 y audio/apoyos (hellfire_*, cbu105_*, fab3000_*, taller_campana, municion_obus, valla_aplasta, hormigon_quiebra): síntesis propia mezclada con capas CC0 ya incluidas en el juego.
+
+Sprint 4D: b_caza, b_ugv, audio/apoyos (caza_misil, caza_canon, ugv_rafaga, ugv_sobrecarga) y audio/impactos (imp_*_0..3): síntesis propia mezclada con capas CC0 ya incluidas en el juego (avion, orugas, hellfire_lanzamiento, su25_rafaga, ametralladora, estalla_cerca, aplasta, topetazo, hormigon_quiebra).

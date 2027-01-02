@@ -4,14 +4,15 @@ extends "res://scripts/operacion/unidad.gd"
 
 const Defensa := preload("res://scripts/operacion/defensa.gd")
 const M := 25.6
+# Vida y recarga: balance oficial del Sprint 4D. Entre disparo y disparo pasa `tiro[2]`, carga incluida.
 # vida, vel (px/s), giro (rad/s), radio y blindaje lateral/trasero vienen de la ficha. Daño y alcance del
 # cañón no están en ella: son valores de equilibrio elegidos aquí.
 const TIPOS := {
-	"goliath": {"nombre": "GOLIATH", "arte": "horda/goliath_casco", "largo": 278.2, "torreta": "horda/goliath_torreta", "largo_torreta": 243.4, "pivote": Vector2(0.305, 0.5), "aro": -10.75, "aro_r": 25.0, "tapon": 12.6, "vida": 1300.0, "vel": 13.5 * M, "radio": 92.0, "clase": "pesado", "tiro": [420.0, 60.0, 5.5, 1750.0], "luz": 0.0, "acel": 190.0, "gira": 0.75, "giro_acel": 1.1, "torre_v": 0.6632, "carga": 0.45, "flota": true, "plasma": 1.0, "blind": 0.52, "lat": 0.60, "tra": 0.35, "metros": 950.0},
-	"stalker": {"nombre": "STALKER-6", "arte": "horda/stalker_torax", "largo": 111.5, "vida": 340.0, "vel": 23.0 * M, "radio": 44.0, "clase": "ligero", "luz": 0.0, "acel": 1050.0, "gira": 2.9, "giro_acel": 9.0, "plasma": 0.0, "blind": 0.12, "lat": 0.60, "tra": 0.35, "metros": 0.0},
-	"obelisk": {"nombre": "OBELISK", "arte": "horda/obelisk_casco", "largo": 272.0, "torreta": "horda/obelisk_torreta", "largo_torreta": 172.7, "pivote": Vector2(0.295, 0.5), "aro": -54.6, "vida": 650.0, "vel": 11.0 * M, "radio": 84.0, "clase": "artilleria", "tiro": [420.0, 22.0 * M, 9.0, 6400.0], "luz": 0.0, "acel": 130.0, "gira": 0.5, "giro_acel": 0.7, "torre_v": 0.55, "carga": 0.5, "flota": true, "plasma": 1.4, "blind": 0.22, "lat": 0.60, "tra": 0.35, "metros": 3000.0},
-	"titan": {"nombre": "TITAN", "arte": "horda/titan_casco", "largo": 299.0, "torreta": "horda/titan_torreta", "largo_torreta": 191.1, "pivote": Vector2(0.179, 0.5), "aro": -3.9, "vida": 2600.0, "vel": 8.5 * M, "radio": 112.0, "clase": "pesado", "tiro": [760.0, 150.0, 6.5, 2100.0], "luz": 0.0, "acel": 110.0, "gira": 0.42, "giro_acel": 0.55, "torre_v": 0.55, "carga": 0.8, "aro_r": 29.0, "plasma": 1.6, "blind": 0.66, "lat": 0.65, "tra": 0.35, "metros": 1100.0},
-	"wraith": {"nombre": "WRAITH", "arte": "horda/wraith", "largo": 217.7, "vida": 300.0, "vel": 24.0 * M, "radio": 74.0, "clase": "ligero", "luz": 0.0, "acel": 700.0, "gira": 1.5, "giro_acel": 3.2, "vuela": true, "plasma": 1.0, "blind": 0.05, "lat": 0.9, "tra": 0.9, "metros": 0.0}}
+	"goliath": {"nombre": "GOLIATH", "arte": "horda/goliath_casco", "largo": 278.2, "torreta": "horda/goliath_torreta", "largo_torreta": 243.4, "pivote": Vector2(0.305, 0.5), "aro": -10.75, "aro_r": 25.0, "tapon": 12.6, "vida": 4410.0, "vel": 13.5 * M, "radio": 92.0, "clase": "pesado", "tiro": [420.0, 60.0, 3.61, 1750.0], "luz": 0.0, "acel": 190.0, "gira": 0.75, "giro_acel": 1.1, "torre_v": 0.6632, "carga": 0.45, "flota": true, "plasma": 1.0, "blind": 0.52, "lat": 0.60, "tra": 0.35, "metros": 950.0},
+	"stalker": {"nombre": "STALKER-6", "arte": "horda/stalker_torax", "largo": 111.5, "vida": 189.0, "vel": 23.0 * M, "radio": 44.0, "clase": "ligero", "luz": 0.0, "acel": 1050.0, "gira": 2.9, "giro_acel": 9.0, "plasma": 0.0, "blind": 0.12, "lat": 0.60, "tra": 0.35, "metros": 0.0},
+	"obelisk": {"nombre": "OBELISK", "arte": "horda/obelisk_casco", "largo": 272.0, "torreta": "horda/obelisk_torreta", "largo_torreta": 172.7, "pivote": Vector2(0.295, 0.5), "aro": -54.6, "vida": 1680.0, "vel": 11.0 * M, "radio": 84.0, "clase": "artilleria", "tiro": [420.0, 22.0 * M, 3.32, 6400.0], "luz": 0.0, "acel": 130.0, "gira": 0.5, "giro_acel": 0.7, "torre_v": 0.55, "carga": 0.5, "flota": true, "plasma": 1.4, "blind": 0.22, "lat": 0.60, "tra": 0.35, "metros": 3000.0},
+	"titan": {"nombre": "TITAN", "arte": "horda/titan_casco", "largo": 299.0, "torreta": "horda/titan_torreta", "largo_torreta": 191.1, "pivote": Vector2(0.179, 0.5), "aro": -3.9, "vida": 8190.0, "vel": 8.5 * M, "radio": 112.0, "clase": "pesado", "tiro": [760.0, 150.0, 6.17, 2100.0], "luz": 0.0, "acel": 110.0, "gira": 0.42, "giro_acel": 0.55, "torre_v": 0.55, "carga": 0.76, "aro_r": 29.0, "plasma": 1.6, "blind": 0.66, "lat": 0.65, "tra": 0.35, "metros": 1100.0},
+	"wraith": {"nombre": "WRAITH", "arte": "horda/wraith", "largo": 217.7, "vida": 315.0, "vel": 24.0 * M, "radio": 74.0, "clase": "ligero", "luz": 0.0, "acel": 700.0, "gira": 1.5, "giro_acel": 3.2, "vuela": true, "plasma": 1.0, "blind": 0.05, "lat": 0.9, "tra": 0.9, "metros": 0.0}}
 # Dónde se articula cada pata y su pivote, desde el centro del dibujo.
 const PATAS_STALKER := [
 	["i1", Vector2(17.5, -22.2), Vector2(47.0, 43.2), Vector2(-17.7, 15.8), 0], ["d1", Vector2(17.5, 22.2), Vector2(47.0, 43.2), Vector2(-17.7, -16.0), 1],
@@ -25,11 +26,12 @@ const AMBAR := Color(1.0, 0.78, 0.46)
 # STALKER-6: preparar, tajo y recuperar, en segundos. El daño por tajo no viene en la ficha.
 const TAJO := [0.12, 0.08, 0.18]
 const TAJO_DANO := 95.0
-const TAJO_PAUSA := 0.75
+# El ciclo entero, con el tajo, dura 1.33 s.
+const TAJO_PAUSA := 0.95
 # WRAITH: ráfaga corta de plasma y pausa, en vez del chorro continuo de una ametralladora.
 const DARDOS := 4
 const DARDO_CADA := 0.075
-const DARDO_PAUSA := 0.34
+const DARDO_PAUSA := 2.66
 const DARDO_DANO := 90.0
 
 var modelo := ""
@@ -187,8 +189,6 @@ func _elegir() -> Node2D:
 func _a_tiro(c: Node2D) -> bool:
 	if c == null or position.distance_to(c.position) > float(ficha.tiro[3]) or op.unidades.en_humo(c.position):
 		return false
-	if op.aviacion != null and op.aviacion.en_zona_jammer(position) and position.distance_to(c.position) > float(ficha.tiro[3]) * 0.48:
-		return false
 	var tapa: Array = op.mundo.choque(position, c.position, 8.0)
 	# Un arma montada en un búnker se bate pegándole al búnker.
 	return tapa.is_empty() or c is Defensa and is_same(tapa[1], c.base)
@@ -223,7 +223,7 @@ func _mover(meta: Vector2, tope: float, delta: float, encara: float = INF) -> vo
 				_ruta = PackedVector2Array([meta])
 				_rehace = randf_range(0.5, 0.9)
 			else:
-				var nueva: PackedVector2Array = op.navega.camino(position, meta)
+				var nueva: PackedVector2Array = op.navega.camino(position, meta, ficha.has("flota"))
 				if not nueva.is_empty():
 					_ruta = nueva
 					_rehace = randf_range(1.6, 2.6)
@@ -391,8 +391,7 @@ func _concentracion() -> Vector2:
 			mejor = a.position
 	if mejor == Vector2.INF:
 		return mejor
-	var lejos := 170.0 if op.aviacion != null and op.aviacion.en_zona_jammer(position) else 70.0
-	return mejor + Vector2.from_angle(randf() * TAU) * randf_range(0.0, lejos)
+	return mejor + Vector2.from_angle(randf() * TAU) * randf_range(0.0, 70.0)
 
 # --- STALKER-6 ---
 
@@ -458,7 +457,7 @@ func _tajar(delta: float) -> void:
 			op.principal.sonido.sonar_apoyo_pos("stalker_tajo", golpe, op.tanque.position, 1.0, randf_range(0.92, 1.08))
 	elif _fase_tajo > 2:
 		_fase_tajo = -1
-		_enfria = TAJO_PAUSA * randf_range(0.85, 1.25)
+		_enfria = TAJO_PAUSA
 
 # --- WRAITH ---
 
@@ -488,7 +487,7 @@ func _volar(delta: float) -> void:
 		_sale = position + frente().rotated(randf_range(-0.5, 0.5)) * 1500.0
 		return
 	_rafagas -= delta
-	if d < 900.0 and _rafagas <= 0.0 and absf(angle_difference(rumbo, position.angle_to_point(t.position))) < 0.22 and not op.aviacion.en_zona_jammer(position):
+	if d < 900.0 and _rafagas <= 0.0 and absf(angle_difference(rumbo, position.angle_to_point(t.position))) < 0.22:
 		_dardos = (_dardos + 1) % DARDOS
 		_rafagas = DARDO_CADA if _dardos != 0 else DARDO_PAUSA
 		var lado := 26.0 * (1.0 if _dardos % 2 == 0 else -1.0)

@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche:** Sprint 4C (Claude) — GEM-1, kit metálico y munición por estados, peso y VFX de La Horda, hospital/subestación/parque, rebotes y precarga. Detalle en `CHANGELOG_IA.md`.
+- **Último parche:** Sprint 4D (Claude) — balance v2.5, CAP J-10C y UGV, puente/peaje/canal, cráteres 3×2, convoyes, contador de bajas continuo y audio de impactos. Detalle en `CHANGELOG_IA.md`.
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 
@@ -48,7 +48,6 @@
 ## Roadmap pendiente
 
 ### Corto plazo (Audio y Misiones 1–2)
-- Agregar las 3 pistas OGG faltantes en `sonido/` (`musica_exploracion.ogg`, `musica_combate.ogg`, `musica_jefe.ogg`).
 - Completar e integrar `mision_2` (*El peaje*) en la campaña (`lista: true` en `misiones.gd`).
 
 ### Mediano / Largo plazo

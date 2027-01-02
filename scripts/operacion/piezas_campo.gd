@@ -2,6 +2,7 @@
 # danado: dibujo por debajo del 50 % de integridad · resto: el de la ruina · ruina: queda transitable
 # y frena el fuego ligero · bajo: cobertura baja, se tira por encima si está pegada al tirador
 # pesa: solo la aplasta un MBT o un ingeniero · abre: un impacto de cañón o HE abre la brecha
+# via: puente o peaje, se circula por encima (v2.5) · agua: canal, corta el paso a todo lo que no flota
 # pem: además suelta un pulso electromagnético (subestación) · parque: no detiene a nadie, se va
 # aplastando al pasar por encima y tapa del fuego ligero
 # cadena: al caer detona 0.25 s después (gasolinera)
@@ -16,6 +17,13 @@ const CLASES := {
 	"ed_hospital": {"planta": true, "arte": "edificios/hospital_sano", "danado": "edificios/hospital_danado", "resto": "edificios/hospital_ruina", "ruina": true, "suena": "hormigon_quiebra", "w": 768.0, "v": 3400.0, "s": true, "tapa": true, "h": 260.0, "mx": 0.908, "my": 0.914, "llano": true, "cat": "hospital"},
 	"ed_subestacion": {"planta": true, "arte": "edificios/subestacion_sano", "danado": "edificios/subestacion_danado", "resto": "edificios/subestacion_ruina", "ruina": true, "w": 563.0, "v": 850.0, "s": true, "tapa": true, "h": 60.0, "mx": 0.96, "my": 0.945, "llano": true, "cadena": true, "pem": true, "cat": "subestacion"},
 	"ed_parque": {"planta": true, "arte": "edificios/parque_sano", "danado": "edificios/parque_danado", "resto": "edificios/parque_ruina", "ruina": true, "w": 614.0, "v": 450.0, "bajo": true, "parque": true, "h": 18.0, "mx": 0.96, "my": 0.96, "llano": true, "cat": "parque"},
+	"ed_puente": {"planta": true, "arte": "edificios/puente_urbano_sano", "danado": "edificios/puente_urbano_danado", "resto": "edificios/puente_urbano_ruina", "ruina": true, "via": true, "puente": true, "suena": "hormigon_quiebra", "w": 716.8, "v": 2600.0, "bajo": true, "h": 0.0, "mx": 0.98, "my": 0.57, "llano": true, "cat": "puente"},
+	"ed_peaje": {"planta": true, "arte": "edificios/peaje_autopista_sano", "danado": "edificios/peaje_autopista_danado", "resto": "edificios/peaje_autopista_ruina", "ruina": true, "via": true, "peaje": true, "suena": "hormigon_quiebra", "w": 665.6, "v": 1400.0, "bajo": true, "h": 0.0, "mx": 0.97, "my": 0.84, "llano": true, "cat": "peaje"},
+	"canal_tramo": {"planta": true, "arte": "edificios/canal_tramo", "w": 300.0, "v": 0.0, "s": true, "agua": true, "h": 0.0, "mx": 1.0, "my": 1.0, "llano": true},
+	"peaje_isla": {"planta": true, "arte": "edificios/canal_tramo", "w": 314.0, "v": 0.0, "s": true, "bajo": true, "h": 8.0, "mx": 1.0, "my": 0.1, "llano": true},
+	"convoy_bus": {"planta": true, "arte": "convoy/bus_refugiados_ruina", "w": 307.0, "v": 0.0, "s": true, "pesa": true, "bajo": true, "h": 20.0, "mx": 0.94, "my": 0.80},
+	"convoy_municion": {"planta": true, "arte": "convoy/camion_municion_ruina", "w": 217.6, "v": 0.0, "s": true, "pesa": true, "bajo": true, "h": 18.0, "mx": 0.92, "my": 0.80},
+	"convoy_logistica": {"planta": true, "arte": "convoy/camion_logistica_ruina", "w": 217.6, "v": 0.0, "s": true, "pesa": true, "bajo": true, "h": 18.0, "mx": 0.92, "my": 0.80},
 	"kit_muro": {"planta": true, "arte": "edificios/kit_muro", "resto": "edificios/kit_muro_roto", "suena": "hormigon_quiebra", "w": 154.0, "v": 260.0, "s": true, "para": true, "pesa": true, "abre": true, "h": 24.0, "mx": 1.0, "my": 0.9},
 	"kit_valla": {"planta": true, "arte": "edificios/kit_valla", "resto": "edificios/kit_valla_rota", "suena": "valla_aplasta", "w": 154.0, "v": 40.0, "s": true, "a": true, "bajo": true, "h": 10.0, "mx": 1.0, "my": 1.0},
 	"kit_jersey": {"planta": true, "arte": "edificios/kit_jersey", "resto": "edificios/kit_jersey_roto", "suena": "hormigon_quiebra", "w": 82.0, "v": 180.0, "s": true, "pesa": true, "bajo": true, "h": 12.0, "mx": 1.0, "my": 0.9},
@@ -29,7 +37,7 @@ const CLASES := {
 
 # Lo que hay que tener cargado antes de desplegar: cambiar de dibujo en pleno combate no debe dar un tirón.
 static func dibujos() -> Array[String]:
-	var lista: Array[String] = ["edificios/zona_reparacion", "crater"]
+	var lista: Array[String] = ["edificios/zona_reparacion", "crateres_asfalto", "crateres_tierra", "edificios/peaje_techo", "edificios/peaje_techo_danado"]
 	for tipo: String in CLASES:
 		for clave: String in ["arte", "danado", "resto"]:
 			var n: String = str((CLASES[tipo] as Dictionary).get(clave, ""))

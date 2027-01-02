@@ -498,9 +498,13 @@ func _arbol() -> void:
 	for c in CLASES.size():
 		var rama: String = CLASES[c][0]
 		var x := 214.0 + c * 192.0
-		var largo := _ancho(rama, 28, _gruesa) + 36.0
+		# BUG-37: el nombre de la rama se achica hasta caber con su icono sobre la columna.
+		var tam_r := 28
+		while tam_r > 16 and _ancho(rama, tam_r, _gruesa) + 36.0 > 180.0:
+			tam_r -= 1
+		var largo := _ancho(rama, tam_r, _gruesa) + 36.0
 		_imagen(Datos.arte(CLASES[c][1]), Rect2(x + 92 - largo * 0.5, 86, 28, 28), false, TINTA)
-		_texto(Vector2(x + 128 - largo * 0.5, 84), 200, rama, 28, TINTA, _gruesa)
+		_texto(Vector2(x + 128 - largo * 0.5, 84 + (28 - tam_r) * 0.5), 200, rama, tam_r, TINTA, _gruesa)
 		var r := Rect2(x, 124, 184, 190)
 		var v := _suyo(rama)
 		if v.is_empty():

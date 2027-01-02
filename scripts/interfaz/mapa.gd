@@ -18,17 +18,18 @@ const CREMA := Color("ece6d4")
 # Catálogo oficial de apoyos desplegables desde el minimapa (Sección 2.2 · OBS-02).
 # rango_m = 0.0 indica rango global (Todo el mapa).
 const APOYOS_MAPA := [
-	{"id": "uav", "nombre": "UAV Recon", "rango_m": 260.0, "radio_m": 90.0, "eta": 2.0, "orientable": false, "arte": "res://arte/apoyos/uav_recon.png", "atlas": false},
-	{"id": "jammer", "nombre": "Domo EW", "rango_m": 140.0, "radio_m": 30.0, "eta": 2.0, "orientable": false, "arte": "res://arte/apoyos/jammer_zona.png", "atlas": false},
-	{"id": "mq9", "nombre": "MQ-9 Reaper", "rango_m": 340.0, "radio_m": 95.0, "eta": 6.0, "orientable": false, "arte": "res://arte/apoyos/ucav_mq9_reaper.png", "atlas": false},
-	{"id": "geran3", "nombre": "Salva Geran-3", "rango_m": 320.0, "radio_m": 20.0, "eta": 6.5, "orientable": false, "arte": "res://arte/apoyos/geran_3.png", "atlas": false},
-	{"id": "artilleria", "nombre": "Artillería 155", "rango_m": 420.0, "radio_m": 38.0, "eta": 7.5, "orientable": false, "arte": "res://arte/apoyos/vfx_artilleria_4x4.jpg", "atlas": true},
-	{"id": "a10", "nombre": "CAS A-10", "rango_m": 0.0, "radio_m": 25.0, "eta": 6.5, "orientable": true, "arte": "res://arte/alto_avion.png", "atlas": false},
-	{"id": "cbu105", "nombre": "CBU-105", "rango_m": 0.0, "radio_m": 19.0, "eta": 6.5, "orientable": false, "arte": "res://arte/apoyos/cbu_105_racimo.png", "atlas": false},
-	{"id": "fab500", "nombre": "FAB-500 JDAM", "rango_m": 0.0, "radio_m": 16.0, "eta": 7.5, "orientable": false, "arte": "res://arte/apoyos/fab_500.png", "atlas": false},
-	{"id": "hipersonico", "nombre": "Hipersónico", "rango_m": 0.0, "radio_m": 22.0, "eta": 5.5, "orientable": false, "arte": "res://arte/apoyos/misil_hipersonico.png", "atlas": false},
-	{"id": "fab3000", "nombre": "FAB-3000", "rango_m": 0.0, "radio_m": 37.5, "eta": 7.5, "orientable": false, "arte": "res://arte/apoyos/fab_3000.png", "atlas": false},
-	{"id": "nuke", "nombre": "Nuclear 0.5 kT", "rango_m": 0.0, "radio_m": 95.0, "eta": 9.0, "orientable": false, "arte": "res://arte/apoyos/vfx_nuclear_4x4.jpg", "atlas": true}
+	{"id": "uav", "nombre": "UAV Recon", "rango_m": 260.0, "radio_m": 90.0, "eta": 1.9, "orientable": false, "arte": "res://arte/apoyos/uav_recon.png", "atlas": false},
+	{"id": "caza", "nombre": "CAP J-10C", "rango_m": 0.0, "radio_m": 150.0, "eta": 4.3, "orientable": false, "arte": "res://arte/apoyos/caza_j10c.png", "atlas": false},
+	{"id": "ugv", "nombre": "UGV Escolta", "rango_m": 120.0, "radio_m": 20.0, "eta": 3.8, "orientable": false, "arte": "res://arte/apoyos/ugv_chasis.png", "atlas": false},
+	{"id": "mq9", "nombre": "MQ-9 Reaper", "rango_m": 340.0, "radio_m": 95.0, "eta": 5.7, "orientable": false, "arte": "res://arte/apoyos/ucav_mq9_reaper.png", "atlas": false},
+	{"id": "geran3", "nombre": "Salva Geran-3", "rango_m": 320.0, "radio_m": 20.0, "eta": 6.2, "orientable": false, "arte": "res://arte/apoyos/geran_3.png", "atlas": false},
+	{"id": "artilleria", "nombre": "Artillería 155", "rango_m": 420.0, "radio_m": 38.0, "eta": 7.1, "orientable": false, "arte": "res://arte/apoyos/vfx_artilleria_4x4.jpg", "atlas": true},
+	{"id": "a10", "nombre": "CAS A-10", "rango_m": 0.0, "radio_m": 25.0, "eta": 6.2, "orientable": true, "arte": "res://arte/alto_avion.png", "atlas": false},
+	{"id": "cbu105", "nombre": "CBU-105", "rango_m": 0.0, "radio_m": 19.0, "eta": 6.2, "orientable": false, "arte": "res://arte/apoyos/cbu_105_racimo.png", "atlas": false},
+	{"id": "fab500", "nombre": "FAB-500 JDAM", "rango_m": 0.0, "radio_m": 16.0, "eta": 7.1, "orientable": false, "arte": "res://arte/apoyos/fab_500.png", "atlas": false},
+	{"id": "hipersonico", "nombre": "Hipersónico", "rango_m": 0.0, "radio_m": 22.0, "eta": 5.2, "orientable": false, "arte": "res://arte/apoyos/misil_hipersonico.png", "atlas": false},
+	{"id": "fab3000", "nombre": "FAB-3000", "rango_m": 0.0, "radio_m": 37.5, "eta": 7.1, "orientable": false, "arte": "res://arte/apoyos/fab_3000.png", "atlas": false},
+	{"id": "nuke", "nombre": "Nuclear 0.5 kT", "rango_m": 0.0, "radio_m": 95.0, "eta": 8.6, "orientable": false, "arte": "res://arte/apoyos/vfx_nuclear_4x4.jpg", "atlas": true}
 ]
 
 var op: Node
@@ -192,7 +193,7 @@ func _manejar_toque_ui(pos: Vector2, r: Rect2) -> bool:
 		var ficha := _ficha_ks(_ks_sel)
 		var rango_m: float = float(ficha.get("rango_m", 0.0))
 		if rango_m > 0.0 and mundo_p.distance_to(op.tanque.position) > rango_m * METRO:
-			op.tablero.gem1("GEM-1: Coordenada fuera de rango efectivo.", 3)
+			op.tablero.gem1("GEM-1: Coordenadas inválidas. Fuera del alcance del vector.", 3)
 			op.principal.sonido.gem1_voz("fuera_rango")
 			queue_redraw()
 			return true
@@ -410,7 +411,7 @@ func _draw() -> void:
 					var nom := str(lug[0]).to_upper()
 					draw_string_outline(fuente, p_lug + Vector2(-110, 0), nom, HORIZONTAL_ALIGNMENT_CENTER, 220, 16, 4, Color(0.06, 0.05, 0.04, 0.82))
 					draw_string(fuente, p_lug + Vector2(-110, 0), nom, HORIZONTAL_ALIGNMENT_CENTER, 220, 16, Color(0.96, 0.90, 0.74, 0.90))
-	# Anillos activos de UAV Recon (90 m) y Domo EW (30 m) visibles en tiempo real en el minimapa.
+	# Anillos activos de UAV Recon (90 m), visibles en tiempo real en el minimapa.
 	if op.aviacion != null:
 		for uav_z: Dictionary in op.aviacion._uavs_activos:
 			if bool(uav_z.get("en_orbita", false)):
@@ -419,13 +420,6 @@ func _draw() -> void:
 					var rad_u: float = maxf(8.0, float(uav_z.radio) * esc_mapa)
 					Trazo.disco(self, pu_z, rad_u, Color(AMBAR, 0.08))
 					Trazo.arco(self, pu_z, rad_u, 0.0, TAU, Color(AMBAR, 0.65), 1.8)
-		for jam_z: Dictionary in op.aviacion._jammers_activos:
-			if bool(jam_z.get("activo", false)):
-				var pj_z := _punto(jam_z.p as Vector2, r)
-				if dentro.grow(60.0).has_point(pj_z):
-					var rad_j: float = maxf(6.0, float(jam_z.radio) * esc_mapa)
-					Trazo.disco(self, pj_z, rad_j, Color(0.35, 0.78, 0.88, 0.14))
-					Trazo.arco(self, pj_z, rad_j, 0.0, TAU, Color(0.45, 0.86, 0.95, 0.82), 2.0)
 	# Unidades aliadas y enemigas reales visibles en el minimapa táctico.
 	for u: Node2D in op.unidades.lista:
 		if not is_instance_valid(u) or u.caido or u.agoniza >= 0.0:
