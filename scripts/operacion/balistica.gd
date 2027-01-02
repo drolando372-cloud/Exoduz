@@ -24,7 +24,7 @@ static func perfil_mg(tipo: String) -> Dictionary:
 			return {"nombre": "FMJ", "vs_inf": 1.25, "vs_blind": 0.35, "color": Color(1.0, 0.86, 0.56, 0.92)}
 
 # Resuelve perforación, rebote metálico y daño a módulos críticos según zona de impacto.
-static func resolver_impacto(dir_tiro: Vector2, rumbo_blanco: float, blindaje_base: float, penetracion: float, dano_base: float, tipo_mun: String) -> Dictionary:
+static func resolver_impacto(dir_tiro: Vector2, rumbo_blanco: float, blindaje_base: float, penetracion: float, dano_base: float, tipo_mun: String, lateral: float = 0.58, trasero: float = 0.30) -> Dictionary:
 	var perf: Dictionary = perfil_canon(tipo_mun)
 	if bool(perf.humo):
 		return {"rebote": false, "dano": 0.0, "zona": "HUMO", "modulo": "", "etiqueta": "HUMO"}
@@ -32,13 +32,13 @@ static func resolver_impacto(dir_tiro: Vector2, rumbo_blanco: float, blindaje_ba
 	var frente: Vector2 = Vector2.from_angle(rumbo_blanco)
 	var d_frente: float = entrada.dot(frente)
 	var zona: String = "LATERAL"
-	var mult_blind: float = 0.58
+	var mult_blind: float = lateral
 	if d_frente > 0.60:
 		zona = "FRONTAL"
 		mult_blind = 1.00
 	elif d_frente < -0.58:
 		zona = "TRASERO"
-		mult_blind = 0.30
+		mult_blind = trasero
 	var blind_eff: float = maxf(0.25, blindaje_base * mult_blind * 10.0)
 	var pen_eff: float = maxf(0.5, penetracion) * float(perf.pen)
 	# Rebote real cuando APFSDS/HEAT no logra vencer el blindaje frontal/oblicuo.

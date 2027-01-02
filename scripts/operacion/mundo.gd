@@ -1032,6 +1032,10 @@ func hundir(donde: Vector2, giro: float) -> void:
 
 # --- Choques ---
 
+# Lo ponen a cierto los flotadores de La Horda mientras se mueven: pasan por encima de lo bajo
+# (dientes de dragón, barreras y autos), no de edificios ni muros.
+var flota := false
+
 func ajustar(p: Vector2, radio: float) -> Vector2:
 	p = _limitar(p, radio)
 	if not _roca.is_empty():
@@ -1044,7 +1048,7 @@ func ajustar(p: Vector2, radio: float) -> Vector2:
 				break
 			p += sale.normalized() * falta
 	for o: Dictionary in cercanos(p, 360.0):
-		if not o.vivo or not o.solido:
+		if not o.vivo or not o.solido or flota and es(o, "bajo"):
 			continue
 		var local: Vector2 = (p - o.p).rotated(-o.g)
 		var medio: Vector2 = o.m

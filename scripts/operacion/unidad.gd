@@ -547,6 +547,9 @@ func _buscar() -> void:
 	else:
 		for u_e: Node2D in op.unidades.lista:
 			if is_instance_valid(u_e) and u_e != self and u_e.bando == "enemigo" and not u_e.caido and u_e.agoniza < 0.0 and not u_e.oculta:
+				# Con cañón de tanque no se persigue a lo que vuela.
+				if u_e.ficha.has("vuela") and arma_ia != "autocanon":
+					continue
 				candidatos.append(u_e)
 	var bloqueado_altura: Node2D = null
 	# PERF-01: lanzar un rayo contra el mapa por cada rival, con 40 en pie, era lo más caro de la IA.
@@ -680,7 +683,7 @@ func _disparar(delta: float) -> void:
 			op.unidades.canonazo(self, apunta)
 	if _rafaga > 0.0 or not ficha.has("rafaga"):
 		return
-	if not ficha.has("vuela") and bando == "aliado":
+	if not ficha.has("vuela") and bando == "aliado" and not op.abierto:
 		# Primero se limpia a sí mismo, después al vecino que esté más cubierto.
 		var c: Dictionary = op.trepadores.sucio(self, 460.0)
 		if not c.is_empty():

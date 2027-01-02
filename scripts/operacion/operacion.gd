@@ -27,6 +27,9 @@ const ImpactosReales := preload("res://scripts/operacion/impactos_reales.gd")
 const Hogueras := preload("res://scripts/operacion/hogueras.gd")
 const Parte := preload("res://scripts/interfaz/parte.gd")
 const Cuaderno := preload("res://scripts/interfaz/cuaderno.gd")
+const LaHorda := preload("res://scripts/operacion/horda/horda.gd")
+const Navega := preload("res://scripts/operacion/navega.gd")
+const Defensa := preload("res://scripts/operacion/defensa.gd")
 const Trepadores := preload("res://scripts/operacion/trepadores.gd")
 const Aviacion := preload("res://scripts/operacion/aviacion.gd")
 const Choques := preload("res://scripts/operacion/choques.gd")
@@ -151,6 +154,8 @@ var _charcos: Node2D
 var abierto := false
 var hogueras: Node2D
 var trepadores: Node2D
+var horda: Node2D
+var navega := Navega.new()
 var alturas: Node2D
 var aviacion: Node2D
 var choques: Node2D
@@ -442,6 +447,11 @@ func _abrir_cielo(lienzo: Node) -> void:
 	aviacion.op = self
 	lienzo.add_child(aviacion)
 	aviacion.preparar(sombras)
+	horda = LaHorda.new()
+	horda.op = self
+	lienzo.add_child(horda)
+	horda.preparar(lienzo)
+	navega.preparar(self)
 	var motas := preload("res://scripts/operacion/aire.gd").new()
 	motas.op = self
 	lienzo.add_child(motas)
@@ -452,6 +462,7 @@ func _avanzar_cielo(delta: float) -> void:
 	choques.avanzar(delta)
 	hogueras.avanzar(delta)
 	aviacion.avanzar(delta)
+	horda.avanzar(delta)
 	for k: int in marea.trepan:
 		if k < marea.cantidad and marea.vida[k] > 0.0 and marea.presa[k] < perseguidos.size():
 			var t: Node2D = perseguidos[marea.presa[k]]
@@ -2519,6 +2530,8 @@ func _derribar(o: Dictionary) -> void:
 	if mundo.frena(o):
 		guia.abrir(o)
 	mundo.derribar(o)
+	if abierto:
+		navega.repasar(o)
 	mapa.roto(o)
 	atmosfera.cambio(o.p)
 

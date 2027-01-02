@@ -44,6 +44,19 @@ func crear_vehiculo(veh_id: String, donde: Vector2, giro: float = 0.0, bando_nue
 		u.foco = op.atmosfera.acompanar(donde, u.ficha.luz)
 	return u
 
+# Arma fija aliada. La torreta se monta sobre el búnker que tenga debajo.
+func crear_defensa(cual: String, donde: Vector2, giro: float) -> Node2D:
+	var sobre := {}
+	for o: Dictionary in op.mundo.cercanos(donde, 40.0):
+		if str(o.tipo) == "def_bunker" and o.vivo:
+			sobre = o
+	var u := op.Defensa.new() as Node2D
+	u.op = op
+	u.preparar_defensa(cual, donde if sobre.is_empty() else sobre.p, giro, sobre)
+	op.tanque.add_sibling(u)
+	lista.append(u)
+	return u
+
 func soltar_humo(donde: Vector2, radio_h: float = 210.0, dura: float = 14.0) -> void:
 	humos.append({"p": donde, "r": radio_h, "t": dura})
 	for i in 12:
@@ -196,12 +209,15 @@ func impactar_proyectil(pr: Dictionary, donde: Vector2) -> bool:
 	for u: Node2D in lista:
 		if not is_instance_valid(u) or u.caido or u.agoniza >= 0.0 or u.bando == bando_p:
 			continue
+		# A lo que vuela solo le llegan el cañón automático y los misiles.
+		if u.ficha.has("vuela") and not str(pr.get("arma", "canon")) in ["autocanon", "atgm"]:
+			continue
 		if donde.distance_to(u.position) <= u.radio + 14.0:
 			if u.ficha.has("gente"):
 				var mult_inf: float = 1.6 if tipo_mun == "HE" else 0.75
 				u.herida(dano_p * mult_inf)
 				return true
-			var res: Dictionary = Balistica.resolver_impacto(dir_p, u.rumbo, u.blindaje, pen_p, dano_p, tipo_mun)
+			var res: Dictionary = Balistica.resolver_impacto(dir_p, u.rumbo, u.blindaje, pen_p, dano_p, tipo_mun, float(u.ficha.get("lat", 0.58)), float(u.ficha.get("tra", 0.30)))
 			if bool(res.rebote):
 				var desv: Vector2 = dir_p.rotated(randf_range(0.55, 1.15) * (1.0 if randf() < 0.5 else -1.0))
 				op.fuego.trazo(donde, donde + desv * 220.0, 5.0, 0.14, Color(1.0, 0.90, 0.62, 0.95))
@@ -297,6 +313,8 @@ func reventar(u: Node2D) -> void:
 		u.foco.clave = "fuego"
 		u.foco.c = Color(1.0, 0.66, 0.34)
 		u.foco.r = 220.0 + rad_f * 4.0
+	if u.has_method("rematar"):
+		u.rematar()
 	estallar(u.position, clase, u)
 	if u.ficha.has("torreta"):
 		lanzar(u.ficha.torreta, u.position, u.ficha.largo_torreta, u.torre)

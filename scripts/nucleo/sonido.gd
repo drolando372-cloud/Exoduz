@@ -249,7 +249,7 @@ func lazo(nombre: String, fuerza: float, delta: float, tono: float = 1.0) -> voi
 	if not _lazos.has(nombre):
 		if fuerza <= 0.01:
 			return
-		var pista: AudioStreamWAV = load("res://sonido/%s.wav" % nombre).duplicate()
+		var pista: AudioStreamWAV = load(("res://audio/horda/%s.wav" if nombre.begins_with("b_horda") else "res://sonido/%s.wav") % nombre).duplicate()
 		pista.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		pista.loop_begin = 0
 		pista.loop_end = int(pista.get_length() * pista.mix_rate)
@@ -418,6 +418,7 @@ func _cargar_apoyo(nombre: String) -> AudioStream:
 	rutas.append("res://audio/apoyos/%s.wav" % nombre)
 	rutas.append("res://audio/apoyos/%s.ogg" % nombre)
 	rutas.append("res://sonido/apoyos/%s.ogg" % nombre)
+	rutas.append("res://audio/horda/%s.wav" % nombre)
 	for ruta: String in rutas:
 		if ResourceLoader.exists(ruta):
 			st = load(ruta)
