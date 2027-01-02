@@ -4,6 +4,14 @@
 
 ---
 
+## Banda sonora del menú y vídeo de Nueva York — 2027-01-02 · Claude
+
+- **Mini reproductor** en la portada (`menu.gd` `_dibujar_reproductor`): anterior, pausa, siguiente, barra de avance y LISTA para quitar o volver a poner cada canción. Lo quitado y la última que sonaba se guardan en `user://banda.cfg` (fuera de la partida guardada).
+- **Banda sonora:** todo `.ogg`/`.mp3` en `sonido/banda/` entra solo, en orden de nombre (`NN_nombre.ogg`). Seis temas: The Horde, Bloodline End, El Velo Cósmico, Architects of Decay, Cold Gods y Выполняю Приказ (Vorbis q5, 21 MB). Suenan en secuencia solo en el menú; en combate se paran. Las pistas viejas no suenan mientras haya banda sonora.
+- **Vídeo:** `arte/ui/menu_new_york.ogv` sustituye a la cinemática del Kremlin (sin audio, 1280×720; el original de Drive es 640×360 y se escala).
+
+---
+
 ## Anexo Sprint 4D: cinemática del menú y música The Horde — 2027-01-02 · Claude
 
 - `arte/ui/menu_kremlin_cinematica.ogv` (Theora 1280×720, sin audio, 10 s, 5,4 MB) de fondo en la portada: `VideoStreamPlayer` en bucle a −80 dB, detrás del menú, con sombra suave a la izquierda. Se pausa con una hoja abierta y se libera al salir del menú.

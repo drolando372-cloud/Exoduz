@@ -21,7 +21,7 @@ const GRIS_T := Color("9ca398")
 
 # Cinemática de fondo (anexo 4D): sin audio, en bucle, por debajo de todo lo que dibuja el menú.
 # Al salir del menú la hoja se libera y el vídeo con ella.
-const CINEMATICA := "res://arte/ui/menu_kremlin_cinematica.ogv"
+const CINEMATICA := "res://arte/ui/menu_new_york.ogv"
 var _video: VideoStreamPlayer
 
 var principal: Node
@@ -114,6 +114,43 @@ func _draw() -> void:
 	var escala := _base.get_scale().x
 	var fuera := (size.x - 1356.0 * escala) * 0.5 / escala
 	_dibujar_ficha_radio(Vector2(fuera, 0), Rect2(1120, 366, 204, 220))
+	_dibujar_reproductor(Rect2(566, 530, 520, 56))
+
+# --- Mini reproductor de la banda sonora: anterior, pausa, siguiente y la lista para quitar o
+# volver a poner canciones. ---
+var _lista := false
+
+func _dibujar_reproductor(r: Rect2) -> void:
+	var son: Node = principal.sonido
+	if son.banda.is_empty():
+		return
+	_en(r.position)
+	_placa("panel", Rect2(Vector2.ZERO, r.size))
+	for b: Array in [[10.0, "◄", son.banda_pasar.bind(-1)], [58.0, "▶" if son.banda_pausa else "❚❚", son.banda_pausar], [106.0, "►", son.banda_pasar.bind(1)]]:
+		_boton(Rect2(float(b[0]), 9, 44, 38), str(b[1]), b[2], TRAZO, 16)
+	_texto(Vector2(162, 8), 240, "BANDA SONORA", 11, AMBAR_CLARO, _letra)
+	var titulo: String = son.banda_titulo()
+	var tam := 18
+	while tam > 11 and _ancho(titulo, tam, _letra) > 236.0:
+		tam -= 1
+	_texto(Vector2(162, 22), 240, titulo, tam, CREMA, _letra)
+	draw_rect(Rect2(162, 45, 236, 3), Color(ACERO_FINO, 0.8))
+	draw_rect(Rect2(162, 45, 236.0 * son.banda_avance(), 3), AMBAR)
+	_boton(Rect2(r.size.x - 108, 9, 98, 38), "CERRAR" if _lista else "LISTA", func() -> void: _lista = not _lista, LLENO if _lista else TRAZO, 14)
+	if not _lista:
+		return
+	var filas: int = son.banda.size()
+	var alto := 12.0 + filas * 40.0
+	_en(r.position + Vector2(0, -alto - 6.0))
+	_placa("panel", Rect2(0, 0, r.size.x, alto))
+	for i in filas:
+		var c: Dictionary = son.banda[i]
+		var y := 8.0 + i * 40.0
+		var suena: bool = i == son.banda_sonando
+		var hundida := _zona(Rect2(8, y, r.size.x - 130, 36), son.banda_elegir.bind(i))
+		draw_rect(Rect2(8, y, r.size.x - 130, 36), Color(AMBAR, 0.16) if suena or hundida else Color(0, 0, 0, 0.0))
+		_texto(Vector2(18, y + 8), r.size.x - 150, ("► " if suena else "") + str(c.titulo), 15, (AMBAR_CLARO if suena else CREMA) if c.activa else Color(GRIS_T, 0.6), _letra)
+		_boton(Rect2(r.size.x - 116, y + 2, 106, 32), "EN LISTA" if c.activa else "QUITADA", son.banda_alternar.bind(i), LLENO if c.activa else TRAZO, 12)
 
 func _dibujar_fondo() -> void:
 	draw_set_transform_matrix(Transform2D.IDENTITY)

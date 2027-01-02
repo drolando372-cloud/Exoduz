@@ -22,8 +22,7 @@ var _turno_mayor := 0
 # Nueva banda sonora de 4 pistas independientes con fundido cruzado suave.
 # Las pistas ausentes en disco quedan en silencio seguro hasta que se agreguen a res://sonido/.
 const PISTAS := {
-	"jefe": "musica_jefe",
-	"horda": "the_horde"}
+	"jefe": "musica_jefe"}
 var activo := true
 var _sonidos := {}
 var _voces: Array[AudioStreamPlayer] = []
@@ -149,6 +148,7 @@ func _ready() -> void:
 	_murmullo.stream = _bucle("murmullo")
 	_murmullo.volume_db = -60.0
 	_murmullo.play()
+	_cargar_banda()
 	for clave: String in PISTAS:
 		var ruta := "res://sonido/%s.ogg" % PISTAS[clave]
 		var voz := _voz("musica")
@@ -205,9 +205,106 @@ func _pistas_disponibles() -> Array[String]:
 
 # Anexo 4D: el menú suena solo con The Horde; mientras no esté en el proyecto, sigue la pista JEFE.
 func _elegir_pista_menu_azar() -> String:
-	if _tiene_pista("horda"):
-		return "horda"
 	return "jefe" if _tiene_pista("jefe") else ""
+
+# --- Banda sonora del menú: todo .ogg o .mp3 de res://sonido/banda entra solo, en orden de nombre.
+# Las que el jugador quita y la que sonaba se recuerdan en user://banda.cfg (fuera del guardado). ---
+const BANDA := "res://sonido/banda"
+const BANDA_CFG := "user://banda.cfg"
+# Nombres con tildes o en otro alfabeto; el resto sale del nombre del archivo.
+const TITULOS := {"el_velo_cosmico": "El Velo Cósmico", "vypolnyayu_prikaz": "Выполняю Приказ"}
+var banda: Array[Dictionary] = []
+var banda_sonando := -1
+var banda_pausa := false
+var _banda_voz: AudioStreamPlayer
+var _banda_vol := -60.0
+
+func _cargar_banda() -> void:
+	var quitadas: Array = []
+	var ultima := ""
+	var cfg := ConfigFile.new()
+	if cfg.load(BANDA_CFG) == OK:
+		quitadas = cfg.get_value("banda", "quitadas", [])
+		ultima = str(cfg.get_value("banda", "ultima", ""))
+	var archivos := Array(ResourceLoader.list_directory(BANDA)) if DirAccess.dir_exists_absolute(BANDA) else []
+	archivos.sort()
+	for archivo: String in archivos:
+		if not archivo.get_extension() in ["ogg", "mp3"]:
+			continue
+		var base := archivo.get_basename()
+		var limpio := base.substr(3) if base.length() > 3 and base.substr(0, 2).is_valid_int() and base[2] == "_" else base
+		banda.append({"archivo": archivo, "titulo": str(TITULOS.get(limpio, limpio.replace("_", " ").capitalize())), "activa": not archivo in quitadas})
+		if archivo == ultima:
+			banda_sonando = banda.size() - 1
+	_banda_voz = _voz("musica")
+	_banda_voz.volume_db = -60.0
+	_banda_voz.finished.connect(banda_pasar.bind(1))
+	if banda_sonando < 0 or not banda[banda_sonando].activa:
+		banda_sonando = -1
+		banda_pasar(1, false)
+
+func _guardar_banda() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("banda", "quitadas", banda.filter(func(c: Dictionary) -> bool: return not c.activa).map(func(c: Dictionary) -> String: return str(c.archivo)))
+	cfg.set_value("banda", "ultima", str(banda[banda_sonando].archivo) if banda_sonando >= 0 else "")
+	cfg.save(BANDA_CFG)
+
+func banda_hay() -> bool:
+	return banda.any(func(c: Dictionary) -> bool: return c.activa)
+
+# La siguiente (o la anterior) que esté puesta en la lista.
+func banda_pasar(paso: int, tocar: bool = true) -> void:
+	if not banda_hay():
+		banda_sonando = -1
+		if _banda_voz != null:
+			_banda_voz.stop()
+		return
+	var i := banda_sonando
+	for n in banda.size():
+		i = posmod(i + paso, banda.size())
+		if banda[i].activa:
+			break
+	banda_elegir(i, tocar)
+
+func banda_elegir(i: int, tocar: bool = true) -> void:
+	banda_sonando = i
+	banda[i].activa = true
+	_banda_voz.stream = load(BANDA + "/" + str(banda[i].archivo))
+	if tocar and _estado == "menu" and not banda_pausa:
+		_banda_voz.play()
+	_guardar_banda()
+
+func banda_alternar(i: int) -> void:
+	banda[i].activa = not banda[i].activa
+	if i == banda_sonando and not banda[i].activa:
+		banda_pasar(1)
+	elif banda_sonando < 0 and banda[i].activa:
+		banda_elegir(i)
+	_guardar_banda()
+
+func banda_pausar() -> void:
+	banda_pausa = not banda_pausa
+	_banda_voz.stream_paused = banda_pausa
+	if not banda_pausa and not _banda_voz.playing and _estado == "menu":
+		_banda_voz.play()
+
+func banda_titulo() -> String:
+	return str(banda[banda_sonando].titulo) if banda_sonando >= 0 else "Sin canciones"
+
+func banda_avance() -> float:
+	if _banda_voz == null or _banda_voz.stream == null:
+		return 0.0
+	return clampf(_banda_voz.get_playback_position() / maxf(1.0, _banda_voz.stream.get_length()), 0.0, 1.0)
+
+# Solo en el menú; fuera se calla y se para, sin gastar.
+func _repartir_banda(delta: float) -> void:
+	var meta := -4.5 - _duck_musica if _estado == "menu" else -60.0
+	_banda_vol = move_toward(_banda_vol, meta, delta * 26.0)
+	_banda_voz.volume_db = _banda_vol
+	if _estado == "menu" and not _banda_voz.playing and not banda_pausa and banda_sonando >= 0:
+		_banda_voz.play()
+	elif _estado != "menu" and _banda_vol <= -59.0 and _banda_voz.playing:
+		_banda_voz.stop()
 
 func _elegir_pista() -> String:
 	# BUG-07: Música desactivada durante combate y Campo de Pruebas; solo al azar en menú principal.
@@ -225,6 +322,12 @@ func _tiene_pista(clave: String) -> bool:
 
 func _repartir(delta: float = 0.016) -> void:
 	_pista_activa = _elegir_pista()
+	if _banda_voz != null and banda_hay():
+		# Con banda sonora, las pistas viejas no suenan.
+		_pista_activa = ""
+		_repartir_banda(delta)
+	elif _banda_voz != null and _banda_voz.playing:
+		_banda_voz.stop()
 	var meta_db := -4.5
 	for clave: String in _pistas:
 		var voz: AudioStreamPlayer = _pistas[clave]
