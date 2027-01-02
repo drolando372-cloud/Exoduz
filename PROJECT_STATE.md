@@ -34,7 +34,7 @@
 | `scripts/operacion/mision.gd` | `poder_escuadra()` y `presion_balance()` (`1.0..4.0`) |
 | `scripts/operacion/operacion.gd` | Loop principal, `horda_en_escena`, protección de fade en `cine(false)`, estados musicales |
 | `scripts/operacion/alturas.gd` | Ventanas laterales y portón blindado |
-| `scripts/operacion/piezas_campo.gd`, `scenes/campo_pruebas_exterminio.tscn`, `data/campo_pruebas.json` | Campo de Pruebas: clases y HP, colocación de piezas, terreno |
+| `scripts/operacion/piezas_campo.gd`, `scenes/campo_pruebas.tscn`, `scenes/avenida_metropolitana.tscn`, `data/campo_pruebas.json` | Campo de Pruebas: clases y HP, colocación de piezas, terreno |
 | `scripts/operacion/mundo.gd` | Llave mecánica del taller, franjas amarillas/`P`, fade/sombra del techo del museo |
 | `scripts/operacion/atmosfera.gd` / `hogueras.gd` / `cielo.gdshader` | Balance de iluminación 65-75% y faros apagados de día |
 | `scripts/operacion/grieta.gdshader` / `grietas_negras.gd` | Núcleo negro opaco sin fogonazo blanco |

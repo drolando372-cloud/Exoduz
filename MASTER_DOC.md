@@ -184,7 +184,7 @@ Exoduz/
 │   ├── mision_2.json      # Mapa de El Peaje
 │   └── vehiculos/*.json   # 15 fichas de vehículos
 ├── scenes/principal.tscn  # Escena raíz
-├── scenes/campo_pruebas_exterminio.tscn # Piezas del Campo de Pruebas
+├── scenes/campo_pruebas.tscn, avenida_metropolitana.tscn # Piezas de los Sectores 1 y 2
 ├── scripts/
 │   ├── nucleo/            # principal, datos, guardado, misiones, piezas, camuflajes, calidad, rendimiento, sonido, libreta, prueba
 │   ├── operacion/         # operacion (bucle), mision, irwin_prologo, irwin, mision_2, campo_prueba, tanque, escolta, marea, manadas, colosos, trepadores, aviacion, mundo, alturas, atmosfera, pantalla, impactos, estallido, particulas, grietas_negras, voces, *.gdshader
