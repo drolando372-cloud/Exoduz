@@ -8,7 +8,8 @@ const VERSION := 4
 const ANTES := ["t34_85m", "m4a3e8", "brdm1", "m26", "m7"]
 # Lo que se cambia en el menú de opciones, con sus valores de fábrica.
 const OPCIONES := {"vol_general": 100, "vol_armas": 75, "vol_motores": 75, "vol_criaturas": 75, "vol_voces": 75, "vol_ambiente": 75, "vol_musica": 75,
-	"brillo": 50, "calidad": 3, "disparo": 0, "tutorial": 1, "vibracion": 1, "sacudida": 100, "letra": 0}
+	"brillo": 50, "calidad": 3, "disparo": 0, "tutorial": 1, "vibracion": 1, "sacudida": 100, "letra": 0,
+	"subtitulos": 0, "mira": 0}
 
 # avance: cuántas misiones de la campaña están superadas, contando el prólogo.
 # garaje: las cuatro piezas de cada vehículo que tienes, por nombre.

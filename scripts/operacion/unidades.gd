@@ -218,6 +218,8 @@ func impactar_proyectil(pr: Dictionary, donde: Vector2) -> bool:
 				u.herida(dano_p * mult_inf)
 				return true
 			var res: Dictionary = Balistica.resolver_impacto(dir_p, u.rumbo, u.blindaje, pen_p, dano_p, tipo_mun, float(u.ficha.get("lat", 0.58)), float(u.ficha.get("tra", 0.30)))
+			if es_jugador:
+				op.telemetria.impacto(dir_p, u.rumbo, res)
 			if bool(res.rebote):
 				var desv: Vector2 = dir_p.rotated(randf_range(0.55, 1.15) * (1.0 if randf() < 0.5 else -1.0))
 				op.fuego.trazo(donde, donde + desv * 220.0, 5.0, 0.14, Color(1.0, 0.90, 0.62, 0.95))
@@ -296,9 +298,20 @@ const FUEGO_CLASE := {
 	"artilleria": [52.0, 170.0]
 }
 
+# Cada enemigo cuenta una sola vez, al recibir el golpe mortal.
+func contar_baja(u: Node2D) -> void:
+	if u.has_meta("contada"):
+		return
+	u.set_meta("contada", true)
+	bajas_enemigas += 1
+	var clase := str(u.ficha.get("nombre", u.ficha.get("clase", "blindado")))
+	op.telemetria.baja(clase)
+	if op.tablero != null and u.ficha.has("arte"):
+		op.tablero.baja(clase, str(u.ficha.arte))
+
 func reventar(u: Node2D) -> void:
-	if u.bando == "enemigo" and not u.has_meta("contada"):
-		bajas_enemigas += 1
+	if u.bando == "enemigo":
+		contar_baja(u)
 	var clase: String = str(u.ficha.get("clase", "medio"))
 	var perfil_f: Array = FUEGO_CLASE.get(clase, FUEGO_CLASE.medio)
 	var rad_f: float = float(perfil_f[0])

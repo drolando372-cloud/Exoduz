@@ -14,7 +14,9 @@ const ELECCIONES := [
 	["Disparo del cañón", "disparo", ["Con botón", "Al soltar"], [0, 1]],
 	["Lecciones", "tutorial", ["Sí", "No"], [1, 0]],
 	["Vibración", "vibracion", ["Sí", "No"], [1, 0]],
-	["Texto de la radio", "letra", ["Normal", "Grande"], [0, 1]]]
+	["Texto de la radio", "letra", ["Normal", "Grande"], [0, 1]],
+	["Subtítulos ANTI", "subtitulos", ["Sí", "No"], [1, 0]],
+	["Mira", "mira", ["Mil-dot", "Galón", "Estadia", "Térmica"], [0, 1, 2, 3]]]
 var principal: Node
 var al_cambiar: Callable
 var _pestanas := []
@@ -30,31 +32,31 @@ static func abrir(de: Node, cambia: Callable = Callable(), pestanas: Array = [])
 func _empieza() -> void:
 	for i in VOLUMENES.size():
 		_deslizar(Vector2(32, 104 + i * 54), VOLUMENES[i][1], VOLUMENES[i][2])
-	_deslizar(Vector2(626, 58), "brillo")
-	_deslizar(Vector2(626, 106), "sacudida")
+	_deslizar(Vector2(626, 52), "brillo")
+	_deslizar(Vector2(626, 98), "sacudida")
 
 func _draw() -> void:
 	_libro("AJUSTES", _pestanas)
 	_titulo("Ajustes")
 	_texto(Vector2(32, 78), 300, "SONIDO", 19, ROJA, _letra)
 	for i in VOLUMENES.size():
-		_texto(Vector2(32, 109 + i * 54), 260, VOLUMENES[i][0], 26, TINTA, _gruesa)
+		_texto(Vector2(32, 114 + i * 54), 240, VOLUMENES[i][0], 16, TINTA, _gruesa)
 	_texto(Vector2(626, 26), 500, "IMAGEN Y JUEGO", 19, ROJA, _letra)
-	_texto(Vector2(626, 63), 260, "Brillo", 26, TINTA, _gruesa)
-	_texto(Vector2(626, 111), 260, "Sacudida de la cámara", 26, TINTA, _gruesa)
+	_texto(Vector2(626, 63), 260, "Brillo", 16, TINTA, _gruesa)
+	_texto(Vector2(626, 109), 260, "Sacudida de cámara", 16, TINTA, _gruesa)
 	for i in ELECCIONES.size():
 		var e: Array = ELECCIONES[i]
-		var y := 158.0 + i * 54.0
-		_texto(Vector2(626, y + 7), 240, e[0], 26, TINTA, _gruesa)
+		var y := 146.0 + i * 47.0
+		_texto(Vector2(626, y + 9), 240, e[0], 16, TINTA, _gruesa)
 		var w := 296.0 / (e[2] as Array).size()
 		for k in (e[2] as Array).size():
 			var suya: bool = int(principal.datos[e[1]]) == int(e[3][k])
-			var r := Rect2(866 + k * w, y, w - 6, 44)
+			var r := Rect2(866 + k * w, y, w - 6, 40)
 			_zona(r, _elegir.bind(e[1], e[3][k]))
 			_marco(r, TINTA if suya else Color(FICHA, 0.35), TINTA)
-			_centro(r, e[2][k], 17, Color("f3ead2") if suya else TINTA, _letra)
-	_boton(Rect2(626, 442, 530, 54), "MOVER Y ACHICAR LOS BOTONES", func() -> void: Botones.abrir(principal, al_cambiar), LLENO, 24)
-	_boton(Rect2(626, 510, 530, 40), "Valores iniciales", de_fabrica, TRAZO, 19)
+			_centro(r, e[2][k], 17, ROJA if suya else TINTA, _letra)
+	_boton(Rect2(626, 480, 346, 54), "MOVER Y ACHICAR LOS BOTONES", func() -> void: Botones.abrir(principal, al_cambiar), LLENO, 18)
+	_boton(Rect2(986, 480, 170, 54), "Valores iniciales", de_fabrica, TRAZO, 16)
 	_boton(Rect2(32, 500, 170, 46), "Portada" if _pestanas.size() > 2 else "Volver", cerrado.emit, TRAZO, 21)
 
 # Una raya de lápiz con su punto de tinta.

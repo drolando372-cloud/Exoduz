@@ -214,13 +214,12 @@ func herida(dano: float) -> void:
 		if vivos() == 0:
 			caido = true
 			if bando == "enemigo" and op != null and op.unidades != null:
-				op.unidades.bajas_enemigas += 1
+				op.unidades.contar_baja(self)
 	elif vida <= 0.0:
 		agoniza = randf_range(1.8, 3.4)
 		# La baja cuenta al recibir el golpe mortal: ANTI da el parte antes de que el casco estalle.
 		if bando == "enemigo":
-			op.unidades.bajas_enemigas += 1
-			set_meta("contada", true)
+			op.unidades.contar_baja(self)
 		parar()
 		op.sonido("golpe", -4.0, 0.6)
 
@@ -534,6 +533,9 @@ func _buscar() -> void:
 	var interferido: bool = bando == "enemigo" and op.aviacion != null and op.aviacion.en_zona_jammer(position)
 	var mejor: Node2D = null
 	var mejor_dist: float = 1950.0 if es_arti else (1550.0 if es_caza else (1350.0 if ficha.has("tiro") else 780.0))
+	if ficha.has("tiro"):
+		# Quien dispara más lejos también busca más lejos.
+		mejor_dist = maxf(mejor_dist, float(ficha.tiro[3]) * 1.05)
 	if interferido:
 		mejor_dist *= 0.48
 	var candidatos: Array[Node2D] = []
@@ -598,7 +600,7 @@ func _buscar() -> void:
 					manera = "retrocede"
 					_meta = position - dir_obj * 320.0
 					_maneja = 2.6
-				elif mejor_dist > 1550.0:
+				elif mejor_dist > maxf(1550.0, float(ficha.tiro[3]) * 0.9 if ficha.has("tiro") else 0.0):
 					manera = "embiste"
 					_meta = position + dir_obj * 220.0
 					_maneja = 2.2

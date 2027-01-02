@@ -89,6 +89,8 @@ func empezar(_desde_puesto: bool) -> void:
 	_alumbrado(d)
 	op.municion_limitada = true
 	op.alturas.levantar_mapa()
+	if op.tablero != null:
+		op.tablero.anti("ANTI: Enlace táctico activo. Sector operativo.", 2)
 	_lona = Node2D.new()
 	_lona.z_index = 40
 	_lona.draw.connect(_dibujar_dedos)

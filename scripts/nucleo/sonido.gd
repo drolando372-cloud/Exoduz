@@ -86,6 +86,29 @@ func _ready() -> void:
 		_lpf_veh = AudioEffectLowPassFilter.new()
 		_lpf_veh.cutoff_hz = 16000.0
 		AudioServer.add_bus_effect(idx_vh, _lpf_veh)
+	if AudioServer.get_bus_index("SFX_ANTI") < 0:
+		# Radio táctica: paso de banda 300–3400 Hz y un punto de distorsión.
+		AudioServer.add_bus()
+		var idx_an := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx_an, "SFX_ANTI")
+		AudioServer.set_bus_send(idx_an, "voces")
+		var grave := AudioEffectHighPassFilter.new()
+		grave.cutoff_hz = 300.0
+		grave.db = AudioEffectFilter.FILTER_12DB
+		AudioServer.add_bus_effect(idx_an, grave)
+		var agudo := AudioEffectLowPassFilter.new()
+		agudo.cutoff_hz = 3400.0
+		agudo.db = AudioEffectFilter.FILTER_12DB
+		AudioServer.add_bus_effect(idx_an, agudo)
+		var sucio := AudioEffectDistortion.new()
+		sucio.mode = AudioEffectDistortion.MODE_OVERDRIVE
+		sucio.drive = 0.12
+		sucio.post_gain = 2.0
+		AudioServer.add_bus_effect(idx_an, sucio)
+	_anti_voz = _voz("SFX_ANTI")
+	_anti_fx = _voz("SFX_ANTI")
+	_anti_fx.volume_db = -9.0
+	_anti_voz.finished.connect(func() -> void: _anti_chirrido("cierra"))
 	for canal: String in DE:
 		for nombre: String in DE[canal]:
 			_canal[nombre] = canal
@@ -136,6 +159,12 @@ func _voz(canal: String = "armas") -> AudioStreamPlayer:
 
 func _process(delta: float) -> void:
 	_calar(delta)
+	if _anti_habla > 0.0:
+		_anti_habla -= delta
+		_duck_musica = maxf(_duck_musica, 5.0)
+		_duck_anti = move_toward(_duck_anti, 1.0, delta * 6.0)
+	else:
+		_duck_anti = move_toward(_duck_anti, 0.0, delta * 2.5)
 	_peligro = move_toward(_peligro, _meta, delta * (0.45 if _meta > _peligro else 0.12))
 	_duck_musica = move_toward(_duck_musica, 0.0, delta * 3.8)
 	if _lpf_ap != null:
@@ -526,3 +555,50 @@ func sonar_impacto(calibre: String, superficie: String, origen: Vector2, oyente:
 	voz.volume_db = volumen - aten_db
 	voz.pitch_scale = randf_range(0.92, 1.08)
 	voz.play()
+
+# --- Voz de ANTI ---
+
+# Familias de avisos con toma grabada, y las que esperan la suya: si falta el archivo solo suena el
+# chasquido de la radio, nunca una voz inventada.
+const ANTI_TOMAS := {
+	"aereo": ["anti_aereo_01", "anti_aereo_02", "anti_aereo_03"],
+	"pesado": ["anti_pesado_01", "anti_pesado_02", "anti_pesado_03"],
+	"hiper": ["anti_hiper_01", "anti_hiper_02"],
+	"nuke": ["anti_nuke_01", "anti_nuke_02"],
+	"3": ["anti_3"], "2": ["anti_2"], "1": ["anti_1"],
+	"tactico_uav": ["anti_tactico_uav"], "tactico_ew": ["anti_tactico_ew"],
+	"municion_baja": ["anti_municion_baja"], "dano_critico": ["anti_dano_critico"],
+	"servicio_listo": ["anti_servicio_listo"], "fuera_rango": ["anti_fuera_rango"]}
+var _anti_voz: AudioStreamPlayer
+var _anti_fx: AudioStreamPlayer
+var _anti_habla := 0.0
+var _duck_anti := 0.0
+
+func _anti_chirrido(cual: String) -> void:
+	_anti_fx.stream = load("res://audio/anti/radio_%s.wav" % cual)
+	_anti_fx.play()
+
+# `cabe`: segundos libres antes de la cuenta regresiva. Entre las tomas que caben elige al azar; si no
+# cabe ninguna, la más corta. Los números de la cuenta nunca pisan una frase: esperan o callan.
+func anti_voz(familia: String, cabe: float = INF, manda: bool = false) -> void:
+	var cuenta := familia in ["3", "2", "1"]
+	if cuenta and _anti_habla > 0.4:
+		_anti_chirrido("tic")
+		return
+	if not cuenta and _anti_habla > 0.0 and not manda:
+		return
+	var tomas: Array[AudioStream] = []
+	for nombre: String in ANTI_TOMAS.get(familia, []):
+		var ruta := "res://audio/anti/%s.ogg" % nombre
+		if ResourceLoader.exists(ruta):
+			tomas.append(load(ruta))
+	if tomas.is_empty():
+		_anti_chirrido("tic")
+		return
+	var caben := tomas.filter(func(s: AudioStream) -> bool: return s.get_length() <= cabe)
+	tomas.sort_custom(func(a: AudioStream, b: AudioStream) -> bool: return a.get_length() < b.get_length())
+	var toma: AudioStream = caben.pick_random() if not caben.is_empty() else tomas[0]
+	_anti_chirrido("tic" if cuenta else "abre")
+	_anti_voz.stream = toma
+	_anti_voz.play()
+	_anti_habla = toma.get_length()

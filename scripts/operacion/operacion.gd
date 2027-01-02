@@ -255,6 +255,11 @@ var _enganchando_blanco: Node2D = null
 var _enganchando_t := 0.0
 var _enganchando_paso := 0
 var _cable: Line2D
+var telemetria: Telemetria
+# La mira del pack y la línea de tiro: la línea se degrada hacia el blanco y la mira suma luz.
+var _reticula: Sprite2D
+var _linea_tiro: Line2D
+var _mg_blanco := false
 # Cuánto y hacia qué lado se comba el cable cuando va flojo.
 var _comba := 0.0
 var _aviso_remolque := 0.0
@@ -629,9 +634,29 @@ func _capas() -> void:
 	savia.draw.connect(colosos.savia.bind(savia))
 	capa_avisos.add_child(savia)
 	_savia = savia
+	telemetria = Telemetria.new()
+	telemetria.preparar(self)
+	add_child(telemetria)
 	avisos = Node2D.new()
 	avisos.draw.connect(_dibujar_avisos)
 	capa_avisos.add_child(avisos)
+	_linea_tiro = Line2D.new()
+	_linea_tiro.texture = _trama_punteada()
+	_linea_tiro.texture_mode = Line2D.LINE_TEXTURE_TILE
+	_linea_tiro.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	var va := Gradient.new()
+	va.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.16)])
+	va.offsets = PackedFloat32Array([0.0, 0.12, 1.0])
+	_linea_tiro.gradient = va
+	avisos.add_child(_linea_tiro)
+	_reticula = Sprite2D.new()
+	_reticula.texture = preload("res://arte/ui/miras_tacticas_pack_2x2.jpg")
+	_reticula.region_enabled = true
+	_reticula.region_filter_clip_enabled = true
+	var suma := CanvasItemMaterial.new()
+	suma.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_reticula.material = suma
+	avisos.add_child(_reticula)
 	# BUG-21: cable de acero trenzado, a ras de los cascos y con la luz del terreno.
 	_cable = Line2D.new()
 	_cable.width = 8.5
@@ -683,6 +708,8 @@ func _capas() -> void:
 	mandos.cambiar_mun.connect(_ciclar_mun_canon)
 	mandos.cambiar_mg.connect(_ciclar_mun_mg)
 	mandos.cambiar.connect(cambiar)
+	if tanque != null and tanque.v.has("sin_mg"):
+		mandos.etiqueta_mg = "—"
 	_salto = Estilo.boton("SALTAR", func() -> void:
 		tablero.salta_todo = true
 		_salto.visible = false, false)
@@ -1093,6 +1120,7 @@ func _process(delta: float) -> void:
 	mundo.ojo = ojo
 	mundo.quien = tanque.position if camara == Vector2.INF else camara
 	mundo.dibujar(tiempo)
+	_tender_linea()
 	avisos.queue_redraw()
 	_savia.queue_redraw()
 	(marea.ascuas.material as ShaderMaterial).set_shader_parameter("tiempo", tiempo)
@@ -1387,6 +1415,7 @@ func cambiar(cual: int = 0) -> void:
 	if escena or terminado or detenido() or cual >= otros.size() or otros[cual].caido:
 		return
 	_conducir(otros[cual])
+	mandos.etiqueta_mg = "—" if tanque.v.has("sin_mg") else mun_mg
 	sonido("recarga", -4.0)
 	tablero.anunciar(str(tanque.v.nombre).to_upper())
 
@@ -2216,6 +2245,8 @@ func _armas(delta: float) -> void:
 # Va unida al cañón: dispara sola a lo que tenga delante la torreta.
 func _ametrallar(t: Node2D, delta: float) -> void:
 	var v: Dictionary = t.v
+	if v.has("sin_mg"):
+		return
 	if abierto:
 		_barrer_casco(t, delta)
 	if t.recarga_mg > 0.0:
@@ -2336,6 +2367,8 @@ func _emitir_proyectil(tirador: Node2D, v: Dictionary, boca: Vector2, d_base: Ve
 	if not bool(v.get("curvo", false)) and tirador.has_method("anillo") and not mundo.choque(tirador.anillo(), p_salida, 4.0).is_empty():
 		disparo.p = tirador.anillo()
 	proyectiles.append(disparo)
+	if mio and tirador == tanque:
+		telemetria.disparo(mun_t)
 	if not vista.grow(700.0).has_point(p_salida):
 		return
 	var cerca: float = clampf(1.0 - p_salida.distance_to(tanque.position) / 1600.0, 0.0, 1.0)
@@ -2762,10 +2795,12 @@ func _revisar_apoyos_listos() -> void:
 		_ks_listo[id_e] = listo_ahora
 		if listo_ahora and not listo_antes and bool(permite.get(id_e, false)) and tablero != null:
 			tablero.anti("ANTI: %s disponible en minimapa." % str(e[1]), 3)
+			principal.sonido.anti_voz("servicio_listo")
 
 func _programar_anti_3_fases(nombre_apoyo: String, eta: float, dur_impactos: float, es_cas: bool, es_nuke: bool) -> void:
-	var bajas_ini: int = unidades.bajas_enemigas
 	# Fase 1: Despliegue y ETA (literal Sección 1.3).
+	var familia := "nuke" if es_nuke else ("aereo" if es_cas else ("hiper" if nombre_apoyo == "Misil Hipersónico" else "pesado"))
+	principal.sonido.anti_voz(familia, eta - 3.3, es_nuke)
 	if es_nuke:
 		tablero.anti("ANTI: Autorización nuclear confirmada. Vector balístico en ruta. Impacto en %d segundos." % roundi(eta), 1, 3.5)
 	else:
@@ -2776,15 +2811,14 @@ func _programar_anti_3_fases(nombre_apoyo: String, eta: float, dur_impactos: flo
 	var t2: float = 1.50 if corto else maxf(0.2, eta - 2.0)
 	var t1: float = 2.25 if corto else maxf(0.3, eta - 1.0)
 	if es_cas:
-		_eventos_anti.append({"t": t3, "msg": "ANTI: Aeronave en pasada final. Fuego en 3...", "prio": 1, "fase3": false})
-		_eventos_anti.append({"t": t2, "msg": "ANTI: Fuego en 2...", "prio": 1, "fase3": false})
-		_eventos_anti.append({"t": t1, "msg": "ANTI: Fuego en 1...", "prio": 1, "fase3": false})
+		_eventos_anti.append({"t": t3, "msg": "ANTI: Aeronave en pasada final. Fuego en 3...", "prio": 1, "voz": "3"})
+		_eventos_anti.append({"t": t2, "msg": "ANTI: Fuego en 2...", "prio": 1, "voz": "2"})
+		_eventos_anti.append({"t": t1, "msg": "ANTI: Fuego en 1...", "prio": 1, "voz": "1"})
 	else:
-		_eventos_anti.append({"t": t3, "msg": "ANTI: Impactando en 3...", "prio": 1, "fase3": false})
-		_eventos_anti.append({"t": t2, "msg": "ANTI: Impactando en 2...", "prio": 1, "fase3": false})
-		_eventos_anti.append({"t": t1, "msg": "ANTI: Impactando en 1...", "prio": 1, "fase3": false})
-	# Fase 3: Confirmación de blanco y bajas reales (1.2 s después del último impacto).
-	_eventos_anti.append({"t": eta + dur_impactos + 1.2, "prio": 2, "fase3": true, "bajas_ini": bajas_ini})
+		_eventos_anti.append({"t": t3, "msg": "ANTI: Impactando en 3...", "prio": 1, "voz": "3"})
+		_eventos_anti.append({"t": t2, "msg": "ANTI: Impactando en 2...", "prio": 1, "voz": "2"})
+		_eventos_anti.append({"t": t1, "msg": "ANTI: Impactando en 1...", "prio": 1, "voz": "1"})
+	# Fase 3: las bajas las cuenta el micro-contador del tablero, sin frase.
 
 func _procesar_eventos_anti(delta: float) -> void:
 	for i in range(_eventos_anti.size() - 1, -1, -1):
@@ -2794,14 +2828,8 @@ func _procesar_eventos_anti(delta: float) -> void:
 			_eventos_anti.remove_at(i)
 			if tablero == null:
 				continue
-			if bool(ev.get("fase3", false)):
-				var bajas_n: int = maxi(0, unidades.bajas_enemigas - int(ev.get("bajas_ini", 0)))
-				if bajas_n >= 1:
-					tablero.anti("ANTI: Blanco confirmado. Bajas confirmadas: %d." % bajas_n, 2)
-				else:
-					tablero.anti("ANTI: Impacto confirmado. Sin bajas confirmadas.", 2)
-			else:
-				tablero.anti(str(ev.msg), int(ev.prio))
+			tablero.anti(str(ev.msg), int(ev.prio))
+			principal.sonido.anti_voz(str(ev.voz))
 
 const ARTILLERIA_ETA := 7.5
 func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Vector2.RIGHT) -> void:
@@ -2815,6 +2843,7 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			_ks_listo["uav"] = false
 			aviacion.desplegar_uav(centro)
 			tablero.anti("ANTI: UAV Reconocimiento activo en sector. Duración: 25 segundos.", 2)
+			principal.sonido.anti_voz("tactico_uav")
 		"jammer":
 			if jammer_cd < recarga_jammer:
 				return
@@ -2822,6 +2851,7 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			_ks_listo["jammer"] = false
 			aviacion.desplegar_jammer(centro)
 			tablero.anti("ANTI: Domo EW activo en sector. Duración: 20 segundos.", 2)
+			principal.sonido.anti_voz("tactico_ew")
 		"mq9":
 			if mq9_cd < recarga_mq9:
 				return
@@ -2830,7 +2860,7 @@ func lanzar_killstreak_mapa(id_ks: String, centro: Vector2, dir_ks: Vector2 = Ve
 			aviacion.desplegar_mq9(centro)
 			ruido = minf(100.0, ruido + 14.0)
 			tablero.anti("ANTI: UCAV MQ-9 Reaper activo en sector. Duración: %d segundos." % roundi(Aviacion.MQ9_DURA), 2)
-			_eventos_anti.append({"t": Aviacion.MQ9_ETA + Aviacion.MQ9_DURA + 1.2, "prio": 2, "fase3": true, "bajas_ini": unidades.bajas_enemigas})
+			principal.sonido.anti_voz("tactico_uav")
 		"cbu105":
 			if cbu105_cd < recarga_cbu105:
 				return
@@ -2987,13 +3017,25 @@ func _encuadrar(delta: float) -> void:
 	var deseado: float = lerpf(ZOOM_CERCA, ZOOM_LEJOS, amenaza) if camara == Vector2.INF else ZOOM_ESCENA * acerca
 	if camara == Vector2.INF:
 		deseado *= amplia
+	# Look-ahead: al apuntar lejos la cámara se adelanta y se abre lo justo para que quepan a la vez
+	# el vehículo y el punto de mira.
+	var delante := Vector2.ZERO
+	if camara == Vector2.INF:
+		var apunta: bool = sin_apuntar < 2.5
+		delante = punteria * (0.5 if apunta else 0.24)
+		if apunta and abierto:
+			var cabe := get_viewport_rect().size * 0.5 - Vector2(150, 90)
+			var pide := minf(cabe.x / maxf(1.0, absf(punteria.x) * 0.5), cabe.y / maxf(1.0, absf(punteria.y) * 0.5))
+			deseado = maxf(minf(deseado, pide), deseado * 0.68)
+			# Lo que aun así no quepa se reparte hacia la mira, sin sacar el vehículo de cuadro.
+			var tope := cabe / deseado
+			delante = delante.clamp(-tope, tope)
 	if not is_finite(zoom) or zoom <= 0.001:
 		zoom = ZOOM_CERCA
 	zoom = lerpf(zoom, deseado, 1.0 - exp((-0.9 if camara == Vector2.INF and not escena else -2.4) * suave * delta))
 	if not is_finite(zoom) or zoom <= 0.001:
 		zoom = ZOOM_CERCA
 	# Mira hacia donde apuntas para que siempre se vea el impacto.
-	var delante: Vector2 = punteria * (0.36 if sin_apuntar < 2.5 else 0.24)
 	if not ojo.is_finite():
 		ojo = tanque.position
 	if camara != Vector2.INF:
@@ -3281,7 +3323,41 @@ func _dibujar_frente() -> void:
 
 # Retícula de visor militar. Los soportes marcan hasta dónde llega la explosión, el
 # rombo es adonde apunta el cañón de verdad y todo encaja cuando está alineado.
+static var _trama: ImageTexture
+# Tramo de 16 puntos: nueve de trazo y siete de hueco.
+func _trama_punteada() -> ImageTexture:
+	if _trama == null:
+		var im := Image.create(16, 4, false, Image.FORMAT_RGBA8)
+		im.fill(Color(1, 1, 1, 0))
+		im.fill_rect(Rect2i(0, 0, 9, 4), Color.WHITE)
+		_trama = ImageTexture.create_from_image(im)
+	return _trama
+
+# ¿Hay un enemigo vivo bajo la mira? Entonces la retícula pasa a rojo táctico.
+func _hay_blanco(donde: Vector2) -> bool:
+	if marea.cercana(donde, float(tanque.v.radio) * 0.6) != Vector2.INF:
+		return true
+	for u: Node2D in unidades.lista:
+		if is_instance_valid(u) and u.bando == "enemigo" and not u.caido and u.agoniza < 0.0 and u.position.distance_to(donde) < u.radio + 34.0:
+			return true
+	return false
+
+# Se ajusta fuera del dibujo: un Line2D cambiado mientras su padre se pinta no llega a la pantalla.
+func _tender_linea() -> void:
+	_linea_tiro.visible = not escena and (sin_apuntar < 3.0 or mandos.fuego) and not tanque.caido
+	if not _linea_tiro.visible:
+		return
+	var desde: Vector2 = tanque.boca() + tanque.mira() * 14.0
+	var hasta: Vector2 = tanque.position + tanque.mira() * (punteria.length() - 30.0 * trazo)
+	_linea_tiro.width = 3.0 * trazo
+	_linea_tiro.points = PackedVector2Array([desde, desde.lerp(hasta, 0.5), hasta])
+	_linea_tiro.modulate = MIRA_TINTA.lerp(MIRA_ROJA, _enojo)
+
+const MIRA_TINTA := Color("ece6d4")
+const MIRA_ROJA := Color("e03e3e")
+
 func _dibujar_mira() -> void:
+	_reticula.visible = not escena
 	if escena:
 		return
 	var activa: bool = sin_apuntar < 3.0 or mandos.fuego
@@ -3292,50 +3368,25 @@ func _dibujar_mira() -> void:
 	var lista: bool = tanque.recarga <= 0.0
 	var alineada: bool = tanque.alineada(punteria, 0.09)
 	if cuadros % 5 == 0:
-		_blanco = marea.cercana(donde, float(tanque.v.radio) * 0.6) != Vector2.INF
-	_enojo = move_toward(_enojo, 1.0 if _blanco and activa else 0.0, get_process_delta_time() * 5.0)
-	var color := Color(Estilo.HUESO.lerp(Color("bf6a55"), _enojo), alfa)
-	var tenue := Color(color, alfa * 0.8)
-	var radio := float(tanque.v.radio) * 0.62
-	if activa:
-		Trazo.guiones(avisos, tanque.boca() + tanque.mira() * 14.0, real - tanque.mira() * 30.0, Color(1, 1, 1, 0.22), 2.5 * trazo, 16.0)
-	# Soportes de la explosión; al terminar la recarga dan un golpe hacia fuera.
+		_blanco = _hay_blanco(donde)
+	_enojo = move_toward(_enojo, 1.0 if _blanco and activa else 0.0, get_process_delta_time() * 9.0)
+	var cual := clampi(int(principal.datos.get("mira", 0)), 0, 3)
 	_lista_desde = _lista_desde + get_process_delta_time() if lista else 0.0
-	var golpe := 12.0 * maxf(0.0, 1.0 - _lista_desde * 5.0) if lista else 0.0
-	for i in 4:
-		var medio := i * PI / 2.0 + PI / 4.0
-		_arco(donde, radio + golpe, medio - 0.27, medio + 0.27, tenue)
+	var golpe := 0.10 * maxf(0.0, 1.0 - _lista_desde * 5.0) if lista else 0.0
+	_reticula.region_rect = Rect2(512 * (cual % 2), 512 * (cual / 2), 512, 512)
+	_reticula.position = donde
+	_reticula.scale = Vector2.ONE * 0.52 * trazo * (1.0 + golpe)
+	_reticula.modulate = Color((MIRA_TINTA if cual != 1 else Color.WHITE).lerp(MIRA_ROJA, _enojo), alfa)
 	if not lista:
 		var parte: float = 1.0 - tanque.recarga / float(tanque.v.recarga)
-		for i in 20:
-			if i / 20.0 < parte:
-				Trazo.arco(avisos, donde, radio + 13.0 * trazo, -PI / 2.0 + i * TAU / 20.0 + 0.04, -PI / 2.0 + (i + 1) * TAU / 20.0 - 0.04, Color(Estilo.SODIO, alfa), 6.0 * trazo)
-	if tanque.v.nacion == "Rusia":
-		# Visor soviético: galón central y marcas de deriva a los lados.
-		_raya(donde + Vector2(-24, 28) * trazo, donde, color, 6.0)
-		_raya(donde + Vector2(24, 28) * trazo, donde, color, 6.0)
-		for lado: float in [-1.0, 1.0]:
-			for i in 3:
-				var x := lado * (40.0 + i * 17.0)
-				_raya(donde + Vector2(x, 0) * trazo, donde + Vector2(x, 20.0 if i == 1 else 11.0) * trazo, tenue, 4.0)
-	else:
-		# Visor estadounidense: cruz abierta con escala de caída.
-		for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP]:
-			_raya(donde + d * 18.0 * trazo, donde + d * 54.0 * trazo, color, 5.0)
-		_raya(donde + Vector2(0, 18) * trazo, donde + Vector2(0, 74) * trazo, color, 5.0)
-		for i in 3:
-			var y := 32.0 + i * 18.0
-			_raya(donde + Vector2(-15.0 + i * 4.0, y) * trazo, donde + Vector2(15.0 - i * 4.0, y) * trazo, tenue, 4.0)
-		Trazo.disco(avisos, donde, 5.0 * trazo, color)
+		Trazo.arco(avisos, donde, 118.0 * trazo, -PI / 2.0, -PI / 2.0 + TAU * parte, Color("d99b38", alfa * 0.9), 3.0 * trazo)
 	var k := 12.0 * trazo
 	if not alineada:
 		var rombo := PackedVector2Array([real + Vector2(0, -k), real + Vector2(k, 0), real + Vector2(0, k), real + Vector2(-k, 0), real + Vector2(0, -k)])
-		Trazo.quebrada(avisos, rombo, Color(0.02, 0.03, 0.03, alfa * 0.7), 9.5 * trazo)
-		Trazo.quebrada(avisos, rombo, Color(Estilo.SODIO, alfa), 4.6 * trazo)
-	elif lista and activa:
-		Trazo.disco(avisos, donde, 7.0 * trazo, Color(Estilo.SODIO, alfa))
+		Trazo.quebrada(avisos, rombo, Color(0.02, 0.03, 0.03, alfa * 0.5), 5.0 * trazo)
+		Trazo.quebrada(avisos, rombo, Color(Estilo.SODIO, alfa), 2.2 * trazo)
 	if activa:
-		_letrero(donde + Vector2(0, radio + 40.0 * trazo), "%d m" % roundi(lejos / 25.0), tenue)
+		_letrero(donde + Vector2(0, 142.0 * trazo), "%d m" % roundi(lejos / 25.6), Color(MIRA_TINTA.lerp(MIRA_ROJA, _enojo), alfa * 0.8))
 
 # --- Paneles ---
 
@@ -3381,6 +3432,8 @@ func _ciclar_mun_canon() -> void:
 	sonido("recarga", -5.0, 1.15)
 
 func _ciclar_mun_mg() -> void:
+	if tanque.v.has("sin_mg"):
+		return
 	var idx: int = Balistica.MUNICION_MG.find(mun_mg)
 	mun_mg = Balistica.MUNICION_MG[(idx + 1) % Balistica.MUNICION_MG.size()]
 	if mandos != null:
@@ -3394,7 +3447,7 @@ func _menu_pausa() -> void:
 		principal.sonido.callar_lazos()
 		_mostrar("PAUSA · CAMPO DE MANIOBRAS", mision.parte(), [
 			["CONTINUAR", _cerrar_panel, true],
-			["Desplegar columna enemiga", func() -> void:
+			["Llamar oleada" if int(Misiones.ajuste("fuerza")) != 1 else "Desplegar columna enemiga", func() -> void:
 				if mision.has_method("invocar_columna_enemiga"):
 					mision.invocar_columna_enemiga()
 				_cerrar_panel(), false],
@@ -3405,10 +3458,14 @@ func _menu_pausa() -> void:
 			["Pasar a la noche" if mision.hora < 0.5 else "Pasar a la tarde", func() -> void:
 				mision.cambiar_hora()
 				_cerrar_panel(), false],
-			["Opciones", _menu_opciones, false],
+			["Lanzar bengala", func() -> void:
+				bengala(tanque.position + tanque.mira() * 500.0, 16.0, 1350.0)
+				_cerrar_panel(), false],
+			["Ajustes", _menu_opciones, false],
+			["Exportar reporte QA", telemetria.exportar, false],
 			["Volver al menú", principal.menu, false]])
 		return
-	_mostrar("PAUSA", "Si abandona la operación, pierde las recompensas de esta misión.", [["CONTINUAR", _cerrar_panel, true], ["Opciones", _menu_opciones, false], ["Abandonar la operación", _abandonar, false]])
+	_mostrar("PAUSA", "Si abandona la operación, pierde las recompensas de esta misión.", [["CONTINUAR", _cerrar_panel, true], ["Opciones", _menu_opciones, false], ["Exportar reporte QA", telemetria.exportar, false], ["Abandonar la operación", _abandonar, false]])
 
 func _menu_laboratorio() -> void:
 	_abrir_hoja(Laboratorio.abrir(principal))
@@ -3471,27 +3528,39 @@ func _cerrar_panel() -> void:
 	panel.visible = false
 	mandos.soltar()
 
+const ICONO_DE := {"Ajustes": 3, "Opciones": 3, "Cambiar sector / batalla": 5, "Exportar reporte QA": 7}
+
 func _mostrar(titulo: String, texto: String, opciones: Array) -> void:
 	mandos.soltar()
 	for hijo in panel.get_children():
 		panel.remove_child(hijo)
 		hijo.queue_free()
 	var columna := VBoxContainer.new()
-	columna.custom_minimum_size.x = 660
+	var ancho := 800.0 if opciones.size() > 4 else 660.0
+	columna.custom_minimum_size.x = ancho
 	columna.add_theme_constant_override("separation", 14)
 	panel.add_child(columna)
 	columna.add_child(Papel.rotulo(titulo, 38, Papel.ROJA, true))
 	var cuerpo := Papel.rotulo(texto, 25)
 	cuerpo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	cuerpo.custom_minimum_size.x = 660
+	cuerpo.custom_minimum_size.x = ancho
 	cuerpo.visible = texto != ""
 	columna.add_child(cuerpo)
-	var botones := VBoxContainer.new()
+	# Con muchas opciones, en dos columnas: una sola no cabe en la pantalla de un teléfono.
+	var botones: Container = GridContainer.new() if opciones.size() > 4 else VBoxContainer.new()
+	if botones is GridContainer:
+		botones.columns = 2
+		botones.add_theme_constant_override("h_separation", 14)
+		botones.add_theme_constant_override("v_separation", 14)
 	botones.add_theme_constant_override("separation", 14)
 	columna.add_child(botones)
 	for opcion: Array in opciones:
-		var boton := Papel.pulsador(opcion[0], opcion[1], opcion[2])
+		var boton := Papel.pulsador(opcion[0], opcion[1], opcion[2], 20 if opciones.size() > 4 else 24)
 		boton.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if ICONO_DE.has(opcion[0]):
+			boton.icon = Papel.icono(int(ICONO_DE[opcion[0]]))
+			boton.expand_icon = true
+			boton.add_theme_constant_override("icon_max_width", 42)
 		botones.add_child(boton)
 	panel.visible = true
 	_despejar(true)
@@ -3506,6 +3575,7 @@ func resumen() -> String:
 func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	if terminado:
 		return
+	telemetria.informe()
 	terminado = true
 	escena = false
 	ritmo = 1.0
@@ -3527,7 +3597,7 @@ func _terminar(titulo: String, texto: String, victoria: bool) -> void:
 	principal.sonido.musica_estado("calma")
 	principal.sonido.acecho(0.0, 1.0)
 	if Misiones.ficha(principal.mision).has("prueba"):
-		_mostrar(titulo, "%s\n\n%s" % [texto, resumen()], [["REPETIR", Laboratorio.salir.bind(principal), true], ["Cambiar la batalla", _menu_laboratorio, false], ["Volver al menú", principal.menu, false]])
+		_mostrar(titulo, "%s\n\n%s" % [texto, resumen()], [["REPETIR", Laboratorio.salir.bind(principal), true], ["Exportar reporte QA", telemetria.exportar, false], ["Cambiar la batalla", _menu_laboratorio, false], ["Volver al menú", principal.menu, false]])
 		return
 	panel.visible = false
 	# Lo que aprende la tripulación (0 si abandonó).

@@ -5,7 +5,7 @@
 - **Nombre visible:** `Exterminio` (`project.godot` y `export_presets.cfg`)
 - **Package ID (NO cambiar):** `com.neblina.game`
 - **Documento Maestro:** [`MASTER_DOC.md`](MASTER_DOC.md) (leer junto con [`AGENTS.md`](AGENTS.md))
-- **Último parche:** Sprint 4A (Claude) — menús sin campaña, laboratorio 1–100, minimapa centrado, MQ-9/CBU-105/FAB-3000, Campo de Pruebas propio de 480 × 360 m, zona de reparación y munición limitada (ver `CHANGELOG_IA.md`). Anterior: Sprint 3 (Antigravity) — apoyos en minimapa, BUG-14/15/16/17, LIM-02. Anterior: Sprint 2 (Antigravity) — Destrucción progresiva de edificios en 4 categorías (`Casa 1p`, `Residencial 2p`, `Apartamentos 3p`, `Industrial`) con estados `Sano → Brechas → En llamas → Ruina / Arrasado` (`BUG-04`), Polígono Modular de estructuras y defensas en Campo de Pruebas (`BUG-05`) e IA Táctica por rol con *standoff* de Artillería/ATGM y búsqueda de cobertura para infantería (`BUG-06`).
+- **Último parche:** Sprint 4B (Claude) — La Horda y defensas fijas, Sectores 1 v2.0 y 2 v1.0, Terminal ANTI con voces y miras, paleta de 7 naciones y reporte QA. Detalle en `CHANGELOG_IA.md`.
 
 ## Decisiones de diseño aprobadas (NO revertir sin permiso)
 

@@ -95,7 +95,7 @@ func _draw() -> void:
 		for i in 2:
 			_boton(Rect2(620 + i * 150, 12, 140, 42), ["PIEZAS", "PINTURA"][i], _lado.bind(i == 1), LLENO if pintando == (i == 1) else TRAZO, 19)
 	else:
-		_boton_chico(Rect2(640, 14, 128, 38), "Portada")
+		_boton_chico(Rect2(742, 14, 128, 38), "Portada")
 	_recursos(principal.datos)
 
 func _boton_chico(r: Rect2, que: String) -> void:
@@ -146,13 +146,14 @@ func _montar_foto() -> void:
 	marco.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var papel := StyleBoxFlat.new()
 	papel.bg_color = FICHA
+	papel.border_color = LINEA
+	papel.set_border_width_all(2)
 	papel.shadow_color = Color(0, 0, 0, 0.4)
 	papel.shadow_size = 8
 	marco.add_theme_stylebox_override("panel", papel)
 	marco.size = Vector2(520, 266)
 	marco.position = HOJA + Vector2(28, 82)
 	marco.pivot_offset = marco.size * 0.5
-	marco.rotation_degrees = -1.0
 	_encima.add_child(marco)
 	var ventana := Control.new()
 	ventana.clip_contents = true
@@ -174,12 +175,6 @@ func _montar_foto() -> void:
 	var t := _tanque(v, nuevos, Rect2(0, 0, 410, 228), ventana, AUMENTO, muestra if pintando else Camuflajes.cual(principal.datos, visto))
 	if nuevos != niveles:
 		t.marcada = pieza[0]
-	var cinta := ColorRect.new()
-	cinta.color = Color(0.85, 0.79, 0.54, 0.8)
-	cinta.size = Vector2(86, 24)
-	cinta.position = Vector2(187, -12)
-	cinta.rotation_degrees = -4.0
-	marco.add_child(cinta)
 	if pintando:
 		var nota := rotulo(_nombre_pintura(muestra) + ("" if muestra == Camuflajes.cual(principal.datos, visto) else ": así queda"), 24, TINTA)
 		nota.position = Vector2(16, 234)
@@ -236,7 +231,7 @@ func _barras(ahora: Dictionary, luego: Dictionary) -> void:
 	var b := _valores(luego)
 	for i in 4:
 		var y := 374.0 + i * 33.0
-		_texto(Vector2(34, y), 130, ["Fuego", "Movilidad", "Aguante", "Visión"][i], 27, TINTA, _gruesa)
+		_texto(Vector2(34, y), 130, ["Fuego", "Movilidad", "Aguante", "Visión"][i], 21, TINTA, _gruesa)
 		var r := Rect2(170, y + 6, 340, 20)
 		for dato: Array in [[b[i] / tope[i], ROJA], [a[i] / tope[i], TINTA]]:
 			var fin: float = r.position.x + r.size.x * float(dato[0])
@@ -304,7 +299,7 @@ func _pinturas(mio: bool) -> void:
 		var suya: bool = muestra == c[0]
 		if suya:
 			precio = c[2]
-		_marco(r, Color("f3ead2") if suya else Color(FICHA, 0.25 if hundida else 0.6), ROJA if suya else TINTA, 4 if suya else 3)
+		_marco(r, Color(ROJA, 0.20) if suya else (LINEA if hundida else FICHA), ROJA if suya else LINEA, 4 if suya else 3)
 		var m := Rect2(r.position + Vector2(8, 8), Vector2(88, 88))
 		if c[0] == "":
 			draw_rect(m, Color("5d6147"))
@@ -327,7 +322,7 @@ func _pinturas(mio: bool) -> void:
 	elif muestra != puesta:
 		boton = ["PINTAR", _pintar.bind(0), LLENO]
 	_texto(Vector2(622, 474), 320, titulo, 28, ROJA, _gruesa)
-	_texto(Vector2(622, 504), 322, texto, 21)
+	_texto(Vector2(622, 502), 322, texto, 17)
 	if boton[0] != "":
 		_boton(Rect2(954, 484, 208, 58), boton[0], boton[1], boton[2], 22)
 
@@ -350,11 +345,11 @@ func _pieza(v: Dictionary, i: int, n: int, nivel: int, mio: bool) -> void:
 	var lejos := n > nivel + 1 or not mio and n > 0
 	_zona(r, _senalar.bind(i, n))
 	if pieza == [i, n]:
-		_marco(r, Color("f3ead2"), ROJA, 4)
+		_marco(r, Color(ROJA, 0.20), ROJA)
 	elif lejos:
 		_punteado(r)
 	else:
-		_marco(r, Color("d9cfae") if puesta else Color(FICHA, 0.55), TINTA)
+		_marco(r, Color(ROJA, 0.20) if puesta else Color(FICHA, 0.55), TINTA)
 	var apagada := 0.45 if lejos else 1.0
 	var propia := "%s_%s_%d" % [v.sello, ["canon", "escape", "placa", "foco"][i], n]
 	var t := Datos.arte(propia if n > 0 and ResourceLoader.exists("res://arte/%s.png" % propia) else str(Piezas.ICONOS[i]))
@@ -420,7 +415,7 @@ func _pie(v: Dictionary, niveles: Array, mio: bool) -> void:
 			titulo = "Toque una pieza"
 			texto = "Se la probamos al tanque antes de pagarla."
 	_texto(Vector2(622, 474), 320 if boton[0] != "" else 530, titulo, 28, ROJA, _gruesa)
-	_texto(Vector2(622, 504), 322 if boton[0] != "" else 530, texto, 24 if texto.length() < 76 or boton[0] == "" else 20)
+	_texto(Vector2(622, 504), 322 if boton[0] != "" else 530, texto, 18)
 	if boton[0] != "":
 		_boton(Rect2(954, 484, 208, 58), boton[0], boton[1], boton[2], 24)
 
@@ -500,7 +495,7 @@ func _arbol() -> void:
 		var r := Rect2(20, 80 + i * 66, 132, 60)
 		var suya: bool = PAISES[i][0] == bandera
 		var hundida := _zona(r, _izar.bind(PAISES[i][0]))
-		_marco(r, Color("f3ead2") if suya else Color(FICHA, 0.25 if hundida else 0.6), ROJA if suya else TINTA, 4 if suya else 2)
+		_marco(r, Color(ROJA, 0.20) if suya else (LINEA if hundida else FICHA), ROJA if suya else LINEA, 4 if suya else 2)
 		_dibujar_bandera(str(PAISES[i][0]), str(PAISES[i][2]), Rect2(28, 86 + i * 66, 42, 30))
 		_texto(Vector2(76, 92 + i * 66), 72, str(PAISES[i][1]), 15, ROJA if suya else TINTA, _letra)
 		_texto(Vector2(28, 120 + i * 66), 116, "%d MODERNOS" % Datos.de_nacion(str(PAISES[i][0])).size(), 10, Color(TINTA, 0.62), _letra)

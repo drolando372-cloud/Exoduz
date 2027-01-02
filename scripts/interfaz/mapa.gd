@@ -193,6 +193,7 @@ func _manejar_toque_ui(pos: Vector2, r: Rect2) -> bool:
 		var rango_m: float = float(ficha.get("rango_m", 0.0))
 		if rango_m > 0.0 and mundo_p.distance_to(op.tanque.position) > rango_m * METRO:
 			op.tablero.anti("ANTI: Coordenada fuera de rango efectivo.", 3)
+			op.principal.sonido.anti_voz("fuera_rango")
 			queue_redraw()
 			return true
 		if bool(ficha.get("orientable", false)) and _ks_blanco != Vector2.INF and _ks_blanco.distance_to(mundo_p) > 80.0:
@@ -444,6 +445,14 @@ func _draw() -> void:
 				draw_rect(Rect2(pu - Vector2.ONE * tam_e * 0.5, Vector2.ONE * tam_e), Color(0.05, 0.03, 0.02, 0.85), false, 1.3)
 			else:
 				Trazo.disco(self, pu, 4.5 * k, Color(0.45, 0.76, 0.96, 0.92))
+	# ARCA y LEVIATHAN: rombo grande, porque no son un blanco de suelo.
+	if op.horda != null:
+		for g: Dictionary in op.horda.en_el_aire():
+			var pg := _punto(g.p as Vector2, r)
+			if dentro.has_point(pg):
+				var w := 9.0 * k
+				var rombo := PackedVector2Array([pg + Vector2(0, -w), pg + Vector2(w, 0), pg + Vector2(0, w), pg + Vector2(-w, 0), pg + Vector2(0, -w)])
+				Trazo.quebrada(self, rombo, Color("d94336"), 2.6)
 	for hito: Array in op.hitos():
 		var p := _punto(hito[1], r)
 		if dentro.has_point(p):

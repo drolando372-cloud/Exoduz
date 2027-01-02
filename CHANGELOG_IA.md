@@ -4,6 +4,26 @@
 
 ---
 
+## Sprint 4B: La Horda, Sectores 1 v2.0 y 2 v1.0, Terminal ANTI, voces, miras, paleta y telemetría — 2027-01-02 · Claude
+
+**No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, `mandos.gd` (`puestos`).
+
+- **Módulo 1:** BUG-18 a BUG-25, FIX-PARAPETO (600 HP) y PERF-01 (como mucho cuatro rayos por IA y una ruta por cuadro).
+- **Módulo 2:** `scripts/operacion/horda/` (GOLIATH, STALKER-6, OBELISK, TITAN, WRAITH, ARCA, LEVIATHAN), `navega.gd` (AStarGrid2D) y `defensa.gd` (obús y torreta ATGM).
+- **Módulo 3:** `data/campo_pruebas.json` (Sector 1 v2.0) y `data/avenida_metropolitana.json` (Sector 2 v1.0) con sus escenas; oleadas en `horda/despliegue.gd`; gasolinera con explosión en cadena, supermercado y mecánicos de la bahía (+35 HP/s, 1 proyectil cada 2,2 s).
+- **Módulo 4:**
+  - `papel.gd` es ahora la terminal oscura de todos los menús (conserva el nombre porque las pantallas heredan de ella). El cuaderno de Mori mantiene su papel. Laboratorio con sector, fuerza enemiga y reporte; bengala manual en la pausa.
+  - Cuatro miras con mezcla aditiva, selector en Ajustes, rojo `#E03E3E` sobre enemigo; línea de tiro `Line2D` punteada.
+  - Bus `SFX_ANTI` (300–3400 Hz + distorsión leve) y `sonido.anti_voz(familia, cabe)`. Una frase nunca se corta: si pisa la cuenta regresiva, el número calla. Familias sin toma grabada: solo chasquido de radio. Opción «Subtítulos ANTI» apagada por defecto.
+  - Contador de bajas por clase (`tablero.baja`), sin frases de confirmación.
+  - Cámara con look-ahead y alcances nuevos: cañón ×1,5 · ATGM ×1,6 · MLRS ×1,8 · automático ×1,35. `sin_mg` en HIMARS, TOS-1A y Kornet-D.
+  - Paleta de siete naciones horneada al 70 % en los sprites de casco y torreta (máscara sin cañón ni orugas).
+  - `telemetria.gd`: reporte `.md` + `.json` en `user://telemetria` y hoja Compartir de Android (`FileProvider` de Godot; si falla, texto o portapapeles).
+
+**Pendiente:** prueba en un teléfono real (FPS, voces y hoja Compartir); seis tomas de voz (`anti_tactico_uav`, `anti_tactico_ew`, `anti_municion_baja`, `anti_dano_critico`, `anti_servicio_listo`, `anti_fuera_rango`, en `.ogg` dentro de `audio/anti/`).
+
+---
+
 ## Sprint 4A (cierre): Campo de Pruebas propio, MQ-9 / CBU-105 / FAB-3000, Zona de Reparación y arte aprobado — 2027-01-02 · Claude
 
 **No tocados:** `export_presets.cfg` (`com.neblina.game`), `Guardado.VERSION = 4`, `mandos.gd` (`puestos`).

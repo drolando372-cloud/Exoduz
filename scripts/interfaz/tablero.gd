@@ -401,6 +401,11 @@ var _anti_t: float = 0.0
 var _alerta_critica_dada: bool = false
 
 func anti(texto: String, prioridad: int = 2, dura_custom: float = -1.0) -> void:
+	# La voz manda; el rótulo solo aparece con «Subtítulos ANTI» encendido en Ajustes.
+	if int(op.principal.datos.get("subtitulos", 0)) == 0:
+		_anti_actual = {}
+		_anti_cola.clear()
+		return
 	var cuerpo: String = texto.strip_edges()
 	if cuerpo.begins_with("ANTI:"):
 		cuerpo = cuerpo.substr(5).strip_edges()
@@ -422,12 +427,54 @@ func anti(texto: String, prioridad: int = 2, dura_custom: float = -1.0) -> void:
 		_anti_cola.append(item)
 		_anti_cola.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.prio) < int(b.prio))
 
+# --- Micro-contador de bajas: silueta de la clase y ×N; se apaga en dos segundos ---
+const ICONOS := preload("res://arte/ui/iconos_hud.png")
+const BAJA_DURA := 2.0
+var _bajas: Array[Dictionary] = []
+var _poca_municion := false
+
+func baja(clase: String, arte: String) -> void:
+	for b in _bajas:
+		if b.clase == clase:
+			b.n += 1
+			b.t = 0.0
+			return
+	_bajas.push_front({"clase": clase, "arte": arte, "n": 1, "t": 0.0})
+	if _bajas.size() > 4:
+		_bajas.pop_back()
+
+func _dibujar_bajas(fuente: Font) -> void:
+	var p := Vector2(size.x - 24.0, size.y * 0.42)
+	for b in _bajas:
+		var alfa := clampf((BAJA_DURA - float(b.t)) / 0.8, 0.0, 1.0)
+		var dibujo := Datos.arte(b.arte)
+		var talla := dibujo.get_size() * minf(58.0 / dibujo.get_width(), 30.0 / dibujo.get_height())
+		var letra := "×%d" % int(b.n)
+		var ancho := fuente.get_string_size(letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		draw_rect(Rect2(p + Vector2(-ancho - 84.0, -17), Vector2(ancho + 84.0, 34)), Color(0.055, 0.067, 0.078, 0.62 * alfa))
+		draw_texture_rect(dibujo, Rect2(p + Vector2(-ancho - 46.0, 0) - talla * 0.5, talla), false, Color(1, 1, 1, alfa))
+		draw_string(fuente, p + Vector2(-ancho - 8.0, 9), letra, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color(ANTI_AMBAR, alfa))
+		p.y += 38.0
+
 func _actualizar_anti(delta: float) -> void:
+	# Menos del 20 % de la munición: un aviso por vaciado.
+	if op != null and op.tanque != null and int(op.tanque.municion_max) > 0:
+		var carga := float(op.tanque.municion) / float(op.tanque.municion_max)
+		if carga < 0.2 and not _poca_municion:
+			_poca_municion = true
+			op.principal.sonido.anti_voz("municion_baja")
+		elif carga > 0.5:
+			_poca_municion = false
+	for i in range(_bajas.size() - 1, -1, -1):
+		_bajas[i].t += delta
+		if _bajas[i].t >= BAJA_DURA:
+			_bajas.remove_at(i)
 	if op != null and op.tanque != null and not op.tanque.caido:
 		var pct_hp: float = float(op.tanque.integridad) / maxf(1.0, float(op.tanque.maxima))
 		if pct_hp < 0.25 and not _alerta_critica_dada:
 			_alerta_critica_dada = true
 			anti("ANTI: Alerta. Integridad del vehículo crítica.", 3)
+			op.principal.sonido.anti_voz("dano_critico")
 		elif pct_hp >= 0.40:
 			_alerta_critica_dada = false
 	if not _anti_actual.is_empty():
@@ -506,6 +553,7 @@ func _draw() -> void:
 	var fuente := ThemeDB.fallback_font
 	# BUG-13: Oculto el panel redundante de aleación/porcentaje genérico junto al minimapa.
 	_dibujar_anti(fuente)
+	_dibujar_bajas(fuente)
 	_dibujar_convoy(fuente)
 	_dibujar_rotulo(fuente)
 	_dibujar_jefe(fuente)
@@ -516,8 +564,10 @@ func _draw() -> void:
 	# Cinta de la ametralladora.
 	var bajo: Vector2 = op.en_pantalla(t.position) + Vector2(-46, 128.0 * op.zoom)
 	var llena: float = t.cinta / float(t.v.mg_cinta) if t.recarga_mg <= 0.0 else 1.0 - t.recarga_mg / t.v.mg_recarga
-	draw_rect(Rect2(bajo, Vector2(92, 5)), Color(0, 0, 0, 0.5))
-	draw_rect(Rect2(bajo, Vector2(92.0 * llena, 5)), Color(Estilo.HUESO if t.recarga_mg <= 0.0 else Estilo.ROJO, 0.75))
+	if not t.v.has("sin_mg"):
+		draw_rect(Rect2(bajo, Vector2(92, 5)), Color(0, 0, 0, 0.5))
+		draw_rect(Rect2(bajo, Vector2(92.0 * llena, 5)), Color(Estilo.HUESO if t.recarga_mg <= 0.0 else Estilo.ROJO, 0.75))
+		draw_texture_rect_region(ICONOS, Rect2(bajo + Vector2(-26, -10), Vector2(24, 24)), Rect2(128, 0, 128, 128), Color(ANTI_AMBAR, 0.85))
 	if not op.escena:
 		if not op.abierto:
 			_dibujar_amenazas()
